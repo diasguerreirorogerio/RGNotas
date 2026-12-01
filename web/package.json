@@ -53,6 +53,7 @@
     "vitest": "4.1.12"
   },
   "resolutions": {
+    "**/cross-spawn": "^7.1.2",
     "vitest/vite": "7.3.7"
   }
 }
