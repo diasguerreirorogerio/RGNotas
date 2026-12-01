@@ -91,7 +91,9 @@ describe('PostgreSQL pool instrumentation', () => {
   });
 
   it('infers runtime roles from production entrypoints', () => {
-    expect(resolveRGNotasRuntimeRole('/app/dist/main.worker.js')).toBe('worker');
+    expect(resolveRGNotasRuntimeRole('/app/dist/main.worker.js')).toBe(
+      'worker',
+    );
     expect(resolveRGNotasRuntimeRole('/app/dist/main.js')).toBe('api');
     expect(resolveRGNotasRuntimeRole('/app/dist/main.webhooks.js')).toBe('api');
   });

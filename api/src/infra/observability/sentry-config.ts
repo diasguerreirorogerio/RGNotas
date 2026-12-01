@@ -93,7 +93,9 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
   if (sanitized.contexts) {
     const { rgnotas, trace } = sanitized.contexts;
     sanitized.contexts = {
-      ...(rgnotas ? { rgnotas: sanitizeRecord(rgnotas, SAFE_CONTEXT_KEYS) } : {}),
+      ...(rgnotas
+        ? { rgnotas: sanitizeRecord(rgnotas, SAFE_CONTEXT_KEYS) }
+        : {}),
       ...(trace ? { trace } : {}),
     };
   }

@@ -165,7 +165,10 @@ export function observeTypeOrmTransaction<T>(
         rolledBack: () => {
           result = 'rolled_back';
           span.addEvent('typeorm.transaction.rollback');
-          span.setAttribute('rgnotas.typeorm.transaction.result', 'rolled_back');
+          span.setAttribute(
+            'rgnotas.typeorm.transaction.result',
+            'rolled_back',
+          );
         },
         rollbackFailed: (error) => {
           span.addEvent('typeorm.transaction.rollback_failed', {

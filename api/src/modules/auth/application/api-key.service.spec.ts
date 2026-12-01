@@ -209,9 +209,9 @@ describe(ApiKeyService.name, () => {
   });
 
   it('rejects malformed API keys without querying the repository', async () => {
-    await expect(service.validate('rgnotas_live_invalid')).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.validate('rgnotas_live_invalid'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(repository.findByKeyPrefix).not.toHaveBeenCalled();
   });
 

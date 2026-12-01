@@ -23,15 +23,18 @@ const rows = (input: SvcEmailInput): Array<[string, string]> => [
 
 /** To the platform operator: the NF-e of a UF started to go out through the SEFAZ Virtual de Contingência. */
 export function svcEnteredEmail(input: SvcEmailInput): RenderedEmail {
-  return emailLayout(`[RGNotas] NF-e de ${input.uf} passou para a contingência`, [
-    paragraph(
-      `A SEFAZ de ${input.uf} não está respondendo e a SEFAZ Virtual de Contingência está no ar. As NF-e que ainda não tinham sido enviadas passam a sair pela contingência, com chave nova.`,
-    ),
-    details(rows(input)),
-    note(
-      'As notas que já tinham sido enviadas à SEFAZ de origem continuam esperando por ela e são conferidas pela chave. Você receberá outro e-mail quando a NF-e voltar ao normal.',
-    ),
-  ]);
+  return emailLayout(
+    `[RGNotas] NF-e de ${input.uf} passou para a contingência`,
+    [
+      paragraph(
+        `A SEFAZ de ${input.uf} não está respondendo e a SEFAZ Virtual de Contingência está no ar. As NF-e que ainda não tinham sido enviadas passam a sair pela contingência, com chave nova.`,
+      ),
+      details(rows(input)),
+      note(
+        'As notas que já tinham sido enviadas à SEFAZ de origem continuam esperando por ela e são conferidas pela chave. Você receberá outro e-mail quando a NF-e voltar ao normal.',
+      ),
+    ],
+  );
 }
 
 /** To the platform operator: the NF-e of a UF is back to its own SEFAZ. */

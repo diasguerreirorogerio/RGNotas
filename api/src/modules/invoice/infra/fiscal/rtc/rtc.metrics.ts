@@ -10,9 +10,12 @@ const calculationDuration = meter.createHistogram(
 const calculationFailed = meter.createCounter(
   'rgnotas.rtc.calculation.failed.total',
 );
-const calculatorLatency = meter.createHistogram('rgnotas.rtc.request.duration', {
-  unit: 's',
-});
+const calculatorLatency = meter.createHistogram(
+  'rgnotas.rtc.request.duration',
+  {
+    unit: 's',
+  },
+);
 
 /**
  * Duração de `calculate()` até o resultado final; `outcome` é 'ok' ou o

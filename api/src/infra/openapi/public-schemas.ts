@@ -517,7 +517,9 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
           description:
             'NFS-e issued outside RGNotas that the national portal shows, minus the ones the portal cancelled.',
         }),
-        manual: num({ description: 'What was typed as billed outside RGNotas.' }),
+        manual: num({
+          description: 'What was typed as billed outside RGNotas.',
+        }),
       }),
       remaining: num({ description: 'Up to the limit; 0 once it is passed.' }),
       percentUsed: num({ description: 'Of the limit, one decimal.' }),

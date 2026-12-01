@@ -112,7 +112,9 @@ describe('PlatformUsersReadRepository.list', () => {
     const { session, calls } = sessionWith([[{ id: 'u', sort_key: 's' }], []]);
     await new PlatformUsersReadRepository(session, ds).list({ limit: 10 });
     expect(calls[0].sql).toContain('"rgnotas"."auth_users"');
-    expect(calls[1].sql).not.toMatch(/(FROM|JOIN) (?!"rgnotas"\.|LATERAL)[a-z]/);
+    expect(calls[1].sql).not.toMatch(
+      /(FROM|JOIN) (?!"rgnotas"\.|LATERAL)[a-z]/,
+    );
   });
 
   it('recusa schema inválido', () => {

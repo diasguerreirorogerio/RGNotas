@@ -457,7 +457,8 @@ export class DpsBuilder {
       dCompet: new Date(
         `${input.invoice.competenceDate.slice(0, 10)}T12:00:00Z`,
       ),
-      verAplic: input.invoice.environment === 'live' ? 'RGNotas' : 'RGNotas-test',
+      verAplic:
+        input.invoice.environment === 'live' ? 'RGNotas' : 'RGNotas-test',
       servico: {
         cTribNac: serviceCode,
         ...(nbsCode !== null ? { cNBS: nbsCode } : {}),

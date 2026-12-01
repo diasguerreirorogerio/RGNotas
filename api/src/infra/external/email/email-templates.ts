@@ -489,7 +489,9 @@ export function firstInvoiceEmail(input: {
   integrationsUrl: string;
 }): RenderedEmail {
   return emailLayout('Sua primeira nota fiscal saiu', [
-    paragraph('Parabéns: sua primeira nota fiscal pelo RGNotas foi autorizada.'),
+    paragraph(
+      'Parabéns: sua primeira nota fiscal pelo RGNotas foi autorizada.',
+    ),
     paragraph(
       input.customerEmailed
         ? 'Ela já foi enviada por e-mail ao seu cliente.'

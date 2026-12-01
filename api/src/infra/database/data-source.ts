@@ -52,7 +52,8 @@ if (!databaseUrl && nodeEnv === 'production') {
 }
 
 const migrationOptions = createTypeOrmOptions({
-  url: databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
+  url:
+    databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
   schema,
   ...tls,
   logging: booleanFromEnv(process.env.DB_LOGGING),
@@ -64,7 +65,8 @@ const initialize = dataSource.initialize.bind(dataSource);
 
 dataSource.initialize = async function initializeWithMigrationSchema() {
   await ensureMigrationSchema({
-    url: databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
+    url:
+      databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
     schema,
   });
 

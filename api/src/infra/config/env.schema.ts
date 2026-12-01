@@ -774,7 +774,8 @@ export function parseEnvConfig(config: Record<string, unknown>): EnvConfig {
   const configWithTestDefaults =
     config.NODE_ENV === 'test'
       ? {
-          DATABASE_URL: 'postgresql://rgnotas:changeme@localhost:5432/rgnotas_test',
+          DATABASE_URL:
+            'postgresql://rgnotas:changeme@localhost:5432/rgnotas_test',
           REDIS_URL: 'redis://localhost:6379',
           AUTH_JWT_SECRET:
             'test-auth-jwt-secret-at-least-thirty-two-characters',

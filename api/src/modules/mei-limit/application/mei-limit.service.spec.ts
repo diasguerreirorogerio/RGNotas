@@ -118,7 +118,11 @@ describe('MeiLimitService', () => {
 
   describe('warningsFor', () => {
     it('warns when the note passes the limit, and with the tolerance code past 120%', async () => {
-      revenue.mockResolvedValue({ rgnotas: cents(80000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({
+        rgnotas: cents(80000),
+        portal: 0,
+        manual: 0,
+      });
       const service = build();
       await expect(
         service.warningsFor('t', 'live', 'company-1', 1000, now),
@@ -143,7 +147,11 @@ describe('MeiLimitService', () => {
     });
 
     it('never warns in the test environment', async () => {
-      revenue.mockResolvedValue({ rgnotas: cents(200000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({
+        rgnotas: cents(200000),
+        portal: 0,
+        manual: 0,
+      });
       await expect(
         build().warningsFor('t', 'test', 'company-1', 1000, now),
       ).resolves.toEqual([]);
@@ -157,7 +165,11 @@ describe('MeiLimitService', () => {
     });
 
     it('counts an NF-e by the vNF of its items', async () => {
-      revenue.mockResolvedValue({ rgnotas: cents(80000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({
+        rgnotas: cents(80000),
+        portal: 0,
+        manual: 0,
+      });
       const warnings = await build().warningsForGoods(
         't',
         'live',

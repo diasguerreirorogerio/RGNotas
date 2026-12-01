@@ -88,7 +88,11 @@ describe('fiscal, RTC and outbox metric contract', () => {
           'rgnotas.fiscal',
           { step: 'classify', code: 'CLASSIFICATION_MISSING' },
         ],
-        ['rgnotas.fiscal.step.skipped.total', 'rgnotas.fiscal', { step: 'rtc' }],
+        [
+          'rgnotas.fiscal.step.skipped.total',
+          'rgnotas.fiscal',
+          { step: 'rtc' },
+        ],
         [
           'rgnotas.fiscal.dps.validation.failed.total',
           'rgnotas.fiscal',
@@ -104,9 +108,21 @@ describe('fiscal, RTC and outbox metric contract', () => {
           'rgnotas.fiscal',
           { tenantId: 'tenant-1' },
         ],
-        ['rgnotas.fiscal.calculate.total', 'rgnotas.fiscal', { status: 'ready' }],
-        ['rgnotas.fiscal.calculate.total', 'rgnotas.fiscal', { status: 'blocked' }],
-        ['rgnotas.fiscal.calculate.total', 'rgnotas.fiscal', { status: 'error' }],
+        [
+          'rgnotas.fiscal.calculate.total',
+          'rgnotas.fiscal',
+          { status: 'ready' },
+        ],
+        [
+          'rgnotas.fiscal.calculate.total',
+          'rgnotas.fiscal',
+          { status: 'blocked' },
+        ],
+        [
+          'rgnotas.fiscal.calculate.total',
+          'rgnotas.fiscal',
+          { status: 'error' },
+        ],
         [
           'rgnotas.fiscal.calculate.duration',
           'rgnotas.fiscal',
@@ -133,7 +149,11 @@ describe('fiscal, RTC and outbox metric contract', () => {
           'rgnotas.outbox',
           { type: 'invoice.emit' },
         ],
-        ['rgnotas.outbox.dead.total', 'rgnotas.outbox', { type: 'invoice.emit' }],
+        [
+          'rgnotas.outbox.dead.total',
+          'rgnotas.outbox',
+          { type: 'invoice.emit' },
+        ],
         [
           'rgnotas.outbox.claim_to_publish.duration',
           'rgnotas.outbox',

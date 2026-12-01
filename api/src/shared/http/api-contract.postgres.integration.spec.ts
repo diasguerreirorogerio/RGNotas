@@ -343,7 +343,10 @@ describeIntegration('complete API module HTTP contract', () => {
       (
         await request(app.getHttpServer())
           .post('/v1/mcp/revoke')
-          .send({ token: refreshed.body.refresh_token, client_id: 'rgnotas-mcp' })
+          .send({
+            token: refreshed.body.refresh_token,
+            client_id: 'rgnotas-mcp',
+          })
           .expect(200)
       ).body,
     ).toEqual({});

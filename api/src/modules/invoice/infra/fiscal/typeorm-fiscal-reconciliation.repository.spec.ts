@@ -34,7 +34,9 @@ describe('TypeOrmFiscalReconciliationRepository query', () => {
       .getQueryAndParameters();
 
     expect(sql).toContain('FROM "rgnotas"."nfse_invoices" "invoice"');
-    expect(sql).toContain('FROM "rgnotas"."invoice_fiscal_snapshots" "snapshot"');
+    expect(sql).toContain(
+      'FROM "rgnotas"."invoice_fiscal_snapshots" "snapshot"',
+    );
     expect(sql).toContain(
       'FROM "rgnotas"."invoice_fiscal_reconciliations" "reconciliation"',
     );
