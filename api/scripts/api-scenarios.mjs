@@ -48,9 +48,9 @@ async function api(method, path, { json, headers = {} } = {}) {
 
 const COMPANIES = [
   { key: 'mei', cnpj: cnpj('110000010001'), legalName: 'Barbearia Teste MEI', taxRegime: 'MEI', municipalityCode: '3550308', defaultServiceCode: '060101', city: ['São Paulo', 'SP'] },
-  { key: 'simples-sp', cnpj: cnpj('110000020001'), legalName: 'Consultoria Teste Simples SP', taxRegime: 'Simples Nacional', municipalityCode: '3550308', defaultServiceCode: '010601', city: ['São Paulo', 'SP'] },
-  { key: 'simples-udi', cnpj: cnpj('110000030001'), legalName: 'Tecnologia Teste Simples Uberlandia', taxRegime: 'Simples Nacional', municipalityCode: '3170206', defaultServiceCode: '010201', city: ['Uberlândia', 'MG'] },
-  { key: 'presumido-sp', cnpj: cnpj('110000040001'), legalName: 'Servicos Teste Presumido SP', taxRegime: 'Lucro Presumido', municipalityCode: '3550308', defaultServiceCode: '010601', city: ['São Paulo', 'SP'], serviceProfile: true },
+  { key: 'simples-sp', cnpj: cnpj('110000020001'), legalName: 'Consultoria Teste Simples SP', taxRegime: 'Simples Nacional', simplesRate: '6.00', municipalityCode: '3550308', defaultServiceCode: '010601', city: ['São Paulo', 'SP'] },
+  { key: 'simples-udi', cnpj: cnpj('110000030001'), legalName: 'Tecnologia Teste Simples Uberlandia', taxRegime: 'Simples Nacional', simplesRate: '6.00', municipalityCode: '3170206', defaultServiceCode: '010201', city: ['Uberlândia', 'MG'] },
+  { key: 'presumido-sp', cnpj: cnpj('110000040001'), legalName: 'Servicos Teste Presumido SP', taxRegime: 'Lucro Presumido', municipalityCode: '3550308', defaultServiceCode: '010601', city: ['São Paulo', 'SP'], expectCompanyError: 'ERROR_TAX_REGIME_NOT_SUPPORTED' },
 ];
 
 const CUSTOMERS = {
@@ -74,6 +74,12 @@ const SCENARIOS = [
 async function ensureCompany(spec) {
   const list = await api('GET', 'companies?limit=100');
   const found = list.body.data?.find((c) => c.taxId === spec.cnpj);
+  if (found && spec.simplesRate && !found.simplesRate) {
+    // Empresas criadas antes de simplesRate ser obrigatório no Simples Nacional.
+    const updated = await api('PATCH', `companies/${found.id}`, { json: { simplesRate: spec.simplesRate } });
+    if (updated.status !== 200) throw new Error(`Empresa ${spec.key}: PATCH HTTP ${updated.status} ${redact(JSON.stringify(updated.body))}`);
+    return updated.body.data;
+  }
   if (found) return found;
   const created = await api('POST', 'companies', {
     json: {
@@ -82,34 +88,16 @@ async function ensureCompany(spec) {
       taxRegime: spec.taxRegime,
       municipalityCode: spec.municipalityCode,
       defaultServiceCode: spec.defaultServiceCode,
+      ...(spec.simplesRate ? { simplesRate: spec.simplesRate } : {}),
       municipalReg: '123456',
       address: { street: 'Rua Teste', number: '100', district: 'Centro', city: spec.city[0], state: spec.city[1], zip: '01001000' },
     },
   });
+  if (spec.expectCompanyError) return { rejected: created };
   if (created.status !== 201) throw new Error(`Empresa ${spec.key}: HTTP ${created.status} ${redact(JSON.stringify(created.body))}`);
   return created.body.data;
 }
 
-async function ensureServiceProfile(company, spec) {
-  const list = await api('GET', `companies/${company.id}/service-tax-profiles?date=${today}`);
-  let profile = list.body.data?.find((p) => p.serviceCode === spec.defaultServiceCode);
-  if (!profile) {
-    // Códigos reais do fixture ok-consultoria-2026; ISS 3% é valor de cenário de teste, não alíquota municipal.
-    const created = await api('POST', `companies/${company.id}/service-tax-profiles`, {
-      json: {
-        name: 'Consultoria TI - cenário de teste', serviceCode: spec.defaultServiceCode, nbsCode: '115011000', cst: '000', classCode: '000001',
-        operationIndicator: '100301', operationNature: 'SERVICE', regimeApplicability: ['LUCRO_PRESUMIDO'], incidenceMunicipalityCode: spec.municipalityCode,
-        issTaxation: 'NORMAL', issRate: '3.00', withholdingPolicy: 'NONE_CONFIRMED', effectiveFrom: '2026-01-01', classificationSource: 'manual',
-      },
-    });
-    if (created.status !== 201) throw new Error(`Perfil de serviço: HTTP ${created.status} ${redact(JSON.stringify(created.body))}`);
-    profile = created.body.data;
-  }
-  if (profile.reviewStatus !== 'approved') {
-    const approved = await api('POST', `companies/${company.id}/service-tax-profiles/${profile.id}/approve`);
-    if (approved.status !== 201) throw new Error(`Aprovação do perfil: HTTP ${approved.status} ${redact(JSON.stringify(approved.body))}`);
-  }
-}
 
 function payload(company, scenario) {
   const customer = CUSTOMERS[scenario.customer];
@@ -143,7 +131,14 @@ const rows = [];
 for (const spec of COMPANIES) {
   if (only && spec.key !== only) continue;
   const company = await ensureCompany(spec);
-  if (spec.serviceProfile) await ensureServiceProfile(company, spec);
+  if (spec.expectCompanyError) {
+    // Só MEI e Simples Nacional emitem hoje: a API deve recusar a empresa.
+    const got = company.rejected ? `HTTP ${company.rejected.status} ${company.rejected.body.code ?? ''}` : 'empresa aceita';
+    const obs = company.rejected?.status === 422 && company.rejected.body.code === spec.expectCompanyError ? 'OK' : `ESPERAVA 422 ${spec.expectCompanyError}`;
+    rows.push({ empresa: spec.key, cenario: 'cadastro da empresa', calculo: '-', emissao: got, obs });
+    console.log(`\n== ${spec.key}: ${spec.legalName} regime=${spec.taxRegime}\n  ${'cadastro da empresa'.padEnd(38)} ${got} ${obs}`);
+    continue;
+  }
   console.log(`\n== ${spec.key}: ${company.legalName} (${company.taxId}) status=${company.status} regime=${company.taxRegime}`);
   for (const scenario of SCENARIOS) {
     const body = payload(company, scenario);
@@ -158,14 +153,14 @@ for (const spec of COMPANIES) {
         const sent = await api('POST', 'invoices', { json: body, headers: { 'idempotency-key': `scn-${randomUUID()}` } });
         if (sent.status === 202) {
           const id = sent.body.data?.id;
-          if (scenario.noWait) emitText = `202 ${sent.body.data.status} scheduledFor=${sent.body.data.scheduledFor}`;
+          if (scenario.noWait) emitText = `202 agendamento ${sent.body.data.status} next_run_on=${sent.body.data.next_run_on}`;
           else { const done = await waitInvoice(id); emitText = `${done.status}${done.props.lastErrorCode ? ` ${done.props.lastErrorCode}` : ''}`; }
         } else emitText = `HTTP ${sent.status} ${sent.body.code ?? ''}${sent.body.details?.[0]?.code ? ` ${sent.body.details[0].code}` : ''}`;
       } else emitText = 'não emitida (cálculo bloqueado)';
     }
     const expected = scenario.expectHttp
       ? (calc.status === scenario.expectHttp ? 'OK' : `ESPERAVA ${scenario.expectHttp}`)
-      : scenario.expectPostHttp
+      : scenario.expectPostHttp && emit
         ? (emitText.startsWith(`HTTP ${scenario.expectPostHttp}`) ? 'OK' : `ESPERAVA POST ${scenario.expectPostHttp}`)
         : '';
     rows.push({ empresa: spec.key, cenario: scenario.name, calculo: calcText, emissao: emitText, obs: expected });
