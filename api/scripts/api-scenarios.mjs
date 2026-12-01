@@ -153,7 +153,7 @@ for (const spec of COMPANIES) {
         const sent = await api('POST', 'invoices', { json: body, headers: { 'idempotency-key': `scn-${randomUUID()}` } });
         if (sent.status === 202) {
           const id = sent.body.data?.id;
-          if (scenario.noWait) emitText = `202 ${sent.body.data.status} scheduledFor=${sent.body.data.scheduledFor}`;
+          if (scenario.noWait) emitText = `202 agendamento ${sent.body.data.status} next_run_on=${sent.body.data.next_run_on}`;
           else { const done = await waitInvoice(id); emitText = `${done.status}${done.props.lastErrorCode ? ` ${done.props.lastErrorCode}` : ''}`; }
         } else emitText = `HTTP ${sent.status} ${sent.body.code ?? ''}${sent.body.details?.[0]?.code ? ` ${sent.body.details[0].code}` : ''}`;
       } else emitText = 'não emitida (cálculo bloqueado)';
