@@ -3,6 +3,7 @@
 .github
 **/node_modules
 **/dist
+!vendor/open-nfse/dist
 **/coverage
 web
 docs
