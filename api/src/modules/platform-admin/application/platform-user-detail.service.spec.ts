@@ -5,7 +5,7 @@ import { PlatformUserDetailService } from './platform-user-detail.service';
 
 const actor: PlatformAdminActor = {
   authUserId: '00000000-0000-4000-8000-0000000000a1',
-  email: 'owner@corvo.tech',
+  email: 'owner@rgconnect.tech',
   ipHash: 'hash',
 };
 const userId = '00000000-0000-4000-8000-0000000000b2';

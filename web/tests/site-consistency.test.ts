@@ -8,22 +8,23 @@ import { getDocsTree } from "@/lib/docs/registry";
 const WEB = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 
-/** Every corvo.tech URL that the site actually serves. */
+/** Every rgnota.rgconnect.tech URL that the site actually serves. */
 const knownUrls = () =>
   new Set([
     ...sitemap().map((entry) => entry.url),
-    "https://www.corvo.tech/llms.txt",
-    "https://www.corvo.tech/llms-full.txt",
-    "https://www.corvo.tech/pt/llms.txt",
-    "https://www.corvo.tech/pt/llms-full.txt",
-    "https://www.corvo.tech/sitemap.xml",
-    "https://www.corvo.tech/robots.txt",
+    "https://rgnota.rgconnect.tech/llms.txt",
+    "https://rgnota.rgconnect.tech/llms-full.txt",
+    "https://rgnota.rgconnect.tech/pt/llms.txt",
+    "https://rgnota.rgconnect.tech/pt/llms-full.txt",
+    "https://rgnota.rgconnect.tech/sitemap.xml",
+    "https://rgnota.rgconnect.tech/robots.txt",
+    "https://rgnota.rgconnect.tech/openapi.json",
   ]);
 
 const siteLinks = (text: string) =>
-  [...text.matchAll(/https:\/\/www\.corvo\.tech(\/[^\s)`"'<>]*)?/g)]
+  [...text.matchAll(/https:\/\/rgnota\.rgconnect\.tech(\/[^\s)`"'<>]*)?/g)]
     .map((match) => match[0].replace(/[.,;:]+$/, ""))
-    .filter((url) => !url.includes("/login") && url !== "https://www.corvo.tech");
+    .filter((url) => !url.includes("/login") && url !== "https://rgnota.rgconnect.tech");
 
 describe("links in the generated llms.txt and llms-full.txt", () => {
   for (const locale of ["en", "pt"] as const) {

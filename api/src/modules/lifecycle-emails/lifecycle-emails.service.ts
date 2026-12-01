@@ -54,7 +54,7 @@ import {
   type WeekIssued,
 } from './weekly-summary.model';
 
-const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
+const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
 const HOUR_MS = 3_600_000;
 /** A purchase is reminded about from 24 hours after it started, for as long as 3 days. */
 const REMINDER_AFTER_MS = 24 * HOUR_MS;
@@ -524,16 +524,13 @@ export class LifecycleEmailsService {
           }
         : {}),
     });
+    // Sent from the default sender (EMAIL_FROM) unless WEEKLY_SUMMARY_FROM / _REPLY_TO are set.
+    const from = this.config.get<string>('WEEKLY_SUMMARY_FROM');
+    const replyTo = this.config.get<string>('WEEKLY_SUMMARY_REPLY_TO');
     return {
       ...email,
-      from: this.config.get<string>(
-        'WEEKLY_SUMMARY_FROM',
-        'Pedro da RGNotas <pedro@news.corvo.tech>',
-      ),
-      replyTo: this.config.get<string>(
-        'WEEKLY_SUMMARY_REPLY_TO',
-        'pedro@corvo.tech',
-      ),
+      ...(from ? { from } : {}),
+      ...(replyTo ? { replyTo } : {}),
       headers: this.unsubscribeHeaders(token, unsubscribeUrl),
     };
   }

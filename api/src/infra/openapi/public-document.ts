@@ -16,7 +16,7 @@ export type OpenApiDocument = OpenAPIObject;
 
 /** Version of the public contract (bump together with docs/openapi/CHANGELOG.md). */
 export const PUBLIC_API_VERSION = '0.4.0';
-export const PRODUCTION_SERVER = 'https://api.corvo.tech/v1';
+export const PRODUCTION_SERVER = 'https://apirgnotas.rgconnect.tech/v1';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 type Json = Record<string, any>;
@@ -592,8 +592,8 @@ export function toPublicDocument(
       description: INFO_DESCRIPTION,
       contact: {
         name: 'RGNotas',
-        email: 'contato@corvo.tech',
-        url: 'https://corvo.tech',
+        email: 'contato@rgconnect.tech',
+        url: 'https://rgnota.rgconnect.tech',
       },
       license: {
         name: 'AGPL-3.0-only',
@@ -602,10 +602,13 @@ export function toPublicDocument(
     },
     externalDocs: {
       description: 'Guides and examples',
-      url: 'https://corvo.tech/docs',
+      url: 'https://rgnota.rgconnect.tech/docs',
     },
     servers: [
-      { url: PRODUCTION_SERVER, description: 'Production (corvo.tech)' },
+      {
+        url: PRODUCTION_SERVER,
+        description: 'Production (rgnota.rgconnect.tech)',
+      },
       {
         url: 'https://{host}/v1',
         description:

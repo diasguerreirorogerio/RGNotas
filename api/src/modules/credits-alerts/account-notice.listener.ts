@@ -45,7 +45,7 @@ import {
 import { LifecycleEmailSettings } from './lifecycle-email.settings';
 import { TenantRecipientsService } from './tenant-recipients.service';
 
-const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
+const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 /** Sales that wait for the client: this many e-mails a day per workspace, then one summary. */

@@ -46,7 +46,7 @@ describe('ManualReviewWarningService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     for (const k of Object.keys(settings)) delete settings[k];
-    settings.OPS_ALERT_EMAILS = 'Ops@corvo.tech, ops2@corvo.tech';
+    settings.OPS_ALERT_EMAILS = 'Ops@rgconnect.tech, ops2@rgconnect.tech';
     settings.APP_URL = 'https://app.example.com/app';
     claim.mockResolvedValue(true);
     adminEmailsFor.mockResolvedValue(['admin@empresa.com']);
@@ -66,8 +66,8 @@ describe('ManualReviewWarningService', () => {
     expect(summary).toEqual({ tenants: 1, warned: 1 });
     expect(sentTo()).toEqual([
       ['admin@empresa.com', 'Uma nota está em revisão manual'],
-      ['ops@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
-      ['ops2@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
+      ['ops@rgconnect.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
+      ['ops2@rgconnect.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
     ]);
     const adminText = (
       enqueueNotice.mock.calls[0] as [string, { text: string }]
@@ -143,11 +143,11 @@ describe('ManualReviewWarningService', () => {
       ['admin@empresa.com', 'Uma nota está em revisão manual'],
     ]);
     enqueueNotice.mockClear();
-    settings.OPS_ALERT_EMAILS = 'ops@corvo.tech';
+    settings.OPS_ALERT_EMAILS = 'ops@rgconnect.tech';
     adminEmailsFor.mockResolvedValue([]);
     await build().run(now);
     expect(sentTo()).toEqual([
-      ['ops@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
+      ['ops@rgconnect.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
     ]);
   });
 

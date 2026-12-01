@@ -2,8 +2,8 @@
 
 `openapi.json` (and the same document as `openapi.yaml`) is the contract of the **public API**: the routes a customer calls with an API key. The SDK repositories (`rgnotas-nfse-node`, `-python`, `-php`, `-ruby`, `-java`, `-dotnet`, `-go`, `-elixir`, `-rust`) are updated from it.
 
-- Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
-- Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
+- Download: <https://rgnota.rgconnect.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
+- Production base URL: `https://apirgnotas.rgconnect.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
 - Version of the contract: `0.4.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
 
 ## How to use it

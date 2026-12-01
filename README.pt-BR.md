@@ -26,7 +26,7 @@ O RGNotas é uma API REST e um servidor MCP para emitir notas fiscais eletrônic
 - [Como funciona](#como-funciona)
 - [Início rápido](#início-rápido)
 - [Usar a API](#usar-a-api)
-- [SDKs e CLI](#sdks-e-cli)
+- [Clientes da API](#clientes-da-api)
 - [Agentes de IA (MCP)](#agentes-de-ia-mcp)
 - [Deploy em produção](#deploy-em-produção)
 - [Desenvolver](#desenvolver)
@@ -47,7 +47,7 @@ O RGNotas é uma API REST e um servidor MCP para emitir notas fiscais eletrônic
 | Várias empresas | Gerencie vários emissores, cada um com seu perfil fiscal e certificado A1, num único workspace. |
 | Documentos e entrega | Guarda PDF e XML, links de download assinados, envio por e-mail e webhooks assinados a cada mudança de status (com novas tentativas automáticas e registro dos envios). |
 | Integrações de vendas e pagamentos | Conecte uma plataforma e cada venda aprovada vira nota sozinha, com as suas regras e novas tentativas, e cancelamento opcional no reembolso. Conectores na `main`: Stripe, AbacatePay, Woovi, PushinPay, Hotmart e Kiwify. Veja [como criar um conector](docs/integrations/new-connector.md) (em inglês). |
-| SDKs | SDKs oficiais para Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir e .NET, todos sobre a mesma API (lista na [referência da API](https://corvo.tech/pt/docs/sdks)). |
+| Clientes da API | API REST com contrato OpenAPI: chame de qualquer linguagem ou gere um cliente. |
 | Agentes de IA | Um servidor MCP remoto permite que agentes emitam, consultem, cancelem, importem e agendem notas, e o `llms.txt` permite que um agente de código escreva a integração para você. |
 | Painel | Empresas, notas, chaves de API, membros, cobrança e agentes conectados, em português ou inglês. |
 | Ambientes fiscais | Teste e produção ficam separados. O teste não exige certificado e não tem valor fiscal. |
@@ -81,7 +81,7 @@ Você precisa de **Docker com Compose v2** e **Node.js 24**. O Docker instala as
 ### 1. Clone e gere a configuração
 
 ```bash
-git clone https://github.com/corvo-technology/rgnotas-nfse.git
+git clone https://github.com/diasguerreirorogerio/RGNotas.git
 cd rgnotas-nfse
 node scripts/setup-env.mjs
 ```
@@ -138,26 +138,9 @@ curl -X POST "$BASE_URL/invoices" \
 
 A segunda chamada devolve `202` com a nota no estado `queued`. Acompanhe com `GET /v1/invoices/:id` ou por webhook. Todos os endpoints, campos e erros estão na [referência da API](http://localhost:4000/pt/docs).
 
-## SDKs e CLI
+## Clientes da API
 
-Os SDKs oficiais envolvem a API, então você não precisa escrever as chamadas HTTP. Cada um lê `RGNOTAS_API_KEY` e `RGNOTAS_BASE_URL` do ambiente. Veja a [lista de SDKs](https://corvo.tech/pt/docs/sdks).
-
-| Linguagem | Instalar | Apontar para a sua instância | Repositório |
-| --- | --- | --- | --- |
-| Node.js | `npm install rgnotas-nfse-node` | `baseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-node](https://github.com/corvo-technology/rgnotas-nfse-node) |
-| Python | `pip install rgnotas-nfse` | `base_url=` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-python](https://github.com/corvo-technology/rgnotas-nfse-python) |
-| Go | `go get github.com/corvo-technology/rgnotas-nfse-go` | `BaseURL` in `Options` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-go](https://github.com/corvo-technology/rgnotas-nfse-go) |
-| PHP | `composer require corvo-technology/rgnotas-nfse` | `'base_url'` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-php](https://github.com/corvo-technology/rgnotas-nfse-php) |
-| Ruby | `gem install rgnotas-nfse` | `base_url:` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-ruby](https://github.com/corvo-technology/rgnotas-nfse-ruby) |
-| Rust | `cargo add rgnotas-nfse` | `.base_url(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-rust](https://github.com/corvo-technology/rgnotas-nfse-rust) |
-| Java | Maven `tech.rgnotas:rgnotas-nfse` | `.baseUrl(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-java](https://github.com/corvo-technology/rgnotas-nfse-java) |
-| Elixir | `{:rgnotas_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-elixir](https://github.com/corvo-technology/rgnotas-nfse-elixir) |
-| .NET | `dotnet add package RGNotas.Nfse` | `BaseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-dotnet](https://github.com/corvo-technology/rgnotas-nfse-dotnet) |
-
-A ferramenta de linha de comando `rgnotas` vem junto com o SDK Node.js: `npm install -g rgnotas-nfse-node`. Para usá-la (ou qualquer SDK) com o seu servidor, veja [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance) (em inglês).
-
-> [!NOTE]
-> Os SDKs estão sendo atualizados para o contrato 0.4.0 da API. O suporte a NF-e e NFC-e chega com o contrato 0.4.0.
+Ainda não há SDKs oficiais. A API é REST com JSON, então qualquer linguagem com um cliente HTTP funciona: envie o header `X-API-Key` e use a URL base `https://apirgnotas.rgconnect.tech/v1` (ou o domínio da sua própria API). O contrato completo está em [docs/openapi](docs/openapi) e em `https://rgnota.rgconnect.tech/openapi.json`; dá para gerar um cliente a partir dele com uma ferramenta como o OpenAPI Generator. Para agentes de IA, use o [servidor MCP](#agentes-de-ia-mcp).
 
 ## Agentes de IA (MCP)
 
@@ -238,7 +221,7 @@ A API e o worker compartilham código de backend e rodam como processos separado
 | `/llms.txt` e `/llms-full.txt` (código: [web/lib/llms.ts](web/lib/llms.ts)) | A mesma documentação para ferramentas de IA. |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Rodar o RGNotas na sua própria infraestrutura (Compose, Caddy ou Dokploy), em inglês. |
 | [deploy/README.md](deploy/README.md) | Arquivos Docker e a calculadora de tributos. |
-| [docs/openapi](docs/openapi) | O contrato da API pública (`openapi.json`, também em `https://corvo.tech/openapi.json`), a tabela de rotas e o changelog para quem mantém os SDKs. |
+| [docs/openapi](docs/openapi) | O contrato da API pública (`openapi.json`, também em `https://rgnota.rgconnect.tech/openapi.json`), a tabela de rotas e o changelog. |
 | [docs/integrations](docs/integrations) | [Como criar um conector](docs/integrations/new-connector.md) (em inglês) e o [desenho](docs/integrations/architecture.md) das integrações de vendas e pagamentos. |
 | [docs/architecture.md](docs/architecture.md) | Como funciona por dentro: outbox, ledger de créditos, transações, status e filas, com diagramas. |
 | [docs/fiscal](docs/fiscal) | Regras fiscais, exemplos, limitações, observabilidade e runbooks, incluindo NF-e e NFC-e. |

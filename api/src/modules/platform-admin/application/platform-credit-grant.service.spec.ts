@@ -7,7 +7,7 @@ const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '22222222-2222-4222-8222-222222222222';
 const actor = {
   authUserId: '33333333-3333-4333-8333-333333333333',
-  email: 'admin@corvo.tech',
+  email: 'admin@rgconnect.tech',
   ipHash: 'hash',
 };
 const input = { amount: 10, reason: 'cortesia de teste', notifyUser: false };

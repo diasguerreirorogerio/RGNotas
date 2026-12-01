@@ -19,7 +19,7 @@ The local containers use `NODE_ENV=development` so browser sessions work over HT
 Install Docker with Compose v2 and Node.js 24. Yarn is optional for Docker; install Yarn 1.22.22 if you want to use the root command shortcuts.
 
 ```bash
-git clone https://github.com/corvo-technology/rgnotas-nfse.git
+git clone https://github.com/diasguerreirorogerio/RGNotas.git
 cd rgnotas-nfse
 node scripts/setup-env.mjs
 ```
@@ -168,53 +168,9 @@ The web app sends the visitor's IP to the API together with `PROXY_SHARED_SECRET
 
 Email login codes and invoice e-mails use your email provider. Invoice e-mails carry a permanent download link served by your API domain (`PUBLIC_API_URL`, path `/d/<token>`), not attachments, so that address must be reachable by the people who receive the notes. Billing exists only in `cloud` mode: it uses your Stripe account and its webhook endpoint is `/v1/webhooks/stripe` on your public API domain; in `self_hosted` mode they answer `404 BILLING_DISABLED`. Sales and payment platforms (Stripe, AbacatePay, Woovi, PushinPay, Hotmart, Kiwify) are connected by each user in the dashboard and send their webhooks to your public API domain. WhatsApp/Meta credentials are not required to start the NFS-e application.
 
-## Using the SDKs and the CLI with your instance
+## Calling the API of your instance
 
-The official SDKs and the `rgnotas` CLI call `https://api.corvo.tech` by default. To use them with your own server, change the base URL and use an API key from your own dashboard (**API keys**; `rgnotas_test_...` for test, `rgnotas_live_...` for live).
-
-The base URL is your API domain **without `/v1`** (the SDKs add `/v1` themselves): for example `https://api.yourdomain.com`, or `http://localhost:3000` on the local stack. Plain `http://` is accepted only for localhost and private addresses.
-
-Every SDK reads two environment variables, so this works in any language:
-
-```bash
-export RGNOTAS_BASE_URL=https://api.yourdomain.com
-export RGNOTAS_API_KEY=rgnotas_test_your_key
-```
-
-You can also set the base URL in code:
-
-| Language | Install | Set the base URL | Repository |
-| --- | --- | --- | --- |
-| Node.js | `npm install rgnotas-nfse-node` | `baseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-node](https://github.com/corvo-technology/rgnotas-nfse-node) |
-| Python | `pip install rgnotas-nfse` | `base_url=` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-python](https://github.com/corvo-technology/rgnotas-nfse-python) |
-| Go | `go get github.com/corvo-technology/rgnotas-nfse-go` | `BaseURL` in `Options` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-go](https://github.com/corvo-technology/rgnotas-nfse-go) |
-| PHP | `composer require corvo-technology/rgnotas-nfse` | `'base_url'` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-php](https://github.com/corvo-technology/rgnotas-nfse-php) |
-| Ruby | `gem install rgnotas-nfse` | `base_url:` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-ruby](https://github.com/corvo-technology/rgnotas-nfse-ruby) |
-| Rust | `cargo add rgnotas-nfse` | `.base_url(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-rust](https://github.com/corvo-technology/rgnotas-nfse-rust) |
-| Java | Maven `tech.rgnotas:rgnotas-nfse` | `.baseUrl(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-java](https://github.com/corvo-technology/rgnotas-nfse-java) |
-| Elixir | `{:rgnotas_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-elixir](https://github.com/corvo-technology/rgnotas-nfse-elixir) |
-| .NET | `dotnet add package RGNotas.Nfse` | `BaseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-dotnet](https://github.com/corvo-technology/rgnotas-nfse-dotnet) |
-
-### CLI
-
-```bash
-npm install -g rgnotas-nfse-node
-
-# one-off, with flags
-rgnotas --base-url https://api.yourdomain.com --api-key rgnotas_test_your_key <command>
-
-# or with environment variables
-export RGNOTAS_BASE_URL=https://api.yourdomain.com
-export RGNOTAS_API_KEY=rgnotas_test_your_key
-
-# or save them once in ~/.config/rgnotas/config.json
-rgnotas config set baseUrl https://api.yourdomain.com
-rgnotas config set apiKey rgnotas_test_your_key
-```
-
-Precedence: flags, then environment variables, then the saved file. Run `rgnotas --help` to see the commands.
-
-The SDKs are being updated to contract 0.4.0. NF-e and NFC-e support arrives with contract 0.4.0.
+Use your API domain as the base URL, for example `https://api.yourdomain.com/v1` (or `http://localhost:3000/v1` on the local stack), with an API key from your own dashboard (**API keys**; `rgnotas_test_...` for test, `rgnotas_live_...` for live) in the `X-API-Key` header. There are no official SDKs yet; the OpenAPI contract in `docs/openapi` lets you generate a client in any language.
 
 ## Migrations and updates
 

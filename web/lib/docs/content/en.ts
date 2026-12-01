@@ -1,5 +1,4 @@
 // lib/docs/content/en.ts
-import { SDKS } from "../../sdks";
 import type { DocsTree } from "../types";
 import { importsPage } from "../imports-page";
 import { companyToolsBlocks, creditsPreviewBlock, invoiceToolsBlocks } from "../reference-extras";
@@ -31,11 +30,11 @@ const enWithRetiredCredits: DocsTree = {
       },
       { kind: "heading", level: 2, body: "Quickstart" },
       { kind: "text", body: "From signup to your first invoice, in the test environment. In test no certificate is needed; production needs a `rgnotas_live_` key and an A1 certificate." },
-      { kind: "list", items: ["Create a free account at https://www.corvo.tech/login?mode=signup (no credit card).", "In the dashboard, create a test key. It starts with `rgnotas_test_`; invoices issued with it have no fiscal value.", "Register the issuer company with `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` and `municipalityCode` are required).", "Issue the invoice with `POST /v1/invoices`. The answer is `202` with status `queued`: issuance is asynchronous.", "Track it with `GET /v1/invoices/:id` or receive the `nfse.invoice.authorized` / `nfse.invoice.rejected` webhook.", "Go to production: create a `rgnotas_live_` key and upload the company's A1 certificate, through the dashboard or the API (`POST /v1/companies/:companyId/certificates`)."] },
-      { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://api.corvo.tech/v1'\nexport RGNOTAS_API_KEY='rgnotas_test_your_key'\n\n# 3. Register the company\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Example Company Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Issue the invoice (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consulting\"}}'\n\n# 5. Track it\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $RGNOTAS_API_KEY" },
+      { kind: "list", items: ["Create a free account at https://rgnota.rgconnect.tech/login?mode=signup (no credit card).", "In the dashboard, create a test key. It starts with `rgnotas_test_`; invoices issued with it have no fiscal value.", "Register the issuer company with `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` and `municipalityCode` are required).", "Issue the invoice with `POST /v1/invoices`. The answer is `202` with status `queued`: issuance is asynchronous.", "Track it with `GET /v1/invoices/:id` or receive the `nfse.invoice.authorized` / `nfse.invoice.rejected` webhook.", "Go to production: create a `rgnotas_live_` key and upload the company's A1 certificate, through the dashboard or the API (`POST /v1/companies/:companyId/certificates`)."] },
+      { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://apirgnotas.rgconnect.tech/v1'\nexport RGNOTAS_API_KEY='rgnotas_test_your_key'\n\n# 3. Register the company\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Example Company Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Issue the invoice (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consulting\"}}'\n\n# 5. Track it\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $RGNOTAS_API_KEY" },
       {
         kind: "text",
-        body: "All paths in this documentation are relative to `BASE_URL` (`https://api.corvo.tech/v1`).",
+        body: "All paths in this documentation are relative to `BASE_URL` (`https://apirgnotas.rgconnect.tech/v1`).",
       },
       { kind: "heading", level: 2, body: "Response formats" },
       {
@@ -136,34 +135,24 @@ const enWithRetiredCredits: DocsTree = {
   },
   pages: {
     sdks: {
-      title: "SDKs",
-      description: "Official libraries for Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir and .NET.",
+      title: "API clients",
+      description: "Use the RGNotas REST API from any language, or generate a client from the OpenAPI contract.",
       blocks: [
-        { kind: "text", body: "RGNotas has official SDKs in nine languages. They call the same API this documentation describes, with the same operations, field names and tax rules, so every guide here applies to all of them." },
-        { kind: "callout", tone: "accent", body: "OpenAPI: `https://corvo.tech/openapi.json` is the full contract of the public API (operations, request and response schemas, errors, rate-limit headers). Each operation has a stable `operationId` such as `invoices_create` or `customers_search`; the SDK methods follow those names. Download it to generate a client or to check a hand-written one." },
-        { kind: "heading", level: 2, body: "Install" },
-        {
-          kind: "table",
-          head: ["Language", "Package", "Install", "Source"],
-          rows: SDKS.map((sdk) => [sdk.name, `\`${sdk.pkg}\` (${sdk.registry})`, `\`${sdk.install}\``, `\`corvo-technology/${sdk.repo}\``]),
-        },
-        { kind: "callout", tone: "accent", body: "Start with a test key: invoices issued with a `rgnotas_test_` key have no fiscal value." },
-        { kind: "heading", level: 2, body: "What every SDK does" },
+        { kind: "text", body: "RGNotas does not publish official SDKs yet. The API is REST with JSON, so any language with an HTTP client works, and every guide in this documentation applies the same way." },
+        { kind: "callout", tone: "accent", body: "OpenAPI: `https://rgnota.rgconnect.tech/openapi.json` is the full contract of the public API (operations, request and response schemas, errors, rate-limit headers). Each operation has a stable `operationId` such as `invoices_create` or `customers_search`. Use it to generate a client in your language (for example with OpenAPI Generator) or to check a hand-written one." },
+        { kind: "callout", tone: "accent", body: "Start with a test key: invoices issued with an `rgnotas_test_` key have no tax value." },
+        { kind: "heading", level: 2, body: "What a client needs to do" },
         {
           kind: "list",
           items: [
-          "Authenticates with `X-API-Key`. It reads `RGNOTAS_API_KEY`, and `RGNOTAS_BASE_URL` if you use a different API URL.",
-          "The key decides the environment: `rgnotas_test_...` for test and `rgnotas_live_...` for live.",
-          "Errors come back as a typed result with `code`, `status`, `requestId`, `details` and `retryAfter`, not as an exception. The iterate helpers raise when a page fails.",
-          "Lists are cursor-paginated, and every SDK has an iterate helper that walks all pages.",
-          "Creating an invoice and sending an email accept an idempotency key, sent as `Idempotency-Key`.",
-          "Webhook signature verification (`X-RGNotas-Signature`) in constant time.",
+          "Authenticate with the `X-API-Key` header. The key picks the environment: `rgnotas_test_...` for test and `rgnotas_live_...` for production.",
+          "Read the error body (`code`, `message`, `details`, `requestId`) and honor `Retry-After` on 429 and 503 responses.",
+          "Walk lists with cursor pagination (`pagination.nextCursor`).",
+          "Send `Idempotency-Key` when issuing an invoice or sending an e-mail, so a retried call never issues the invoice twice.",
+          "Verify webhook signatures (`X-RGNotas-Signature`) in constant time.",
           ],
         },
-        { kind: "heading", level: 2, body: "Issue an invoice" },
-        { kind: "text", body: "The same call in each language. Each example reads the key from `RGNOTAS_API_KEY` and passes an idempotency key, so repeating the call never issues the invoice twice." },
-        ...SDKS.map((sdk) => ({ kind: "code" as const, label: sdk.name, language: (sdk.id === "node" ? "js" : "text") as "js" | "text", code: sdk.snippet })),
-        { kind: "text", body: "Changing plans and the billing portal exist only in the dashboard, so they are not in the SDKs. The source of every SDK is in github.com/corvo-technology." },
+        { kind: "text", body: "For AI agents (Claude, Cursor and others), use the MCP server instead of writing a client." },
       ],
     },
     authentication: {
@@ -229,7 +218,7 @@ const enWithRetiredCredits: DocsTree = {
           kind: "code",
           label: "bash",
           language: "bash",
-          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport RGNOTAS_API_KEY='rgnotas_test_your_key'\n\ncurl \"$BASE_URL/companies\" -H \"X-API-Key: $RGNOTAS_API_KEY\"",
+          code: "export BASE_URL='https://apirgnotas.rgconnect.tech/v1'\nexport RGNOTAS_API_KEY='rgnotas_test_your_key'\n\ncurl \"$BASE_URL/companies\" -H \"X-API-Key: $RGNOTAS_API_KEY\"",
         },
       ],
     },
@@ -3059,31 +3048,31 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Claude Code",
           "language": "bash",
-          "code": "claude mcp add --transport http rgnotas https://api.corvo.tech/mcp"
+          "code": "claude mcp add --transport http rgnotas https://apirgnotas.rgconnect.tech/mcp"
         },
         {
           "kind": "code",
           "label": "Cursor (.cursor/mcp.json)",
           "language": "json",
-          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"url\": \"https://apirgnotas.rgconnect.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "code",
           "label": "VS Code (.vscode/mcp.json)",
           "language": "json",
-          "code": "{\n  \"servers\": {\n    \"rgnotas\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"servers\": {\n    \"rgnotas\": {\n      \"type\": \"http\",\n      \"url\": \"https://apirgnotas.rgconnect.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "code",
           "label": "Codex (~/.codex/config.toml)",
           "language": "text",
-          "code": "[mcp_servers.rgnotas]\nurl = \"https://api.corvo.tech/mcp\""
+          "code": "[mcp_servers.rgnotas]\nurl = \"https://apirgnotas.rgconnect.tech/mcp\""
         },
         {
           "kind": "code",
           "label": "Windsurf (mcp_config.json)",
           "language": "json",
-          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"serverUrl\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"serverUrl\": \"https://apirgnotas.rgconnect.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "heading",
@@ -3096,7 +3085,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             "Open Settings → Connectors.",
             "Click Add custom connector, enter a name (RGNotas) and paste the server URL.",
             "Click Connect and approve access in the browser.",
-            "URL: `https://api.corvo.tech/mcp`"
+            "URL: `https://apirgnotas.rgconnect.tech/mcp`"
           ]
         },
         {
@@ -3113,7 +3102,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "list",
           "items": [
-            "Add the server to the agent with the URL `https://api.corvo.tech/mcp`.",
+            "Add the server to the agent with the URL `https://apirgnotas.rgconnect.tech/mcp`.",
             "The agent opens the browser on the RGNotas approval screen. If you are not signed in, sign in first; you then return to the approval.",
             "Pick the workspace and click Allow (or Deny).",
             "Go back to the agent. It now has the RGNotas tools."
@@ -3530,12 +3519,12 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "rows": [
             [
               "`llms.txt`",
-              "`https://www.corvo.tech/llms.txt`",
+              "`https://rgnota.rgconnect.tech/llms.txt`",
               "Short index with the key facts and a link to every documentation page. The agent opens only what it needs."
             ],
             [
               "`llms-full.txt`",
-              "`https://www.corvo.tech/llms-full.txt`",
+              "`https://rgnota.rgconnect.tech/llms-full.txt`",
               "The whole documentation in one Markdown file (English): endpoints, fields, examples and errors. Best when the agent should implement everything in one pass."
             ]
           ]
@@ -3553,7 +3542,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Prompt",
           "language": "text",
-          "code": "Read https://www.corvo.tech/llms-full.txt (the RGNotas NFS-e API documentation) and integrate invoice issuance into this project.\n\nMy stack and where invoices are created: [describe your language/framework and the place in the code where an order or sale becomes an invoice].\n\nFollow these rules:\n- Use the test environment. Read the key from the RGNOTAS_API_KEY environment variable (it starts with rgnotas_test_). Never write a key in code, in tests or in commits.\n- Register the company once with POST /v1/companies (taxId, taxRegime, municipalityCode) and keep its id.\n- Before issuing, call POST /v1/invoices/calculate and show the taxes when it makes sense.\n- Issue with POST /v1/invoices and send an Idempotency-Key built from my own order id, so a retry never creates a second invoice.\n- Issuance is asynchronous: save the invoice id, and update the status from the nfse.invoice.authorized and nfse.invoice.rejected webhooks (verify the signature) or by polling GET /v1/invoices/:id.\n- Handle the documented errors (validation, 409, 429 with Retry-After) and never log customer documents.\n- Write tests with mocked HTTP. Do not call the live environment.\n\nWhen you finish, list the files you changed and what I still need to configure (webhook URL, environment variables)."
+          "code": "Read https://rgnota.rgconnect.tech/llms-full.txt (the RGNotas NFS-e API documentation) and integrate invoice issuance into this project.\n\nMy stack and where invoices are created: [describe your language/framework and the place in the code where an order or sale becomes an invoice].\n\nFollow these rules:\n- Use the test environment. Read the key from the RGNOTAS_API_KEY environment variable (it starts with rgnotas_test_). Never write a key in code, in tests or in commits.\n- Register the company once with POST /v1/companies (taxId, taxRegime, municipalityCode) and keep its id.\n- Before issuing, call POST /v1/invoices/calculate and show the taxes when it makes sense.\n- Issue with POST /v1/invoices and send an Idempotency-Key built from my own order id, so a retry never creates a second invoice.\n- Issuance is asynchronous: save the invoice id, and update the status from the nfse.invoice.authorized and nfse.invoice.rejected webhooks (verify the signature) or by polling GET /v1/invoices/:id.\n- Handle the documented errors (validation, 409, 429 with Retry-After) and never log customer documents.\n- Write tests with mocked HTTP. Do not call the live environment.\n\nWhen you finish, list the files you changed and what I still need to configure (webhook URL, environment variables)."
         },
         {
           "kind": "heading",
@@ -3564,7 +3553,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "list",
           "items": [
             "Claude Code, Codex and other terminal agents: paste the prompt. They fetch the address themselves.",
-            "Cursor: add `https://www.corvo.tech/llms-full.txt` as a documentation source (Settings → Indexing & Docs), then mention it in the chat, or paste the prompt.",
+            "Cursor: add `https://rgnota.rgconnect.tech/llms-full.txt` as a documentation source (Settings → Indexing & Docs), then mention it in the chat, or paste the prompt.",
             "VS Code, Windsurf and chat apps: paste the prompt; if the tool cannot open addresses, download `llms-full.txt` and attach the file to the conversation."
           ]
         },

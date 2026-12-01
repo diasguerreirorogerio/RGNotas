@@ -9,7 +9,7 @@ import {
 
 const actor: PlatformAdminActor = {
   authUserId: '00000000-0000-4000-8000-0000000000a1',
-  email: 'owner@corvo.tech',
+  email: 'owner@rgconnect.tech',
   ipHash: null,
 };
 

@@ -1,9 +1,9 @@
 openapi: 3.0.0
 info:
   contact:
-    email: contato@corvo.tech
+    email: contato@rgconnect.tech
     name: RGNotas
-    url: https://corvo.tech
+    url: https://rgnota.rgconnect.tech
   description: >-
     The RGNotas API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national
     system.
@@ -57,8 +57,8 @@ info:
   title: RGNotas API
   version: 0.4.0
 servers:
-  - description: Production (corvo.tech)
-    url: https://api.corvo.tech/v1
+  - description: Production (rgnota.rgconnect.tech)
+    url: https://apirgnotas.rgconnect.tech/v1
   - description: 'Self-hosted instance: use the public API address (`PUBLIC_API_URL`) of your installation.'
     url: https://{host}/v1
     variables:
@@ -99,7 +99,7 @@ tags:
     name: Health
 externalDocs:
   description: Guides and examples
-  url: https://corvo.tech/docs
+  url: https://rgnota.rgconnect.tech/docs
 paths:
   /billing/plan:
     get:

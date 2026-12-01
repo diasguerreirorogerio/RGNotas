@@ -10,7 +10,7 @@ import {
 
 const input: PlatformAuditInput = {
   actorUserId: '11111111-1111-4111-8111-111111111111',
-  actorEmail: 'admin@corvo.tech',
+  actorEmail: 'admin@rgconnect.tech',
   action: 'credit_grant',
   success: true,
 };
@@ -46,7 +46,7 @@ describe('PlatformAdminAuditRepository', () => {
     expect(ambient.manager.getRepository).toHaveBeenCalled();
     expect(fallback.manager.getRepository).not.toHaveBeenCalled();
     expect(event).toMatchObject({
-      actorEmail: 'admin@corvo.tech',
+      actorEmail: 'admin@rgconnect.tech',
       action: 'credit_grant',
       payload: {},
       targetTenantId: null,

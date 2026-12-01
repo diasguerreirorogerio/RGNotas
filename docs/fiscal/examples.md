@@ -9,7 +9,7 @@ consome crédito, reserva DPS ou cria agendamento. Os valores são pré-emissão
 podem divergir da validação final da Sefin.
 
 Use uma **chave de teste** do tenant e substitua os UUIDs pelos IDs reais. Os
-requests abaixo usam `https://api.corvo.tech`; para API local, substitua a origem.
+requests abaixo usam `https://apirgnotas.rgconnect.tech`; para API local, substitua a origem.
 Datas de 2026 são cenários de referência; datas futuras só são aceitas até
 `OUTBOX_SCHEDULE_MAX_DAYS` (15 dias por padrão), mesmo sem `options.type`.
 A consulta de perfis sempre usa a competência informada.
@@ -36,17 +36,17 @@ aprovadas. `GET /v1/companies/{id}/fiscal-profile` lista o histórico.
 o ambiente `test`; não substituem revisão fiscal para `live`.
 
 ```sh
-curl --request PUT "https://api.corvo.tech/v1/companies/$COMPANY_MEI_ID/fiscal-profile" \
+curl --request PUT "https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_MEI_ID/fiscal-profile" \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"taxRegime":"MEI","simpleNational":true,"validFrom":"2026-01-01","confirm":true}'
 
-curl --request PUT "https://api.corvo.tech/v1/companies/$COMPANY_REGULAR_ID/fiscal-profile" \
+curl --request PUT "https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_REGULAR_ID/fiscal-profile" \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"taxRegime":"LUCRO_PRESUMIDO","simpleNational":false,"validFrom":"2026-01-01","confirm":true}'
 
-curl --request PUT "https://api.corvo.tech/v1/companies/$COMPANY_SIMPLES_ID/fiscal-profile" \
+curl --request PUT "https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_SIMPLES_ID/fiscal-profile" \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"taxRegime":"SIMPLES_NACIONAL","simpleNational":true,"validFrom":"2026-01-01","confirm":true}'
@@ -60,7 +60,7 @@ resolver a classificação parcial permitida ao MEI em 2026. Não informar códi
 NBS/CST/cClassTrib para barbearia sem uma fonte fiscal confirmada.
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_MEI_ID\",\"service\":{\"code\":\"060101\",\"description\":\"Corte de cabelo\",\"municipalityCode\":\"3550308\"},\"amount\":50,\"competenceDate\":\"2026-10-13\"}"
@@ -96,7 +96,7 @@ Pré-requisito: o mesmo perfil **MEI** anterior. O CPF sintético passa na
 validação de dígitos; a resposta de cálculo não ecoa documento nem nome.
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_MEI_ID\",\"customer\":{\"taxId\":\"10000000019\",\"name\":\"Cliente de teste\",\"address\":{\"city\":\"São Paulo\",\"state\":\"SP\",\"municipalityCode\":\"3550308\"}},\"service\":{\"code\":\"060101\",\"description\":\"Corte de cabelo\"},\"amount\":50,\"competenceDate\":\"2026-10-13\"}"
@@ -120,7 +120,7 @@ A política `NONE_CONFIRMED` também é pré-condição do cenário, não uma co
 sobre toda consultoria com tomador PJ.
 
 ```sh
-curl --request POST "https://api.corvo.tech/v1/companies/$COMPANY_REGULAR_ID/service-tax-profiles" \
+curl --request POST "https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_REGULAR_ID/service-tax-profiles" \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"name":"Consultoria TI - cenário de teste","serviceCode":"010601","nbsCode":"115011000","cst":"000","classCode":"000001","operationIndicator":"100301","operationNature":"SERVICE","regimeApplicability":["LUCRO_PRESUMIDO"],"incidenceMunicipalityCode":"3550308","issTaxation":"NORMAL","issRate":"3.00","issWithholdingDefault":false,"withholdingPolicy":"NONE_CONFIRMED","effectiveFrom":"2026-01-01"}'
@@ -135,7 +135,7 @@ dos perfis e das versões carregadas, não devem ser copiados do fixture de deze
 
 ```sh
 export CONSULTING_PROFILE_ID='55555555-5555-4555-8555-555555555555'
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_REGULAR_ID\",\"customer\":{\"taxId\":\"11222333000181\",\"name\":\"Tomador PJ de teste\",\"address\":{\"city\":\"São Paulo\",\"state\":\"SP\",\"municipalityCode\":\"3550308\"}},\"service\":{\"code\":\"010601\",\"description\":\"Consultoria TI\",\"municipalityCode\":\"3550308\",\"serviceProfileId\":\"$CONSULTING_PROFILE_ID\",\"fiscal\":{\"nbsCode\":\"115011000\",\"cst\":\"000\",\"classCode\":\"000001\",\"operationIndicator\":\"100301\"}},\"amount\":1000,\"competenceDate\":\"2026-10-13\"}"
@@ -155,7 +155,7 @@ especiais, sem opção efetiva pelo regime regular. Nenhum NBS/CST/cClassTrib fo
 presumido para esse serviço.
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_SIMPLES_ID\",\"service\":{\"code\":\"060201\",\"description\":\"Serviço de estética\",\"municipalityCode\":\"3550308\"},\"amount\":100,\"competenceDate\":\"2026-10-13\"}"
@@ -171,7 +171,7 @@ consultoria cadastrado acima (sem override, resolvido pelo código). O request
 omite o tomador de propósito:
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_REGULAR_ID\",\"service\":{\"code\":\"010601\",\"description\":\"Consultoria sem tomador\"},\"amount\":1000,\"competenceDate\":\"2026-10-13\"}"
@@ -214,7 +214,7 @@ Pré-requisito: perfil **MEI** em 2026 e perfil de serviço de teste marcado
 converte mercadoria em serviço e não inventa código NCM/NBS.
 
 ```sh
-curl --request POST "https://api.corvo.tech/v1/companies/$COMPANY_MEI_ID/service-tax-profiles" \
+curl --request POST "https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_MEI_ID/service-tax-profiles" \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"name":"Produto físico - cenário bloqueado","serviceCode":"060101","operationNature":"GOODS","regimeApplicability":["MEI"],"withholdingPolicy":"NONE_CONFIRMED","effectiveFrom":"2026-01-01"}'
@@ -225,7 +225,7 @@ impede ambiguidade se a empresa tiver outro perfil `060101`):
 
 ```sh
 export GOODS_PROFILE_ID='44444444-4444-4444-8444-444444444444'
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_MEI_ID\",\"service\":{\"code\":\"060101\",\"serviceProfileId\":\"$GOODS_PROFILE_ID\",\"description\":\"Produto físico\"},\"amount\":50,\"competenceDate\":\"2026-10-13\"}"
@@ -243,7 +243,7 @@ data futura. O exemplo usa a empresa Simples para não selecionar o perfil
 horizonte de 15 dias. Ajuste a data ao reproduzir o exemplo em outro dia.
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data "{\"companyId\":\"$COMPANY_SIMPLES_ID\",\"service\":{\"code\":\"060201\",\"description\":\"Serviço futuro\"},\"amount\":100,\"competenceDate\":\"2026-10-22\"}"

@@ -57,13 +57,10 @@ export const envSchema = z
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
-    EMAIL_FROM: z.string().min(1).default('RGNotas <noreply@corvo.tech>'),
-    /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
-    WEEKLY_SUMMARY_FROM: z
-      .string()
-      .min(1)
-      .default('Pedro da RGNotas <pedro@news.corvo.tech>'),
-    WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
+    EMAIL_FROM: z.string().min(1).default('RGNotas <noreply@rgconnect.tech>'),
+    /** Optional sender and reply-to of the weekly summary; without them it goes out from EMAIL_FROM. */
+    WEEKLY_SUMMARY_FROM: z.string().trim().min(1).optional(),
+    WEEKLY_SUMMARY_REPLY_TO: z.string().trim().min(1).optional(),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
       .number()

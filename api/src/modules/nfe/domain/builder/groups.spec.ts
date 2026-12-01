@@ -27,7 +27,7 @@ import { SETTINGS, issuerFixture } from '../../testing/draft-fixture';
 const RESP_TEC: NfeRespTec = {
   cnpj: '11222333000181',
   contact: 'RGNotas Suporte',
-  email: 'suporte@corvo.tech',
+  email: 'contato@rgconnect.tech',
   phone: '1133334444',
 };
 const KEY = '3526111122233300018155001000000010112345678';
@@ -236,7 +236,7 @@ describe('NF-e groups', () => {
     expect(infRespTecGroup(context())).toEqual({
       CNPJ: '11222333000181',
       xContato: 'RGNotas Suporte',
-      email: 'suporte@corvo.tech',
+      email: 'contato@rgconnect.tech',
       fone: '1133334444',
     });
     expect(

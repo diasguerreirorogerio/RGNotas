@@ -8,7 +8,7 @@ import { PlatformAuditController } from './platform-audit.controller';
 const row: PlatformAuditEvent = {
   id: 'e1',
   actorUserId: 'secret-actor-id',
-  actorEmail: 'admin@corvo.tech',
+  actorEmail: 'admin@rgconnect.tech',
   action: 'credit_grant',
   targetTenantId: 't1',
   targetUserId: 'u1',
@@ -39,7 +39,7 @@ describe('PlatformAuditController', () => {
     expect(page.data).toEqual([
       {
         id: 'e1',
-        actorEmail: 'admin@corvo.tech',
+        actorEmail: 'admin@rgconnect.tech',
         action: 'credit_grant',
         targetTenantId: 't1',
         targetUserId: 'u1',

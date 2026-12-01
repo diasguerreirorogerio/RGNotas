@@ -17,7 +17,7 @@ export const FAQ_ITEMS = [
   // The visible link goes to the pricing section of the landing; machines get the landing itself.
   { id: "companies", path: "", anchor: "#pricing" },
   { id: "payments", path: "/docs/payment-integrations" },
-  // The SDK answer also covers the MCP server for AI agents, so it carries a second link.
+  // The integration answer also covers the MCP server for AI agents, so it carries a second link.
   { id: "sdks", path: "/docs/sdks", extra: { path: "/docs/mcp" } },
   // The code lives on GitHub, so this answer links outside the site.
   { id: "opensource", path: "", external: REPO_URL },

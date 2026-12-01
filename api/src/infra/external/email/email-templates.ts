@@ -5,7 +5,7 @@
 
 /** E-mail de contato exibido nos e-mails; self-hosted pode trocar via SUPPORT_EMAIL. */
 export const supportEmail = (): string =>
-  process.env.SUPPORT_EMAIL?.trim() || 'contato@corvo.tech';
+  process.env.SUPPORT_EMAIL?.trim() || 'contato@rgconnect.tech';
 
 export type RenderedEmail = {
   subject: string;
@@ -218,7 +218,7 @@ export function senderDisplayName(name: string | null | undefined): string {
 
 const NEEDS_QUOTING = /[()<>[\]:;@,."]/;
 
-/** `Greenflow <noreply@corvo.tech>`; the name is quoted (RFC 5322) only when it has special characters. */
+/** `Greenflow <noreply@rgconnect.tech>`; the name is quoted (RFC 5322) only when it has special characters. */
 export function formatFromHeader(
   displayName: string | null | undefined,
   address: string,

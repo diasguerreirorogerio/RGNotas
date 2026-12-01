@@ -133,7 +133,7 @@ function overview(locale: DocsLocale): DocSection {
         "An operation that does not exist for a type answers `422` with `INVOICE_OPERATION_NOT_SUPPORTED` (for example, a correction letter on an NFS-e). An NF-e answer carries `type: \"nfe\"`; an NFS-e answer has no `type`, and absent means NFS-e.",
         "Uma operação que não existe para um tipo responde `422` com `INVOICE_OPERATION_NOT_SUPPORTED` (por exemplo, carta de correção numa NFS-e). A resposta de uma NF-e traz `type: \"nfe\"`; a de uma NFS-e não tem `type`, e ausente quer dizer NFS-e.",
       )),
-      heading(l("SDKs and generated clients", "SDKs e clientes gerados")),
+      heading(l("Generated clients", "Clientes gerados")),
       text(l(
         "Nothing about `/v1/invoices` for NFS-e changed: the same operations, the same fields. The NF-e only adds the optional `type`, the new operations above and the `NF-e` tag in the OpenAPI. A client generated from `openapi.json` already has them; a hand-written one only needs to send `type: \"nfe\"` and the `Idempotency-Key` header. The MCP tools `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel` and others also take `type`.",
         "Nada de `/v1/invoices` para NFS-e mudou: as mesmas operações, os mesmos campos. A NF-e só soma o `type` opcional, as operações novas acima e a tag `NF-e` no OpenAPI. Um cliente gerado de `openapi.json` já tem tudo; um escrito à mão só precisa mandar `type: \"nfe\"` e o cabeçalho `Idempotency-Key`. As ferramentas MCP `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel` e outras também aceitam `type`.",
@@ -156,7 +156,7 @@ function company(locale: DocsLocale): DocSection {
         "Para emitir NF-e, a empresa precisa de endereço completo (rua, número, bairro, CEP e código IBGE do município), o estado (UF), a **inscrição estadual (IE)** e o **regime tributário (CRT)**. A NFS-e não pede IE nem CRT, então quem só emite serviço não precisa informar.",
       )),
       heading(l("Set the NF-e data", "Informar os dados de NF-e")),
-      { kind: "code", language: "bash", label: "PUT /v1/companies/:id/nfe-settings", code: `curl -X PUT https://api.corvo.tech/v1/companies/$COMPANY_ID/nfe-settings \\
+      { kind: "code", language: "bash", label: "PUT /v1/companies/:id/nfe-settings", code: `curl -X PUT https://apirgnotas.rgconnect.tech/v1/companies/$COMPANY_ID/nfe-settings \\
   -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "stateRegistration": "110042490114", "defaultSeries": 1 }'` },
@@ -207,7 +207,7 @@ function issue(locale: DocsLocale): DocSection {
       )),
       { kind: "code", language: "json", label: l("Answer 422", "Resposta 422"), code: ISSUES },
       heading(l("2. Issue", "2. Emitir")),
-      { kind: "code", language: "bash", label: "POST /v1/invoices", code: `curl -X POST https://api.corvo.tech/v1/invoices \\
+      { kind: "code", language: "bash", label: "POST /v1/invoices", code: `curl -X POST https://apirgnotas.rgconnect.tech/v1/invoices \\
   -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Idempotency-Key: pedido-1042" \\
   -H "Content-Type: application/json" \\
@@ -321,7 +321,7 @@ function events(locale: DocsLocale): DocSection {
     ),
     blocks: [
       heading(l("Cancel", "Cancelar")),
-      { kind: "code", language: "bash", label: "POST /v1/invoices/:id/cancel", code: `curl -X POST https://api.corvo.tech/v1/invoices/$ID/cancel \\
+      { kind: "code", language: "bash", label: "POST /v1/invoices/:id/cancel", code: `curl -X POST https://apirgnotas.rgconnect.tech/v1/invoices/$ID/cancel \\
   -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \\
   -d '{ "justification": "Pedido cancelado pelo cliente antes da entrega" }'` },
       text(l(
@@ -329,7 +329,7 @@ function events(locale: DocsLocale): DocSection {
         "A justificativa tem de 15 a 255 caracteres (`JUSTIFICATION_LENGTH`). A resposta é `202` com `cancelling`; quando a SEFAZ registra o evento a nota vira `cancelled` e o webhook `nfe.document.cancelled` é enviado. A SEFAZ tem um prazo para cancelar: passado o prazo, você vê a recusa dela como veio. O crédito não volta para uma nota que já foi autorizada.",
       )),
       heading(l("Correction letter (CC-e)", "Carta de correção (CC-e)")),
-      { kind: "code", language: "bash", label: "POST /v1/invoices/:id/corrections", code: `curl -X POST https://api.corvo.tech/v1/invoices/$ID/corrections \\
+      { kind: "code", language: "bash", label: "POST /v1/invoices/:id/corrections", code: `curl -X POST https://apirgnotas.rgconnect.tech/v1/invoices/$ID/corrections \\
   -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \\
   -d '{ "correction": "Corrigir o endereço de entrega para Rua das Flores, 20" }'` },
       list([
@@ -342,7 +342,7 @@ function events(locale: DocsLocale): DocSection {
         "NF-e numbers must follow in sequence. When a number will never be used (for example the one of a discarded note), tell the SEFAZ with an inutilization. `GET /v1/invoices/number-gaps?type=nfe` lists the gaps per company and series; RGNotas also checks it every day.",
         "Os números da NF-e precisam seguir em sequência. Quando um número nunca será usado (por exemplo o de uma nota descartada), avise a SEFAZ com uma inutilização. `GET /v1/invoices/number-gaps?type=nfe` lista as lacunas por empresa e série; a RGNotas também confere todo dia.",
       )),
-      { kind: "code", language: "bash", label: "POST /v1/invoices/inutilizations", code: `curl -X POST https://api.corvo.tech/v1/invoices/inutilizations \\
+      { kind: "code", language: "bash", label: "POST /v1/invoices/inutilizations", code: `curl -X POST https://apirgnotas.rgconnect.tech/v1/invoices/inutilizations \\
   -H "X-API-Key: $RGNOTAS_API_KEY" -H "Idempotency-Key: inut-2026-11-001" -H "Content-Type: application/json" \\
   -d '{ "type": "nfe", "companyId": "'$COMPANY_ID'", "series": 1, "start": 10, "end": 12,
         "justification": "Numeração pulada por falha do sistema emissor" }'` },

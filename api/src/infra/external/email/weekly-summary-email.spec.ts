@@ -8,11 +8,14 @@ const full: WeeklySummaryEmailInput = {
   name: 'Maria Souza',
   weekLabel: '21/11 – 27/11',
   attention: [
-    { text: '2 notas rejeitadas', url: 'https://www.corvo.tech/app/invoices' },
+    {
+      text: '2 notas rejeitadas',
+      url: 'https://rgnota.rgconnect.tech/app/invoices',
+    },
     { text: 'Certificado A1 de Acme vence em 12 dias' },
   ],
-  dashboardUrl: 'https://www.corvo.tech/app/',
-  unsubscribeUrl: 'https://www.corvo.tech/unsubscribe?token=abc',
+  dashboardUrl: 'https://rgnota.rgconnect.tech/app/',
+  unsubscribeUrl: 'https://rgnota.rgconnect.tech/unsubscribe?token=abc',
   stats: {
     count: 47,
     total: 'R$ 38.420',
@@ -80,10 +83,10 @@ describe('weeklySummaryEmail', () => {
       '↑ 12% nas notas · ↓ 3% no valor vs. semana passada',
     );
     expect(text).toContain(
-      '· 2 notas rejeitadas → https://www.corvo.tech/app/invoices',
+      '· 2 notas rejeitadas → https://rgnota.rgconnect.tech/app/invoices',
     );
     expect(text).toContain('NFS-e: 47 · R$ 38.420,00');
-    expect(text).toContain('Pedro');
+    expect(text).toContain('Equipe RGNotas');
     expect(text).toContain('unsubscribe?token=abc');
   });
 
@@ -126,7 +129,7 @@ describe('weeklySummaryEmail', () => {
     );
     expect(mail.html).toContain('Pede atenção');
     expect(mail.html).toContain('Ver painel completo');
-    expect(mail.html).toContain('Pedro');
+    expect(mail.html).toContain('Equipe RGNotas');
     expect(mail.html).not.toContain('Por tipo');
     expect(mail.html).not.toContain('Clientes da semana');
   });

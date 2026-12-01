@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { PUBLISHED_DOC_SLUGS } from "@/lib/docs/slugs";
 import { proxy } from "@/proxy";
 
-const run = (path: string, host = "https://www.corvo.tech") =>
+const run = (path: string, host = "https://rgnota.rgconnect.tech") =>
   proxy(new NextRequest(`${host}${path}`, { headers: { cookie: "NEXT_LOCALE=en" } }));
 
 const location = (path: string, host?: string) => new URL(run(path, host).headers.get("location")!);
@@ -36,7 +36,7 @@ describe("/docs without locale → 301 /pt/docs", () => {
     const res = run(from);
     expect(res.status).toBe(301);
     expect(location(from).pathname).toBe(to);
-    expect(location(from).origin).toBe("https://www.corvo.tech");
+    expect(location(from).origin).toBe("https://rgnota.rgconnect.tech");
   });
 
   it("keeps the query string and does not chain", () => {
@@ -61,20 +61,14 @@ describe("/docs without locale → 301 /pt/docs", () => {
     }
   });
 
-  it("sends an apex hit to www and the final path in one hop", () => {
-    const res = run("/docs/sdks/?utm_source=x", "https://corvo.tech");
+  it("sends a slash-and-alias hit to the final path in one hop, on the same host", () => {
+    const res = run("/docs/sdks/?utm_source=x");
     expect(res.status).toBe(301);
     const loc = new URL(res.headers.get("location")!);
-    expect(loc.origin).toBe("https://www.corvo.tech");
+    expect(loc.origin).toBe("https://rgnota.rgconnect.tech");
     expect(loc.pathname).toBe("/pt/docs/sdks");
     expect(loc.search).toBe("?utm_source=x");
     expect(proxy(new NextRequest(loc)).headers.get("location")).toBeNull();
-  });
-
-  it("sends an apex page that is already canonical to the same path on www", () => {
-    const loc = location("/pt/docs", "https://corvo.tech");
-    expect(loc.origin).toBe("https://www.corvo.tech");
-    expect(loc.pathname).toBe("/pt/docs");
   });
 
   it("only aliases slugs that are not published", () => {

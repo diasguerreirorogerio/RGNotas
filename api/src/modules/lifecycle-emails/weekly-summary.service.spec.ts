@@ -110,9 +110,11 @@ function build(
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
   const env: Record<string, string | undefined> = {
-    APP_URL: 'https://www.corvo.tech/app',
+    APP_URL: 'https://rgnota.rgconnect.tech/app',
     PUBLIC_API_URL:
-      options.publicApi === null ? undefined : 'https://api.corvo.tech',
+      options.publicApi === null
+        ? undefined
+        : 'https://apirgnotas.rgconnect.tech',
     AUTH_CSRF: 'unused',
   };
   const config = {
@@ -280,19 +282,21 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
     expect(fine.sent()[0].html).not.toContain('Pede atenção');
   });
 
-  it('sends from Pedro with reply-to and the unsubscribe headers', async () => {
+  it('sends from the default sender with the unsubscribe headers', async () => {
     const f = build();
     await f.service.sendWeeklySummary(tenantId, now);
     const [mail] = f.sent();
-    expect(mail.from).toBe('Pedro da RGNotas <pedro@news.corvo.tech>');
-    expect(mail.replyTo).toBe('pedro@corvo.tech');
+    expect(mail.from).toBeUndefined();
+    expect(mail.replyTo).toBeUndefined();
     expect(mail.headers['List-Unsubscribe-Post']).toBe(
       'List-Unsubscribe=One-Click',
     );
     expect(mail.headers['List-Unsubscribe']).toMatch(
-      /^<https:\/\/api\.corvo\.tech\/v1\/email-preferences\/weekly-summary\/unsubscribe\?token=/,
+      /^<https:\/\/apirgnotas\.rgconnect\.tech\/v1\/email-preferences\/weekly-summary\/unsubscribe\?token=/,
     );
-    expect(mail.html).toContain('https://www.corvo.tech/unsubscribe?token=');
+    expect(mail.html).toContain(
+      'https://rgnota.rgconnect.tech/unsubscribe?token=',
+    );
   });
 
   it('the link in the e-mail carries a token that verifies for that reader', async () => {

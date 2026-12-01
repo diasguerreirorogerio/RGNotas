@@ -4,7 +4,7 @@ import { ConnectError, connectProvider, connectionStatus, explainError, BLOCK_RE
 
 const connection = (over: Partial<IntegrationConnection> = {}): IntegrationConnection => ({
   id: "c1", provider: "woovi", environment: "test", companyId: "co1", state: "active", externalAccountId: "acc", activeFrom: null,
-  webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB", createdAt: "2026-10-29T12:00:00Z", ...over,
+  webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB", createdAt: "2026-10-29T12:00:00Z", ...over,
 });
 const sale = (over: Partial<IntegrationSale> = {}): IntegrationSale => ({
   id: "s1", operationKey: "charge:1", commercialState: "paid", fiscalStatus: "submitted", blockReason: null, amountCents: 4990, currency: "BRL",
@@ -59,7 +59,7 @@ it("pendingCount counts only sales that need the customer's action", () => {
 describe("connectProvider", () => {
   const input = { provider: "woovi", companyId: "co1", environment: "test" as const, credentials: {}, sendEmail: true };
   const api = () => ({
-    create: vi.fn().mockResolvedValue(connection({ state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=s" })),
+    create: vi.fn().mockResolvedValue(connection({ state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=s" })),
     validate: vi.fn().mockResolvedValue(connection()), putRules: vi.fn().mockResolvedValue([]), activate: vi.fn().mockResolvedValue(connection()), disconnect: vi.fn().mockResolvedValue(connection({ state: "disconnected" })),
   });
 

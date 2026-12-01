@@ -17,7 +17,7 @@ export interface StartCopy {
 export const START_PATH = "/start";
 export const SIGNUP_HREF = "/login?mode=signup";
 
-export const START_SNIPPET = `export BASE_URL='https://api.corvo.tech/v1'
+export const START_SNIPPET = `export BASE_URL='https://apirgnotas.rgconnect.tech/v1'
 export RGNOTAS_API_KEY='rgnotas_test_sua_chave'
 
 curl -X POST "$BASE_URL/invoices" \\
