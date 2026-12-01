@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+# Calculadora de Tributos (RTC), construída do repositório oficial no GitHub (licença MIT):
+# https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+# Para atualizar: troque RTC_TAG e RTC_COMMIT (veja docs/fiscal/runbooks/rtc-update.md).
+# JAVA_VERSION segue o pom da tag: a 1.7.x usa Java 25; a 1.6.x usa Java 21 (no Java 25 o Lombok não roda sozinho e a compilação falha).
+ARG JAVA_VERSION=25
+# O build usa a imagem oficial do Maven (com o mesmo Java), sem o ./mvnw do repositório da Receita: o mvnw não traz o
+# maven-wrapper.jar e o baixava da internet, o que falhava de vez em quando. 3.9 é a mesma linha do wrapper (3.9.5).
+ARG MAVEN_VERSION=3.9
+
+FROM maven:${MAVEN_VERSION}-eclipse-temurin-${JAVA_VERSION} AS build
+ARG RTC_REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+ARG RTC_TAG=1.7.2
+# A Receita moveu a tag 1.7.2 em 2026-11-25 (de 32df719 para 39363aa): o novo commit só apaga duas classes sem uso
+# (core/util/ArredondamentoUtils, cópia velha da que fica em shared/util, e CaptchaException). O código que roda é o mesmo.
+ARG RTC_COMMIT=39363aa84103c6d58f7e8e76acb2f592691ec382
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+# A tag pode ser movida; o build para se o commit baixado não for o fixado.
+RUN git clone --depth 1 --branch "$RTC_TAG" "$RTC_REPO" . \
+ && test "$(git rev-parse HEAD)" = "$RTC_COMMIT"
+# Gera o banco (SQLite) com as migrações do próprio repositório e empacota o jar.
+# Erro de migração ou de compilação falha na hora. Só as dependências (repositório Maven) vêm da rede, com cache do BuildKit.
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -ntp -v \
+ && mkdir -p calculadora/db \
+ && mvn -B -ntp flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf \
+ && mvn -B -ntp clean package -DskipTests
+
+FROM eclipse-temurin:${JAVA_VERSION}-jre
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /src/target/api-regime-geral.jar ./api-regime-geral.jar
+COPY --from=build /src/calculadora/db ./calculadora/db
+COPY --from=build /src/LICENSE ./LICENSE-calculadora-rtc.txt
+RUN useradd -r -u 10001 rtc && chown -R rtc /app
+USER rtc
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "api-regime-geral.jar", "--spring.profiles.active=offline"]

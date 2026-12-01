@@ -1,0 +1,29 @@
+{
+ "capturedAt": "2026-11-23",
+ "calculator": {
+  "app": "1.7.2",
+  "db": "V0073",
+  "dbDate": "2026-11-09",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+ },
+ "description": "Version endpoint of the local offline instance.",
+ "steps": [
+  {
+   "name": "versao",
+   "method": "GET",
+   "path": "/calculadora/dados-abertos/versao",
+   "status": 200,
+   "response": {
+    "ambiente": "offline",
+    "dataVersaoDb": "2026-11-09",
+    "descricaoVersaoApp": "1.7.2",
+    "descricaoVersaoDb": "Nova tabela de Classificações Tributárias (IT 2025.002 v.1.71), publicada em 30/10/2026.",
+    "versaoApp": "1.7.2",
+    "versaoDb": "V0073"
+   }
+  }
+ ],
+ "expected": {
+  "version": "1.7.2/V0073"
+ }
+}

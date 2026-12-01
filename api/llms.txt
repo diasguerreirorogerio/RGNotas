@@ -1,0 +1,286 @@
+# corvo-nfse API
+
+> Engineering notes for coding agents working in `api/`. The public documentation for integrators is
+> served by the site as /llms.txt and /llms-full.txt (source: web/lib/llms.ts).
+
+## Project overview
+
+- NestJS 11 (Node.js 24), PostgreSQL with row-level security, Redis with BullMQ, S3-compatible storage.
+- Two processes from one code base: the HTTP API (`src/main.ts`) and the worker (`src/main.worker.ts`).
+- Document types: NFS-e (national standard, production) and NF-e (model 55) / NFC-e (model 65), which share the
+  `/v1/invoices` routes through `type: "nfe"` / `type: "nfce"`. NF-e and NFC-e run in test (homologacao) only,
+  production is blocked with 422 NFE_PRODUCTION_DISABLED until NFE_PRODUCTION_ENABLED=true. Corvo does not
+  calculate NF-e/NFC-e taxes (CFOP, NCM and CSOSN come in the request).
+- DEPLOYMENT_MODE=cloud (paid service) or self_hosted (no billing, credits or plan limits; the billing routes
+  answer 404 BILLING_DISABLED).
+- Sales and payment connectors live in `src/modules/integrations/connectors` (stripe, abacatepay, woovi,
+  pushinpay, hotmart, kiwify). See docs/integrations/new-connector.md.
+
+## Commands (run in `api/`)
+
+- Build: `yarn build`. Dev: `yarn start:dev`. Lint: `yarn lint:check`. Typecheck: `yarn typecheck`.
+- Test: `yarn test --runInBand`. Specs that need Postgres need MIGRATION_TEST_DATABASE_URL (a local database whose
+  name ends in `_test`). CI fails when a test is skipped.
+- Public OpenAPI: `yarn openapi:generate` (commit docs/openapi and web/public/openapi.json).
+
+## Invoice intake and scheduling
+
+POST /v1/invoices returns HTTP 202 with the invoice in data (flat, no props) and initial status queued.
+options.type accepts IMMEDIATE (default) or SCHEDULE. SCHEDULE uses a future
+competenceDate (YYYY-MM-DD) and releases emission at 00:00 America/Sao_Paulo.
+data.scheduledFor is the release timestamp (ISO string), or null for
+IMMEDIATE; scheduled invoices remain queued until that instant. Dates beyond
+the configured horizon (15 days by default) return HTTP 422 with fiscal issue
+code schedule_horizon_exceeded. Intake atomically persists invoice, event and
+outbox message. Once a queue publication is acknowledged, a Redis reset can
+lose the job while the invoice stays queued; document recovery does not recover
+queued invoices.
+
+## Complementary info, saved customers, customer abroad and substitution
+
+purchaseOrder (max 60 chars, one line) and notes (max 2000) on POST /v1/invoices
+go in the DPS as serv/infoCompl/xPed and xInfComp; they change no tax. A blank
+value is dropped. Without a fiscal calculation snapshot the invoice is rejected
+instead of issued without them.
+
+Saved customers (table customers, per tenant and environment, row level
+security): after an invoice with a CPF/CNPJ and a name is accepted, the customer
+is remembered; on the next invoice with only customer.taxId the name is filled
+by InvoiceIntakeService (the request is not changed, so the idempotency hash
+is). Without a saved customer the name stays "Consumidor". GET /v1/customers
+(search), GET/PATCH/DELETE /v1/customers/:taxId; MCP customer_list,
+customer_update, customer_delete. A saved customer also keeps the NF-e recipient
+address (IBGE city code), indIeDest and state registration, saved when an NF-e
+is accepted and editable with PATCH /v1/customers/:taxId (address, indIeDest,
+stateRegistration) and customer_update.
+
+Customer abroad: customer.foreign replaces customer.taxId and customer.address
+(taxId = NIF or noTaxIdReason exempt|not_required, country ISO2 other than BR,
+postalCode, city, region, street, number, district, complement?); customer.name
+is required. The DpsBuilder adds toma with NIF or cNaoNIF and end/endExt after
+buildDps. It does not declare an export: the tax treatment does not change.
+Spreadsheets accept the optional columns tomador_nif, tomador_sem_nif,
+tomador_pais, tomador_codigo_postal, tomador_cidade, tomador_regiao,
+tomador_logradouro, tomador_numero, tomador_bairro, tomador_complemento.
+
+Substitution: POST /v1/invoices/:id/substitute (MCP nfse_substitute) with
+description (15-255 chars, subst/xMotivo, reason 99) plus optional
+service.description, purchaseOrder and notes. Customer, competence date and
+amount are copied (Sefin rule E0061 for MEI and Simples Nacional). 202 with the
+substitute queued and substitutesInvoiceId; the original stays authorized until
+the substitute is authorized, then goes authorized -> cancelled
+(nfse.invoice.cancelled with substitutedBy). A refusal leaves it authorized. The
+substitute uses a credit. Not authorized -> 409 ERROR_INVOICE_NOT_SUBSTITUTABLE.
+
+## Invoice cancellation
+
+POST /v1/invoices/:id/cancel with {"reason": "issue_error" | "service_not_provided"
+| "other", "description"?: string}. A queued invoice (scheduled or not yet
+processed) is cancelled locally: HTTP 200, status cancelled, live credit
+reservation refunded. An authorized invoice returns HTTP 202 with status
+cancelling; description (15-255 chars) is required and event 101101 is sent to
+the Sefin asynchronously. Outcome: cancelled (webhook nfse.invoice.cancelled) or
+back to authorized with lastErrorCode/lastErrorMessage (webhook
+nfse.invoice.cancellation_rejected). A processing invoice
+(being issued) accepts the request: HTTP 202, status stays processing and
+cancellationRequestedAt is set; description (15-255 chars) is required. Once the
+invoice is authorized it is cancelled automatically at the Sefin (event
+101101) and the credit is not refunded; if the emission ends rejected or
+failed the request is discarded and the reservation is refunded as usual.
+Repeating the request returns the current state (first request wins).
+retry_pending, reconciliation_required and manual_review, like other
+statuses, return 409
+ERROR_INVOICE_NOT_CANCELLABLE; an invalid or missing description for an issued
+NFS-e returns 422 ERROR_INVALID_CANCELLATION_REASON. Cancelling an issued NFS-e does not refund credit.
+
+## Fiscal engine (IBS/CBS and ISS)
+
+Every queued invoice runs a fail-fast fiscal pipeline (company fiscal profile,
+service classification, tax applicability, ISS/withholding, RTC/IBS-CBS,
+validator) driven by the transactional outbox (type invoice.calculate-taxes).
+It is always on (no feature flag). The company's tax regime comes from the
+historical company_fiscal_profiles table. customer is optional (omitted =>
+no tomador in the DPS; when sent with any data, customer.taxId is required); discount and service.fiscal are accepted at
+intake. POST /v1/invoices is asynchronous: fiscal errors are NOT returned by the
+POST; the invoice becomes rejected and the reason is in lastErrorCode and in the
+nfse.invoice.rejected webhook. Codes: FISCAL_PROFILE_MISSING,
+FISCAL_PROFILE_NOT_EFFECTIVE, FISCAL_REVIEW_REQUIRED,
+FISCAL_CLASSIFICATION_REQUIRED|INVALID|AMBIGUOUS, TAX_APPLICABILITY_UNKNOWN,
+TAX_REGIME_UNSUPPORTED, TAX_RATE_NOT_FOUND, TAX_CALCULATION_UNAVAILABLE|UNSUPPORTED,
+OPERATION_DOCUMENT_UNSUPPORTED, DPS_LAYOUT_UNSUPPORTED, DPS_SCHEMA_VALIDATION_FAILED.
+
+MEI and Simples Nacional invoices dated 2026 do not compute IBS/CBS. For the
+regular regime, IBS/CBS comes from the official RTC calculator (private
+network) using the competence date; if it is down the work is retried with
+backoff (the invoice is rejected with TAX_CALCULATION_UNAVAILABLE only after the
+attempts are exhausted). With no calculator configured and
+FISCAL_IBSCBS_UNAVAILABLE_MODE=block (default), mandatory IBS/CBS is rejected
+instead of emitted incomplete. Competence dates from 2027-01-01 in the regular
+regime return TAX_RATE_NOT_FOUND (the official engine has no 2027 rates yet and
+Corvo never estimates rates). The DPS only declares the IBS/CBS classification
+(CST, cClassTrib); Sefin consolidates the amounts.
+
+After authorization, Corvo reconciles calculated values against the authorized
+NFS-e without changing the XML. A difference above R$ 0.01 per tax sends the
+webhook nfse.invoice.fiscal_discrepancy (data: invoiceId, companyId,
+environment, status = the invoice fiscal status "authorized", differences[] with
+field/local/authorized/delta/kind). The computed
+result is persisted as an immutable invoice_fiscal_snapshots row.
+
+
+## Simples Nacional rate
+
+An ME/EPP of the Simples Nacional informs its effective total rate (the one the
+PGDAS-D shows) when the company is created: simplesRate, e.g. "6.54" (required for
+Simples Nacional), and optionally simplesIssRate (ISS rate of the bracket, only
+needed when a customer withholds ISS). To update it (for example every month),
+send simplesRate / simplesIssRate (null removes the ISS rate) in PATCH
+/v1/companies/{id}. The rate is sent on every NFS-e as pTotTribSN; an invoice of an
+ME/EPP without a rate is refused (422 simplesRate required). A MEI sends no rate: if
+it is sent, it is ignored. The same fields exist in the MCP tool company_create
+(simples_rate, simples_iss_rate). The IBS and CBS of the Simples (2027) are
+computed by the national system and are not informed.
+
+## Batch issuance (batches)
+
+POST /v1/invoices/batches (permission nfse.invoices.issue, 10 requests/minute per
+tenant, 202) issues 1 to 50 invoices in one call. Body { invoices: [...] }; each item
+is a CreateInvoice plus an optional idempotencyKey, and items may belong to
+different companies (companyId or companyTaxId). Only a body that is not a list of
+1 to 50 items fails the request (400 ERROR_VALIDATION). Each item is validated on its own: invalid
+items are returned rejected (error.code, error.message, error.details) and are not
+saved, while all the valid ones are saved in a single transaction together with
+their credit reservation and outbox message. Response data: { total, accepted,
+rejected, results[] } with one entry per item in the order sent
+({ index, status: accepted|rejected, replayed?, invoice?, error? }). In live each
+accepted item reserves one credit; items beyond the plan limit are rejected with
+ERROR_MONTHLY_LIMIT_EXCEEDED / ERROR_DAILY_LIMIT_EXCEEDED / ERROR_PLAN_BLOCKED.
+Idempotency is per item (the Idempotency-Key header is not used): repeating the
+batch returns saved items as replayed true. A key repeated inside the batch is
+rejected with ERROR_DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH. MCP: nfse_issue_batch
+(scope nfse:write), same contract in snake_case.
+
+## Pre-emission calculation (calculate)
+
+POST /v1/invoices/calculate is always available to authenticated API keys/sessions
+with nfse.invoices.issue. Same CreateInvoiceDto body; companyId wins over
+companyTaxId; company in another tenant/environment returns 404. No new permission.
+Uses exactly the standard authenticated HTTP rate limit of the other endpoints:
+RATE_LIMIT_AUTHENTICATED defaults to 300/minute per API key/session; no separate
+calculate budget/configuration. 429 includes Retry-After
+and X-RateLimit-Limit/Remaining/Reset. No dedicated calculation guard.
+
+Future competenceDate is accepted without options.type, within
+OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). The DTO is cloned and normalized
+as SCHEDULE in memory; scheduledFor is ignored and no job is scheduled. Profiles
+are resolved on the competence date, including future effective profiles.
+InvoiceCalculationService only depends on InvoiceIntakeService and
+FiscalEngineService. FiscalPipeline.executeWithPartial returns applied context
+and error; execute keeps its fail-fast Result contract for the worker.
+
+HTTP 200 {data: InvoiceCalculationResponse}: preEmission:true, status ready|blocked,
+disclaimer, competenceDate, taxRegime, classification, applicability (iss,
+issWithheld, federalWithholding, cbs, ibs, specialTreatment), taxes, withholdings,
+netReceivableAmount, collectionWaived, calculation {source,calculatorVersion,
+rulesVersion,legalReferences}, warnings, pendingFields[{field,reason}],
+blocking {code,message,step,category,retryable,details}|null, trace[{step,status,
+durationMs,reason?}]. Money and rates are decimal strings. blocked preserves only
+already computed values; missing values are not zero. Never echoes customer name
+or CPF/CNPJ. ready is a pre-emission calculation, not authorization by Sefin.
+
+VALIDATION/CONFIGURATION/CLASSIFICATION/UNSUPPORTED/CALCULATION fiscal results =>
+200 blocked. INTEGRATION => 503 with Retry-After (ceil retryAfterMs/1000, min 1,
+default 5 seconds). INTERNAL => generic 500. Invalid DTO/normalization keeps
+normal 4xx (FiscalValidationError => 422). Missing company => 404.
+HTTP errors: {statusCode,code,message,details?,requestId}, ERROR_ public prefix;
+blocking.code keeps domain code without ERROR_.
+
+No writes to nfse_invoices, nfse_invoice_events, nfse_dps_sequences,
+outbox_messages, invoice_fiscal_snapshots, invoice_fiscal_reconciliations,
+credit_transactions or webhook_deliveries; no BullMQ, S3 or Sefin calls and no
+emission credits consumed. The external tax engine is called Calculadora RTC;
+calculate is the pre-emission endpoint. See docs/fiscal/examples.md and
+api/FRONTEND_API.md for requests/responses/errors and prerequisites.
+
+## Company creation and fiscal setup
+
+POST /v1/companies requires legalName, taxId (CNPJ), taxRegime (MEI | Simples
+Nacional), municipalityCode (7-digit IBGE) and, for Simples Nacional, simplesRate. Corvo serves only MEI and Simples
+Nacional: any other regime returns 422 ERROR_TAX_REGIME_NOT_SUPPORTED. Corvo does
+not generate or compute the DAS. The CNPJ of a company cannot be changed
+(PATCH accepts the current taxId and ignores it; another value returns 422).
+municipalReg is optional and is stored but NOT sent in the DPS unless
+sendMunicipalReg=true (default false): Receita rejects it (E0120) when the
+municipality has no complementary data for the company. defaultServiceCode (6-digit cTribNac),
+simpleNational (defaults from the regime), specialRegime, tradeName and address
+are optional. The regime is not stored on the company: the request creates the
+first company_fiscal_profiles row, valid from today and already approved by the
+caller (user or API key, reviewedBy); declaring the regime is the confirmation.
+Company responses read taxRegime, simpleNational and specialRegime from the open
+profile (taxRegime null when none). For MEI and Simples Nacional the flow is:
+POST /companies, upload the certificate, POST /invoices. No service tax profile
+is needed without a customer or with a CPF customer (classification falls back to
+the official catalog by service.code). With a CNPJ customer the federal
+withholding needs the service withholdingPolicy: without a service tax profile
+the calculation is blocked with TAX_APPLICABILITY_UNKNOWN and pending field
+service.withholdingPolicy; create and approve a profile with NONE_CONFIRMED or
+CONFIGURED. The profile is also required when the regime needs IBS/CBS or
+configured ISS (FISCAL_CLASSIFICATION_REQUIRED lists the missing fields). setupGaps =
+municipality_code | certificate. Advanced and
+optional: PUT .../fiscal-profile (confirm:true approves), POST
+.../fiscal-profile/{profileId}/approve, POST .../service-tax-profiles and
+.../service-tax-profiles/{id}/approve. In live an existing unreviewed or rejected
+service profile or fiscal profile is rejected with FISCAL_REVIEW_REQUIRED.
+Approved service profiles are immutable (409 immutable_approved_profile); DELETE
+only removes expired, unapproved ones. A PATCH that changes the regime on the day
+the profile started returns 409 profile_validity_conflict.
+
+## Fiscal profile API and telemetry
+
+GET/PUT /v1/companies/{id}/fiscal-profile; POST
+/v1/companies/{id}/fiscal-profile/{profileId}/approve. PUT accepts taxRegime,
+simpleNational, specialTaxRegime, ibsCbsRegularOption, ibsCbsRegularFrom,
+validFrom and confirm; confirm:true approves as the acting user.
+GET/POST /v1/companies/{id}/service-tax-profiles; PATCH
+/v1/companies/{id}/service-tax-profiles/{serviceId}; GET date=YYYY-MM-DD.
+view uses nfse.companies.view; writes use nfse.companies.manage.
+There is no fiscal-services route. CreateInvoiceDto service.serviceProfileId is
+separate from service.fiscal {nbsCode,cst,classCode,operationIndicator}.
+customer.address.municipalityCode is 7-digit IBGE; customer may be omitted only
+where allowed by the regime/operation. service.code defaults to the company
+defaultServiceCode, then to 100901 (LC 116 10.09); service.description is optional
+(falls back to the service code name). amount and discount are numbers, email is
+boolean (or options.email.send). Profile approval in live still needs fiscal
+operational governance; examples use test.
+
+OpenTelemetry uses corvo.* names (service identity greenflow-backend is unchanged).
+Meters/scopes/attribute keys formerly greenflow.* are migrated only for telemetry;
+Sentry contexts, Redis/cookies, service names and external hosts keep identity.
+Fiscal instruments are centralized in fiscal.metrics.ts:
+corvo.fiscal.pipeline.duration, corvo.fiscal.step.duration,
+corvo.fiscal.step.failed.total, corvo.fiscal.step.skipped.total,
+corvo.fiscal.dps.validation.failed.total, corvo.nfse.authorization.failed.total,
+corvo.fiscal.reconciliation.mismatch.total, corvo.fiscal.calculate.total
+(status=ready|blocked|error), corvo.fiscal.calculate.duration.
+RTC: corvo.rtc.calculation.duration, corvo.rtc.request.duration,
+corvo.rtc.calculation.failed.total, corvo.rtc.version_info.
+Outbox: corvo.outbox.published.total, corvo.outbox.publish.failed.total,
+corvo.outbox.dead.total, corvo.outbox.claim_to_publish.duration,
+corvo.outbox.pending.oldest_age. Durations/age use seconds.
+See docs/fiscal/observability.md for mapping, attributes, alerts and safe logging;
+runbooks are under docs/fiscal/runbooks. Do not log PFX, passwords, full XML or
+complete personal documents. Local tests do not mean Sefin homologation.
+
+## MCP for AI agents
+
+Server https://api.corvo.tech/mcp (JSON-RPC, POST, Bearer). OAuth 2.1 + PKCE
+S256, public clients with dynamic registration (POST /mcp/register); discovery
+at /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server.
+GET /mcp/authorize redirects to the dashboard (DASHBOARD_URL/mcp/authorize), where
+login and consent happen; the dashboard calls GET/POST /v1/mcp/consent with its
+session cookie. Scopes nfse:read, nfse:write (a member can only grant what their
+role allows). Tools: cnpj_lookup, company_create, company_get, company_list, company_update, company_fiscal_status, company_numbering_check, certificate_upload, nfse_issue, nfse_issue_batch, nfse_calculate, nfse_get, nfse_list, nfse_query, nfse_cancel, nfse_substitute, nfse_repeat, nfse_review, nfse_download_pdf, nfse_get_download_url, nfse_get_package_url, nfse_email_resend, invoices_overview, accountant_package_send, import_create, import_get, import_list, import_rows, import_fix_row, import_emit, import_discard, schedule_list, schedule_get, schedule_update, schedule_pause, schedule_resume, schedule_cancel, schedule_runs, customer_list, customer_update, customer_delete, service_favorite_list, service_favorite_create, service_favorite_delete, webhook_deliveries_list, webhook_delivery_retry, credits_balance, credits_purchase, payment_status, billing_usage. nfe_validate, nfe_repeat, nfe_correct, nfe_inutilize, nfe_number_gaps, nfe_settings_get, nfe_settings_update; the invoice tools take `type`; in self-hosted mode the purchase steps are left out. Tool
+failures return isError results. The user picks test or live on the consent screen; the connection stays in that environment (reconnect to switch). Dashboard lists
+connections with usage (GET /v1/mcp/connections) and revokes (DELETE
+/v1/mcp/connections/{id}); admins (settings.manage) see and revoke all of the
+workspace. One connection per user, workspace and client; reconnecting reuses it.

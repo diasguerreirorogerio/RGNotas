@@ -1,0 +1,57 @@
+# Dependencies and generated artifacts, at any service depth.
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+graphify-out/
+playwright-report/
+test-results/
+output/
+tmp/
+.tmp/
+.temp/
+# Runtime storage directories only. A bare `storage/` also ignored the source folder api/src/infra/storage.
+/storage/
+/api/storage/
+*.log
+*.sarif
+
+# Local configuration and credentials. Only examples belong in Git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# Public ICP-Brasil CA chain used for the SEFAZ mTLS trust (no private keys; see certs/README.md).
+!api/src/infra/external/nfe/sefaz/certs/icp-brasil-chain.pem
+.aws/
+.vercel/
+carrosseis/
+
+# Local agent/editor state carried over from the old repositories.
+.agents/
+.codex/
+.superpowers/
+.claude/
+.verboo/
+.codewright/
+.codewright-output/
+_bmad-output/
+AGENTS.md
+.DS_Store
+.idea/
+
+# Generated quality reports.
+audit-report.json
+lint-report.json
+jscpd-report.json
+quality-report.json
+quality-report.md
