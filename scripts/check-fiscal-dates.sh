@@ -17,7 +17,7 @@ done
 
 cd "$(dirname "$0")/.."
 file="docs/fiscal/fiscal-dates.json"
-repo_url="https://github.com/corvo-technology/rgnotas-nfse/blob/main"
+repo_url="https://github.com/diasguerreirorogerio/RGNotas/blob/main"
 [ -n "$today" ] || today="$(date -u +%F)"
 
 # dias desde 1970 (funciona no GNU date e no BSD date)

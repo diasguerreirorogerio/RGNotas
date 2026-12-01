@@ -40,7 +40,7 @@ describePostgres('PlatformCreditGrantService on PostgreSQL (RLS role)', () => {
   const adminTenant = randomUUID();
   const actor = {
     authUserId: randomUUID(),
-    email: 'admin@corvo.tech',
+    email: 'admin@rgconnect.tech',
     ipHash: null,
   };
   const body = { amount: 10, reason: 'cortesia de teste', notifyUser: false };

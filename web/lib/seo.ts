@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 
 /**
- * Public origin. The apex (`https://corvo.tech`) already 301s here at the edge;
- * sitemaps, canonicals and in-app redirects must keep using this host.
+ * Public origin. Sitemaps, canonicals and in-app redirects must use this host.
  */
-export const SITE_URL = "https://www.corvo.tech";
+export const SITE_URL = "https://rgnota.rgconnect.tech";
+/**
+ * Other hosts that serve the same site and must 301 to SITE_URL in one hop (for example an apex
+ * domain in front of a www origin). Empty: the site has a single host.
+ */
+export const SITE_ALIAS_HOSTS: readonly string[] = [];
 export const SITE_NAME = "RGNotas";
 export const SEO_LOCALES = ["en", "pt"] as const;
 export type SeoLocale = (typeof SEO_LOCALES)[number];
@@ -12,7 +16,7 @@ export const DEFAULT_SEO_LOCALE: SeoLocale = "pt";
 /** Organization url: one value for both languages, because the @id is shared. */
 export const ORGANIZATION_URL = SITE_URL;
 /** Official profiles for schema.org sameAs. The X profile is left out until its handle is confirmed in the repo or on the site. */
-export const ORGANIZATION_SAME_AS = ["https://github.com/corvo-technology"];
+export const ORGANIZATION_SAME_AS = ["https://github.com/diasguerreirorogerio/RGNotas"];
 /** Social-sharing card (1200x630), used by Open Graph and Twitter. */
 export const OG_IMAGE_PATH = "/og-rgnotas-1200x630.png";
 

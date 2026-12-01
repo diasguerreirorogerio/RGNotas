@@ -73,7 +73,7 @@ describe("AttentionPage", () => {
 });
 
 const ev = (id: string, over: Partial<PlatformAuditEvent> = {}): PlatformAuditEvent => ({
-  id, actorEmail: "owner@corvo.tech", action: "credit_grant", targetTenantId: "t-1", targetUserId: "u-1",
+  id, actorEmail: "owner@rgconnect.tech", action: "credit_grant", targetTenantId: "t-1", targetUserId: "u-1",
   reason: `reason ${id}`, payload: {}, success: true, createdAt: "2026-11-22T10:00:00Z", ...over,
 });
 
@@ -87,7 +87,7 @@ describe("AuditPage", () => {
     await screen.findAllByText(tu.actions.credit_grant);
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByText("owner@corvo.tech")).toBeTruthy();
+    expect(within(rows[0]).getByText("owner@rgconnect.tech")).toBeTruthy();
     expect(within(rows[0]).getByText("reason a")).toBeTruthy();
     expect(within(rows[0]).getByText(tu.success)).toBeTruthy();
     expect(rows[0].querySelector('a[href="/app/admin/users/u-1"]')).not.toBeNull();

@@ -15,7 +15,7 @@ const ref: NoteRef = {
   invoiceId: 'i1',
 };
 
-function build(origin: string | null = 'https://api.corvo.tech/v1') {
+function build(origin: string | null = 'https://apirgnotas.rgconnect.tech/v1') {
   const rows: Array<DownloadLinkRecord & { revoked: boolean }> = [];
   const repo = {
     findActive: jest.fn((tenantId: string, kind: string, id: string) =>
@@ -66,7 +66,7 @@ describe('DownloadLinkService', () => {
     const { service } = build();
     const urls = await service.urlsFor(ref);
     expect(urls.page).toMatch(
-      /^https:\/\/api\.corvo\.tech\/d\/[A-Za-z0-9_-]{43}$/,
+      /^https:\/\/apirgnotas\.rgconnect\.tech\/d\/[A-Za-z0-9_-]{43}$/,
     );
     expect(urls.pdf).toBe(`${urls.page}/pdf`);
     expect(urls.xml).toBe(`${urls.page}/xml`);

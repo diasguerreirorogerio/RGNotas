@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { PUBLISHED_DOC_SLUGS } from "./lib/docs/slugs";
-import { SITE_URL } from "./lib/seo";
+import { SITE_ALIAS_HOSTS, SITE_URL } from "./lib/seo";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -132,19 +132,23 @@ function docTarget(locale: "en" | "pt", slug: string | undefined): string | null
   return null;
 }
 
+/** True for a host that redirects to SITE_URL (never SITE_URL itself, so there is no loop). */
+const isAliasHost = (hostname: string) =>
+  hostname !== new URL(SITE_URL).hostname && SITE_ALIAS_HOSTS.includes(hostname);
+
 const gone = () =>
   new NextResponse("Gone", { status: 410, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 /**
- * One hop to `pathname` on the request host. An apex request is sent to SITE_URL in the same
- * response, so we never 301 to `https://corvo.tech/...` and then again to www.
- * Query string is kept (canonical tags already omit it). The apex host is not a canonical.
+ * One hop to `pathname` on the request host. A request on an alias host (SITE_ALIAS_HOSTS) is
+ * sent to SITE_URL in the same response, so it never takes two redirects.
+ * Query string is kept (canonical tags already omit it). An alias host is not a canonical.
  */
 function redirectTo(request: NextRequest, pathname: string, status: 301 | 308) {
   const target = new URL(request.url);
   target.pathname = pathname;
   target.hash = "";
-  if (target.hostname === "corvo.tech") {
+  if (isAliasHost(target.hostname)) {
     const canonical = new URL(SITE_URL);
     target.protocol = canonical.protocol;
     target.hostname = canonical.hostname;
@@ -156,13 +160,13 @@ function redirectTo(request: NextRequest, pathname: string, status: 301 | 308) {
   return NextResponse.redirect(target, status);
 }
 
-/** Rewrites a redirect Location that next-intl built on the apex host. */
+/** Rewrites a redirect Location that next-intl built on an alias host. */
 function retargetApex(request: NextRequest, response: NextResponse) {
-  if (request.nextUrl.hostname !== "corvo.tech") return response;
+  if (!isAliasHost(request.nextUrl.hostname)) return response;
   const location = response.headers.get("location");
   if (!location) return response;
   const target = new URL(location, request.url);
-  if (target.hostname !== "corvo.tech") return response;
+  if (!isAliasHost(target.hostname)) return response;
   const canonical = new URL(SITE_URL);
   target.protocol = canonical.protocol;
   target.hostname = canonical.hostname;
@@ -174,7 +178,7 @@ function retargetApex(request: NextRequest, response: NextResponse) {
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const bare = stripTrailingSlash(pathname);
-  const onApex = request.nextUrl.hostname === "corvo.tech";
+  const onApex = isAliasHost(request.nextUrl.hostname);
 
   if (GONE_PATHS.has(bare)) return gone();
 
@@ -225,21 +229,20 @@ export function proxy(request: NextRequest) {
   const blogMatch = bare.match(/^(?:\/en)?(\/blog(?:\/.*)?)$/);
   if (blogMatch) return redirectTo(request, `/pt${blogMatch[1]}`, 301);
 
-  // Leftover trailing slash (/terms/ is already handled above). One hop, including to www.
+  // Leftover trailing slash (/terms/ is already handled above). One hop, including to SITE_URL.
   if (bare !== pathname) {
     if (!servesContent(bare)) return notFound(request, locale);
     return redirectTo(request, bare, 301);
   }
 
-  // Apex request for a URL we serve: 301 straight to www. Cloudflare already does this on the
-  // public edge; this covers a request that still reaches the app, without pointing canonicals at the apex.
+  // Alias-host request for a URL we serve: 301 straight to SITE_URL, without pointing canonicals at the alias.
   if (onApex && servesContent(bare)) return redirectTo(request, bare, 301);
 
   // Skip i18n routing for paths outside [locale] (e.g., /login, /api)
   const hasLocalePrefix = /^\/(en|pt)(\/|$)/.test(pathname);
   const isNonLocalePath = !hasLocalePrefix && pathname !== "/";
 
-  // The public API lives on api.corvo.tech; /v1/* on the site is a plain 404, not a redirect to home.
+  // The public API lives on apirgnotas.rgconnect.tech; /v1/* on the site is a plain 404, not a redirect to home.
   if (pathname === "/v1" || pathname.startsWith("/v1/")) {
     return notFound(request, locale);
   }

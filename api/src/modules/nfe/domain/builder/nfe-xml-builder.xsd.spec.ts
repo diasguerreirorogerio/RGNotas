@@ -23,7 +23,7 @@ const builderOf = (input: Parameters<typeof buildDraft>[0]) =>
     .withRespTec({
       cnpj: '11222333000181',
       contact: 'RGNotas Suporte',
-      email: 'suporte@corvo.tech',
+      email: 'contato@rgconnect.tech',
       phone: '1133334444',
     });
 

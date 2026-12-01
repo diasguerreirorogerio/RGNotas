@@ -2,9 +2,9 @@
   "openapi": "3.0.0",
   "info": {
     "contact": {
-      "email": "contato@corvo.tech",
+      "email": "contato@rgconnect.tech",
       "name": "RGNotas",
-      "url": "https://corvo.tech"
+      "url": "https://rgnota.rgconnect.tech"
     },
     "description": "The RGNotas API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.\n\n## Authentication\nSend your key in the `x-api-key` header. Keys are created in the dashboard and come in two environments:\n\n- `rgnotas_test_...` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.\n- `rgnotas_live_...` works on the **live** environment: invoices are real and each one uses a credit.\n\nA key only sees the data of its own environment. Every route needs a permission (for example `nfse.invoices.issue`) that the key must carry; without it the answer is 403.\n\n## Responses\nSuccessful answers are wrapped: `{ \"data\": ... }`. Lists are `{ \"data\": [...], \"pagination\": { \"limit\", \"hasMore\", \"nextCursor\" } }`: pass `nextCursor` as `cursor` to get the next page. Errors are `{ \"statusCode\", \"code\", \"message\", \"details\"?, \"requestId\" }`. Fields are `camelCase`, except in billing, schedules and imports, which use `snake_case`.\n\n## Issuing is asynchronous\n`POST /invoices` answers 202 with the invoice queued. Follow it with `GET /invoices/{id}` or the invoice webhooks until `status` is final (`authorized`, `rejected`, `failed`, `cancelled`).\n\n## Idempotency\nSend an `Idempotency-Key` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`.\n\n## Rate limits\nEvery answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds). When exceeded the API answers 429 with `Retry-After` (seconds).",
     "license": {
@@ -16,8 +16,8 @@
   },
   "servers": [
     {
-      "description": "Production (corvo.tech)",
-      "url": "https://api.corvo.tech/v1"
+      "description": "Production (rgnota.rgconnect.tech)",
+      "url": "https://apirgnotas.rgconnect.tech/v1"
     },
     {
       "description": "Self-hosted instance: use the public API address (`PUBLIC_API_URL`) of your installation.",
@@ -86,7 +86,7 @@
   ],
   "externalDocs": {
     "description": "Guides and examples",
-    "url": "https://corvo.tech/docs"
+    "url": "https://rgnota.rgconnect.tech/docs"
   },
   "paths": {
     "/billing/plan": {

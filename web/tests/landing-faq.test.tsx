@@ -41,14 +41,14 @@ describe("landing FAQ", () => {
     expect(link("Conhecer a NFC-e")).toBe("/pt/nfc-e");
     expect(link("Ver os planos")).toBe("/pt#pricing");
     expect(link("Ver como conectar")).toBe("/pt/docs/payment-integrations");
-    expect(link("Ver os SDKs")).toBe("/pt/docs/sdks");
+    expect(link("Ver como integrar")).toBe("/pt/docs/sdks");
     expect(link("Ver o MCP")).toBe("/pt/docs/mcp");
-    expect(link("Ver o código no GitHub")).toBe("https://github.com/corvo-technology/rgnotas-nfse");
+    expect(link("Ver o código no GitHub")).toBe("https://github.com/diasguerreirorogerio/RGNotas");
   });
 
-  it("covers municipalities, issuing (with email, certificate and regimes), several CNPJs, payment platforms and SDKs", () => {
+  it("covers municipalities, issuing (with email, certificate and regimes), several CNPJs, payment platforms and integration", () => {
     wrap("pt");
-    for (const question of ["A RGNotas atende o município da minha empresa?", "A RGNotas emite a nota por mim?", "Posso emitir notas para mais de um CNPJ na RGNotas?", "Com quais plataformas de pagamento a RGNotas se integra?", "A RGNotas tem SDK para a minha linguagem ou MCP para agentes de IA?"])
+    for (const question of ["A RGNotas atende o município da minha empresa?", "A RGNotas emite a nota por mim?", "Posso emitir notas para mais de um CNPJ na RGNotas?", "Com quais plataformas de pagamento a RGNotas se integra?", "Como integro a RGNotas no meu sistema ou num agente de IA?"])
       expect(screen.getByText(question)).toBeTruthy();
     const issues = screen.getByText("A RGNotas emite a nota por mim?").closest("details")!.textContent!;
     for (const part of ["certificado A1", "e-mail", "MEI e Simples Nacional"]) expect(issues).toContain(part);
@@ -86,7 +86,7 @@ describe("landing FAQ", () => {
     expect(sdks.textContent).toMatch(/MCP/);
     for (const client of ["Claude", "Cursor"]) expect(sdks.textContent).toContain(client);
     expect([...sdks.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([`/${locale}/docs/sdks`, `/${locale}/docs/mcp`]);
-    expect(faqMarkdown(locale)).toContain(`https://www.corvo.tech/${locale}/docs/mcp`);
+    expect(faqMarkdown(locale)).toContain(`https://rgnota.rgconnect.tech/${locale}/docs/mcp`);
   });
 
   it.each(["pt", "en"] as const)("the structured data says exactly what the visible FAQ says in %s", (locale) => {
@@ -104,7 +104,7 @@ describe("landing FAQ", () => {
       expect(buildLlmsTxt(locale)).toContain(entity.name);
       expect(buildLlmsFull(locale)).toContain(entity.name);
     }
-    expect(buildLlmsTxt(locale)).toContain(`https://www.corvo.tech/${locale}/docs/municipalities`);
+    expect(buildLlmsTxt(locale)).toContain(`https://rgnota.rgconnect.tech/${locale}/docs/municipalities`);
   });
 
   it("is the last section of the landing, right before the footer", () => {

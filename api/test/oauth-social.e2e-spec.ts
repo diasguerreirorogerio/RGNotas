@@ -8,7 +8,8 @@ import {
 
 jest.setTimeout(180_000);
 
-const CALLBACK = 'https://corvo.tech/api/proxy/v1/auth/oauth/google/callback';
+const CALLBACK =
+  'https://rgnota.rgconnect.tech/api/proxy/v1/auth/oauth/google/callback';
 
 describe('Social sign-in (e2e)', () => {
   let ctx: E2eTestApp;

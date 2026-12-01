@@ -27,7 +27,9 @@ const connection: IntegrationConnection = {
 };
 const req = { authContext: { activeTenantId: TENANT } } as never;
 
-function setup(publicApiUrl: string | undefined = 'https://api.corvo.tech') {
+function setup(
+  publicApiUrl: string | undefined = 'https://apirgnotas.rgconnect.tech',
+) {
   const registry = new ConnectorRegistry();
   registry.register({
     manifest: {
@@ -70,9 +72,9 @@ function setup(publicApiUrl: string | undefined = 'https://api.corvo.tech') {
 describe('IntegrationsController webhookUrl', () => {
   const path = '/v1/integrations/inbound/PUBLICID123456789012345';
   it('is always a full address: PUBLIC_API_URL is used by its origin only', async () => {
-    const { controller } = setup('https://api.corvo.tech/v1/');
+    const { controller } = setup('https://apirgnotas.rgconnect.tech/v1/');
     const [item] = await controller.list(req);
-    expect(item.webhookUrl).toBe(`https://api.corvo.tech${path}`);
+    expect(item.webhookUrl).toBe(`https://apirgnotas.rgconnect.tech${path}`);
   });
   it('falls back to the address the request came in on when PUBLIC_API_URL is not set', async () => {
     const { controller } = setup('');
@@ -105,7 +107,7 @@ describe('IntegrationsController', () => {
       credentials: { appId: 'abc' },
     });
     expect(result.webhookUrl).toBe(
-      'https://api.corvo.tech/v1/integrations/inbound/PUBLICID123456789012345',
+      'https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUBLICID123456789012345',
     );
     const json = JSON.stringify(result);
     expect(json).not.toContain('SECRET-ENC');
@@ -194,7 +196,7 @@ describe('IntegrationsController', () => {
       credentials: {},
     });
     expect(created.webhookUrl).toBe(
-      'https://api.corvo.tech/v1/integrations/inbound/PUBLICID123456789012345?webhookSecret=a%20b%26c',
+      'https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUBLICID123456789012345?webhookSecret=a%20b%26c',
     );
     expect(created.secrets).toEqual({ webhookSecret: 'a b&c' });
     (connections.get as jest.Mock).mockResolvedValue(abacate);

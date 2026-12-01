@@ -5,9 +5,8 @@ import ApiDocsPage from "@/app/[locale]/api-docs/page";
 import DocsSectionPage from "@/app/[locale]/docs/[...section]/page";
 import StartPage from "@/app/[locale]/start/page";
 import LandingPage from "@/app/[locale]/page";
-import { SDKS } from "@/lib/sdks";
 import { SITE_URL } from "@/lib/seo";
-import { breadcrumbList, docsCrumbs, sdkSourceCode } from "@/lib/structured-data";
+import { breadcrumbList, docsCrumbs } from "@/lib/structured-data";
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => undefined,
@@ -45,15 +44,13 @@ describe("structured data", () => {
     expect(data.map((d) => d["@type"])).toEqual(["HowTo", "BreadcrumbList"]);
   });
 
-  it.each(["pt", "en"] as const)("%s sdks docs page lists every official SDK as SoftwareSourceCode, other pages do not", async (locale) => {
-    const sdks = jsonLd(await DocsSectionPage({ params: Promise.resolve({ locale, section: ["sdks"] }) }));
-    const list = sdks.find((d) => d["@type"] === "ItemList");
-    expect(items(list)).toHaveLength(SDKS.length);
-    expect(JSON.stringify(list)).toContain("SoftwareSourceCode");
-    expect(sdkSourceCode(locale)).toEqual(list);
-    const other = jsonLd(await DocsSectionPage({ params: Promise.resolve({ locale, section: ["errors"] }) }));
-    expect(other.map((d) => d["@type"])).toEqual(["TechArticle", "BreadcrumbList"]);
+  it.each(["pt", "en"] as const)("%s docs pages carry TechArticle and breadcrumbs only (no SDK list)", async (locale) => {
+    for (const section of ["sdks", "errors"]) {
+      const data = jsonLd(await DocsSectionPage({ params: Promise.resolve({ locale, section: [section] }) }));
+      expect(data.map((d) => d["@type"])).toEqual(["TechArticle", "BreadcrumbList"]);
+    }
   });
+
 
   it.each(["pt", "en"] as const)("%s landing offers are all BRL with a numeric price, no ratings, unique @ids", async (locale) => {
     const data = jsonLd(await LandingPage({ params: Promise.resolve({ locale }) }));

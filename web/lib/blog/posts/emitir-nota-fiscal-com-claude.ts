@@ -43,7 +43,7 @@ export const post: BlogPost = {
       kind: "ol",
       items: [
         "No Claude Desktop, abra **Configurações** e depois **Conectores**.",
-        "Clique em **Adicionar conector personalizado**, dê o nome **RGNotas** e cole este endereço: `https://api.corvo.tech/mcp`.",
+        "Clique em **Adicionar conector personalizado**, dê o nome **RGNotas** e cole este endereço: `https://apirgnotas.rgconnect.tech/mcp`.",
         "Clique em **Conectar**. O navegador abre na RGNotas.",
         "Entre na sua conta, escolha o **workspace** e o **ambiente** e clique em **Permitir**.",
         "Volte ao Claude: as ferramentas da RGNotas já estão disponíveis.",

@@ -46,7 +46,7 @@ Existing files to edit:
 | `web/messages/pt.json` and `web/messages/en.json` | copy what `kiwify` has: the invoice-origin label ("Sale (Kiwify)", near the top of the file), the connect-flow description ("Approved sales on Kiwify.") and the card text under `IntegrationsPage.platforms` |
 | `web/lib/docs/content/pt.ts` and `en.ts` | a section for the platform under `payment-integrations` (credentials, steps, events, refunds), and update the page description |
 | `web/tests/docs-integrations.test.ts` | assert the terms your docs section must contain |
-| `web/lib/integrations-catalog.ts` | add the card to `INTEGRATION_PLATFORMS`; this is what the public [/integrations](https://corvo.tech/integrations) page lists |
+| `web/lib/integrations-catalog.ts` | add the card to `INTEGRATION_PLATFORMS`; this is what the public [/integrations](https://rgnota.rgconnect.tech/integrations) page lists |
 | `web/tests/integrations-page.test.tsx`, `web/tests/invoice-origin.test.tsx` | extend the existing assertions |
 
 To see all of this in one diff, open a recent connector PR (for example `git diff origin/main...origin/feat/conector-mercadopago --stat` while that branch exists, or the Hotmart and Kiwify PRs in the history). The list above was taken from there.
@@ -205,4 +205,4 @@ CI (`.github/workflows/ci.yml`, `.github/workflows/security.yml`) will block the
 
 ## 9. The public page
 
-The public [/integrations](https://corvo.tech/integrations) page lists platforms from `web/lib/integrations-catalog.ts`; the text on each card comes from `IntegrationsPage.platforms` in `web/messages/pt.json` and `en.json`. Add your platform there in the same PR, so the page and the code do not disagree.
+The public [/integrations](https://rgnota.rgconnect.tech/integrations) page lists platforms from `web/lib/integrations-catalog.ts`; the text on each card comes from `IntegrationsPage.platforms` in `web/messages/pt.json` and `en.json`. Add your platform there in the same PR, so the page and the code do not disagree.

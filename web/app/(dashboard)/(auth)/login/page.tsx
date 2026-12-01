@@ -459,7 +459,7 @@ function LoginPageContent() {
                 <span className="text-[#8fd6a0]">&lt;sua-chave-de-integração&gt;</span>
               </div>
               <div className="mt-1.5 text-text-3">
-                <span className="text-text">curl</span> -X POST api.corvo.tech/v1/invoices \
+                <span className="text-text">curl</span> -X POST apirgnotas.rgconnect.tech/v1/invoices \
               </div>
               <div className="pl-4 text-text-3">
                 -H <span className="text-[#8fd6a0]">&quot;x-api-key: $RGNOTAS_API_KEY&quot;</span>

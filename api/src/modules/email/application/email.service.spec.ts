@@ -51,7 +51,9 @@ describe('EmailService', () => {
           to: 'new@example.com',
           email: expect.objectContaining({
             subject: 'Sua conta no RGNotas está pronta',
-            html: expect.stringContaining('href="https://www.corvo.tech/app"'),
+            html: expect.stringContaining(
+              'href="https://rgnota.rgconnect.tech/app"',
+            ),
           }),
         }),
         expect.any(Object),
@@ -62,7 +64,7 @@ describe('EmailService', () => {
   describe('enqueueCreditsLow', () => {
     it('enqueues the credits-low template with the billing link', async () => {
       const withUrl = new EmailService(mockQueue, {
-        get: jest.fn().mockReturnValue('https://corvo.tech/app'),
+        get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
       } as unknown as ConfigService);
 
       await withUrl.enqueueCreditsLow({
@@ -80,7 +82,7 @@ describe('EmailService', () => {
           to: 'admin@example.com',
           email: expect.objectContaining({
             html: expect.stringContaining(
-              'href="https://corvo.tech/app/billing"',
+              'href="https://rgnota.rgconnect.tech/app/billing"',
             ),
             text: expect.stringContaining('3 de 15'),
           }),
@@ -92,7 +94,7 @@ describe('EmailService', () => {
   describe('schedule notices', () => {
     const withUrl = () =>
       new EmailService(mockQueue, {
-        get: jest.fn().mockReturnValue('https://corvo.tech/app'),
+        get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
       } as unknown as ConfigService);
 
     it('enqueues the retry notice with the schedules, the reason and both links', async () => {
@@ -111,7 +113,7 @@ describe('EmailService', () => {
           email: expect.objectContaining({
             text: expect.stringContaining('Acme Ltda (R$ 150,00)'),
             html: expect.stringContaining(
-              'href="https://corvo.tech/app/billing"',
+              'href="https://rgnota.rgconnect.tech/app/billing"',
             ),
           }),
         }),
@@ -133,7 +135,7 @@ describe('EmailService', () => {
           kind: 'schedule-paused',
           email: expect.objectContaining({
             html: expect.stringContaining(
-              'href="https://corvo.tech/app/schedules"',
+              'href="https://rgnota.rgconnect.tech/app/schedules"',
             ),
             text: expect.stringContaining('Acme Ltda'),
           }),

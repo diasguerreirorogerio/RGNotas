@@ -300,7 +300,7 @@ export default function ApiKeysPage() {
             <span className="text-text">
               &quot;X-API-KEY: <span className="text-accent">crv_live_****...****8f3a</span>&quot;
             </span>{" "}
-            <span className="text-text-3">https://api.corvo.tech/v1/invoices</span>
+            <span className="text-text-3">https://apirgnotas.rgconnect.tech/v1/invoices</span>
           </code>
         </pre>
       </Card>

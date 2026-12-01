@@ -28,7 +28,7 @@ const stripe = { id: "stripe", name: "Stripe", version: "1", credentialFields: [
 const kiwify = { id: "kiwify", name: "Kiwify", version: "1", credentialFields: [{ key: "token", label: "Webhook token", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Create a webhook on Kiwify without affiliations or co-productions." }, supportedFlows: ["order"] };
 const hotmart = { id: "hotmart", name: "Hotmart", version: "1", credentialFields: [{ key: "hottok", label: "Hotmart hottok", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Add the webhook on Hotmart, paste your hottok and send a test." }, supportedFlows: ["purchase"] };
 const company = { id: "co1", legalName: "Acme Ltda", tradeName: "Acme" };
-const connection = (over: Record<string, unknown> = {}) => ({ id: "c1", provider: "woovi", environment: "test", companyId: "co1", state: "active", externalAccountId: "acc", activeFrom: null, webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB", createdAt: "2026-10-29T12:00:00Z", ...over });
+const connection = (over: Record<string, unknown> = {}) => ({ id: "c1", provider: "woovi", environment: "test", companyId: "co1", state: "active", externalAccountId: "acc", activeFrom: null, webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB", createdAt: "2026-10-29T12:00:00Z", ...over });
 const sale = (over: Record<string, unknown> = {}) => ({ id: "s1", operationKey: "charge:1", commercialState: "paid", fiscalStatus: "submitted", blockReason: null, amountCents: 4990, currency: "BRL", customer: { name: "Maria", email: null, taxId: "52998224725", taxIdMasked: false }, paidAt: "2026-10-29T15:00:00Z", invoiceId: "inv1", createdAt: "2026-10-29T15:00:00Z", updatedAt: "2026-10-29T15:00:00Z", ...over });
 const waiting = (id: string) => sale({ id, fiscalStatus: "needs_attention", blockReason: "customer_tax_id_missing", invoiceId: null, customer: { name: "Joao", email: null, taxId: null, taxIdMasked: true } });
 const rule = (over: Record<string, unknown> = {}) => ({ id: "r1", externalProductId: null, service: { description: "Consultoria" }, sendEmail: true, allowAnonymousCustomer: false, ...over });
@@ -224,7 +224,7 @@ describe("Connect page", () => {
     await screen.findByText("Connected!");
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "woovi", companyId: "co1", environment: "test", credentials: {} }));
     expect(mocks.putRules).toHaveBeenCalledWith("c1", [{ service: {}, sendEmail: true }]);
-    expect(screen.getByText("https://api.corvo.tech/v1/integrations/inbound/PUB")).toBeTruthy();
+    expect(screen.getByText("https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB")).toBeTruthy();
     expect(screen.getByText("Create a webhook on Woovi.")).toBeTruthy();
     expect(screen.getByText("Webhook token (Authorization header)")).toBeTruthy();
     expect(screen.getByText("tok_123")).toBeTruthy();
@@ -262,7 +262,7 @@ describe("Connect page", () => {
   });
 
   it("AbacatePay asks for the API key, generates the webhook secret and warns that the secret in the address is shown only once", async () => {
-    mocks.create.mockResolvedValue(connection({ provider: "abacatepay", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "abacatepay", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
     mocks.validate.mockResolvedValue(connection());
     mocks.putRules.mockResolvedValue([]);
     mocks.activate.mockResolvedValue(connection());
@@ -282,7 +282,7 @@ describe("Connect page", () => {
   });
 
   it("PushinPay asks for no credential, shows the generated secret and header token once, and gives the guide", async () => {
-    mocks.create.mockResolvedValue(connection({ provider: "pushinpay", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3", webhookToken: "TK9" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "pushinpay", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3", webhookToken: "TK9" } }));
     mocks.validate.mockResolvedValue(connection());
     mocks.putRules.mockResolvedValue([]);
     mocks.activate.mockResolvedValue(connection());
@@ -302,7 +302,7 @@ describe("Connect page", () => {
 
   it("Stripe creates with no key, shows the address and events first, then saves the signing secret and activates", async () => {
     mocks.providers.mockResolvedValue([woovi, abacate, stripe]);
-    mocks.create.mockResolvedValue(connection({ provider: "stripe", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "stripe", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
     mocks.validate.mockResolvedValue(connection({ state: "draft" }));
     mocks.putRules.mockResolvedValue([]);
     mocks.updateCredentials.mockResolvedValue(connection({ state: "draft" }));
@@ -331,7 +331,7 @@ describe("Connect page", () => {
 
   it("Stripe shows why the secret could not be saved and keeps the form", async () => {
     mocks.providers.mockResolvedValue([woovi, abacate, stripe]);
-    mocks.create.mockResolvedValue(connection({ provider: "stripe", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "stripe", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
     mocks.validate.mockResolvedValue(connection({ state: "draft" }));
     mocks.putRules.mockResolvedValue([]);
     mocks.updateCredentials.mockResolvedValue(connection({ state: "draft" }));
@@ -350,7 +350,7 @@ describe("Connect page", () => {
 
   it("Kiwify asks for the token only, offers the invoice amount as a choice and shows the address once", async () => {
     mocks.providers.mockResolvedValue([woovi, abacate, stripe, kiwify]);
-    mocks.create.mockResolvedValue(connection({ provider: "kiwify", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S4", secrets: { webhookSecret: "S4" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "kiwify", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S4", secrets: { webhookSecret: "S4" } }));
     mocks.validate.mockResolvedValue(connection());
     mocks.putRules.mockResolvedValue([]);
     mocks.activate.mockResolvedValue(connection());
@@ -398,7 +398,7 @@ describe("Connect page", () => {
 
   it("Hotmart asks for the hottok, offers the invoice amount option (total by default) and shows the guide", async () => {
     mocks.providers.mockResolvedValue([woovi, abacate, stripe, hotmart]);
-    mocks.create.mockResolvedValue(connection({ provider: "hotmart", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
+    mocks.create.mockResolvedValue(connection({ provider: "hotmart", state: "draft", webhookUrl: "https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB?webhookSecret=S3", secrets: { webhookSecret: "S3" } }));
     mocks.validate.mockResolvedValue(connection());
     mocks.putRules.mockResolvedValue([]);
     mocks.activate.mockResolvedValue(connection());
@@ -485,7 +485,7 @@ describe("Connection page", () => {
     expect(screen.queryByLabelText(/Service description/)).toBeNull();
     expect(screen.queryByText("Latest sales")).toBeNull();
     expect(screen.queryByRole("link", { name: "Resolve" })).toBeNull();
-    expect(screen.getByText("https://api.corvo.tech/v1/integrations/inbound/PUB")).toBeTruthy();
+    expect(screen.getByText("https://apirgnotas.rgconnect.tech/v1/integrations/inbound/PUB")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Disconnect" })).toBeTruthy();
   });
 

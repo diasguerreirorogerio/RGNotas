@@ -12,7 +12,8 @@ export interface BrasilApiClientOptions {
 }
 
 /** BrasilAPI's edge answers 403 to requests without a User-Agent (Node's fetch sends none). */
-export const REGISTRY_USER_AGENT = 'rgnotas-nfse/1.0 (+https://corvo.tech)';
+export const REGISTRY_USER_AGENT =
+  'rgnotas-nfse/1.0 (+https://rgnota.rgconnect.tech)';
 const HEADERS = {
   'User-Agent': REGISTRY_USER_AGENT,
   Accept: 'application/json',

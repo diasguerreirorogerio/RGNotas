@@ -6,7 +6,7 @@ import { DocsHeader } from "@/components/docs/docs-header";
 import { DOC_SLUGS, getDocsTree } from "@/lib/docs/registry";
 import type { DocSlug } from "@/lib/docs/types";
 import { JsonLd } from "@/components/seo/json-ld";
-import { breadcrumbList, docsCrumbs, sdkSourceCode } from "@/lib/structured-data";
+import { breadcrumbList, docsCrumbs } from "@/lib/structured-data";
 import { SITE_COPY, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -62,7 +62,6 @@ export default async function DocsSectionPage({
       isPartOf: { "@id": `${SITE_URL}/#website` },
     },
     breadcrumbList(docsCrumbs(lang, { name: page.title, url })),
-    ...(section[0] === "sdks" ? [sdkSourceCode(lang)] : []),
   ];
 
   return (

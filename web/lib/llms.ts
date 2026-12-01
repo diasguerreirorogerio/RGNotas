@@ -34,8 +34,8 @@ RGNotas registers issuer companies, stores their A1 certificates, calculates tax
 
 ## Quick facts
 
-- API base URL: \`https://api.corvo.tech/v1\`. Authenticate with the \`X-API-Key\` header. Keys starting with \`rgnotas_test_\` use the test environment (no fiscal validity); keys starting with \`rgnotas_live_\` issue real invoices.
-- MCP server (AI agents): \`https://api.corvo.tech/mcp\`. Claude Code, Cursor, Codex, VS Code, Windsurf and Claude Desktop connect with OAuth in the browser; the user picks the workspace and the environment (test or live) on the approval screen.
+- API base URL: \`https://apirgnotas.rgconnect.tech/v1\`. Authenticate with the \`X-API-Key\` header. Keys starting with \`rgnotas_test_\` use the test environment (no fiscal validity); keys starting with \`rgnotas_live_\` issue real invoices.
+- MCP server (AI agents): \`https://apirgnotas.rgconnect.tech/mcp\`. Claude Code, Cursor, Codex, VS Code, Windsurf and Claude Desktop connect with OAuth in the browser; the user picks the workspace and the environment (test or live) on the approval screen.
 - MCP agent flow: \`cnpj_lookup\` → \`company_create\` → \`certificate_upload\` → \`company_fiscal_status\` → \`nfse_issue\` → \`credits_balance\` → \`credits_purchase\` → \`payment_status\` → keep issuing. The person always completes the payment (card or Pix).
 - MCP \`certificate_upload\` (optional scope \`nfse:certificates\`): \`tax_id\`, \`pfx_base64\` (up to 50 KB), \`password\`. The password stays in the agent's vault; RGNotas stores it encrypted and never returns it.
 - MCP \`credits_purchase\` (optional scope \`billing:purchase\`): \`units\` and \`method\` (\`pix\` or \`card\`); returns the Pix QR Code and copy-and-paste code or the card checkout link. Not available on self-hosted installs.
@@ -55,10 +55,10 @@ RGNotas registers issuer companies, stores their A1 certificates, calculates tax
 - Saved customers: after an invoice with a customer is accepted, RGNotas keeps the CPF/CNPJ, the name and the email. On the next invoice for the same document, \`customer.taxId\` alone is enough: the \`name\` is filled from the saved customer (what the request carries always wins; without a saved customer the name falls back to \`Consumidor\`). Manage them with \`GET /v1/customers?search=\`, \`GET\`, \`PATCH\` and \`DELETE /v1/customers/:taxId\`. MCP tools: \`customer_list\`, \`customer_update\`, \`customer_delete\`.
 - Customer abroad: send \`customer.foreign\` (\`taxId\` or \`noTaxIdReason\`, \`country\` in ISO2 other than BR, \`postalCode\`, \`city\`, \`region\`, \`street\`, \`number\`, \`district\`) instead of \`customer.taxId\`; \`customer.name\` is then required. The DPS identifies the customer by NIF with the address abroad. It does not declare a service export: the tax treatment does not change, and exports are not supported yet.
 - Substitution: \`POST /v1/invoices/:id/substitute\` with a \`description\` (15 to 255 characters) issues a new invoice that replaces an \`authorized\` one; only \`service.description\`, \`purchaseOrder\` and \`notes\` can change (for MEI and Simples Nacional the Sefin refuses a substitute that changes the customer, the competence date or the amount). It answers \`202\` with the substitute in \`queued\` and \`substitutesInvoiceId\`. The original becomes \`cancelled\` only after the substitute is authorized (webhook \`nfse.invoice.cancelled\` with \`substitutedBy\`); a refusal leaves it authorized. The substitute uses a credit. An invoice that is not \`authorized\` returns \`409 ERROR_INVOICE_NOT_SUBSTITUTABLE\`. MCP tool: \`nfse_substitute\`.
-- Official SDKs in nine languages (same operations, \`X-API-Key\` auth, typed errors, webhook verification): Node.js (\`npm install rgnotas-nfse-node\`), Python (\`pip install rgnotas-nfse\`), Go (\`go get github.com/corvo-technology/rgnotas-nfse-go\`), PHP (\`composer require corvo-technology/rgnotas-nfse\`), Ruby (\`gem install rgnotas-nfse\`), Rust (\`cargo add rgnotas-nfse\`), Java (\`tech.rgnotas:rgnotas-nfse\`), Elixir (\`{:rgnotas_nfse, "~> 0.1.1"}\`) and .NET (\`dotnet add package RGNotas.Nfse\`). Each reads \`RGNOTAS_API_KEY\`.
-- Open source: the API, the worker and the dashboard are public under AGPL-3.0 at https://github.com/corvo-technology/rgnotas-nfse, and can be self-hosted with Docker Compose (see SELF_HOSTING.md in the repository).
+- API clients: there are no official SDKs yet. The API is REST with JSON; generate a client in any language from the OpenAPI contract at https://rgnota.rgconnect.tech/openapi.json.
+- Open source: the API, the worker and the dashboard are public under AGPL-3.0 at https://github.com/diasguerreirorogerio/RGNotas, and can be self-hosted with Docker Compose (see SELF_HOSTING.md in the repository).
 - Multi-company: one account can hold many issuer companies, each with its own certificate.
-- Pricing: the first 5 invoices are free (no plan needed, no credit card) and the sandbox is always free. Plans Solo, Equipe, Empresa and Escala (monthly, or annual with 30% off) and single invoices at R$ 0,99 are public at \`GET https://api.corvo.tech/v1/plans\`. There is no overage billing.`;
+- Pricing: the first 5 invoices are free (no plan needed, no credit card) and the sandbox is always free. Plans Solo, Equipe, Empresa and Escala (monthly, or annual with 30% off) and single invoices at R$ 0,99 are public at \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. There is no overage billing.`;
 
 const ptIntro = (live: boolean) => `# RGNotas
 
@@ -68,8 +68,8 @@ A RGNotas cadastra empresas emissoras, guarda os certificados A1, calcula os tri
 
 ## Fatos rápidos
 
-- URL base da API: \`https://api.corvo.tech/v1\`. Autentique com o header \`X-API-Key\`. Chaves \`rgnotas_test_\` usam o ambiente de teste (sem valor fiscal); chaves \`rgnotas_live_\` emitem notas reais.
-- Servidor MCP (agentes de IA): \`https://api.corvo.tech/mcp\`. Claude Code, Cursor, Codex, VS Code, Windsurf e Claude Desktop conectam com OAuth no navegador; o usuário escolhe o workspace e o ambiente (teste ou produção) na tela de aprovação.
+- URL base da API: \`https://apirgnotas.rgconnect.tech/v1\`. Autentique com o header \`X-API-Key\`. Chaves \`rgnotas_test_\` usam o ambiente de teste (sem valor fiscal); chaves \`rgnotas_live_\` emitem notas reais.
+- Servidor MCP (agentes de IA): \`https://apirgnotas.rgconnect.tech/mcp\`. Claude Code, Cursor, Codex, VS Code, Windsurf e Claude Desktop conectam com OAuth no navegador; o usuário escolhe o workspace e o ambiente (teste ou produção) na tela de aprovação.
 - Roteiro do agente no MCP: \`cnpj_lookup\` → \`company_create\` → \`certificate_upload\` → \`company_fiscal_status\` → \`nfse_issue\` → \`credits_balance\` → \`credits_purchase\` → \`payment_status\` → segue emitindo. O pagamento é sempre concluído pela pessoa (cartão ou Pix).
 - MCP \`certificate_upload\` (escopo opcional \`nfse:certificates\`): \`tax_id\`, \`pfx_base64\` (até 50 KB), \`password\`. A senha fica no cofre do agente; a RGNotas guarda criptografado e nunca devolve.
 - MCP \`credits_purchase\` (escopo opcional \`billing:purchase\`): \`units\` e \`method\` (\`pix\` ou \`card\`); devolve o QR Code e o copia-e-cola do Pix ou o link de pagamento no cartão. Não existe em instalações self-hosted.
@@ -83,9 +83,9 @@ A RGNotas cadastra empresas emissoras, guarda os certificados A1, calcula os tri
 - Clientes salvos: depois de uma nota com tomador aceita, a RGNotas guarda CPF/CNPJ, nome e e-mail. Na nota seguinte para o mesmo documento basta \`customer.taxId\`: o \`name\` vem do cadastro (o que vem na requisição sempre vale; sem cadastro, o nome sai como \`Consumidor\`). Rotas: \`GET /v1/customers?search=\`, \`GET\`, \`PATCH\` e \`DELETE /v1/customers/:taxId\`. No MCP: \`customer_list\`, \`customer_update\`, \`customer_delete\`.
 - Cliente no exterior: envie \`customer.foreign\` (\`taxId\` ou \`noTaxIdReason\`, \`country\` em ISO2 diferente de BR, \`postalCode\`, \`city\`, \`region\`, \`street\`, \`number\`, \`district\`) no lugar de \`customer.taxId\`; \`customer.name\` passa a ser obrigatório. Não declara exportação de serviço: a tributação não muda.
 - Substituição: \`POST /v1/invoices/:id/substitute\` com \`description\` (15 a 255 caracteres) emite uma nota que substitui uma \`authorized\`; só mudam \`service.description\`, \`purchaseOrder\` e \`notes\`. A original só passa a \`cancelled\` depois de a substituta ser autorizada. A substituta usa um crédito. No MCP: \`nfse_substitute\`.
-- Código aberto: a API, o worker e o painel são públicos sob a AGPL-3.0 em https://github.com/corvo-technology/rgnotas-nfse e podem ser hospedados por você com Docker Compose (veja SELF_HOSTING.md no repositório).
-- SDKs oficiais em nove linguagens; o Java usa a coordenada Maven \`tech.rgnotas:rgnotas-nfse\`.
-- Preço: as 5 primeiras notas são grátis (sem plano e sem cartão) e a homologação é sempre grátis. Planos Solo, Equipe, Empresa e Escala (mensal, ou anual com 30% de desconto) e notas avulsas a R$ 0,99 em \`GET https://api.corvo.tech/v1/plans\`. Não há cobrança de excedente.`;
+- Código aberto: a API, o worker e o painel são públicos sob a AGPL-3.0 em https://github.com/diasguerreirorogerio/RGNotas e podem ser hospedados por você com Docker Compose (veja SELF_HOSTING.md no repositório).
+- Clientes da API: ainda não há SDKs oficiais. A API é REST com JSON; gere um cliente em qualquer linguagem pelo contrato OpenAPI em https://rgnota.rgconnect.tech/openapi.json.
+- Preço: as 5 primeiras notas são grátis (sem plano e sem cartão) e a homologação é sempre grátis. Planos Solo, Equipe, Empresa e Escala (mensal, ou anual com 30% de desconto) e notas avulsas a R$ 0,99 em \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. Não há cobrança de excedente.`;
 
 interface Labels {
   docs: string;
@@ -110,7 +110,7 @@ const LABELS: Record<SeoLocale, Labels> = {
     fullDesc: "Every documentation page in English, for AI tools.",
     other: "Documentação em português (llms.txt)",
     otherDesc: "The same index in Brazilian Portuguese.",
-    legal: "[Privacy notice](https://www.corvo.tech/en/privacy), [Terms of service](https://www.corvo.tech/en/terms) and [Data processing addendum](https://www.corvo.tech/en/dpa).",
+    legal: "[Privacy notice](https://rgnota.rgconnect.tech/en/privacy), [Terms of service](https://rgnota.rgconnect.tech/en/terms) and [Data processing addendum](https://rgnota.rgconnect.tech/en/dpa).",
     title: "RGNotas API documentation",
   },
   pt: {
@@ -122,7 +122,7 @@ const LABELS: Record<SeoLocale, Labels> = {
     fullDesc: "Todas as páginas da documentação em português, para ferramentas de IA.",
     other: "English documentation (llms.txt)",
     otherDesc: "O mesmo índice em inglês.",
-    legal: "[Aviso de privacidade](https://www.corvo.tech/pt/privacy), [Termos de uso](https://www.corvo.tech/pt/terms) e [Adendo de tratamento de dados](https://www.corvo.tech/pt/dpa).",
+    legal: "[Aviso de privacidade](https://rgnota.rgconnect.tech/pt/privacy), [Termos de uso](https://rgnota.rgconnect.tech/pt/terms) e [Adendo de tratamento de dados](https://rgnota.rgconnect.tech/pt/dpa).",
     title: "Documentação da API RGNotas",
   },
 };
@@ -175,7 +175,7 @@ export function buildLlmsTxt(locale: SeoLocale): string {
 export function buildLlmsFull(locale: SeoLocale): string {
   const tree = getDocsTree(locale)!;
   const body = [
-    `# ${LABELS[locale].title}\n\n> ${SITE_COPY[locale].tagline}\n\nBase URL: https://api.corvo.tech/v1 · MCP: https://api.corvo.tech/mcp · Site: ${pageUrl(locale)}`,
+    `# ${LABELS[locale].title}\n\n> ${SITE_COPY[locale].tagline}\n\nBase URL: https://apirgnotas.rgconnect.tech/v1 · MCP: https://apirgnotas.rgconnect.tech/mcp · Site: ${pageUrl(locale)}`,
     sectionToMarkdown(tree.home, 2),
     `## ${LABELS[locale].faq}\n\n${faqMarkdown(locale)}`,
     ...allSlugs().map((slug) => `${sectionToMarkdown(tree.pages[slug], 2)}\n\nSource: ${pageUrl(locale, `/docs/${slug}`)}`),

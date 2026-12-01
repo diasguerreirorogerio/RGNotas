@@ -18,7 +18,6 @@ export const CLIENT_NAMESPACES = [
   "Pricing",
   "Credits",
   "LandingAgents",
-  "LandingSdks",
   "CookieConsent",
   "Support",
 ] as const;

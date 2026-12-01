@@ -125,7 +125,7 @@ describe('NfeValidateService', () => {
       config: {
         NFE_RESP_TEC_CNPJ: '11222333000181',
         NFE_RESP_TEC_CONTACT: 'RGNotas',
-        NFE_RESP_TEC_EMAIL: 'suporte@corvo.tech',
+        NFE_RESP_TEC_EMAIL: 'contato@rgconnect.tech',
         NFE_RESP_TEC_PHONE: '1133334444',
         APP_VERSION: '1.2.3',
       },

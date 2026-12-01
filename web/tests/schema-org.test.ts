@@ -53,7 +53,7 @@ describe("schema.org", () => {
   });
 
   it("links the organization to its official profiles", () => {
-    expect(ORGANIZATION_SAME_AS).toContain("https://github.com/corvo-technology");
+    expect(ORGANIZATION_SAME_AS).toContain("https://github.com/diasguerreirorogerio/RGNotas");
     for (const url of ORGANIZATION_SAME_AS) expect(url).toMatch(/^https:\/\//);
   });
 

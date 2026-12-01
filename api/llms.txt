@@ -273,7 +273,7 @@ complete personal documents. Local tests do not mean Sefin homologation.
 
 ## MCP for AI agents
 
-Server https://api.corvo.tech/mcp (JSON-RPC, POST, Bearer). OAuth 2.1 + PKCE
+Server https://apirgnotas.rgconnect.tech/mcp (JSON-RPC, POST, Bearer). OAuth 2.1 + PKCE
 S256, public clients with dynamic registration (POST /mcp/register); discovery
 at /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server.
 GET /mcp/authorize redirects to the dashboard (DASHBOARD_URL/mcp/authorize), where

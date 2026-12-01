@@ -12,7 +12,7 @@ afterEach(cleanup);
 const all = readSupportContacts({
   SUPPORT_WHATSAPP_NUMBER: "+55 (51) 99999-9999",
   SUPPORT_WHATSAPP_MESSAGE: "Oi, tudo bem? Preciso & ajuda",
-  SUPPORT_EMAIL: "suporte@corvo.tech",
+  SUPPORT_EMAIL: "contato@rgconnect.tech",
   COMMUNITY_WHATSAPP_URL: "https://chat.whatsapp.com/ABC123",
 });
 
@@ -79,7 +79,7 @@ describe("support UI", () => {
     wrap(all, <SupportMenu />);
     fireEvent.click(screen.getByRole("button", { name: /Ajuda/ }));
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([all.whatsappUrl, "https://chat.whatsapp.com/ABC123", "mailto:suporte@corvo.tech"]);
+    expect(hrefs).toEqual([all.whatsappUrl, "https://chat.whatsapp.com/ABC123", "mailto:contato@rgconnect.tech"]);
   });
 
   it("sidebar entry shows only e-mail when it is the only contact", () => {

@@ -78,7 +78,9 @@ describe('PortalReachabilityMonitor', () => {
     incidents = [];
     failures = 0;
     clock = Date.UTC(2026, 10, 26, 12);
-    settings = { OPS_ALERT_EMAILS: 'dono@corvo.tech, Socio@corvo.tech' };
+    settings = {
+      OPS_ALERT_EMAILS: 'dono@rgconnect.tech, Socio@rgconnect.tech',
+    };
     jest.clearAllMocks();
     saveAuthorities.mockResolvedValue(undefined);
   });
@@ -98,8 +100,8 @@ describe('PortalReachabilityMonitor', () => {
     await tick(monitor, govBlocked);
     expect(enqueueNotice).toHaveBeenCalledTimes(2);
     expect(enqueueNotice.mock.calls.map((call: unknown[]) => call[0])).toEqual([
-      'dono@corvo.tech',
-      'socio@corvo.tech',
+      'dono@rgconnect.tech',
+      'socio@rgconnect.tech',
     ]);
     for (let i = 0; i < 6; i += 1) await tick(monitor, govBlocked);
     expect(enqueueNotice).toHaveBeenCalledTimes(2);

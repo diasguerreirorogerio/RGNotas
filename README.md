@@ -26,7 +26,7 @@ RGNotas is a REST API and MCP server to issue Brazilian electronic invoices, foc
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Use the API](#use-the-api)
-- [SDKs and CLI](#sdks-and-cli)
+- [API clients](#api-clients)
 - [AI agents (MCP)](#ai-agents-mcp)
 - [Deploy to production](#deploy-to-production)
 - [Develop](#develop)
@@ -46,7 +46,7 @@ RGNotas is a REST API and MCP server to issue Brazilian electronic invoices, foc
 | Multi-company | Manage many issuers, each with its fiscal profile and A1 certificate, in one workspace. |
 | Documents and delivery | PDF and XML storage, signed download links, email delivery and signed webhooks for every status change (with automatic retries and a delivery log). |
 | Sales and payment integrations | Connect a platform and every approved sale becomes an invoice on its own, with your rules and retries, and optional cancellation on refund. Connectors on `main`: Stripe, AbacatePay, Woovi, PushinPay, Hotmart and Kiwify. See [how to build a connector](docs/integrations/new-connector.md). |
-| SDKs | Official SDKs for Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir and .NET, all on the same API (list in the [API reference](https://corvo.tech/en/docs/sdks)). |
+| API clients | REST API with an OpenAPI contract, so you can call it from any language or generate a client. |
 | AI agents | A remote MCP server lets agents issue, query, cancel, import and schedule invoices, and `llms.txt` lets a coding agent write the integration for you. |
 | Dashboard | Companies, invoices, API keys, members, billing and connected agents, in English or Portuguese. |
 | Fiscal environments | Test and live are kept apart. Test needs no certificate and has no fiscal value. |
@@ -80,7 +80,7 @@ You need **Docker with Compose v2** and **Node.js 24**. Docker installs the appl
 ### 1. Clone and generate your configuration
 
 ```bash
-git clone https://github.com/corvo-technology/rgnotas-nfse.git
+git clone https://github.com/diasguerreirorogerio/RGNotas.git
 cd rgnotas-nfse
 node scripts/setup-env.mjs
 ```
@@ -137,26 +137,9 @@ curl -X POST "$BASE_URL/invoices" \
 
 The second call returns `202` with the invoice in `queued` state. Follow it with `GET /v1/invoices/:id` or a webhook. Every endpoint, field and error is in the [API reference](http://localhost:4000/en/docs).
 
-## SDKs and CLI
+## API clients
 
-Official SDKs wrap the API, so you do not have to write the HTTP calls. Each one reads `RGNOTAS_API_KEY` and `RGNOTAS_BASE_URL` from the environment. See the [SDK list](https://corvo.tech/en/docs/sdks).
-
-| Language | Install | Point to your instance | Repository |
-| --- | --- | --- | --- |
-| Node.js | `npm install rgnotas-nfse-node` | `baseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-node](https://github.com/corvo-technology/rgnotas-nfse-node) |
-| Python | `pip install rgnotas-nfse` | `base_url=` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-python](https://github.com/corvo-technology/rgnotas-nfse-python) |
-| Go | `go get github.com/corvo-technology/rgnotas-nfse-go` | `BaseURL` in `Options` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-go](https://github.com/corvo-technology/rgnotas-nfse-go) |
-| PHP | `composer require corvo-technology/rgnotas-nfse` | `'base_url'` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-php](https://github.com/corvo-technology/rgnotas-nfse-php) |
-| Ruby | `gem install rgnotas-nfse` | `base_url:` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-ruby](https://github.com/corvo-technology/rgnotas-nfse-ruby) |
-| Rust | `cargo add rgnotas-nfse` | `.base_url(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-rust](https://github.com/corvo-technology/rgnotas-nfse-rust) |
-| Java | Maven `tech.rgnotas:rgnotas-nfse` | `.baseUrl(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-java](https://github.com/corvo-technology/rgnotas-nfse-java) |
-| Elixir | `{:rgnotas_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-elixir](https://github.com/corvo-technology/rgnotas-nfse-elixir) |
-| .NET | `dotnet add package RGNotas.Nfse` | `BaseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-dotnet](https://github.com/corvo-technology/rgnotas-nfse-dotnet) |
-
-The `rgnotas` command line tool comes with the Node.js SDK: `npm install -g rgnotas-nfse-node`. To use it (or any SDK) with your own server, see [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance).
-
-> [!NOTE]
-> The SDKs are being updated to API contract 0.4.0. NF-e and NFC-e support arrives with contract 0.4.0.
+There are no official SDKs yet. The API is REST with JSON, so any language with an HTTP client works: send the `X-API-Key` header and use the base URL `https://apirgnotas.rgconnect.tech/v1` (or your own API domain). The full contract is in [docs/openapi](docs/openapi) and at `https://rgnota.rgconnect.tech/openapi.json`; you can generate a client from it with a tool such as OpenAPI Generator. For AI agents, use the [MCP server](#ai-agents-mcp).
 
 ## AI agents (MCP)
 
@@ -237,7 +220,7 @@ API and worker share backend code and run as separate production processes. Each
 | `/llms.txt` and `/llms-full.txt` (source: [web/lib/llms.ts](web/lib/llms.ts)) | The same documentation for AI tools. |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Run RGNotas on your own infrastructure (Compose, Caddy or Dokploy). |
 | [deploy/README.md](deploy/README.md) | Docker files and the tax calculator. |
-| [docs/openapi](docs/openapi) | The public API contract (`openapi.json`, also at `https://corvo.tech/openapi.json`), its route table and the changelog for SDK maintainers. |
+| [docs/openapi](docs/openapi) | The public API contract (`openapi.json`, also at `https://rgnota.rgconnect.tech/openapi.json`), its route table and its changelog. |
 | [docs/integrations](docs/integrations) | [How to build a connector](docs/integrations/new-connector.md) and the [design](docs/integrations/architecture.md) behind sales and payment integrations (design in Portuguese). |
 | [docs/architecture.md](docs/architecture.md) | How it works inside: outbox, credit ledger, transactions, statuses and queues, with diagrams (in Portuguese). |
 | [docs/fiscal](docs/fiscal) | Fiscal rules, examples, limitations, observability and runbooks, including NF-e and NFC-e (in Portuguese). |

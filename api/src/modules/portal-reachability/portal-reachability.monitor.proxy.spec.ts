@@ -86,7 +86,7 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
     state = INITIAL_STATE;
     proxyState = INITIAL_PROXY_STATE;
     settings = {
-      OPS_ALERT_EMAILS: 'dono@corvo.tech',
+      OPS_ALERT_EMAILS: 'dono@rgconnect.tech',
       FISCAL_HTTPS_PROXY: PROXY,
     };
     clock = Date.UTC(2026, 10, 26, 12);
@@ -143,7 +143,7 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
   });
 
   it('does not send the proxy e-mails without a configured proxy', async () => {
-    settings = { OPS_ALERT_EMAILS: 'dono@corvo.tech' };
+    settings = { OPS_ALERT_EMAILS: 'dono@rgconnect.tech' };
     const monitor = build();
     for (let i = 0; i < 3; i += 1) await tick(monitor, govBlocked);
     expect(subjects()).toHaveLength(1);

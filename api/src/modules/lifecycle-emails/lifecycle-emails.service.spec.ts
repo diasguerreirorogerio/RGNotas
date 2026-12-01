@@ -73,7 +73,9 @@ function build(
       .mockResolvedValue({ included_remaining: 30, avulsoBalance: 8 }),
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
-  const config = { get: jest.fn().mockReturnValue('https://corvo.tech/app') };
+  const config = {
+    get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
+  };
   const marker = { key: 'k', token: 't', ttlMs: 1 };
   const locks = {
     acquire: jest.fn().mockResolvedValue(options.markerHeld ? null : marker),
@@ -132,7 +134,9 @@ describe('LifecycleEmailsService: first invoice', () => {
     const [mail] = sent(f);
     expect(mail.to).toBe('dono@example.com');
     expect(mail.subject).toBe('Sua primeira nota fiscal saiu');
-    expect(mail.html).toContain('https://corvo.tech/app/integrations');
+    expect(mail.html).toContain(
+      'https://rgnota.rgconnect.tech/app/integrations',
+    );
     expect(mail.text).toContain('enviada por e-mail ao seu cliente');
     expect(f.recipients.ownerEmailsFor).toHaveBeenCalledWith(tenantId);
     expect(f.ledger.rows.has('first-invoice|once')).toBe(true);
@@ -235,7 +239,9 @@ describe('LifecycleEmailsService: monthly summary', () => {
     expect(mail.text).toContain('2 notas foram rejeitadas');
     expect(mail.text).toContain('Ainda restam 38 notas');
     expect(mail.html).toContain('Cadastrar contador');
-    expect(mail.html).toContain('https://corvo.tech/app/companies/company-1');
+    expect(mail.html).toContain(
+      'https://rgnota.rgconnect.tech/app/companies/company-1',
+    );
     expect(f.ledger.rows.has('monthly-summary|2026-10')).toBe(true);
     const [, start, end] = f.stats.monthSummary.mock.calls[0] as [
       string,
@@ -368,7 +374,7 @@ describe('LifecycleEmailsService: pending payment', () => {
     const [mail] = sent(f);
     expect(mail.subject).toBe('Seu pagamento ficou pendente');
     expect(mail.text).toContain('comprar 50 notas');
-    expect(mail.html).toContain('https://corvo.tech/app/billing');
+    expect(mail.html).toContain('https://rgnota.rgconnect.tech/app/billing');
     expect(f.ledger.rows.has('payment-pending|p1')).toBe(true);
   });
 

@@ -1293,7 +1293,7 @@
       },
       "s20": {
         "title": "20. Contact and company information",
-        "content": "For questions about these Terms, privacy requests, billing or account closure, email contato@corvo.tech. The Service is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, at Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil."
+        "content": "For questions about these Terms, privacy requests, billing or account closure, email contato@rgconnect.tech. The Service is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, at Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil."
       }
     },
     "description": "Rules for using RGNotas to issue NFS-e: plans, renewal, usage, billing, certificates and fiscal documents."
@@ -1334,7 +1334,7 @@
     "disclosures": {
       "reporting": {
         "title": "Vulnerability reporting",
-        "description": "Send reports to contato@corvo.tech with reproduction steps and observed impact. Do not include passwords, certificates or third-party personal data."
+        "description": "Send reports to contato@rgconnect.tech with reproduction steps and observed impact. Do not include passwords, certificates or third-party personal data."
       },
       "credentials": {
         "title": "Suspected unauthorized access",
@@ -2664,7 +2664,7 @@
       },
       "s11": {
         "title": "11. Contact",
-        "content": "For personal data requests and questions, email contato@corvo.tech. Correspondence address: Greenflow Desenvolvimento de Software LTDA, Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil. Describe your relationship with the account or issuer company; do not send passwords or certificate files to this contact."
+        "content": "For personal data requests and questions, email contato@rgconnect.tech. Correspondence address: Greenflow Desenvolvimento de Software LTDA, Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil. Describe your relationship with the account or issuer company; do not send passwords or certificate files to this contact."
       },
       "s12": {
         "title": "12. Notice updates",
@@ -2715,7 +2715,7 @@
       },
       "s10": {
         "title": "10. International transfers and contact",
-        "content": "Where processing involves an international transfer, the parties must follow the mechanisms and safeguards required by the LGPD and applicable regulations. This Addendum alone does not replace standard contractual clauses or another instrument required for a specific transfer. Send requests about instructions, providers, security measures or transfers to contato@corvo.tech."
+        "content": "Where processing involves an international transfer, the parties must follow the mechanisms and safeguards required by the LGPD and applicable regulations. This Addendum alone does not replace standard contractual clauses or another instrument required for a specific transfer. Send requests about instructions, providers, security measures or transfers to contato@rgconnect.tech."
       }
     }
   },
@@ -3128,7 +3128,7 @@
     "description": "The same open source code (AGPL-3.0 license). Run it on your own server or use ours.",
     "cloud": {
       "name": "RGNotas Cloud",
-      "tagline": "Hosted at corvo.tech. We look after the server.",
+      "tagline": "Hosted at rgnota.rgconnect.tech. We look after the server.",
       "cta": "Start on Cloud",
       "rows": {
         "price": "From R$ 59.90/month, by card or Pix.",
@@ -3164,22 +3164,6 @@
     "starHint": "Issues and pull requests are welcome. If RGNotas saves you time, a star helps other developers find it.",
     "codeLabel": "Want to try it on your computer?",
     "requirements": "Needs Docker Compose v2 and Node.js 24."
-  },
-  "LandingSdks": {
-    "eyebrow": "SDKS",
-    "title": "Nine languages. One API.",
-    "description": "Official libraries for the language you already use. Same operations and same tax rules in all of them.",
-    "points": {
-      "same": "The same operations and field names in every language.",
-      "errors": "Errors come with a type, a code and the request id, easy to handle.",
-      "webhooks": "Ready to use: webhook signature checking and duplicate-invoice protection (idempotency key)."
-    },
-    "languagesLabel": "Supported languages",
-    "tabsLabel": "Choose a language",
-    "copy": "Copy",
-    "copied": "Copied",
-    "source": "Source on GitHub",
-    "docs": "See all SDKs in the docs"
   },
   "Integrations": {
     "title": "Integrations",
@@ -3579,14 +3563,14 @@
         "link": "See how to connect"
       },
       "sdks": {
-        "q": "Does RGNotas have an SDK for my language or an MCP server for AI agents?",
-        "a": "Yes. There are official libraries for 9 languages, and you can also call the REST API directly. For AI agents, use the MCP: Claude, Cursor and others connect with a browser login.",
-        "link": "See the SDKs",
+        "q": "How do I integrate RGNotas into my system or an AI agent?",
+        "a": "Through the REST API, from any language: the OpenAPI contract lets you generate a ready client. There are no official SDKs yet. For AI agents, use the MCP: Claude, Cursor and others connect with a browser login.",
+        "link": "See how to integrate",
         "link2": "See the MCP server"
       },
       "opensource": {
         "q": "Is RGNotas open source? Can I run it myself?",
-        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at corvo.tech (RGNotas Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
+        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at rgnota.rgconnect.tech (RGNotas Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
         "link": "See the code on GitHub"
       }
     }

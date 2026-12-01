@@ -45,7 +45,7 @@ export class MillionSendEmailProvider {
     );
     const from = this.config.get<string>(
       'EMAIL_FROM',
-      'RGNotas <noreply@corvo.tech>',
+      'RGNotas <noreply@rgconnect.tech>',
     );
 
     if (!apiKey && this.config.get<string>('NODE_ENV') === 'production') {

@@ -5,7 +5,7 @@ import {
 } from './email-templates';
 
 /**
- * The weekly summary: a personal note from the founder, in RGNotas's look (dark header with the
+ * The weekly summary, in RGNotas's look (dark header with the
  * mark and mint accent, warm paper behind a white card). Email-safe: tables, inline styles,
  * 600px, text/plain twin, and a dark-mode override for the clients that honor it.
  */
@@ -277,7 +277,7 @@ ${headline}
 ${attentionBlock(input.attention)}
 ${tables}
 <tr><td style="padding:32px 32px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MINT}" style="background:${MINT};border-radius:10px"><a href="${escapeHtml(input.dashboardUrl)}" style="display:inline-block;padding:15px 30px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:700;color:#06231a;text-decoration:none;border-radius:10px">Ver painel completo</a></td></tr></table></td></tr>
-<tr><td class="ink" style="padding:32px 32px 0;font-family:${FONT};font-size:16px;line-height:24px;color:${INK}">Bom fim de semana.<br><strong style="font-size:17px">Pedro</strong><br><span class="muted" style="font-size:13px;color:${MUTED}">Fundador da RGNotas</span></td></tr>
+<tr><td class="ink" style="padding:32px 32px 0;font-family:${FONT};font-size:16px;line-height:24px;color:${INK}">Bom fim de semana.<br><strong style="font-size:17px">Equipe RGNotas</strong></td></tr>
 <tr><td style="padding:32px 0 0"></td></tr>
 </table></td></tr>
 <tr><td class="muted" align="center" style="padding:20px 16px 0;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED}">Você recebe porque tem conta na RGNotas &middot; <a href="${escapeHtml(input.unsubscribeUrl)}" class="muted" style="color:${MUTED};text-decoration:underline">Parar de receber o resumo semanal</a></td></tr>
@@ -324,8 +324,7 @@ ${tables}
     `Ver painel completo: ${input.dashboardUrl}`,
     '',
     'Bom fim de semana.',
-    'Pedro',
-    'Fundador da RGNotas',
+    'Equipe RGNotas',
     '',
     '--',
     `Você recebe porque tem conta na RGNotas. Parar de receber o resumo semanal: ${input.unsubscribeUrl}`,

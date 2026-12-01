@@ -1,8 +1,7 @@
-import { SDKS } from "@/lib/sdks";
 import { SITE_NAME, SITE_URL, pageUrl, type SeoLocale } from "@/lib/seo";
 
 /** Public contact address, the same one the security page shows. */
-export const CONTACT_EMAIL = "contato@corvo.tech";
+export const CONTACT_EMAIL = "contato@rgconnect.tech";
 
 const ORG_REF = { "@id": `${SITE_URL}/#organization` };
 
@@ -30,23 +29,3 @@ export function docsCrumbs(locale: SeoLocale, ...rest: Crumb[]): Crumb[] {
   ];
 }
 
-/** One SoftwareSourceCode per official SDK, from the same list the docs page shows. */
-export function sdkSourceCode(locale: SeoLocale): Record<string, unknown> {
-  return {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: locale === "pt" ? "SDKs oficiais da RGNotas" : "Official RGNotas SDKs",
-    itemListElement: SDKS.map((sdk, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      item: {
-        "@type": "SoftwareSourceCode",
-        name: sdk.pkg,
-        programmingLanguage: sdk.name,
-        codeRepository: `https://github.com/corvo-technology/${sdk.repo}`,
-        author: ORG_REF,
-        publisher: ORG_REF,
-      },
-    })),
-  };
-}

@@ -731,7 +731,7 @@ por padrão. Nenhum `scheduledFor` é usado ou retornado pelo cálculo. São
 selecionados os perfis vigentes na competência, inclusive quando futura.
 
 ```sh
-curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
+curl --request POST 'https://apirgnotas.rgconnect.tech/v1/invoices/calculate' \
   --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"companyId":"11111111-1111-4111-8111-111111111111","service":{"code":"060101","description":"Corte de cabelo","municipalityCode":"3550308"},"amount":50,"competenceDate":"2026-10-13"}'
@@ -836,7 +836,7 @@ Perfis de serviço usam `/companies/{id}/service-tax-profiles`, com
 ## MCP (Model Context Protocol) e conexão de agentes de IA
 
 Agentes (Claude Code, Cursor etc.) emitem e consultam NFS-e em nome do usuário.
-Servidor: `https://api.corvo.tech/mcp`. O agente descobre o login sozinho
+Servidor: `https://apirgnotas.rgconnect.tech/mcp`. O agente descobre o login sozinho
 (`/.well-known/oauth-protected-resource` e `/.well-known/oauth-authorization-server`,
 sem `/v1`; `/v1/mcp` continua funcionando), se registra (`POST /mcp/register`, RFC 7591) e usa OAuth 2.1 com
 PKCE `S256`. Escopos: `nfse:read`, `nfse:write`. Um `401` em `POST /mcp` traz

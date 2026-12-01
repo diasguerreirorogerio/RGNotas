@@ -5,7 +5,7 @@ import { PlatformAdminGuard } from '../platform-admin.guard';
 import { PlatformCreditGrantController } from './platform-credit-grant.controller';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
-const actor = { authUserId: 'u', email: 'admin@corvo.tech', ipHash: null };
+const actor = { authUserId: 'u', email: 'admin@rgconnect.tech', ipHash: null };
 
 describe('PlatformCreditGrantController', () => {
   it('POST platform/tenants/:tenantId/credit-grants responde 200 e usa o guard do admin', () => {

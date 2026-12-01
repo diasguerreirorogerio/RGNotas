@@ -17,10 +17,10 @@ describe('AuthorizeQueryDto', () => {
 
   it('accepts the RFC 8707 resource parameter sent by Claude Code', async () => {
     const result = (await pipe.transform(
-      { ...query, resource: 'https://api.corvo.tech/mcp' },
+      { ...query, resource: 'https://apirgnotas.rgconnect.tech/mcp' },
       meta,
     )) as AuthorizeQueryDto;
-    expect(result.resource).toBe('https://api.corvo.tech/mcp');
+    expect(result.resource).toBe('https://apirgnotas.rgconnect.tech/mcp');
   });
 
   it('ignores unknown parameters', async () => {
