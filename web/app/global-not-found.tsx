@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
+import { RGNotasLogo, RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { rootMetadata } from "@/lib/root-metadata";
 import "./globals.css";
 
@@ -42,25 +42,7 @@ export default function NotFound() {
               404
             </span>
             <div className="absolute inset-0 flex items-center justify-center">
-              <svg
-                viewBox="14 13 50 37"
-                width="48"
-                height="36"
-                className="opacity-40"
-              >
-                <path
-                  d="M17 44L21 21L39 16L45 25L20 47Z"
-                  fill="currentColor"
-                  className="text-accent"
-                />
-                <path
-                  d="M39 16L45 25L61 26L45 30L41 44L20 47Z"
-                  fill="currentColor"
-                  className="text-accent"
-                  fillOpacity="0.4"
-                />
-                <circle cx="33" cy="24.5" r="2.4" fill="#0a0a0a" />
-              </svg>
+              <RGNotasLogo size={40} className="opacity-40" />
             </div>
           </div>
 
