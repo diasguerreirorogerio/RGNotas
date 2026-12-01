@@ -314,9 +314,9 @@ paths:
         - nfse.companies.view
     post:
       description: >-
-        Creates a company in the environment of the API key (`rgnotas_test_` or `rgnotas_live_`). The
-        CNPJ cannot be changed later. The answer may carry `warnings` when the public CNPJ registry
-        disagrees with what you sent.
+        Creates a company in the environment of the API key (`rgnotas_test_` or `rgnotas_live_`).
+        The CNPJ cannot be changed later. The answer may carry `warnings` when the public CNPJ
+        registry disagrees with what you sent.
 
 
         Permission: `nfse.companies.manage`.
@@ -1752,15 +1752,15 @@ paths:
         date, live environment only). Only for a company whose current fiscal profile is `MEI`: any
         other answers `applicable: false`. In the year the company opened the limit is proportional
         (R$ 6.750 per month, the opening month counting in full; the full limit when `openingDate`
-        is unknown). The revenue is `rgnotas` (NFS-e, NF-e and NFC-e issued by RGNotas, authorized and
-        not cancelled) + `portal` (NFS-e issued outside RGNotas that the national portal shows, not
-        cancelled) + `manual` (what you typed with `PUT /companies/{id}/mei-limit/manual-revenue`).
-        NF-e and NFC-e issued outside RGNotas only count if typed in: the SEFAZ has no way to list
-        them. Up to 20% above the limit the MEI pays tax on the excess and becomes ME the next year;
-        above that the exclusion is retroactive to January. A note that would pass the limit gets
-        the warning `MEI_LIMIT_EXCEEDED` or `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of
-        `POST /invoices/calculate`, `POST /invoices/validate` and `POST /invoices`; the note is
-        issued anyway.
+        is unknown). The revenue is `rgnotas` (NFS-e, NF-e and NFC-e issued by RGNotas, authorized
+        and not cancelled) + `portal` (NFS-e issued outside RGNotas that the national portal shows,
+        not cancelled) + `manual` (what you typed with `PUT
+        /companies/{id}/mei-limit/manual-revenue`). NF-e and NFC-e issued outside RGNotas only count
+        if typed in: the SEFAZ has no way to list them. Up to 20% above the limit the MEI pays tax
+        on the excess and becomes ME the next year; above that the exclusion is retroactive to
+        January. A note that would pass the limit gets the warning `MEI_LIMIT_EXCEEDED` or
+        `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of `POST /invoices/calculate`, `POST
+        /invoices/validate` and `POST /invoices`; the note is issued anyway.
 
 
         Permission: `nfse.companies.view`.
@@ -4789,9 +4789,9 @@ paths:
         **Off-line NFC-e (`contingency: "offline"`):** the PDV asks for the contingency `tpEmis` 9.
         RGNotas numbers, signs and answers **`201` at once** with `{ type: "nfce", id, status:
         "contingency_pending", accessKey, qrCode, xmlUrl, pdfUrl }`; the DANFCE says "EMITIDA EM
-        CONTINGÊNCIA". Nothing is sent to the SEFAZ in this call: RGNotas transmits when the authority
-        answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after 20 hours
-        (the limit is 24). Without `contingency`, a company that turned on "issue off-line
+        CONTINGÊNCIA". Nothing is sent to the SEFAZ in this call: RGNotas transmits when the
+        authority answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after
+        20 hours (the limit is 24). Without `contingency`, a company that turned on "issue off-line
         automatically" gets the same answer when the SEFAZ cannot be reached; otherwise the NFC-e
         goes the normal way. A state with no off-line QR Code address answers `422
         NFCE_OFFLINE_NOT_AVAILABLE`. The note can still be rejected after it was handed to the
@@ -5082,10 +5082,10 @@ paths:
         SEFAZ answer comes by webhook (`nfe.document.cancelled`, or
         `nfe.document.cancellation_rejected` with the reason as the SEFAZ wrote it, and the NF-e
         goes back to `authorized`) and in `GET /invoices/{id}/events`. If the SEFAZ does not answer,
-        the event stays `pending_check` and RGNotas checks by the key; the same signed request is the
-        only one ever sent. The legal deadline depends on the state: past it, the SEFAZ rejection is
-        shown as it comes. **Cancelling does not give the credit back** (the NF-e was authorized).
-        Any other state answers `409 NFE_INVALID_STATE`.
+        the event stays `pending_check` and RGNotas checks by the key; the same signed request is
+        the only one ever sent. The legal deadline depends on the state: past it, the SEFAZ
+        rejection is shown as it comes. **Cancelling does not give the credit back** (the NF-e was
+        authorized). Any other state answers `409 NFE_INVALID_STATE`.
 
 
         **For a NFC-e:** Same as the NF-e, with `nfce.document.cancelled` and
@@ -8216,8 +8216,8 @@ components:
         vTotTrib:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
-            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you
+            send wins.
           minimum: 0
           type: number
       required:
@@ -11097,16 +11097,16 @@ components:
           type: number
         revenue:
           properties:
-            rgnotas:
-              description: NFS-e, NF-e and NFC-e issued by RGNotas, authorized and not cancelled.
-              type: number
             manual:
               description: What was typed as billed outside RGNotas.
               type: number
             portal:
               description: >-
-                NFS-e issued outside RGNotas that the national portal shows, minus the ones the portal
-                cancelled.
+                NFS-e issued outside RGNotas that the national portal shows, minus the ones the
+                portal cancelled.
+              type: number
+            rgnotas:
+              description: NFS-e, NF-e and NFC-e issued by RGNotas, authorized and not cancelled.
               type: number
             total:
               type: number
@@ -11326,9 +11326,9 @@ components:
           description: >-
             Issue in off-line contingency (`tpEmis` 9): the NFC-e is numbered, signed and returned
             at once (`201`, status `contingency_pending`, with `qrCode`, `xmlUrl` and `pdfUrl`) and
-            RGNotas transmits it when the SEFAZ answers, within 24 hours. Left out, the company option
-            "issue off-line automatically" decides when the SEFAZ cannot be reached; without it the
-            NFC-e goes the normal way (`202`).
+            RGNotas transmits it when the SEFAZ answers, within 24 hours. Left out, the company
+            option "issue off-line automatically" decides when the SEFAZ cannot be reached; without
+            it the NFC-e goes the normal way (`202`).
           enum:
             - offline
           type: string
@@ -12018,8 +12018,8 @@ components:
         vTotTrib:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
-            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you
+            send wins.
           minimum: 0
           type: number
       required:

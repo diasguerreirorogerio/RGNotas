@@ -15122,16 +15122,16 @@
           },
           "revenue": {
             "properties": {
-              "rgnotas": {
-                "description": "NFS-e, NF-e and NFC-e issued by RGNotas, authorized and not cancelled.",
-                "type": "number"
-              },
               "manual": {
                 "description": "What was typed as billed outside RGNotas.",
                 "type": "number"
               },
               "portal": {
                 "description": "NFS-e issued outside RGNotas that the national portal shows, minus the ones the portal cancelled.",
+                "type": "number"
+              },
+              "rgnotas": {
+                "description": "NFS-e, NF-e and NFC-e issued by RGNotas, authorized and not cancelled.",
                 "type": "number"
               },
               "total": {
