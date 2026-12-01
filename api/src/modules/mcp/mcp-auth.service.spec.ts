@@ -16,7 +16,7 @@ const sha256 = (value: string): string =>
 const base64urlSha256 = (value: string): string =>
   createHash('sha256').update(value).digest('base64url');
 
-const CLIENT_ID = 'corvo-mcp';
+const CLIENT_ID = 'rgnotas-mcp';
 const REDIRECT_URI = 'http://localhost:3000/mcp/callback';
 const SCOPE = 'nfse:read nfse:write';
 const USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -231,7 +231,7 @@ function seedCode(
     id: randomUUID(),
     clientId: CLIENT_ID,
     authUserId: USER_ID,
-    productKey: 'corvo',
+    productKey: 'rgnotas',
     codeHash: sha256(raw),
     codeChallenge: CODE_CHALLENGE,
     codeChallengeMethod: 'S256',
@@ -350,7 +350,7 @@ describe('McpAuthService.createAuthorizationCode', () => {
 describe('McpAuthService.exchangeCode', () => {
   it('accepts a dynamically registered client and keeps its id on session and connection', async () => {
     const harness = createHarness();
-    const dynamicId = 'corvo-mcp-AbCdEfGh12345678';
+    const dynamicId = 'rgnotas-mcp-AbCdEfGh12345678';
     const { raw } = seedCode(harness.codes, { clientId: dynamicId });
 
     await harness.service.exchangeCode({
@@ -404,13 +404,13 @@ describe('McpAuthService.exchangeCode', () => {
 
   it('rejects a client id that is not an MCP client', async () => {
     const harness = createHarness();
-    const { raw } = seedCode(harness.codes, { clientId: 'corvo-web' });
+    const { raw } = seedCode(harness.codes, { clientId: 'rgnotas-web' });
 
     await expect(
       harness.service.exchangeCode({
         code: raw,
         codeVerifier: CODE_VERIFIER,
-        clientId: 'corvo-web',
+        clientId: 'rgnotas-web',
         redirectUri: REDIRECT_URI,
       }),
     ).rejects.toThrow();
@@ -482,7 +482,7 @@ describe('McpAuthService.exchangeCode', () => {
     expect(payload.tenant_id).toBe(TENANT_ID);
     expect(payload.scopes).toEqual(['nfse:read', 'nfse:write']);
     expect(payload.connection_id).toBe(connection.id);
-    expect(payload.aud).toBe('corvo-mcp');
+    expect(payload.aud).toBe('rgnotas-mcp');
   });
 
   it('rejects a wrong PKCE verifier without consuming the code', async () => {
@@ -534,7 +534,7 @@ describe('McpAuthService.exchangeCode', () => {
     expect(harness.sessions).toHaveLength(0);
   });
 
-  it('rejects a client_id other than corvo-mcp', async () => {
+  it('rejects a client_id other than rgnotas-mcp', async () => {
     const harness = createHarness();
     const { raw } = seedCode(harness.codes);
 
@@ -705,7 +705,7 @@ describe('McpAuthService.validateAccessToken', () => {
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt(Math.floor(Date.now() / 1000) - 600)
       .setExpirationTime(Math.floor(Date.now() / 1000) - 300)
-      .setAudience('corvo-mcp')
+      .setAudience('rgnotas-mcp')
       .sign(secret);
 
     await expect(
@@ -724,7 +724,7 @@ describe('McpAuthService.validateAccessToken', () => {
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setExpirationTime('15m')
-      .setAudience('corvo-mcp')
+      .setAudience('rgnotas-mcp')
       .sign(otherSecret);
 
     await expect(harness.service.validateAccessToken(forged)).rejects.toThrow();

@@ -24,7 +24,7 @@
   },
   "Common": {
     "loadMore": "Carregar mais",
-    "brand": "Corvo",
+    "brand": "RGNotas",
     "loading": "Carregando...",
     "retry": "Tentar novamente",
     "cancel": "Cancelar",
@@ -73,7 +73,7 @@
     "eyebrow": "PAINEL",
     "title": "Acompanhe cada nota emitida",
     "description": "Veja o que foi emitido, o que está na fila e quanto do plano você já usou.",
-    "alt": "Painel da Corvo mostrando as notas emitidas, o status e o consumo do plano"
+    "alt": "Painel da RGNotas mostrando as notas emitidas, o status e o consumo do plano"
   },
   "Sidebar": {
     "nav": {
@@ -600,7 +600,7 @@
     "modal": {
       "title": "Novo endpoint",
       "url": "URL",
-      "urlPlaceholder": "https://seu-app.com/webhooks/corvo",
+      "urlPlaceholder": "https://seu-app.com/webhooks/rgnotas",
       "eventsLabel": "Eventos",
       "signingSecretInfo": "Um secret de assinatura (whsec_...) será gerado. Verifique as requisições usando HMAC-SHA256.",
       "createEndpoint": "Criar endpoint"
@@ -892,7 +892,7 @@
   },
   "Login": {
     "signupTitle": "Crie sua conta",
-    "loginTitle": "Entrar no Corvo",
+    "loginTitle": "Entrar no RGNotas",
     "signupSubtitle": "Crie sua conta com um código enviado por e-mail. Sem senha.",
     "loginSubtitle": "Acesse sua conta.",
     "signUpWithGoogle": "Cadastrar com Google",
@@ -966,7 +966,7 @@
   "Hero": {
     "badge": "Infraestrutura de notas fiscais para desenvolvedores",
     "title": "Emita nota fiscal por API ou por agente de IA.",
-    "subtitle": "Envie os dados da venda e a Corvo emite a nota fiscal da sua empresa MEI ou do Simples Nacional no Brasil: NFS-e (serviço) e, em teste, NF-e e NFC-e (produto). Use pela API ou peça ao Claude e ao Cursor (via MCP).",
+    "subtitle": "Envie os dados da venda e a RGNotas emite a nota fiscal da sua empresa MEI ou do Simples Nacional no Brasil: NFS-e (serviço) e, em teste, NF-e e NFC-e (produto). Use pela API ou peça ao Claude e ao Cursor (via MCP).",
     "startFree": "Começar grátis",
     "viewDocs": "Ver documentação",
     "mono": "As 5 primeiras notas são grátis. Sem cartão de crédito."
@@ -1116,7 +1116,7 @@
     "steps": {
       "step1": "Sua aplicação envia os dados",
       "step1Desc": "Empresa emissora, cliente e o serviço ou os produtos vendidos.",
-      "step2": "A Corvo emite a nota",
+      "step2": "A RGNotas emite a nota",
       "step2Desc": "Assina com o certificado da empresa e envia ao governo.",
       "step3": "A nota fica pronta",
       "step3Desc": "Você consulta o status pela API.",
@@ -1179,7 +1179,7 @@
     "subtext": "As 5 primeiras notas são grátis. Homologação sempre grátis."
   },
   "Footer": {
-    "brand": "© Corvo. Todos os direitos reservados.",
+    "brand": "© RGNotas. Todos os direitos reservados.",
     "product": "Produto",
     "features": "Produto",
     "pricing": "Preços",
@@ -1216,24 +1216,24 @@
     "backToHome": "Voltar ao início",
     "sections": {
       "s1": {
-        "title": "1. Aceitação e identificação da Corvo",
-        "content": "Estes Termos regulam o uso do painel, da API, da documentação e dos serviços da Corvo (o Serviço), operados pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow ou Corvo). Ao criar uma conta ou usar o Serviço, você aceita estes Termos. Se agir em nome de uma organização, deve ter autorização para representá-la. Um contrato empresarial assinado separadamente prevalece sobre estes Termos nos pontos em que houver conflito."
+        "title": "1. Aceitação e identificação da RGNotas",
+        "content": "Estes Termos regulam o uso do painel, da API, da documentação e dos serviços da RGNotas (o Serviço), operados pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow ou RGNotas). Ao criar uma conta ou usar o Serviço, você aceita estes Termos. Se agir em nome de uma organização, deve ter autorização para representá-la. Um contrato empresarial assinado separadamente prevalece sobre estes Termos nos pontos em que houver conflito."
       },
       "s2": {
         "title": "2. O que o Serviço oferece",
-        "content": "A Corvo permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O escopo atual é NFS-e; NF-e de mercadorias e NFC-e não estão incluídas."
+        "content": "A RGNotas permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O escopo atual é NFS-e; NF-e de mercadorias e NFC-e não estão incluídas."
       },
       "s3": {
         "title": "3. Conta, workspace e acessos",
-        "content": "Mantenha os dados da conta e do workspace corretos e atualizados. Você deve controlar quem acessa o workspace, atribuir permissões adequadas e proteger seu e-mail, suas sessões, chaves de API e segredos de webhook. Não exponha credenciais em aplicações no navegador ou em repositórios públicos. Informe à Corvo qualquer suspeita de acesso indevido. Você responde pelo uso autorizado da sua conta, sem prejuízo da responsabilidade da Greenflow por falhas que lhe sejam atribuíveis."
+        "content": "Mantenha os dados da conta e do workspace corretos e atualizados. Você deve controlar quem acessa o workspace, atribuir permissões adequadas e proteger seu e-mail, suas sessões, chaves de API e segredos de webhook. Não exponha credenciais em aplicações no navegador ou em repositórios públicos. Informe à RGNotas qualquer suspeita de acesso indevido. Você responde pelo uso autorizado da sua conta, sem prejuízo da responsabilidade da Greenflow por falhas que lhe sejam atribuíveis."
       },
       "s4": {
         "title": "4. Responsabilidades fiscais",
-        "content": "Você deve ter autorização para emitir em nome das empresas cadastradas e conferir os dados de prestadores, tomadores, serviços, valores, tributos, códigos fiscais, regime tributário e município. Cabe a você atender aos requisitos de cadastro, credenciamento e habilitação exigidos pela administração tributária e acompanhar autorizações, rejeições e pendências. A Corvo fornece tecnologia de integração; decisões fiscais e contábeis devem ser validadas com os profissionais responsáveis. Uma rejeição, uma indisponibilidade ou um documento de teste não substitui o cumprimento de suas obrigações fiscais."
+        "content": "Você deve ter autorização para emitir em nome das empresas cadastradas e conferir os dados de prestadores, tomadores, serviços, valores, tributos, códigos fiscais, regime tributário e município. Cabe a você atender aos requisitos de cadastro, credenciamento e habilitação exigidos pela administração tributária e acompanhar autorizações, rejeições e pendências. A RGNotas fornece tecnologia de integração; decisões fiscais e contábeis devem ser validadas com os profissionais responsáveis. Uma rejeição, uma indisponibilidade ou um documento de teste não substitui o cumprimento de suas obrigações fiscais."
       },
       "s5": {
         "title": "5. Certificados digitais",
-        "content": "Quando a integração exigir certificado digital A1, envie apenas um certificado válido da empresa emissora ou de representante habilitado para a operação. Ao enviá-lo, você autoriza seu uso, com a senha informada, para assinar e transmitir as operações fiscais que solicitar no Serviço. Mantenha o certificado válido e substitua-o quando necessário. A desativação de um certificado na Corvo impede seu uso posterior no Serviço; a revogação perante a autoridade certificadora deve ser solicitada por você ao emissor do certificado."
+        "content": "Quando a integração exigir certificado digital A1, envie apenas um certificado válido da empresa emissora ou de representante habilitado para a operação. Ao enviá-lo, você autoriza seu uso, com a senha informada, para assinar e transmitir as operações fiscais que solicitar no Serviço. Mantenha o certificado válido e substitua-o quando necessário. A desativação de um certificado na RGNotas impede seu uso posterior no Serviço; a revogação perante a autoridade certificadora deve ser solicitada por você ao emissor do certificado."
       },
       "s6": {
         "title": "6. Uso permitido e prevenção de abuso",
@@ -1245,7 +1245,7 @@
       },
       "s8": {
         "title": "8. Como o consumo e as notas avulsas funcionam",
-        "content": "Cada NFS-e autorizada em produção consome uma nota. Ao receber uma solicitação, a Corvo reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
+        "content": "Cada NFS-e autorizada em produção consome uma nota. Ao receber uma solicitação, a RGNotas reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
       },
       "s9": {
         "title": "9. Cobrança, mudanças de plano e cancelamento",
@@ -1253,11 +1253,11 @@
       },
       "s10": {
         "title": "10. Documentos fiscais e guarda",
-        "content": "A Corvo armazena registros das emissões e os documentos XML e PDF que gerar ou receber, disponibilizando-os conforme o status da nota e suas permissões de acesso. Falhas na geração ou na obtenção de um documento podem exigir novo processamento. O armazenamento no Serviço não representa uma promessa de guarda por prazo ilimitado ou por um período fiscal específico, salvo previsão expressa em contrato separado. Mantenha cópias próprias e baixe os documentos enquanto tiver acesso ao Serviço. Você continua responsável por conservar seus documentos pelo prazo exigido para sua atividade. Pedidos de exportação, acesso ou eliminação após o encerramento serão tratados conforme o Aviso de Privacidade, as obrigações legais e as condições contratadas."
+        "content": "A RGNotas armazena registros das emissões e os documentos XML e PDF que gerar ou receber, disponibilizando-os conforme o status da nota e suas permissões de acesso. Falhas na geração ou na obtenção de um documento podem exigir novo processamento. O armazenamento no Serviço não representa uma promessa de guarda por prazo ilimitado ou por um período fiscal específico, salvo previsão expressa em contrato separado. Mantenha cópias próprias e baixe os documentos enquanto tiver acesso ao Serviço. Você continua responsável por conservar seus documentos pelo prazo exigido para sua atividade. Pedidos de exportação, acesso ou eliminação após o encerramento serão tratados conforme o Aviso de Privacidade, as obrigações legais e as condições contratadas."
       },
       "s11": {
         "title": "11. Cobertura e serviços de terceiros",
-        "content": "A emissão depende da cobertura das integrações, da habilitação da empresa, de certificados válidos e da disponibilidade dos sistemas fiscais nacionais ou municipais envolvidos. Verifique a compatibilidade antes de operar em produção. A Corvo também utiliza fornecedores de infraestrutura, armazenamento, e-mail e pagamentos. Sistemas externos podem atrasar, rejeitar ou interromper operações. O envio de e-mail ou de webhook não garante seu recebimento pelo destino; acompanhe o status e configure sua integração para consultar os resultados e tratar falhas. Essas dependências não afastam responsabilidades legais da Greenflow por sua própria atuação."
+        "content": "A emissão depende da cobertura das integrações, da habilitação da empresa, de certificados válidos e da disponibilidade dos sistemas fiscais nacionais ou municipais envolvidos. Verifique a compatibilidade antes de operar em produção. A RGNotas também utiliza fornecedores de infraestrutura, armazenamento, e-mail e pagamentos. Sistemas externos podem atrasar, rejeitar ou interromper operações. O envio de e-mail ou de webhook não garante seu recebimento pelo destino; acompanhe o status e configure sua integração para consultar os resultados e tratar falhas. Essas dependências não afastam responsabilidades legais da Greenflow por sua própria atuação."
       },
       "s12": {
         "title": "12. Dados pessoais e privacidade",
@@ -1265,7 +1265,7 @@
       },
       "s13": {
         "title": "13. Segurança",
-        "content": "A Corvo utiliza controles de acesso, separação de dados por workspace e ambiente, hashes de chaves de API, criptografia dos certificados armazenados e assinatura de webhooks. Você deve proteger suas credenciais, revisar permissões e verificar as assinaturas recebidas na sua integração. Nenhum sistema é completamente livre de riscos. Compromissos específicos de auditoria, certificação, localização de dados ou nível de serviço dependem de acordo expresso; não decorrem apenas do uso do Serviço."
+        "content": "A RGNotas utiliza controles de acesso, separação de dados por workspace e ambiente, hashes de chaves de API, criptografia dos certificados armazenados e assinatura de webhooks. Você deve proteger suas credenciais, revisar permissões e verificar as assinaturas recebidas na sua integração. Nenhum sistema é completamente livre de riscos. Compromissos específicos de auditoria, certificação, localização de dados ou nível de serviço dependem de acordo expresso; não decorrem apenas do uso do Serviço."
       },
       "s14": {
         "title": "14. Suspensão e encerramento",
@@ -1273,7 +1273,7 @@
       },
       "s15": {
         "title": "15. Dados do cliente e propriedade intelectual",
-        "content": "Os dados e documentos enviados por você permanecem sob sua responsabilidade e não são transferidos à Greenflow por estes Termos. Você autoriza o tratamento necessário para prestar o Serviço e executar suas instruções. A Greenflow mantém os direitos sobre o software, a marca e a documentação da Corvo, respeitados os direitos de terceiros. Enquanto cumprir estes Termos, você pode usar o Serviço e a documentação para as integrações contratadas."
+        "content": "Os dados e documentos enviados por você permanecem sob sua responsabilidade e não são transferidos à Greenflow por estes Termos. Você autoriza o tratamento necessário para prestar o Serviço e executar suas instruções. A Greenflow mantém os direitos sobre o software, a marca e a documentação da RGNotas, respeitados os direitos de terceiros. Enquanto cumprir estes Termos, você pode usar o Serviço e a documentação para as integrações contratadas."
       },
       "s16": {
         "title": "16. Disponibilidade e alterações do Serviço",
@@ -1296,7 +1296,7 @@
         "content": "Para dúvidas sobre estes Termos, solicitações de privacidade, cobrança ou encerramento, escreva para contato@corvo.tech. A responsável pelo Serviço é Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, com endereço na Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, CEP 19900-011, Brasil."
       }
     },
-    "description": "Regras de uso da Corvo para emissão de NFS-e: planos, renovação, consumo, cobrança, certificados e documentos fiscais."
+    "description": "Regras de uso da RGNotas para emissão de NFS-e: planos, renovação, consumo, cobrança, certificados e documentos fiscais."
   },
   "Security": {
     "eyebrow": "CONFIANÇA",
@@ -1308,7 +1308,7 @@
     "practices": {
       "encryptionTransit": {
         "title": "Conexões seguras",
-        "description": "Use os endpoints HTTPS da Corvo para proteger os dados transmitidos entre sua aplicação e a API."
+        "description": "Use os endpoints HTTPS da RGNotas para proteger os dados transmitidos entre sua aplicação e a API."
       },
       "encryptionRest": {
         "title": "Certificados protegidos",
@@ -1383,7 +1383,7 @@
   },
   "AccountantPackage": {
     "title": "Pacote mensal para o contador",
-    "hint": "No dia 1 de cada mês, de manhã, o Corvo envia ao seu contador um link para baixar o pacote do mês anterior (XML, PDF e resumo).",
+    "hint": "No dia 1 de cada mês, de manhã, o RGNotas envia ao seu contador um link para baixar o pacote do mês anterior (XML, PDF e resumo).",
     "testNote": "No ambiente de teste nada é enviado.",
     "toggle": "Enviar o pacote do mês ao meu contador",
     "email": "E-mail do contador",
@@ -1408,7 +1408,7 @@
     "history": {
       "title": "Últimos envios",
       "empty": "Nenhum envio ainda.",
-      "note": "“Enviado” quer dizer que o e-mail saiu da Corvo. Não garantimos que chegou à caixa do contador.",
+      "note": "“Enviado” quer dizer que o e-mail saiu da RGNotas. Não garantimos que chegou à caixa do contador.",
       "month": "{name}/{year}",
       "sent": "{month} — enviado em {date} às {time} para {email} — {count, plural, one {# nota} other {# notas}}",
       "skipped-empty": "{month} — não enviado: não houve notas no mês",
@@ -1429,7 +1429,7 @@
   "MeiLimit": {
     "card": {
       "title": "Teto do MEI em {year}",
-      "hint": "Quanto você já faturou no ano em relação ao limite do MEI. É só um aviso: a Corvo nunca impede você de emitir.",
+      "hint": "Quanto você já faturou no ano em relação ao limite do MEI. É só um aviso: a RGNotas nunca impede você de emitir.",
       "used": "{used} de {limit}",
       "barLabel": "Quanto do teto do MEI já foi usado",
       "percentRemaining": "{percent}% do teto usado. Ainda cabem {remaining}.",
@@ -1440,16 +1440,16 @@
         "tolerance_exceeded": "Passou da tolerância"
       },
       "breakdown": {
-        "corvo": "Notas emitidas pela Corvo",
+        "rgnotas": "Notas emitidas pela RGNotas",
         "portal": "Outras NFS-e do portal nacional",
         "manual": "Informado por você"
       },
       "proportional": "Sua empresa abriu em {date}. No primeiro ano o limite é proporcional aos meses de atividade (o mês de abertura conta inteiro): {limit}.",
       "proportionalNoDate": "No primeiro ano o limite é proporcional aos meses de atividade: {limit}. Informe a data de abertura na edição da empresa.",
       "tolerance": "Tem uma tolerância: dá para passar do teto em até 20% (até {limit}). Nesse caso você paga imposto sobre o que passou e vira ME no ano seguinte. Acima de 20%, a empresa é desenquadrada do MEI desde janeiro.",
-      "note": "NF-e e NFC-e emitidas fora da Corvo só entram na conta se você digitar o valor abaixo.",
+      "note": "NF-e e NFC-e emitidas fora da RGNotas só entram na conta se você digitar o valor abaixo.",
       "manual": {
-        "label": "Faturado fora da Corvo neste ano",
+        "label": "Faturado fora da RGNotas neste ano",
         "hint": "Some aqui o que você emitiu em outros sistemas (por exemplo, NF-e e NFC-e) e não aparece acima.",
         "save": "Salvar",
         "saved": "Valor salvo.",
@@ -1599,7 +1599,7 @@
       "serviceCodeDefault": "Padrão da empresa: {code}. Deixe vazio para usar este código ou escolha outro para esta nota.",
       "municipalityDefault": "Município da empresa: {code}. Deixe vazio para usá-lo ou informe outro local de prestação para esta nota.",
       "description": "Opcional. Se vazia, usamos o nome do código de serviço.",
-      "deduction": "Opcional. Valor que a legislação do município permite abater da base do ISS. Ele é descontado da base de cálculo e enviado na nota. O valor é declarado por você: o Corvo não confere se a dedução é permitida, então confirme com seu contador.",
+      "deduction": "Opcional. Valor que a legislação do município permite abater da base do ISS. Ele é descontado da base de cálculo e enviado na nota. O valor é declarado por você: o RGNotas não confere se a dedução é permitida, então confirme com seu contador.",
       "serviceCodeFallback": "Opcional. Sem código na nota nem na empresa, usamos {code} (10.09, representação). Escolha o código da sua atividade.",
       "purchaseOrder": "Pedido, ordem de compra ou ordem de serviço que o cliente pediu para constar na nota. Não muda nenhum imposto.",
       "notes": "Texto livre impresso na nota, como parcela ou número do contrato. Não muda nenhum imposto.",
@@ -2010,7 +2010,7 @@
     "dps": {
       "title": "Número da nota (DPS)",
       "hint": "Se você já emitia notas pelo portal do governo, informe o número da próxima nota para não repetir.",
-      "current": "Próxima nota no Corvo: nº {next} (série {series})",
+      "current": "Próxima nota no RGNotas: nº {next} (série {series})",
       "none": "Ainda não emitimos nenhuma nota por aqui. A próxima será a nº {next} (série {series}).",
       "label": "Próximo número da nota (DPS)",
       "help": "Some 1 ao número da última nota que você emitiu. Ele aparece no PDF ou no XML, no campo Número da DPS.",
@@ -2019,14 +2019,14 @@
       "invalid": "Informe um número inteiro, 1 ou maior.",
       "check": "Conferir com o governo",
       "checking": "Conferindo...",
-      "checkHint": "Pergunta ao governo se os próximos números de nota já foram usados. O Corvo também faz isso sozinho antes da primeira nota e pula os números já usados.",
+      "checkHint": "Pergunta ao governo se os próximos números de nota já foram usados. O RGNotas também faz isso sozinho antes da primeira nota e pula os números já usados.",
       "checkFree": "Tudo certo: o nº {number} está livre no governo.",
       "checkUsed": "{count, plural, one {A nota nº {first} já foi usada no governo.} other {As notas nº {first} a {last} já foram usadas no governo.}} A primeira nota sairia com o nº {next}.",
       "checkMore": "Pode haver mais números usados depois desses.",
       "useSuggested": "Começar no nº {next}",
       "confirmFree": "Confirmar numeração",
       "confirmed": "Pronto. A próxima nota será a nº {number}.",
-      "testNote": "No ambiente de teste, a numeração começa num número alto e aleatório. Assim este Corvo não repete números que outra instalação com o mesmo CNPJ já usou na Receita.",
+      "testNote": "No ambiente de teste, a numeração começa num número alto e aleatório. Assim este RGNotas não repete números que outra instalação com o mesmo CNPJ já usou na Receita.",
       "placeholder": "{next}"
     },
     "fiscalAdvanced": "Modo avançado (contador)",
@@ -2108,7 +2108,7 @@
   },
   "InvoiceWebhooks": {
     "title": "Avisos enviados (webhooks)",
-    "hint": "O que a Corvo avisou ao seu sistema sobre esta nota.",
+    "hint": "O que a RGNotas avisou ao seu sistema sobre esta nota.",
     "empty": "Nenhum aviso enviado para esta nota nos últimos 30 dias.",
     "failed": "Não foi possível carregar os avisos.",
     "event": "Aviso",
@@ -2150,7 +2150,7 @@
       "rejected": "A prefeitura rejeitou a nota. Revise os dados e emita novamente.",
       "retry_pending": "A emissão não foi concluída e uma nova tentativa será feita automaticamente.",
       "reconciliation_required": "Não tivemos resposta da prefeitura; estamos conferindo sozinhos, sem reenviar.",
-      "manual_review": "A prefeitura não confirmou a nota. Use “Tentar de novo” (mesmo número, sem risco de nota duplicada) ou “Descartar”. A Corvo também confere sozinha a cada 30 minutos.",
+      "manual_review": "A prefeitura não confirmou a nota. Use “Tentar de novo” (mesmo número, sem risco de nota duplicada) ou “Descartar”. A RGNotas também confere sozinha a cada 30 minutos.",
       "failed": "Não foi possível emitir a nota.",
       "cancelling": "Enviamos o cancelamento à Sefin e aguardamos a resposta.",
       "cancelled": "A nota foi cancelada."
@@ -2252,7 +2252,7 @@
     }
   },
   "FiscalDocs": {
-    "title": "API Corvo — NFS-e",
+    "title": "API RGNotas — NFS-e",
     "intro": "O dashboard usa sessão por cookie HttpOnly e CSRF. Integrações externas usam x-api-key com o escopo necessário.",
     "base": "Base da API",
     "relative": "Os caminhos da tabela são relativos a /v1; não repita o prefixo.",
@@ -2281,7 +2281,7 @@
   },
   "ApiErrors": {
     "unsubscribe_link_invalid": "Este link não é válido. Você pode desligar o resumo semanal em Configurações.",
-    "proxy_route_unavailable": "Esta ação não está disponível agora. Avise o suporte da Corvo.",
+    "proxy_route_unavailable": "Esta ação não está disponível agora. Avise o suporte da RGNotas.",
     "invoice_note_environment_mismatch": "Não é possível cancelar ou substituir esta nota: o arquivo guardado é de outro ambiente (teste ou produção) do que o da nota. Fale com o suporte.",
     "portal_nfse_wrong_environment": "Esta nota foi encontrada no portal em outro ambiente (teste ou produção) do que o da empresa. Confira o ambiente e tente de novo.",
     "reconciliation_uncertain": "O portal fiscal não deu uma resposta conclusiva por muito tempo. Tente de novo com o mesmo número ou descarte a nota.",
@@ -2349,7 +2349,7 @@
     "inutilization_range_in_use": "Há uma NF-e que não foi descartada usando um número dessa faixa. Descarte a nota antes de inutilizar.",
     "inutilization_range_overlap": "Outro pedido de inutilização, em andamento ou já aprovado, cobre parte dessa faixa.",
     "company_mismatch": "Não dá para trocar a empresa de uma NF-e rejeitada.",
-    "sefaz_no_answer": "A SEFAZ não respondeu. O Corvo confere pela chave de acesso, sem emitir de novo.",
+    "sefaz_no_answer": "A SEFAZ não respondeu. O RGNotas confere pela chave de acesso, sem emitir de novo.",
     "sefaz_unavailable": "A SEFAZ está fora do ar. A nota será enviada quando ela voltar.",
     "certificate_unusable": "O certificado digital da empresa está vencido ou inválido. Envie outro para emitir.",
     "tax_id_invalid": "O CPF ou CNPJ do destinatário não é válido.",
@@ -2364,7 +2364,7 @@
     "csosn_101_non_contributor": "O crédito do Simples (CSOSN 101) só vale para comprador contribuinte de ICMS; para consumidor final use CSOSN 102.",
     "cfop_invalid": "O CFOP deve ter 4 dígitos.",
     "ibpt_table_expired": "A tabela IBPT venceu; foram usadas as alíquotas da última versão.",
-    "ibs_cbs_not_supported": "O grupo IBS/CBS é exigido nesta data, mas o Corvo ainda não o calcula para produtos.",
+    "ibs_cbs_not_supported": "O grupo IBS/CBS é exigido nesta data, mas o RGNotas ainda não o calcula para produtos.",
     "csosn_not_supported": "Só os CSOSN 102, 101, 400 e 500 são aceitos.",
     "payments_total_mismatch": "A soma dos pagamentos menos o troco precisa ser igual ao total da nota.",
     "text_charset_invalid": "Há caracteres que a SEFAZ não aceita (emoji, quebra de linha ou símbolos especiais). Use só letras, números e pontuação comum.",
@@ -2620,11 +2620,11 @@
   "Privacy": {
     "title": "Aviso de Privacidade",
     "effectiveDate": "Última atualização: 12 de outubro de 2026",
-    "description": "Como a Corvo trata dados de conta, documentos fiscais, certificados e dados pessoais na emissão de NFS-e.",
+    "description": "Como a RGNotas trata dados de conta, documentos fiscais, certificados e dados pessoais na emissão de NFS-e.",
     "sections": {
       "s1": {
         "title": "1. Quem é responsável pelo Serviço",
-        "content": "A Corvo é operada pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. Este Aviso explica o tratamento de dados pessoais no site, no painel e na API de emissão e gerenciamento de NFS-e. Para dados enviados pelo cliente em suas operações fiscais, aplica-se também o Aditivo de Tratamento de Dados."
+        "content": "A RGNotas é operada pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. Este Aviso explica o tratamento de dados pessoais no site, no painel e na API de emissão e gerenciamento de NFS-e. Para dados enviados pelo cliente em suas operações fiscais, aplica-se também o Aditivo de Tratamento de Dados."
       },
       "s2": {
         "title": "2. Dados tratados",
@@ -2640,7 +2640,7 @@
       },
       "s5": {
         "title": "5. Compartilhamento",
-        "content": "Compartilhamos os dados necessários com os sistemas fiscais envolvidos na emissão, inclusive a administração tributária competente, e com fornecedores de hospedagem, armazenamento, e-mail, pagamentos, monitoramento e suporte. O envio de uma nota por e-mail compartilha os documentos com o endereço definido pelo cliente; webhooks enviam os eventos ao destino configurado. A Stripe processa o pagamento no checkout e no portal de cobrança; a Corvo recebe identificadores, status e registros necessários à assinatura, sem receber o número completo do cartão no seu próprio formulário. Também podemos compartilhar dados para cumprir uma obrigação legal. Não vendemos dados pessoais."
+        "content": "Compartilhamos os dados necessários com os sistemas fiscais envolvidos na emissão, inclusive a administração tributária competente, e com fornecedores de hospedagem, armazenamento, e-mail, pagamentos, monitoramento e suporte. O envio de uma nota por e-mail compartilha os documentos com o endereço definido pelo cliente; webhooks enviam os eventos ao destino configurado. A Stripe processa o pagamento no checkout e no portal de cobrança; a RGNotas recebe identificadores, status e registros necessários à assinatura, sem receber o número completo do cartão no seu próprio formulário. Também podemos compartilhar dados para cumprir uma obrigação legal. Não vendemos dados pessoais."
       },
       "s6": {
         "title": "6. Cookies e armazenamento no navegador",
@@ -2679,7 +2679,7 @@
     "sections": {
       "s1": {
         "title": "1. Objeto e relação com os Termos",
-        "content": "Este Aditivo integra os Termos de Serviço quando a Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, trata dados pessoais em nome do cliente na Corvo. Seu objeto é o tratamento necessário à emissão e ao gerenciamento de NFS-e. Para esse tratamento, o Aditivo prevalece em caso de conflito com os Termos gerais. Dados tratados pela Greenflow como controladora independente estão descritos no Aviso de Privacidade."
+        "content": "Este Aditivo integra os Termos de Serviço quando a Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, trata dados pessoais em nome do cliente na RGNotas. Seu objeto é o tratamento necessário à emissão e ao gerenciamento de NFS-e. Para esse tratamento, o Aditivo prevalece em caso de conflito com os Termos gerais. Dados tratados pela Greenflow como controladora independente estão descritos no Aviso de Privacidade."
       },
       "s2": {
         "title": "2. Papéis e instruções",
@@ -2891,10 +2891,10 @@
   },
   "Agents": {
     "title": "Agentes de IA",
-    "subtitle": "Conecte Claude, Cursor e outros agentes à Corvo para consultar e emitir notas por conversa.",
+    "subtitle": "Conecte Claude, Cursor e outros agentes à RGNotas para consultar e emitir notas por conversa.",
     "setup": {
       "title": "Como conectar",
-      "intro": "Adicione o servidor MCP da Corvo no seu agente. Ele abre o navegador para você entrar e aprovar o acesso, sem copiar chaves.",
+      "intro": "Adicione o servidor MCP da RGNotas no seu agente. Ele abre o navegador para você entrar e aprovar o acesso, sem copiar chaves.",
       "serverUrl": "URL do servidor MCP",
       "copy": "Copiar",
       "copied": "Copiado",
@@ -2911,23 +2911,23 @@
       "clientsTitle": "Escolha seu agente",
       "afterTitle": "O que acontece ao conectar",
       "after": [
-        "O navegador abre na Corvo. Entre se ainda não estiver logado.",
+        "O navegador abre na RGNotas. Entre se ainda não estiver logado.",
         "Escolha o workspace e o ambiente (teste ou produção) e clique em Permitir.",
-        "Volte ao agente: as ferramentas da Corvo já estão disponíveis."
+        "Volte ao agente: as ferramentas da RGNotas já estão disponíveis."
       ],
       "clients": {
         "claude-code": {
           "name": "Claude Code",
           "steps": [
             "No terminal, adicione o servidor com o comando abaixo.",
-            "Dentro do Claude Code, digite /mcp, escolha corvo e selecione Authenticate."
+            "Dentro do Claude Code, digite /mcp, escolha rgnotas e selecione Authenticate."
           ]
         },
         "claude-desktop": {
           "name": "Claude Desktop",
           "steps": [
             "Abra Configurações → Conectores (Connectors).",
-            "Clique em Adicionar conector personalizado, informe um nome (Corvo) e cole a URL do servidor.",
+            "Clique em Adicionar conector personalizado, informe um nome (RGNotas) e cole a URL do servidor.",
             "Clique em Conectar e aprove o acesso no navegador."
           ]
         },
@@ -2936,7 +2936,7 @@
           "steps": [
             "Abra ou crie o arquivo .cursor/mcp.json (no projeto) ou ~/.cursor/mcp.json (global).",
             "Adicione o servidor como abaixo e salve.",
-            "Em Configurações → MCP, clique em Connect ao lado de corvo."
+            "Em Configurações → MCP, clique em Connect ao lado de rgnotas."
           ]
         },
         "vscode": {
@@ -2944,14 +2944,14 @@
           "steps": [
             "Crie o arquivo .vscode/mcp.json no projeto.",
             "Adicione o servidor como abaixo e salve.",
-            "Clique em Start acima do servidor corvo e aprove o acesso."
+            "Clique em Start acima do servidor rgnotas e aprove o acesso."
           ]
         },
         "codex": {
           "name": "Codex",
           "steps": [
             "Edite o arquivo ~/.codex/config.toml e adicione o servidor como abaixo.",
-            "No terminal, rode codex mcp login corvo e aprove o acesso no navegador."
+            "No terminal, rode codex mcp login rgnotas e aprove o acesso no navegador."
           ]
         },
         "windsurf": {
@@ -3010,10 +3010,10 @@
   },
   "McpAuthorize": {
     "loading": "Carregando…",
-    "wants": "{name} quer acessar sua conta Corvo",
+    "wants": "{name} quer acessar sua conta RGNotas",
     "returnTo": "Depois de decidir, você volta para {host}.",
     "canDo": "Acessos que você está concedendo",
-    "certificateNote": "Se você permitir, o agente pode enviar o certificado. A Corvo guarda criptografado e nunca devolve a senha.",
+    "certificateNote": "Se você permitir, o agente pode enviar o certificado. A RGNotas guarda criptografado e nunca devolve a senha.",
     "workspace": "Workspace",
     "workspaceBlocked": "Seu papel neste workspace não permite estas permissões.",
     "manage": "Você pode revogar o acesso a qualquer momento em Agentes de IA.",
@@ -3076,14 +3076,14 @@
   "LandingAgents": {
     "eyebrow": "AGENTES DE IA",
     "title": "Peça em português. A nota sai.",
-    "description": "Conecte o Claude, o Cursor ou o Codex à Corvo (via MCP, o jeito de a IA usar ferramentas). Ele emite, cancela e consulta notas. Você aprova no navegador.",
+    "description": "Conecte o Claude, o Cursor ou o Codex à RGNotas (via MCP, o jeito de a IA usar ferramentas). Ele emite, cancela e consulta notas. Você aprova no navegador.",
     "connectLabel": "CONECTE EM UM COMANDO",
     "copy": "Copiar",
     "copied": "Copiado",
     "agentsLabel": "Agentes compatíveis",
     "docs": "Ver o guia de MCP",
     "chat": {
-      "status": "Claude Code · Corvo conectado",
+      "status": "Claude Code · RGNotas conectado",
       "env": "TESTE",
       "you": "VOCÊ",
       "agent": "AGENTE",
@@ -3124,15 +3124,15 @@
   },
   "LandingOpenSource": {
     "eyebrow": "CÓDIGO ABERTO",
-    "title": "Escolha como rodar a Corvo.",
+    "title": "Escolha como rodar a RGNotas.",
     "description": "O mesmo código aberto (licença AGPL-3.0). Rode no seu servidor ou use o nosso.",
     "cloud": {
-      "name": "Corvo Cloud",
+      "name": "RGNotas Cloud",
       "tagline": "Hospedada em corvo.tech. A gente cuida do servidor.",
       "cta": "Começar na Cloud",
       "rows": {
         "price": "A partir de R$ 59,90/mês, no cartão ou no Pix.",
-        "operator": "A Corvo.",
+        "operator": "A RGNotas.",
         "data": "Seu certificado digital A1 fica guardado com criptografia.",
         "updates": "Automáticas.",
         "setup": "Já configurados por nós.",
@@ -3161,7 +3161,7 @@
       "support": "Suporte"
     },
     "star": "Dar uma estrela no GitHub",
-    "starHint": "Issues e pull requests são bem-vindos. Se a Corvo te poupa tempo, uma estrela ajuda outros desenvolvedores a encontrar o projeto.",
+    "starHint": "Issues e pull requests são bem-vindos. Se a RGNotas te poupa tempo, uma estrela ajuda outros desenvolvedores a encontrar o projeto.",
     "codeLabel": "Quer testar no seu computador?",
     "requirements": "Precisa de Docker Compose v2 e Node.js 24."
   },
@@ -3226,7 +3226,7 @@
         }
       },
       "hints": {
-        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\"."
+        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a RGNotas só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\"."
       },
       "awaitingSecret": {
         "title": "Falta ligar o webhook",
@@ -3255,7 +3255,7 @@
       },
       "done": {
         "title": "Conectado!",
-        "body": "Falta só um passo: cadastre este endereço na plataforma para ela avisar a Corvo a cada pagamento.",
+        "body": "Falta só um passo: cadastre este endereço na plataforma para ela avisar a RGNotas a cada pagamento.",
         "urlLabel": "Endereço do webhook",
         "secretWarning": "Estes dados só aparecem agora. Copie e guarde antes de fechar.",
         "secretLabel": "Secret",
@@ -3320,7 +3320,7 @@
         "saved": "Configurações salvas.",
         "loadError": "Não foi possível carregar as configurações.",
         "cancelOnRefund": "Cancelar a nota quando houver reembolso",
-        "cancelOnRefundHint": "Se o cliente for reembolsado na plataforma, a Corvo pede o cancelamento da nota. O crédito da nota não volta. Marque também os eventos de reembolso no webhook (veja em Conexão)."
+        "cancelOnRefundHint": "Se o cliente for reembolsado na plataforma, a RGNotas pede o cancelamento da nota. O crédito da nota não volta. Marque também os eventos de reembolso no webhook (veja em Conexão)."
       },
       "info": {
         "company": "Empresa",
@@ -3329,7 +3329,7 @@
         "howTo": "Como cadastrar na plataforma",
         "eventsTitle": "Avisos recebidos",
         "eventsEmpty": "Nenhum aviso recebido ainda.",
-        "eventsHint": "Cada vez que a plataforma avisa a Corvo de um pagamento, aparece aqui.",
+        "eventsHint": "Cada vez que a plataforma avisa a RGNotas de um pagamento, aparece aqui.",
         "event": {
           "processed": "Processado",
           "ignored": "Ignorado",
@@ -3339,7 +3339,7 @@
           "resolved": "Resolvido"
         },
         "eventRepeated": "Mesma venda de um aviso anterior",
-        "refundNotFound": "Reembolso de um pagamento que não é uma venda da Corvo."
+        "refundNotFound": "Reembolso de um pagamento que não é uma venda da RGNotas."
       },
       "disconnectHint": "Para de emitir notas e remove esta conexão.",
       "credentials": {
@@ -3390,7 +3390,7 @@
       },
       "unsupported_currency": {
         "title": "A venda não foi feita em reais.",
-        "action": "A Corvo só emite nota para vendas em reais (BRL)."
+        "action": "A RGNotas só emite nota para vendas em reais (BRL)."
       },
       "invalid_amount": {
         "title": "O valor da venda é inválido.",
@@ -3447,7 +3447,7 @@
       "refundNoOriginal": "Aviso de reembolso sem indicar qual pagamento foi devolvido. Não dá para usar.",
       "badAmount": "O valor informado pela plataforma não é válido. Não dá para emitir nota a partir dele.",
       "notReadable": "Não conseguimos ler este aviso da plataforma.",
-      "refundNotFound": "Reembolso de um pagamento que não é uma venda da Corvo.",
+      "refundNotFound": "Reembolso de um pagamento que não é uma venda da RGNotas.",
       "unknown": "Não foi possível usar este aviso. Detalhe técnico:"
     },
     "reasonLabel": "Motivo",
@@ -3512,7 +3512,7 @@
   },
   "LandingIntegrations": {
     "title": "Vendeu online? A nota sai sozinha.",
-    "description": "São {count} plataformas, de Mercado Pago e Stripe a Hotmart e Kiwify. Conecte a sua e a Corvo emite a NFS-e de cada pagamento aprovado, com os dados do cliente e do produto. Sem código e sem planilha.",
+    "description": "São {count} plataformas, de Mercado Pago e Stripe a Hotmart e Kiwify. Conecte a sua e a RGNotas emite a NFS-e de cada pagamento aprovado, com os dados do cliente e do produto. Sem código e sem planilha.",
     "steps": {
       "connect": {
         "title": "Conecte a plataforma",
@@ -3520,7 +3520,7 @@
       },
       "webhook": {
         "title": "Cole o endereço na plataforma",
-        "body": "Copie o endereço (webhook) que a Corvo mostra e cole no painel da plataforma."
+        "body": "Copie o endereço (webhook) que a RGNotas mostra e cole no painel da plataforma."
       },
       "done": {
         "title": "Pronto",
@@ -3543,7 +3543,7 @@
     "guide": "Ver o guia de integrações",
     "refund": {
       "title": "Teve reembolso?",
-      "body": "A Corvo cancela a nota sozinha, se você ligar essa regra. Na maioria das plataformas, a contestação (chargeback) só marca a venda, para você decidir."
+      "body": "A RGNotas cancela a nota sozinha, se você ligar essa regra. Na maioria das plataformas, a contestação (chargeback) só marca a venda, para você decidir."
     }
   },
   "LandingFaq": {
@@ -3552,41 +3552,41 @@
     "docs": "Ver a documentação",
     "items": {
       "coverage": {
-        "q": "A Corvo atende o município da minha empresa?",
-        "a": "A Corvo emite pelo ambiente nacional da Receita. Veja na documentação se seu município está na lista (busque por nome, estado ou código IBGE). Estar na lista não garante que toda nota seja aceita.",
+        "q": "A RGNotas atende o município da minha empresa?",
+        "a": "A RGNotas emite pelo ambiente nacional da Receita. Veja na documentação se seu município está na lista (busque por nome, estado ou código IBGE). Estar na lista não garante que toda nota seja aceita.",
         "link": "Ver a lista de municípios"
       },
       "issues": {
-        "q": "A Corvo emite a nota por mim?",
-        "a": "Sim. Você envia os dados da venda e a Corvo monta a nota, assina com o certificado A1 da empresa e envia à Receita. Se quiser, ela manda o PDF e o XML ao cliente por e-mail. Hoje atende empresas MEI e Simples Nacional.",
+        "q": "A RGNotas emite a nota por mim?",
+        "a": "Sim. Você envia os dados da venda e a RGNotas monta a nota, assina com o certificado A1 da empresa e envia à Receita. Se quiser, ela manda o PDF e o XML ao cliente por e-mail. Hoje atende empresas MEI e Simples Nacional.",
         "link": "Ver o guia de início"
       },
       "types": {
-        "q": "Quais tipos de nota a Corvo emite?",
+        "q": "Quais tipos de nota a RGNotas emite?",
         "a": "NFS-e (nota de serviço, pelo padrão nacional), NF-e (nota de produto, modelo 55) e NFC-e (cupom fiscal do caixa, modelo 65). Os três usam a mesma chamada da API (POST /v1/invoices, com o campo type), a mesma chave e o mesmo crédito. A NF-e e a NFC-e estão em teste (homologação); a produção chega em breve. Agentes de IA também emitem todas pelo MCP.",
         "aLive": "NFS-e (nota de serviço, pelo padrão nacional), NF-e (nota de produto, modelo 55) e NFC-e (cupom fiscal do caixa, modelo 65). Os três usam a mesma chamada da API (POST /v1/invoices, com o campo type), a mesma chave e o mesmo crédito. A NF-e e a NFC-e já emitem em produção, com valor fiscal. Agentes de IA também emitem todas pelo MCP.",
         "link": "Conhecer a NF-e",
         "link2": "Conhecer a NFC-e"
       },
       "companies": {
-        "q": "Posso emitir notas para mais de um CNPJ na Corvo?",
+        "q": "Posso emitir notas para mais de um CNPJ na RGNotas?",
         "a": "Sim. Os planos recorrentes (Solo, Equipe, Empresa e Escala) têm empresas ilimitadas, cada uma com o seu certificado e o seu consumo, sem criar uma integração nova para cada uma. Só com notas avulsas, sem plano, a conta tem 1 empresa.",
         "link": "Ver os planos"
       },
       "payments": {
-        "q": "Com quais plataformas de pagamento a Corvo se integra?",
-        "a": "A Corvo se integra com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay (pagamentos), e com Hotmart, Kiwify, Eduzz e Monetizze (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código. Se houver reembolso, a nota pode ser cancelada sozinha, se você ativar essa regra.",
+        "q": "Com quais plataformas de pagamento a RGNotas se integra?",
+        "a": "A RGNotas se integra com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay (pagamentos), e com Hotmart, Kiwify, Eduzz e Monetizze (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código. Se houver reembolso, a nota pode ser cancelada sozinha, se você ativar essa regra.",
         "link": "Ver como conectar"
       },
       "sdks": {
-        "q": "A Corvo tem SDK para a minha linguagem ou MCP para agentes de IA?",
+        "q": "A RGNotas tem SDK para a minha linguagem ou MCP para agentes de IA?",
         "a": "Sim. Há bibliotecas oficiais para 9 linguagens, e também dá para chamar a API REST direto. Para agentes de IA, use o MCP: Claude, Cursor e outros conectam com login no navegador.",
         "link": "Ver os SDKs",
         "link2": "Ver o MCP"
       },
       "opensource": {
-        "q": "A Corvo é código aberto? Posso rodar por conta própria?",
-        "a": "Sim. A API, o processador de notas e o painel são públicos no GitHub sob a AGPL-3.0. Você pode ler o código, rodar nos seus servidores com Docker Compose e abrir issues e pull requests. O serviço hospedado em corvo.tech (Corvo Cloud) roda o mesmo projeto e cuida de servidor, certificados A1, atualizações e cobrança por você. Rodando por conta própria é grátis: você paga só o seu servidor e cuida de e-mail, S3, HTTPS e atualizações.",
+        "q": "A RGNotas é código aberto? Posso rodar por conta própria?",
+        "a": "Sim. A API, o processador de notas e o painel são públicos no GitHub sob a AGPL-3.0. Você pode ler o código, rodar nos seus servidores com Docker Compose e abrir issues e pull requests. O serviço hospedado em corvo.tech (RGNotas Cloud) roda o mesmo projeto e cuida de servidor, certificados A1, atualizações e cobrança por você. Rodando por conta própria é grátis: você paga só o seu servidor e cuida de e-mail, S3, HTTPS e atualizações.",
         "link": "Ver o código no GitHub"
       }
     }
@@ -3642,7 +3642,7 @@
       "nfse": "NFS-e",
       "nfe": "NF-e"
     },
-    "stockWarning": "Os itens e o preço ficam como estão hoje: a Corvo não controla estoque.",
+    "stockWarning": "Os itens e o preço ficam como estão hoje: a RGNotas não controla estoque.",
     "unknownCompany": "Empresa",
     "form": {
       "titleNew": "Nova agenda",
@@ -3887,8 +3887,8 @@
   "AcceptInvite": {
     "loading": "Verificando o convite…",
     "title": "Você foi convidado",
-    "subtitle": "{invitedBy} convidou você para uma conta no Corvo como {role}.",
-    "subtitleNoName": "Você foi convidado para uma conta no Corvo como {role}.",
+    "subtitle": "{invitedBy} convidou você para uma conta no RGNotas como {role}.",
+    "subtitleNoName": "Você foi convidado para uma conta no RGNotas como {role}.",
     "accept": "Aceitar convite",
     "accepting": "Entrando…",
     "switchAccount": "Sair e entrar com outro e-mail",
@@ -3910,7 +3910,7 @@
     "doneHint": "Mudou de ideia? Ative de novo em Configurações, no seu perfil.",
     "failed": "Este link não é válido ou já expirou. Você pode desligar o resumo semanal em Configurações.",
     "retry": "Tentar de novo",
-    "goToApp": "Ir para a Corvo"
+    "goToApp": "Ir para a RGNotas"
   },
   "Profile": {
     "title": "Seu perfil",
@@ -3920,7 +3920,7 @@
     "save": "Salvar",
     "saveFailed": "Não foi possível salvar seu nome. Tente novamente.",
     "promptTitle": "Como podemos te chamar?",
-    "promptBody": "Seu nome aparece para sua equipe, nos convites que você envia e nos e-mails que o Corvo manda para você.",
+    "promptBody": "Seu nome aparece para sua equipe, nos convites que você envia e nos e-mails que o RGNotas manda para você.",
     "continue": "Continuar",
     "skip": "Agora não",
     "weeklySummaryLabel": "Receber resumo semanal por e-mail",
@@ -4062,8 +4062,8 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Notas fiscais de produto (NF-e, modelo 55).",
-    "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
-    "liveNotice": "Notas de produção, com valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
+    "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
+    "liveNotice": "Notas de produção, com valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "loadFailed": "Não foi possível carregar as notas. Tente de novo.",
     "loadMore": "Carregar mais",
     "empty": "Nenhuma NF-e por aqui ainda.",
@@ -4128,7 +4128,7 @@
         "crt": "Regime tributário da empresa (Simples Nacional ou MEI)"
       },
       "stateRegistration": "Inscrição estadual (IE)",
-      "stateRegistrationHint": "Só os números. O Corvo confere se vale para o estado da empresa.",
+      "stateRegistrationHint": "Só os números. O RGNotas confere se vale para o estado da empresa.",
       "readiness": {
         "button": "Buscar na SEFAZ",
         "checking": "Consultando a SEFAZ…",
@@ -4367,7 +4367,7 @@
           "payments": "pagamentos iguais ao total"
         }
       },
-      "totalPreview": "Total dos itens (a conta final é feita pelo Corvo)",
+      "totalPreview": "Total dos itens (a conta final é feita pelo RGNotas)",
       "items": {
         "title": "Itens",
         "item": "Item {number}",
@@ -4388,7 +4388,7 @@
         "add": "Adicionar item",
         "remove": "Remover o item {number}",
         "removeShort": "Remover item",
-        "codeHint": "Se deixar em branco, o Corvo usa ITEM-1, ITEM-2...",
+        "codeHint": "Se deixar em branco, o RGNotas usa ITEM-1, ITEM-2...",
         "codePlaceholder": "ITEM-{number}",
         "optional": "opcional",
         "descriptionPlaceholder": "Ex.: Camiseta algodão tam. M",
@@ -4704,13 +4704,13 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay, PushinPay, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela."
+      "description": "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay, PushinPay, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a RGNotas emite a nota. Reembolsou, ela cancela."
     },
     "crumb": "Integrações",
     "hero": {
       "eyebrow": "Integrações · {count} plataformas",
       "title": "Conecte onde você recebe. A nota sai a cada venda paga.",
-      "lead": "Copie um endereço, cole na sua plataforma e pronto. Pagou, a Corvo emite. Reembolsou, a Corvo cancela, se você ligar essa regra.",
+      "lead": "Copie um endereço, cole na sua plataforma e pronto. Pagou, a RGNotas emite. Reembolsou, a RGNotas cancela, se você ligar essa regra.",
       "cta": "Conectar minha plataforma",
       "how": "Como funciona"
     },
@@ -4755,7 +4755,7 @@
         "emit": "Pagamento recebido ou confirmado: emite a nota",
         "cancel": "Reembolso: cancela a nota. Chargeback pedido: a venda fica marcada para você decidir",
         "extra": "Desligue a nota do próprio Asaas para ela não sair duas vezes",
-        "note": "Token gerado pela Corvo"
+        "note": "Token gerado pela RGNotas"
       },
       "pagarme": {
         "pays": "Pedidos",
@@ -4769,21 +4769,21 @@
         "emit": "Cobrança paga: emite a nota",
         "cancel": "Devolução total do Pix: cancela a nota. Devolução parcial é ignorada",
         "extra": "Se a cobrança não traz CPF/CNPJ, usa os dados de quem pagou o Pix",
-        "note": "Token gerado pela Corvo"
+        "note": "Token gerado pela RGNotas"
       },
       "abacatepay": {
         "pays": "Pix, cartão e boleto",
         "emit": "Pagamento concluído (checkout ou transparente): emite a nota",
         "cancel": "Reembolso: cancela a nota. Disputa: a venda fica marcada para você decidir",
         "extra": "Com a chave de API, busca o CPF/CNPJ completo e o nome dos produtos",
-        "note": "Segredo gerado pela Corvo"
+        "note": "Segredo gerado pela RGNotas"
       },
       "pushinpay": {
         "pays": "Pix, boleto e Pix recorrente",
         "emit": "Cobrança paga: emite a nota",
         "cancel": "Cobrança cancelada depois de paga: cancela a nota",
         "extra": "A PushinPay não manda o e-mail do comprador: a nota não vai por e-mail ao cliente sozinha",
-        "note": "Segredo e token gerados pela Corvo"
+        "note": "Segredo e token gerados pela RGNotas"
       },
       "hotmart": {
         "pays": "Compras",
@@ -4819,11 +4819,11 @@
       "steps": {
         "choose": {
           "title": "Escolha a plataforma e a empresa",
-          "body": "Se a plataforma pedir, cole a chave de API. A Corvo só consulta os dados da venda."
+          "body": "Se a plataforma pedir, cole a chave de API. A RGNotas só consulta os dados da venda."
         },
         "paste": {
           "title": "Cole o endereço do webhook",
-          "body": "A Corvo mostra o endereço e, quando precisa, o token ou o segredo. O passo a passo de cada plataforma aparece na tela."
+          "body": "A RGNotas mostra o endereço e, quando precisa, o token ou o segredo. O passo a passo de cada plataforma aparece na tela."
         },
         "done": {
           "title": "Venda e pronto",
@@ -4836,7 +4836,7 @@
       "items": {
         "refund": {
           "title": "Reembolso cancela a nota",
-          "body": "Quando a plataforma avisa o reembolso, a Corvo cancela a nota, se você ligar essa regra."
+          "body": "Quando a plataforma avisa o reembolso, a RGNotas cancela a nota, se você ligar essa regra."
         },
         "dispute": {
           "title": "Chargeback e disputa",
@@ -4859,7 +4859,7 @@
     "contribute": {
       "eyebrow": "Open source",
       "title": "Faltou a sua plataforma? Faça a integração com a gente.",
-      "body": "A Corvo é open source (AGPL-3.0). Cada integração é um conector pequeno, sempre no mesmo formato: ele recebe o aviso da plataforma e diz o que é venda, reembolso ou contestação. O resto, da emissão ao cancelamento, a Corvo já faz. Mandou o PR, entrou para todo mundo.",
+      "body": "A RGNotas é open source (AGPL-3.0). Cada integração é um conector pequeno, sempre no mesmo formato: ele recebe o aviso da plataforma e diz o que é venda, reembolso ou contestação. O resto, da emissão ao cancelamento, a RGNotas já faz. Mandou o PR, entrou para todo mundo.",
       "example": "Ver os conectores no GitHub",
       "guide": "Como contribuir",
       "steps": {
@@ -4882,14 +4882,14 @@
       "body": "Emita pela API com uma chamada, ou diga qual integração você quer a seguir.",
       "api": "Ver a API",
       "request": "Pedir uma integração",
-      "subject": "Quero uma integração na Corvo"
+      "subject": "Quero uma integração na RGNotas"
     }
   },
   "NfePage": {
     "meta": {
       "title": "NF-e por API: nota de produto em uma chamada",
-      "description": "Emita NF-e (modelo 55) pela API da Corvo, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em teste (homologação).",
-      "descriptionLive": "Emita NF-e (modelo 55) pela API da Corvo, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em produção."
+      "description": "Emita NF-e (modelo 55) pela API da RGNotas, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em teste (homologação).",
+      "descriptionLive": "Emita NF-e (modelo 55) pela API da RGNotas, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em produção."
     },
     "crumb": "NF-e",
     "hero": {
@@ -4908,7 +4908,7 @@
       "result": "status: queued → autorizada · DANFE pronto"
     },
     "features": {
-      "title": "O que a NF-e da Corvo faz",
+      "title": "O que a NF-e da RGNotas faz",
       "items": {
         "danfe": {
           "title": "DANFE pronto",
@@ -4928,7 +4928,7 @@
         },
         "svc": {
           "title": "Contingência SVC",
-          "body": "Se a SEFAZ do estado cai e o resto do governo segue no ar, a Corvo envia pela SEFAZ Virtual de Contingência, sozinha."
+          "body": "Se a SEFAZ do estado cai e o resto do governo segue no ar, a RGNotas envia pela SEFAZ Virtual de Contingência, sozinha."
         },
         "webhooks": {
           "title": "Webhooks e histórico",
@@ -4972,8 +4972,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e por API: o cupom fiscal do seu caixa",
-      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação), começando por SP.",
-      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
+      "description": "Emita NFC-e (modelo 65) pela API da RGNotas, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação), começando por SP.",
+      "descriptionLive": "Emita NFC-e (modelo 65) pela API da RGNotas, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5011,7 +5011,7 @@
         },
         "offline": {
           "title": "Contingência off-line",
-          "body": "Sem resposta da SEFAZ, a Corvo numera, assina e responde na hora. A nota vai à SEFAZ depois, em até 24 horas."
+          "body": "Sem resposta da SEFAZ, a RGNotas numera, assina e responde na hora. A nota vai à SEFAZ depois, em até 24 horas."
         },
         "payment": {
           "title": "Troco e várias formas de pagamento",

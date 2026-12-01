@@ -114,7 +114,7 @@ describe('BrasilApiSimplesRegistry', () => {
     const init = (fetchFn.mock.calls as unknown[][])[0]?.[1] as {
       headers: Record<string, string>;
     };
-    expect(init.headers['User-Agent']).toMatch(/^corvo-nfse\//);
+    expect(init.headers['User-Agent']).toMatch(/^rgnotas-nfse\//);
     expect(init.headers.Accept).toBe('application/json');
   });
 

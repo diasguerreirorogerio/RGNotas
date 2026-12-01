@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "O que é NF-e e como emitir nota fiscal de produto pela API e pelo painel",
   seoTitle: "O que é NF-e e como emitir nota fiscal de produto",
   description:
-    "NF-e é a nota fiscal eletrônica de produto (modelo 55). Veja o que ela é, o que você precisa ter e como emitir pelo painel ou pela API da Corvo, em teste.",
+    "NF-e é a nota fiscal eletrônica de produto (modelo 55). Veja o que ela é, o que você precisa ter e como emitir pelo painel ou pela API da RGNotas, em teste.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "basico",
@@ -19,16 +19,16 @@ export const post: BlogPost = {
     "carta de correção NF-e",
   ],
   answer:
-    "NF-e é a nota fiscal eletrônica de produto, modelo 55. Ela acompanha a venda de mercadoria para empresa ou pessoa. Na Corvo, você emite pelo painel ou pela API, e recebe o DANFE em PDF e o XML. Por enquanto, a NF-e funciona só em teste (homologação), sem valor fiscal. A produção chega em breve.",
+    "NF-e é a nota fiscal eletrônica de produto, modelo 55. Ela acompanha a venda de mercadoria para empresa ou pessoa. Na RGNotas, você emite pelo painel ou pela API, e recebe o DANFE em PDF e o XML. Por enquanto, a NF-e funciona só em teste (homologação), sem valor fiscal. A produção chega em breve.",
   blocks: [
     {
       kind: "p",
-      text: "Vendeu uma camiseta, uma peça ou um lote de mercadoria para outra empresa? Em geral, quem vende **produto** emite a NF-e. Quem presta **serviço** emite a NFS-e. Este texto explica a primeira e mostra como ela funciona na Corvo.",
+      text: "Vendeu uma camiseta, uma peça ou um lote de mercadoria para outra empresa? Em geral, quem vende **produto** emite a NF-e. Quem presta **serviço** emite a NFS-e. Este texto explica a primeira e mostra como ela funciona na RGNotas.",
     },
     {
       kind: "callout",
       tone: "warn",
-      text: "A NF-e da Corvo está em **teste (homologação)**. As notas emitidas agora **não têm valor fiscal**. A produção chega em breve. Use o teste para integrar e conferir tudo antes.",
+      text: "A NF-e da RGNotas está em **teste (homologação)**. As notas emitidas agora **não têm valor fiscal**. A produção chega em breve. Use o teste para integrar e conferir tudo antes.",
     },
     { kind: "h2", text: "O que é a NF-e" },
     {
@@ -43,11 +43,11 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Empresa do Simples Nacional ou MEI.** Por enquanto, a Corvo só atende esses dois regimes na NF-e.",
-        "**Inscrição estadual (IE)** da empresa, só com números. A Corvo confere se ela vale para o estado.",
+        "**Empresa do Simples Nacional ou MEI.** Por enquanto, a RGNotas só atende esses dois regimes na NF-e.",
+        "**Inscrição estadual (IE)** da empresa, só com números. A RGNotas confere se ela vale para o estado.",
         "**Endereço completo** da empresa: rua, número, bairro, CEP e município.",
         "**Certificado digital A1** da empresa, para emitir de verdade. No teste, não precisa. Veja [o que é o A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
-        "**CFOP, NCM e CSOSN de cada item.** A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos, mas esses códigos você informa, como o seu contador orientar.",
+        "**CFOP, NCM e CSOSN de cada item.** A RGNotas calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos, mas esses códigos você informa, como o seu contador orientar.",
       ],
     },
     { kind: "h2", text: "Como emitir pelo painel" },
@@ -59,13 +59,13 @@ export const post: BlogPost = {
         "Digite o CNPJ ou o CEP do destinatário. O resto vem sozinho, e os clientes já usados ficam salvos.",
         "Adicione os itens, com descrição, quantidade, valor, NCM, CFOP e CSOSN.",
         "Informe a forma de pagamento. O total pago precisa fechar com o total da nota.",
-        "Clique em **Validar**. A Corvo confere tudo e mostra todos os problemas de uma vez. Nada é enviado ao governo nesse passo.",
+        "Clique em **Validar**. A RGNotas confere tudo e mostra todos os problemas de uma vez. Nada é enviado ao governo nesse passo.",
         "Corrigiu? Clique em **Emitir**. Quando a SEFAZ autoriza, o DANFE e o XML ficam prontos para baixar.",
       ],
     },
     {
       kind: "p",
-      text: "A NF-e só aparece no painel quando está liberada para a sua conta. Se você não vê a opção, fale com a Corvo.",
+      text: "A NF-e só aparece no painel quando está liberada para a sua conta. Se você não vê a opção, fale com a RGNotas.",
     },
     { kind: "h2", text: "Como emitir pela API" },
     {
@@ -134,15 +134,15 @@ export const post: BlogPost = {
       a: "É a nota fiscal eletrônica de produto, modelo 55. Ela registra a venda de mercadoria e só vale depois que a SEFAZ autoriza.",
     },
     {
-      q: "A NF-e da Corvo já vale de verdade?",
+      q: "A NF-e da RGNotas já vale de verdade?",
       a: "Ainda não. Ela está disponível em teste (homologação), e as notas emitidas nesse ambiente não têm valor fiscal. A produção chega em breve.",
     },
     {
-      q: "A Corvo calcula os impostos da NF-e?",
-      a: "Não. Você informa o CFOP, o NCM e o CSOSN de cada item, como o seu contador orientar. A Corvo monta a nota, confere e envia.",
+      q: "A RGNotas calcula os impostos da NF-e?",
+      a: "Não. Você informa o CFOP, o NCM e o CSOSN de cada item, como o seu contador orientar. A RGNotas monta a nota, confere e envia.",
     },
     {
-      q: "Para quais empresas a NF-e da Corvo serve?",
+      q: "Para quais empresas a NF-e da RGNotas serve?",
       a: "Para empresas do Simples Nacional e MEI. Outros regimes ainda não são aceitos. Funciona em todos os estados, sem configuração extra por estado.",
     },
     {

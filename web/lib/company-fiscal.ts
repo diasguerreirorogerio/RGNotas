@@ -29,7 +29,7 @@ export function resolveServiceState(services: CompanyServiceTaxProfile[], code: 
   return matches[0]?.reviewStatus ?? "missing";
 }
 
-/** Corvo serves only these regimes; the form offers nothing else. */
+/** RGNotas serves only these regimes; the form offers nothing else. */
 export const SUPPORTED_TAX_REGIMES: readonly TaxRegime[] = ["MEI", "Simples Nacional"];
 
 /** Current competence month (YYYY-MM) in the fiscal timezone. */

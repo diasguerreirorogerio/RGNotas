@@ -64,7 +64,7 @@ export class InvoiceReviewController {
     summary:
       'Whether the national NFS-e portal is answering for this environment',
     description:
-      'available is false while emission is paused because the portal stopped answering; invoices wait in the queue and are sent once it answers again. connection says what the connection tests see: ok, portal_down (the portal is down), or a problem on the Corvo side (gov_unreachable_from_us, no_internet, emission_failures); invoices wait in the queue in every case.',
+      'available is false while emission is paused because the portal stopped answering; invoices wait in the queue and are sent once it answers again. connection says what the connection tests see: ok, portal_down (the portal is down), or a problem on the RGNotas side (gov_unreachable_from_us, no_internet, emission_failures); invoices wait in the queue in every case.',
   })
   async portalStatus(@Req() req: RequestWithAuthContext) {
     const [status, connection, authorities, probed] = await Promise.all([

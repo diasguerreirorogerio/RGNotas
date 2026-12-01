@@ -52,12 +52,12 @@ type Obtain = () => Promise<[Client, Release]>;
 type Driver = {
   obtainMasterConnection: Obtain;
   obtainSlaveConnection?: Obtain;
-  corvoRlsInstalled?: boolean;
+  rgnotasRlsInstalled?: boolean;
 };
 
 const SAFE_VALUE = /^[A-Za-z0-9_-]*$/;
 /** Marks a client that is already wrapped, so it is never wrapped twice. */
-const SCOPED = Symbol.for('corvo.rls.scopedClient');
+const SCOPED = Symbol.for('rgnotas.rls.scopedClient');
 const noop = (): undefined => undefined;
 const asError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
@@ -380,7 +380,7 @@ export function installRlsConnectionScope(
   dataSource: Pick<DataSource, 'driver'>,
 ): void {
   const driver = dataSource.driver as unknown as Driver;
-  if (driver.corvoRlsInstalled) return;
+  if (driver.rgnotasRlsInstalled) return;
   if (typeof driver.obtainMasterConnection !== 'function')
     throw new Error('PostgreSQL RLS connection hook is unavailable');
   for (const name of [
@@ -399,5 +399,5 @@ export function installRlsConnectionScope(
       return scopeClient(client, release);
     };
   }
-  driver.corvoRlsInstalled = true;
+  driver.rgnotasRlsInstalled = true;
 }

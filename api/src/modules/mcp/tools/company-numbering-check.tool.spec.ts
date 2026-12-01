@@ -7,7 +7,7 @@ const company = {
   id: ID,
   toSnapshot: () => ({
     id: ID,
-    legalName: 'Corvo',
+    legalName: 'RGNotas',
     taxId: '11222333000181',
     municipalityCode: '3550308',
     status: 'ready',

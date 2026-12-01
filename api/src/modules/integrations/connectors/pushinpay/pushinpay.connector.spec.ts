@@ -26,7 +26,7 @@ const req = (
   headers:
     over.token === null
       ? {}
-      : { 'x-corvo-token': over.token ?? 'TOKEN-0123456789' },
+      : { 'x-rgnotas-token': over.token ?? 'TOKEN-0123456789' },
   query:
     over.secret === null
       ? {}

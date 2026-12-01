@@ -19,7 +19,7 @@ jest.mock('@/infra/external/fiscal-proxy/gov-proxy', () => ({
   redactProxyUrl: (raw: string) => raw.replace(/\/\/[^@]*@/, '//***@'),
 }));
 
-const PROXY = 'http://corvo:s3cret@proxy.example.com:3128';
+const PROXY = 'http://rgnotas:s3cret@proxy.example.com:3128';
 const base = {
   sefin: true,
   adn: true,
@@ -115,14 +115,14 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
     const monitor = build();
     for (let i = 0; i < 3; i += 1) await tick(monitor, govBlocked, true);
     expect(subjects()).toEqual([
-      '[Corvo] Os servidores da Corvo não alcançam o governo',
-      '[Corvo] Chamadas ao governo passando pelo proxy de reserva',
+      '[RGNotas] Os servidores da RGNotas não alcançam o governo',
+      '[RGNotas] Chamadas ao governo passando pelo proxy de reserva',
     ]);
     await tick(monitor, base, true);
     await tick(monitor, base, true);
     expect(subjects().slice(2)).toEqual([
-      '[Corvo] A conexão com o governo voltou',
-      '[Corvo] Chamadas ao governo voltaram para a rota direta',
+      '[RGNotas] A conexão com o governo voltou',
+      '[RGNotas] Chamadas ao governo voltaram para a rota direta',
     ]);
   });
 
@@ -138,7 +138,7 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
     const portalDown = { ...base, sefin: false, adn: false };
     for (let i = 0; i < 3; i += 1) await tick(monitor, portalDown, true);
     expect(subjects()).toEqual([
-      '[Corvo] O portal da NFS-e do governo está fora do ar',
+      '[RGNotas] O portal da NFS-e do governo está fora do ar',
     ]);
   });
 
@@ -153,13 +153,13 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
     const monitor = build();
     for (let i = 0; i < 6; i += 1) await tick(monitor, base, false);
     expect(subjects()).toEqual([
-      '[Corvo] O proxy de reserva não está respondendo',
+      '[RGNotas] O proxy de reserva não está respondendo',
     ]);
     await tick(monitor, base, true);
     await tick(monitor, base, true);
     expect(subjects()).toEqual([
-      '[Corvo] O proxy de reserva não está respondendo',
-      '[Corvo] O proxy de reserva voltou a responder',
+      '[RGNotas] O proxy de reserva não está respondendo',
+      '[RGNotas] O proxy de reserva voltou a responder',
     ]);
   });
 
@@ -170,6 +170,6 @@ describe('PortalReachabilityMonitor: backup proxy', () => {
     const all = JSON.stringify(enqueueNotice.mock.calls);
     expect(all).toContain('proxy.example.com:3128');
     expect(all).not.toContain('s3cret');
-    expect(all).not.toContain('corvo:');
+    expect(all).not.toContain('rgnotas:');
   });
 });

@@ -52,7 +52,7 @@ describe('off-line NFC-e (e2e)', () => {
   let db: DataSource;
   let tenantId: string;
   let key: string;
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
   const companyId = randomUUID();
   let situation: FiscalSituation = {
     breakerOpen: false,
@@ -85,14 +85,14 @@ describe('off-line NFC-e (e2e)', () => {
     db = ctx.dataSource;
     tenantId = ctx.tenantId;
     const hex = randomBytes(20).toString('hex');
-    key = `corvo_test_${hex}`;
+    key = `rgnotas_test_${hex}`;
     await db.query(
       `INSERT INTO "${schema}".api_keys (id, tenant_id, name, environment, key_prefix, key_hash, scope, created_at)
        VALUES ($1, $2, 'e2e-nfce-offline', 'test', $3, $4, 'full_access', NOW())`,
       [
         randomUUID(),
         tenantId,
-        `corvo_test_${hex.substring(0, 12)}`,
+        `rgnotas_test_${hex.substring(0, 12)}`,
         await argon2.hash(key),
       ],
     );

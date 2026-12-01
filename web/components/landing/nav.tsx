@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { REPO_URL } from "@/lib/repo";
 
@@ -32,7 +32,7 @@ export function Nav() {
       {/* Left */}
       <div className="flex items-center gap-8">
         <Link href={`/${locale}`}>
-          <CorvoWordmark size={16} variant="white" />
+          <RGNotasWordmark size={16} variant="white" />
         </Link>
 
         {/* Desktop nav links */}

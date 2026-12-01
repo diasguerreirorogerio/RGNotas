@@ -38,8 +38,8 @@ describe('scheduled task telemetry', () => {
       'cron campaign.delivery-dispatch',
       expect.objectContaining({
         attributes: {
-          'corvo.job.name': 'campaign.delivery-dispatch',
-          'corvo.workload.kind': 'cron',
+          'rgnotas.job.name': 'campaign.delivery-dispatch',
+          'rgnotas.workload.kind': 'cron',
         },
       }),
       expect.any(Function),

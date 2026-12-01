@@ -62,11 +62,11 @@ describe('typeorm options', () => {
     });
   });
 
-  it('defaults the application schema to corvo', () => {
+  it('defaults the application schema to rgnotas', () => {
     const options = createTypeOrmOptions(database);
 
     expect(options).toMatchObject({
-      schema: 'corvo',
+      schema: 'rgnotas',
     });
     expect(options.extra).not.toHaveProperty('options');
     expect(options.migrations).toEqual([
@@ -79,7 +79,7 @@ describe('typeorm options', () => {
     expect(() =>
       createTypeOrmOptions({
         ...database,
-        schema: 'corvo; DROP SCHEMA public',
+        schema: 'rgnotas; DROP SCHEMA public',
       }),
     ).toThrow('Invalid PostgreSQL schema name');
   });

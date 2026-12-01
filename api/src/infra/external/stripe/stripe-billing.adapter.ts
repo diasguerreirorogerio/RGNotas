@@ -54,7 +54,7 @@ export class StripeBillingAdapter extends BillingProvider {
     return (
       await this.stripe.customers.create(
         { metadata: { tenant_id: tenantId }, ...(email ? { email } : {}) },
-        { idempotencyKey: `corvo:customer:${tenantId}` },
+        { idempotencyKey: `rgnotas:customer:${tenantId}` },
       )
     ).id;
   }
@@ -90,7 +90,7 @@ export class StripeBillingAdapter extends BillingProvider {
         code: 'FREE_PLAN_NO_CHECKOUT',
         message: 'Free plan does not require checkout',
       });
-    const keys = [`corvo_${slug}_monthly`];
+    const keys = [`rgnotas_${slug}_monthly`];
     const { data } = await this.stripe.prices.list({
       lookup_keys: keys,
       active: true,
@@ -137,7 +137,7 @@ export class StripeBillingAdapter extends BillingProvider {
           .replace('%7BCHECKOUT_SESSION_ID%7D', '{CHECKOUT_SESSION_ID}'),
         cancel_url: this.gateway.config.checkoutCancelUrl,
       },
-      { idempotencyKey: `corvo:checkout:${intentId}` },
+      { idempotencyKey: `rgnotas:checkout:${intentId}` },
     );
     return this.checkoutView(session);
   }
@@ -180,7 +180,7 @@ export class StripeBillingAdapter extends BillingProvider {
           .replace('%7BCHECKOUT_SESSION_ID%7D', '{CHECKOUT_SESSION_ID}'),
         cancel_url: this.gateway.config.checkoutCancelUrl,
       },
-      { idempotencyKey: `corvo:pay:${input.intentId}` },
+      { idempotencyKey: `rgnotas:pay:${input.intentId}` },
     );
     return { id: session.id, url: session.url };
   }
@@ -286,7 +286,7 @@ export class StripeBillingAdapter extends BillingProvider {
         await this.stripe.subscriptionSchedules.create(
           { from_subscription: sub.id },
           {
-            idempotencyKey: `corvo:schedule:${sub.id}:${base.current_period_start}`,
+            idempotencyKey: `rgnotas:schedule:${sub.id}:${base.current_period_start}`,
           },
         )
       ).id;

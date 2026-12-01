@@ -87,7 +87,7 @@ describe("NF-e list", () => {
     await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: "next", type: "nfe" }, undefined));
   });
 
-  it("says plainly that NF-e is in test mode and that Corvo calculates an estimate", async () => {
+  it("says plainly that NF-e is in test mode and that RGNotas calculates an estimate", async () => {
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
     expect(screen.getByRole("note").textContent).toMatch(/test mode/);

@@ -163,25 +163,25 @@ html {
 }
 
 /* Pricing volume slider */
-.corvo-range {
+.rgnotas-range {
   -webkit-appearance: none;
   appearance: none;
   height: 22px;
   background: transparent;
   cursor: pointer;
 }
-.corvo-range:focus-visible { outline: none; }
-.corvo-range::-webkit-slider-runnable-track {
+.rgnotas-range:focus-visible { outline: none; }
+.rgnotas-range::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 999px;
   background: transparent;
 }
-.corvo-range::-moz-range-track {
+.rgnotas-range::-moz-range-track {
   height: 3px;
   border-radius: 999px;
   background: transparent;
 }
-.corvo-range::-webkit-slider-thumb {
+.rgnotas-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 22px;
   height: 22px;
@@ -192,7 +192,7 @@ html {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(255, 255, 255, 0.06);
   transition: box-shadow 0.15s, transform 0.15s;
 }
-.corvo-range::-moz-range-thumb {
+.rgnotas-range::-moz-range-thumb {
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -200,8 +200,8 @@ html {
   border: 0;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 6px rgba(255, 255, 255, 0.06);
 }
-.corvo-range:active::-webkit-slider-thumb { transform: scale(1.08); box-shadow: 0 2px 10px rgba(0,0,0,.5), 0 0 0 9px rgba(255,255,255,.08); }
-.corvo-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
+.rgnotas-range:active::-webkit-slider-thumb { transform: scale(1.08); box-shadow: 0 2px 10px rgba(0,0,0,.5), 0 0 0 9px rgba(255,255,255,.08); }
+.rgnotas-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
 
 /* ------------------------------------------------------------------ */
 /*  Accessibility                                                      */
@@ -378,7 +378,7 @@ html {
 .dash-in-2 { animation-delay: 0.1s; }
 .dash-in-3 { animation-delay: 0.15s; }
 
-/* Landing: payment platforms feeding Corvo */
+/* Landing: payment platforms feeding RGNotas */
 @keyframes flow-dash { to { stroke-dashoffset: -22; } }
 @keyframes flow-line-move { to { background-position: 22px 0; } }
 .flow-path { animation: flow-dash 1.2s linear infinite; opacity: 0.7; }

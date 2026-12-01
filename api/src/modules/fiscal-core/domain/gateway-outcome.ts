@@ -1,6 +1,6 @@
 /**
  * Two families of results, never mixed: business failures (the customer fixes the data) and
- * communication failures (Corvo consults or retries). Adapters never throw for either.
+ * communication failures (RGNotas consults or retries). Adapters never throw for either.
  */
 export type GatewayOutcome<T> =
   | { kind: 'ok'; value: T }

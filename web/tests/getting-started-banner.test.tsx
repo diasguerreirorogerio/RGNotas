@@ -70,7 +70,7 @@ describe("GettingStartedBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nunca emiti" }));
     expect(screen.getByText("3 de 4")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nunca emiti" })).toBeNull();
-    expect(localStorage.getItem("corvo:onboarding:t1:dpsSkipped:c1")).toBe("1");
+    expect(localStorage.getItem("rgnotas:onboarding:t1:dpsSkipped:c1")).toBe("1");
     cleanup();
     renderBanner();
     await screen.findByText("3 de 4");

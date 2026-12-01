@@ -1,18 +1,21 @@
 import { metrics } from '@opentelemetry/api';
 
-const meter = metrics.getMeter('corvo.rtc');
+const meter = metrics.getMeter('rgnotas.rtc');
 const calculationDuration = meter.createHistogram(
-  'corvo.rtc.calculation.duration',
+  'rgnotas.rtc.calculation.duration',
   {
     unit: 's',
   },
 );
 const calculationFailed = meter.createCounter(
-  'corvo.rtc.calculation.failed.total',
+  'rgnotas.rtc.calculation.failed.total',
 );
-const calculatorLatency = meter.createHistogram('corvo.rtc.request.duration', {
-  unit: 's',
-});
+const calculatorLatency = meter.createHistogram(
+  'rgnotas.rtc.request.duration',
+  {
+    unit: 's',
+  },
+);
 
 /**
  * Duração de `calculate()` até o resultado final; `outcome` é 'ok' ou o

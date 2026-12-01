@@ -23,14 +23,14 @@ export class EmailOtpDeliveryAdapter implements OtpDeliveryAdapter {
 
     this.logger.debug(
       `Enqueueing OTP email to ${input.target} ` +
-        `(product=${input.productKey ?? 'corvo'}, ttl=${expiresInMinutes}min)`,
+        `(product=${input.productKey ?? 'rgnotas'}, ttl=${expiresInMinutes}min)`,
     );
 
     await this.emailService.enqueueOtp({
       to: input.target,
       code: input.code,
       expiresInMinutes,
-      productKey: input.productKey ?? 'corvo',
+      productKey: input.productKey ?? 'rgnotas',
     });
   }
 }

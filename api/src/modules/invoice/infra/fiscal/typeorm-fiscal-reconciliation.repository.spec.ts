@@ -10,7 +10,7 @@ describe('TypeOrmFiscalReconciliationRepository query', () => {
     dataSource = new DataSource({
       ...createTypeOrmOptions({
         url: 'postgresql://user:pass@localhost:5432/unused',
-        schema: 'corvo',
+        schema: 'rgnotas',
         ssl: false,
         logging: false,
       }),
@@ -33,10 +33,12 @@ describe('TypeOrmFiscalReconciliationRepository query', () => {
       )
       .getQueryAndParameters();
 
-    expect(sql).toContain('FROM "corvo"."nfse_invoices" "invoice"');
-    expect(sql).toContain('FROM "corvo"."invoice_fiscal_snapshots" "snapshot"');
+    expect(sql).toContain('FROM "rgnotas"."nfse_invoices" "invoice"');
     expect(sql).toContain(
-      'FROM "corvo"."invoice_fiscal_reconciliations" "reconciliation"',
+      'FROM "rgnotas"."invoice_fiscal_snapshots" "snapshot"',
+    );
+    expect(sql).toContain(
+      'FROM "rgnotas"."invoice_fiscal_reconciliations" "reconciliation"',
     );
     // No table left to the connection's search_path.
     expect(sql).not.toMatch(/(FROM|JOIN)\s+(?!")[a-z_]+\s/i);

@@ -3,7 +3,7 @@
 // (NFS-e Sefin/ADN and the SEFAZ/SVC of NF-e/NFC-e) on port 443.
 // No dependencies. Needs Node 18+. It never reads the traffic: it only opens a TCP pipe.
 //
-//   PROXY_USER=corvo PROXY_PASS='long-random' node scripts/gov-proxy/gov-proxy.mjs
+//   PROXY_USER=rgnotas PROXY_PASS='long-random' node scripts/gov-proxy/gov-proxy.mjs
 //
 // Env: PROXY_USER, PROXY_PASS (required), PORT (default 3128), HOST (default 0.0.0.0),
 //      ALLOWED_HOSTS (comma list of exact hosts; default: the list below, kept equal to the API allowlist by a test).

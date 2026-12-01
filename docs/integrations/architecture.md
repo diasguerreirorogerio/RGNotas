@@ -1,4 +1,4 @@
-# Integrações de vendas e pagamentos — infraestrutura extensível do Corvo
+# Integrações de vendas e pagamentos — infraestrutura extensível do RGNotas
 
 Data do desenho: 2026-10-17  
 Status: implementado. Este documento é o desenho que guiou a infraestrutura; o código está em `api/src/modules/integrations`. Para escrever um conector novo, leia o [guia de conectores](new-connector.md).  
@@ -6,7 +6,7 @@ Conectores no repositório hoje: Stripe, AbacatePay, Hotmart, Kiwify, Woovi e Pu
 
 ## 1. Objetivo e decisão principal
 
-Criar uma infraestrutura que receba eventos de plataformas externas, identifique operações elegíveis e solicite a emissão automática de NFS-e pelo fluxo existente do Corvo.
+Criar uma infraestrutura que receba eventos de plataformas externas, identifique operações elegíveis e solicite a emissão automática de NFS-e pelo fluxo existente do RGNotas.
 
 A infraestrutura de integrações vem primeiro e os conectores reais se apoiam nela. A infraestrutura é verificável com conectores de teste, sem depender de contas ou credenciais dessas plataformas.
 
@@ -16,16 +16,16 @@ Isso aplica o princípio aberto para extensão e fechado para alteração. Não 
 
 ## 2. Como a automação funciona
 
-O cliente conecta sua conta de vendas ou pagamentos ao Corvo, escolhe a empresa emissora e configura quais operações geram notas. Quando chega um evento elegível, o Corvo consulta os dados necessários, aplica essa configuração e solicita a emissão.
+O cliente conecta sua conta de vendas ou pagamentos ao RGNotas, escolhe a empresa emissora e configura quais operações geram notas. Quando chega um evento elegível, o RGNotas consulta os dados necessários, aplica essa configuração e solicita a emissão.
 
 Existem duas conexões distintas:
 
 | Conexão | Responsabilidade |
 |---|---|
-| Plataforma externa → Corvo | Informar vendas, pagamentos, reembolsos e disputas. |
-| Corvo → provedor fiscal | Validar e transmitir a solicitação de NFS-e e acompanhar seu resultado. |
+| Plataforma externa → RGNotas | Informar vendas, pagamentos, reembolsos e disputas. |
+| RGNotas → provedor fiscal | Validar e transmitir a solicitação de NFS-e e acompanhar seu resultado. |
 
-A nota é emitida pela empresa vendedora cadastrada no Corvo. Conectar uma plataforma não substitui a configuração fiscal, o certificado exigido ou a habilitação da empresa.
+A nota é emitida pela empresa vendedora cadastrada no RGNotas. Conectar uma plataforma não substitui a configuração fiscal, o certificado exigido ou a habilitação da empresa.
 
 Webhooks notificam mudanças; APIs permitem consultar detalhes e recuperar informação. Uma confirmação de pagamento, sozinha, pode não identificar o serviço, o tomador ou a responsabilidade pela emissão.
 
@@ -55,7 +55,7 @@ Cada conector deve declarar os fluxos efetivamente suportados. A existência de 
 
 ### 3.3 Recorte inicial do produto
 
-O primeiro fluxo comercial atende operações simples de serviços em BRL, compatíveis com a cobertura fiscal validada do Corvo, com uma empresa emissora por conexão. A confirmação de pagamento é o gatilho operacional; competência e demais regras fiscais continuam explícitas.
+O primeiro fluxo comercial atende operações simples de serviços em BRL, compatíveis com a cobertura fiscal validada do RGNotas, com uma empresa emissora por conexão. A confirmação de pagamento é o gatilho operacional; competência e demais regras fiscais continuam explícitas.
 
 Reembolsos e disputas são recebidos e acompanhados. Cancelamento fiscal automático, coprodução, notas de comissão de afiliados, divisão fiscal entre empresas, mercadorias, exportações e importação histórica em massa ficam para escopos próprios.
 
@@ -73,11 +73,11 @@ A análise arquitetural passou pelo Graphify e foi conferida nos arquivos abaixo
 | [InvoiceEmitHandler](../../api/src/modules/invoice/application/invoice-emit.handler.ts) | Exemplo de registro na inicialização e publicação na fila existente. |
 | [Contexto de tenant](../../api/src/infra/persistence/typeorm/tenant-context.storage.ts) | Escopo de execução e exceções internas enumeradas. |
 | [Bootstrap HTTP](../../api/src/bootstrap-http.ts) | Preservação do corpo bruto da requisição. |
-| [StripeWebhookController](../../api/src/modules/billing/http/stripe-webhook.controller.ts) | Evidência de que o webhook Stripe atual pertence ao billing do próprio Corvo. |
+| [StripeWebhookController](../../api/src/modules/billing/http/stripe-webhook.controller.ts) | Evidência de que o webhook Stripe atual pertence ao billing do próprio RGNotas. |
 
-O Stripe de billing usa a conta e a configuração do Corvo. Os conectores de vendas usam as conexões dos clientes e precisam de rotas e credenciais próprias.
+O Stripe de billing usa a conta e a configuração do RGNotas. Os conectores de vendas usam as conexões dos clientes e precisam de rotas e credenciais próprias.
 
-Os webhooks de saída de `webhooks-config` notificam sistemas dos clientes sobre resultados do Corvo. A inbox proposta recebe eventos de plataformas externas; seus registros e suas responsabilidades são diferentes.
+Os webhooks de saída de `webhooks-config` notificam sistemas dos clientes sobre resultados do RGNotas. A inbox proposta recebe eventos de plataformas externas; seus registros e suas responsabilidades são diferentes.
 
 A outbox de invoice permanece na entrada fiscal. A nova inbox não exige mover a outbox para um módulo genérico nem substituir por outbox cada etapa posterior do pipeline. Preservar esse limite: a outbox continua sendo da entrada fiscal.
 
@@ -95,7 +95,7 @@ flowchart TD
     H --> I[Regras comuns de elegibilidade e serviço]
     I --> J[Preparar pedido imutável de emissão]
     J --> K[InvoiceIssuancePort]
-    K --> L[Fluxo existente de emissão do Corvo]
+    K --> L[Fluxo existente de emissão do RGNotas]
     L --> M[Resultado, documentos e acompanhamento]
 ```
 
@@ -176,7 +176,7 @@ A operação comercial normalizada é diferente do evento que anunciou sua mudan
 
 Valores monetários devem usar centavos inteiros ou representação decimal exata, nunca cálculos com ponto flutuante. O contrato pode representar outras moedas, mas a política inicial só aceita BRL.
 
-O conector não calcula ISS/IBS/CBS nem escolhe códigos fiscais a partir do nome do produto. Ele informa fatos e referências. O Corvo aplica o vínculo de serviço e encaminha ao motor fiscal.
+O conector não calcula ISS/IBS/CBS nem escolhe códigos fiscais a partir do nome do produto. Ele informa fatos e referências. O RGNotas aplica o vínculo de serviço e encaminha ao motor fiscal.
 
 IDs de assinatura e links reutilizáveis não identificam uma cobrança individual. Cada ciclo pago precisa de identidade própria; parcelas e recorrência não podem ser tratadas como conceitos equivalentes.
 
@@ -225,7 +225,7 @@ Estados do evento: `received`, `processing`, `retry_pending`, `processed`, `igno
 
 ## 11. Persistência proposta
 
-Usar quatro estruturas no schema `corvo`, seguindo migrations, RLS e convenções existentes. Esta seção define entidades e invariantes; DDL e índices completos pertencem ao plano de implementação.
+Usar quatro estruturas no schema `rgnotas`, seguindo migrations, RLS e convenções existentes. Esta seção define entidades e invariantes; DDL e índices completos pertencem ao plano de implementação.
 
 | Estrutura | Dados principais |
 |---|---|
@@ -293,7 +293,7 @@ Valor líquido recebido não é automaticamente valor do serviço. Descontos, ta
 
 Pagamento confirmado é gatilho operacional. A competência é determinada por política explícita compatível com a operação e a regra fiscal, sem assumir que a data de recebimento ou o fim da garantia sempre define a competência.
 
-Não oferecer agendamento após garantia como comportamento genérico nesta etapa. Ele depende de especificação própria e dos limites atuais de agendamento do Corvo.
+Não oferecer agendamento após garantia como comportamento genérico nesta etapa. Ele depende de especificação própria e dos limites atuais de agendamento do RGNotas.
 
 Se duas plataformas representarem a mesma venda, configurar uma origem emissora. Igualdade de nome, valor e horário não é prova de identidade. Conciliação entre plataformas exige referência comercial explícita.
 
@@ -421,7 +421,7 @@ Esta seção registra pontos da investigação de cada plataforma. Não é garan
 
 ### 20.1 Stripe
 
-Começar com conexão assistida por chave restrita e webhook da conta do cliente, com segredo de assinatura próprio. Não reutilizar as credenciais globais de billing do Corvo. Stripe Apps com OAuth pode melhorar o onboarding em etapa posterior.
+Começar com conexão assistida por chave restrita e webhook da conta do cliente, com segredo de assinatura próprio. Não reutilizar as credenciais globais de billing do RGNotas. Stripe Apps com OAuth pode melhorar o onboarding em etapa posterior.
 
 Separar assinaturas de Checkout avulso. Para assinaturas, avaliar `invoice.paid`; para Checkout, verificar o estado de pagamento e contemplar confirmação assíncrona. Evitar que eventos de Checkout, fatura e PaymentIntent gerem três emissões da mesma operação.
 
@@ -453,7 +453,7 @@ Fontes: [token OAuth](https://docs.kiwify.com.br/api-reference/auth/oauth), [cri
 
 ### 20.5 Woovi
 
-Sem credencial do cliente: a Corvo gera um token e o cliente o cola no cabeçalho `Authorization` do webhook (Cabeçalhos HTTP). Começar por cobrança paga, `OPENPIX:CHARGE_COMPLETED`, sem tratar qualquer Pix recebido como venda. Conferir a distinção entre pagador e cliente da cobrança.
+Sem credencial do cliente: a RGNotas gera um token e o cliente o cola no cabeçalho `Authorization` do webhook (Cabeçalhos HTTP). Começar por cobrança paga, `OPENPIX:CHARGE_COMPLETED`, sem tratar qualquer Pix recebido como venda. Conferir a distinção entre pagador e cliente da cobrança.
 
 Exigir o token do cabeçalho `Authorization` (prova o vínculo com a conexão). Se `x-webhook-signature` vier, validá-la pela chave pública. O material específico de segurança documenta RSA-SHA256; não copiar a interpretação de HMAC com o mesmo header presente em materiais auxiliares. A descrição do serviço na nota é o `comment` da cobrança. Tratar teste de cadastro sem emitir nota. Não abrir subcontas ou implementar BaaS para atender este recorte.
 

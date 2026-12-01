@@ -65,19 +65,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after hydration
     setFiscalEnv(getFiscalEnvironment());
     // One-time cleanup of the old identity cache; it is never an auth source.
-    try { localStorage.removeItem("corvo_user"); sessionStorage.removeItem("corvo_user"); } catch {}
+    try { localStorage.removeItem("rgnotas_user"); sessionStorage.removeItem("rgnotas_user"); } catch {}
     const unsubscribe = onUnauthorized(clear);
     const lifecycle = generation;
     queueMicrotask(() => { void refreshSession(); });
     const onFocus = () => { void refreshSession(); };
     window.addEventListener("focus", onFocus);
     if (typeof BroadcastChannel !== "undefined") {
-      channel.current = new BroadcastChannel("corvo-session");
+      channel.current = new BroadcastChannel("rgnotas-session");
       channel.current.onmessage = () => { void refreshSession(); };
     }
     // Sync fiscal environment across tabs
     const onEnvironmentChange = (e: StorageEvent) => {
-      if (e.key === "corvo_fiscal_environment" && e.newValue) {
+      if (e.key === "rgnotas_fiscal_environment" && e.newValue) {
         const env = e.newValue as "test" | "live";
         setFiscalEnv(env);
         window.dispatchEvent(new CustomEvent("fiscal-environment-change", { detail: env }));

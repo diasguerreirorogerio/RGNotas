@@ -6,7 +6,7 @@ import McpAuthorizePage from "@/app/(dashboard)/mcp/authorize/page";
 import { ApiError } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const QUERY = "client_id=corvo-mcp-abc12345&redirect_uri=http%3A%2F%2Flocalhost%3A7001%2Fcallback&scope=nfse%3Aread+nfse%3Awrite&state=st&code_challenge=ch&code_challenge_method=S256";
+const QUERY = "client_id=rgnotas-mcp-abc12345&redirect_uri=http%3A%2F%2Flocalhost%3A7001%2Fcallback&scope=nfse%3Aread+nfse%3Awrite&state=st&code_challenge=ch&code_challenge_method=S256";
 const mocks = vi.hoisted(() => ({
   consentContext: vi.fn(),
   decide: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const context = {
-  client: { id: "corvo-mcp-abc12345", name: "Claude Code" },
+  client: { id: "rgnotas-mcp-abc12345", name: "Claude Code" },
   redirect_host: "localhost:7001",
   scopes: [{ name: "nfse:read", description: "Read" }, { name: "nfse:write", description: "Write" }],
   optional_scopes: [
@@ -62,14 +62,14 @@ describe("MCP authorize screen", () => {
 
   it("shows the app, what it can do and only offers workspaces the user can grant", async () => {
     renderPage();
-    await screen.findByText("Claude Code wants to access your Corvo account");
+    await screen.findByText("Claude Code wants to access your RGNotas account");
     expect(screen.getByText("Read and prepare operations")).toBeTruthy();
     expect(screen.getByText("Create and change operations")).toBeTruthy();
     expect(screen.getByText("Companies")).toBeTruthy();
     expect(screen.getByText("Tax preview")).toBeTruthy();
     expect(screen.getByText("Plan and quotas")).toBeTruthy();
     expect(screen.getByText("Create company")).toBeTruthy();
-    expect(screen.getByText("If you allow it, the agent can upload the certificate. Corvo stores it encrypted and never returns the password.")).toBeTruthy();
+    expect(screen.getByText("If you allow it, the agent can upload the certificate. RGNotas stores it encrypted and never returns the password.")).toBeTruthy();
     expect((screen.getByLabelText("Acme") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText(/Billing only/) as HTMLInputElement).disabled).toBe(true);
   });
@@ -80,7 +80,7 @@ describe("MCP authorize screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Allow" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("http://localhost:7001/callback?code=c1&state=st"));
-    expect(mocks.decide).toHaveBeenCalledWith(expect.objectContaining({ client_id: "corvo-mcp-abc12345", state: "st" }), "allow", "t-1", "test", ["nfse:read", "nfse:write"]);
+    expect(mocks.decide).toHaveBeenCalledWith(expect.objectContaining({ client_id: "rgnotas-mcp-abc12345", state: "st" }), "allow", "t-1", "test", ["nfse:read", "nfse:write"]);
     await screen.findByText("Connected!");
   });
 
@@ -132,7 +132,7 @@ describe("MCP authorize screen", () => {
   });
 
   it("shows an invalid-link message when the parameters are missing or rejected", async () => {
-    mocks.query = "client_id=corvo-mcp";
+    mocks.query = "client_id=rgnotas-mcp";
     renderPage();
     await screen.findByText(/Invalid or expired authorization link/);
     expect(mocks.consentContext).not.toHaveBeenCalled();

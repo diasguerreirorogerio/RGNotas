@@ -6,7 +6,7 @@ it('company_get returns the company matched by CNPJ', async () => {
     id: 'company-1',
     toSnapshot: () => ({
       id: 'company-1',
-      legalName: 'Corvo',
+      legalName: 'RGNotas',
       taxId: '11222333000181',
       status: 'ready',
     }),

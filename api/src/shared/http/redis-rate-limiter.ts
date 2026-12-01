@@ -27,7 +27,7 @@ export class RedisRateLimiter {
   ): Promise<{ allowed: boolean; remaining: number; resetAt: number }> {
     const now = Date.now();
     const windowStart = now - (now % config.windowMs);
-    const prefix = this.config?.get<string>('redis.keyPrefix') ?? 'corvo';
+    const prefix = this.config?.get<string>('redis.keyPrefix') ?? 'rgnotas';
     const redisKey = `${prefix}:ratelimit:${key}:${windowStart}`;
 
     let current: number;

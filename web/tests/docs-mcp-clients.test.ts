@@ -9,7 +9,7 @@ describe("MCP docs page", () => {
     it(`has a setup for all 6 clients and a test prompt in ${locale}`, () => {
       const page = JSON.stringify(getDocsTree(locale)!.pages.mcp.blocks);
       for (const client of CLIENTS) expect(page).toContain(client);
-      expect(page).toContain("mcp_servers.corvo");
+      expect(page).toContain("mcp_servers.rgnotas");
       expect(page).toContain("serverUrl");
       expect(page).toMatch(locale === "pt" ? /não verificado/i : /not yet verified/i);
     });

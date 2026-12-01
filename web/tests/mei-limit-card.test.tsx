@@ -35,7 +35,7 @@ const mei = (over: Record<string, unknown> = {}) => ({
   toleranceLimit: 97200,
   proportional: false,
   openingDate: null,
-  revenue: { total: 30375, corvo: 25000, portal: 3375, manual: 2000 },
+  revenue: { total: 30375, rgnotas: 25000, portal: 3375, manual: 2000 },
   remaining: 50625,
   percentUsed: 37.5,
   status: "ok",
@@ -68,7 +68,7 @@ describe("MeiLimitCard", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "38",
     );
-    screen.getByText("Notas emitidas pela Corvo");
+    screen.getByText("Notas emitidas pela RGNotas");
     screen.getByText("Outras NFS-e do portal nacional");
     screen.getByText("Informado por você");
     expect(document.body.textContent).toContain("até R$");
@@ -91,7 +91,7 @@ describe("MeiLimitCard", () => {
         status: "tolerance_exceeded",
         percentUsed: 130,
         remaining: 0,
-        revenue: { total: 105300, corvo: 105300, portal: 0, manual: 0 },
+        revenue: { total: 105300, rgnotas: 105300, portal: 0, manual: 0 },
       }),
     );
     wrap(<MeiLimitCard companyId="c1" canManage />);
@@ -112,16 +112,16 @@ describe("MeiLimitCard", () => {
     await screen.findByText(/Sua empresa abriu em 10\/03\/2026/);
   });
 
-  it("saves the amount typed outside Corvo and shows the answer", async () => {
+  it("saves the amount typed outside RGNotas and shows the answer", async () => {
     mocks.setManual.mockResolvedValue(
       mei({
-        revenue: { total: 31000, corvo: 25000, portal: 3375, manual: 2625.5 },
+        revenue: { total: 31000, rgnotas: 25000, portal: 3375, manual: 2625.5 },
         percentUsed: 38.3,
       }),
     );
     wrap(<MeiLimitCard companyId="c1" canManage />);
     const input = await screen.findByLabelText(
-      "Faturado fora da Corvo neste ano",
+      "Faturado fora da RGNotas neste ano",
     );
     expect((input as HTMLInputElement).value).toBe("2.000,00");
     fireEvent.change(input, { target: { value: "262550" } });
@@ -138,7 +138,7 @@ describe("MeiLimitCard", () => {
   it("shows the error when saving fails", async () => {
     mocks.setManual.mockRejectedValue(new ApiError(500, "boom"));
     wrap(<MeiLimitCard companyId="c1" canManage />);
-    await screen.findByLabelText("Faturado fora da Corvo neste ano");
+    await screen.findByLabelText("Faturado fora da RGNotas neste ano");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await screen.findByText(/\S/, { selector: "p[id$='-err']" });
   });
@@ -147,7 +147,7 @@ describe("MeiLimitCard", () => {
     wrap(<MeiLimitCard companyId="c1" canManage={false} />);
     await screen.findByText("Teto do MEI em 2026");
     expect(
-      screen.queryByLabelText("Faturado fora da Corvo neste ano"),
+      screen.queryByLabelText("Faturado fora da RGNotas neste ano"),
     ).toBeNull();
   });
 });

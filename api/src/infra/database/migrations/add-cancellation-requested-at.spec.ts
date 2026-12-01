@@ -5,7 +5,7 @@ function fakeRunner() {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn((sql: string) => {
@@ -22,7 +22,7 @@ describe('AddCancellationRequestedAt', () => {
     await new AddCancellationRequestedAt1792410000000().up(runner);
     expect(queries).toHaveLength(1);
     expect(queries[0]).toMatch(
-      /"corvo"\.nfse_invoices\s+ADD COLUMN cancellation_requested_at timestamptz/,
+      /"rgnotas"\.nfse_invoices\s+ADD COLUMN cancellation_requested_at timestamptz/,
     );
     expect(queries[0]).not.toMatch(/NOT NULL/i);
   });
@@ -32,7 +32,7 @@ describe('AddCancellationRequestedAt', () => {
     await new AddCancellationRequestedAt1792410000000().down(runner);
     expect(queries).toHaveLength(1);
     expect(queries[0]).toMatch(
-      /"corvo"\.nfse_invoices\s+DROP COLUMN cancellation_requested_at/,
+      /"rgnotas"\.nfse_invoices\s+DROP COLUMN cancellation_requested_at/,
     );
   });
 });

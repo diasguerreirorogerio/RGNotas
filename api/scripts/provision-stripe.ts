@@ -17,19 +17,19 @@ async function provision() {
   for (const quote of pricing
     .listAllQuotes('monthly')
     .filter((p) => p.basePriceCents > 0)) {
-    const productKey = `corvo:${quote.slug}`;
+    const productKey = `rgnotas:${quote.slug}`;
     let product: Stripe.Product | undefined;
     for await (const candidate of stripe.products.list({ limit: 100 })) {
-      if (candidate.metadata.corvo_product === productKey) {
+      if (candidate.metadata.rgnotas_product === productKey) {
         product = candidate;
         break;
       }
     }
     product ??= await stripe.products.create(
-      { name: `Corvo ${quote.name}`, metadata: { corvo_product: productKey } },
+      { name: `RGNotas ${quote.name}`, metadata: { rgnotas_product: productKey } },
       { idempotencyKey: productKey },
     );
-    const lookup = `corvo_${quote.slug}_monthly`;
+    const lookup = `rgnotas_${quote.slug}_monthly`;
     const amount = quote.basePriceCents;
     const metadata = {
       plan_slug: quote.slug,
@@ -67,20 +67,20 @@ async function provision() {
   const returnUrl =
     process.env.STRIPE_CHECKOUT_CANCEL_URL ??
     'http://localhost:3001/app/billing/cancel';
-  const portalKey = 'corvo_monthly_billing';
+  const portalKey = 'rgnotas_monthly_billing';
   let portal: Stripe.BillingPortal.Configuration | undefined;
   for await (const candidate of stripe.billingPortal.configurations.list({
     limit: 100,
   })) {
-    if (candidate.metadata?.corvo_configuration === portalKey) {
+    if (candidate.metadata?.rgnotas_configuration === portalKey) {
       portal = candidate;
       break;
     }
   }
   const portalParams: Stripe.BillingPortal.ConfigurationCreateParams = {
-    metadata: { corvo_configuration: portalKey },
+    metadata: { rgnotas_configuration: portalKey },
     default_return_url: returnUrl,
-    business_profile: { headline: 'Gerenciar cobrança Corvo' },
+    business_profile: { headline: 'Gerenciar cobrança RGNotas' },
     features: {
       invoice_history: { enabled: true },
       payment_method_update: { enabled: true },
@@ -115,7 +115,7 @@ async function provision() {
           enabled_events: events,
           api_version: BILLING_API_VERSION,
         },
-        { idempotencyKey: `corvo:webhook:${webhookUrl}` },
+        { idempotencyKey: `rgnotas:webhook:${webhookUrl}` },
       );
       process.stdout.write(
         `STRIPE_PLATFORM_WEBHOOK_SECRET=${endpoint.secret}\n`,

@@ -4,7 +4,7 @@ import { McpAuthService } from '@/modules/mcp/mcp-auth.service';
 
 /** Redirect URI used by the MCP e2e specs (must be registered on the client). */
 export const MCP_REDIRECT_URI = 'http://localhost:9999/callback';
-export const MCP_CLIENT_ID = 'corvo-mcp';
+export const MCP_CLIENT_ID = 'rgnotas-mcp';
 export const MCP_SCOPE_FULL = 'nfse:read nfse:write';
 
 /** RFC 7636 PKCE S256 pair. */

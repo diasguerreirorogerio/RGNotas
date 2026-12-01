@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/public/brand/corvo-faceted-green.png" alt="Logo do Corvo" width="160" />
+  <img src="web/public/brand/rgnotas-faceted-green.png" alt="Logo do RGNotas" width="160" />
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <a href="README.md">English</a> · <strong>Português (Brasil)</strong>
 </p>
 
-O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas brasileiras, com foco em empresas **MEI e Simples Nacional**. O centro dele é a **NFS-e** (serviços) no padrão nacional; a **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) usam as mesmas rotas e estão disponíveis em teste. Ele cadastra as empresas emissoras, guarda os certificados A1, calcula os tributos antes de emitir, processa cada nota em segundo plano, guarda o PDF e o XML e avisa cada mudança de status por webhook. O painel e os agentes de IA (Claude Code, Cursor, Codex e outros) usam a mesma API.
+O RGNotas é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas brasileiras, com foco em empresas **MEI e Simples Nacional**. O centro dele é a **NFS-e** (serviços) no padrão nacional; a **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) usam as mesmas rotas e estão disponíveis em teste. Ele cadastra as empresas emissoras, guarda os certificados A1, calcula os tributos antes de emitir, processa cada nota em segundo plano, guarda o PDF e o XML e avisa cada mudança de status por webhook. O painel e os agentes de IA (Claude Code, Cursor, Codex e outros) usam a mesma API.
 
 [Início rápido](#início-rápido) · [Usar a API](#usar-a-api) · [Agentes de IA](#agentes-de-ia-mcp) · [Deploy](#deploy-em-produção) · [Desenvolver](#desenvolver) · [Documentação](#documentação) · [Contribuir](CONTRIBUTING.md)
 
@@ -55,7 +55,7 @@ O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas
 | Self-hosted | Rode no seu servidor com `DEPLOYMENT_MODE=self_hosted`: sem cobrança, sem créditos e sem limite de plano. Veja o [SELF_HOSTING.md](SELF_HOSTING.md). |
 
 > [!NOTE]
-> A **NFS-e** (serviços) é o produto em produção. A **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) funcionam em teste (homologação) para toda conta, pelas mesmas rotas `/v1/invoices` com `type: "nfe"` ou `type: "nfce"`. A produção das duas continua bloqueada (`422 NFE_PRODUCTION_DISABLED`) até `NFE_PRODUCTION_ENABLED=true`. O Corvo não calcula os impostos da NF-e e da NFC-e: você informa CFOP, NCM e CSOSN de cada item, para empresas do Simples Nacional e MEI. Veja as [limitações fiscais](docs/fiscal/limitations.md).
+> A **NFS-e** (serviços) é o produto em produção. A **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) funcionam em teste (homologação) para toda conta, pelas mesmas rotas `/v1/invoices` com `type: "nfe"` ou `type: "nfce"`. A produção das duas continua bloqueada (`422 NFE_PRODUCTION_DISABLED`) até `NFE_PRODUCTION_ENABLED=true`. O RGNotas não calcula os impostos da NF-e e da NFC-e: você informa CFOP, NCM e CSOSN de cada item, para empresas do Simples Nacional e MEI. Veja as [limitações fiscais](docs/fiscal/limitations.md).
 
 ## Como funciona
 
@@ -63,7 +63,7 @@ O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas
 Seu app / ERP / agente de IA
         │  REST (X-API-Key)  ou  MCP (OAuth)
         ▼
-   API do Corvo  ──►  fila + worker  ──►  motor fiscal  ──►  NFS-e nacional (Sefin)
+   API do RGNotas  ──►  fila + worker  ──►  motor fiscal  ──►  NFS-e nacional (Sefin)
         │                                   │
         │                                   └─ calculadora de tributos (RTC, IBS/CBS)
         ▼
@@ -81,8 +81,8 @@ Você precisa de **Docker com Compose v2** e **Node.js 24**. O Docker instala as
 ### 1. Clone e gere a configuração
 
 ```bash
-git clone https://github.com/corvo-technology/corvo-nfse.git
-cd corvo-nfse
+git clone https://github.com/corvo-technology/rgnotas-nfse.git
+cd rgnotas-nfse
 node scripts/setup-env.mjs
 ```
 
@@ -113,25 +113,25 @@ O `deploy/.env.local` gerado tem tudo o que é preciso para começar. Para entra
 # deploy/.env.local
 RESEND_API_KEY=sua_chave_de_api_do_provedor_de_email
 RESEND_BASE_URL=https://api.millionsend.com
-EMAIL_FROM=Corvo <noreply@seudominio.com>
+EMAIL_FROM=RGNotas <noreply@seudominio.com>
 ```
 
 Use um remetente autorizado pelo seu provedor. Os valores locais do Stripe só permitem que a aplicação inicie; troque por credenciais de teste do Stripe para experimentar a cobrança da nuvem (ou use `DEPLOYMENT_MODE=self_hosted` para desligar a cobrança). Depois de editar o arquivo de ambiente, rode o mesmo comando do Compose de novo. Com o Yarn, `yarn local:logs` acompanha os logs e `yarn local:down` para o ambiente.
 
 ## Usar a API
 
-Crie uma chave de API no painel (**Chaves de API**; chaves que começam com `corvo_test_` usam o ambiente de teste), depois cadastre uma empresa e emita uma nota:
+Crie uma chave de API no painel (**Chaves de API**; chaves que começam com `rgnotas_test_` usam o ambiente de teste), depois cadastre uma empresa e emita uma nota:
 
 ```bash
 export BASE_URL=http://localhost:3000/v1
-export CORVO_API_KEY=corvo_test_sua_chave
+export RGNOTAS_API_KEY=rgnotas_test_sua_chave
 
 curl -X POST "$BASE_URL/companies" \
-  -H "X-API-Key: $CORVO_API_KEY" -H "Content-Type: application/json" \
+  -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \
   -d '{"legalName":"Empresa Exemplo Ltda","taxId":"11222333000181","taxRegime":"MEI","municipalityCode":"3550308","defaultServiceCode":"060101"}'
 
 curl -X POST "$BASE_URL/invoices" \
-  -H "X-API-Key: $CORVO_API_KEY" -H "Content-Type: application/json" \
+  -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \
   -H "Idempotency-Key: pedido_123" \
   -d '{"companyTaxId":"11222333000181","service":{"description":"Corte de cabelo"},"amount":50,"competenceDate":"2026-10-16"}'
 ```
@@ -140,21 +140,21 @@ A segunda chamada devolve `202` com a nota no estado `queued`. Acompanhe com `GE
 
 ## SDKs e CLI
 
-Os SDKs oficiais envolvem a API, então você não precisa escrever as chamadas HTTP. Cada um lê `CORVO_API_KEY` e `CORVO_BASE_URL` do ambiente. Veja a [lista de SDKs](https://corvo.tech/pt/docs/sdks).
+Os SDKs oficiais envolvem a API, então você não precisa escrever as chamadas HTTP. Cada um lê `RGNOTAS_API_KEY` e `RGNOTAS_BASE_URL` do ambiente. Veja a [lista de SDKs](https://corvo.tech/pt/docs/sdks).
 
 | Linguagem | Instalar | Apontar para a sua instância | Repositório |
 | --- | --- | --- | --- |
-| Node.js | `npm install corvo-nfse-node` | `baseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-node](https://github.com/corvo-technology/corvo-nfse-node) |
-| Python | `pip install corvo-nfse` | `base_url=` argument or `CORVO_BASE_URL` | [corvo-nfse-python](https://github.com/corvo-technology/corvo-nfse-python) |
-| Go | `go get github.com/corvo-technology/corvo-nfse-go` | `BaseURL` in `Options` or `CORVO_BASE_URL` | [corvo-nfse-go](https://github.com/corvo-technology/corvo-nfse-go) |
-| PHP | `composer require corvo-technology/corvo-nfse` | `'base_url'` option or `CORVO_BASE_URL` | [corvo-nfse-php](https://github.com/corvo-technology/corvo-nfse-php) |
-| Ruby | `gem install corvo-nfse` | `base_url:` argument or `CORVO_BASE_URL` | [corvo-nfse-ruby](https://github.com/corvo-technology/corvo-nfse-ruby) |
-| Rust | `cargo add corvo-nfse` | `.base_url(...)` or `CORVO_BASE_URL` | [corvo-nfse-rust](https://github.com/corvo-technology/corvo-nfse-rust) |
-| Java | Maven `tech.corvo:corvo-nfse` | `.baseUrl(...)` or `CORVO_BASE_URL` | [corvo-nfse-java](https://github.com/corvo-technology/corvo-nfse-java) |
-| Elixir | `{:corvo_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `CORVO_BASE_URL` | [corvo-nfse-elixir](https://github.com/corvo-technology/corvo-nfse-elixir) |
-| .NET | `dotnet add package Corvo.Nfse` | `BaseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-dotnet](https://github.com/corvo-technology/corvo-nfse-dotnet) |
+| Node.js | `npm install rgnotas-nfse-node` | `baseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-node](https://github.com/corvo-technology/rgnotas-nfse-node) |
+| Python | `pip install rgnotas-nfse` | `base_url=` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-python](https://github.com/corvo-technology/rgnotas-nfse-python) |
+| Go | `go get github.com/corvo-technology/rgnotas-nfse-go` | `BaseURL` in `Options` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-go](https://github.com/corvo-technology/rgnotas-nfse-go) |
+| PHP | `composer require corvo-technology/rgnotas-nfse` | `'base_url'` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-php](https://github.com/corvo-technology/rgnotas-nfse-php) |
+| Ruby | `gem install rgnotas-nfse` | `base_url:` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-ruby](https://github.com/corvo-technology/rgnotas-nfse-ruby) |
+| Rust | `cargo add rgnotas-nfse` | `.base_url(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-rust](https://github.com/corvo-technology/rgnotas-nfse-rust) |
+| Java | Maven `tech.rgnotas:rgnotas-nfse` | `.baseUrl(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-java](https://github.com/corvo-technology/rgnotas-nfse-java) |
+| Elixir | `{:rgnotas_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-elixir](https://github.com/corvo-technology/rgnotas-nfse-elixir) |
+| .NET | `dotnet add package RGNotas.Nfse` | `BaseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-dotnet](https://github.com/corvo-technology/rgnotas-nfse-dotnet) |
 
-A ferramenta de linha de comando `corvo` vem junto com o SDK Node.js: `npm install -g corvo-nfse-node`. Para usá-la (ou qualquer SDK) com o seu servidor, veja [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance) (em inglês).
+A ferramenta de linha de comando `rgnotas` vem junto com o SDK Node.js: `npm install -g rgnotas-nfse-node`. Para usá-la (ou qualquer SDK) com o seu servidor, veja [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance) (em inglês).
 
 > [!NOTE]
 > Os SDKs estão sendo atualizados para o contrato 0.4.0 da API. O suporte a NF-e e NFC-e chega com o contrato 0.4.0.
@@ -164,7 +164,7 @@ A ferramenta de linha de comando `corvo` vem junto com o SDK Node.js: `npm insta
 Os agentes se conectam a um único endereço e aprovam o acesso no navegador:
 
 ```bash
-claude mcp add --transport http corvo http://localhost:3000/mcp
+claude mcp add --transport http rgnotas http://localhost:3000/mcp
 ```
 
 A pessoa entra, escolhe o workspace e escolhe **teste** ou **produção** na tela de aprovação. A página **Agentes de IA** do painel lista os aplicativos conectados, o uso deles e permite revogar o acesso. Para que um agente de código escreva a integração no seu projeto, entregue a ele o `/llms-full.txt`. Veja [Agentes de IA (MCP)](http://localhost:4000/pt/docs/mcp) e [Construa com IA](http://localhost:4000/pt/docs/llms).
@@ -186,7 +186,7 @@ Depois de rodar o setup, edite o `deploy/.env` com base no [deploy/.env.example]
 > [!WARNING]
 > O setup gera as senhas e os segredos internos. Guarde-os junto com os seus backups: os certificados criptografados dependem deles.
 
-Use origens públicas sem caminho e sem barra no final, como `https://corvo.exemplo.com` e `https://api.corvo.exemplo.com`.
+Use origens públicas sem caminho e sem barra no final, como `https://rgnotas.exemplo.com` e `https://api.rgnotas.exemplo.com`.
 
 ```bash
 yarn deploy:up   # valida a configuração, depois constrói e sobe o ambiente
@@ -236,7 +236,7 @@ A API e o worker compartilham código de backend e rodam como processos separado
 | --- | --- |
 | Referência da API em `/pt/docs` e `/en/docs` (no ambiente local: [localhost:4000/pt/docs](http://localhost:4000/pt/docs)) | Endpoints, erros, webhooks, cobrança e agentes de IA. |
 | `/llms.txt` e `/llms-full.txt` (código: [web/lib/llms.ts](web/lib/llms.ts)) | A mesma documentação para ferramentas de IA. |
-| [SELF_HOSTING.md](SELF_HOSTING.md) | Rodar o Corvo na sua própria infraestrutura (Compose, Caddy ou Dokploy), em inglês. |
+| [SELF_HOSTING.md](SELF_HOSTING.md) | Rodar o RGNotas na sua própria infraestrutura (Compose, Caddy ou Dokploy), em inglês. |
 | [deploy/README.md](deploy/README.md) | Arquivos Docker e a calculadora de tributos. |
 | [docs/openapi](docs/openapi) | O contrato da API pública (`openapi.json`, também em `https://corvo.tech/openapi.json`), a tabela de rotas e o changelog para quem mantém os SDKs. |
 | [docs/integrations](docs/integrations) | [Como criar um conector](docs/integrations/new-connector.md) (em inglês) e o [desenho](docs/integrations/architecture.md) das integrações de vendas e pagamentos. |
@@ -246,8 +246,8 @@ A API e o worker compartilham código de backend e rodam como processos separado
 
 ## Aviso legal
 
-O Corvo emite documentos fiscais. Quem o executa é responsável pelos dados da empresa, pelo certificado A1 e pelo que é emitido. É software, não consultoria tributária: confira as [limitações fiscais](docs/fiscal/limitations.md) antes de emitir em produção. Se você trata dados pessoais, a LGPD se aplica a você como operador.
+O RGNotas emite documentos fiscais. Quem o executa é responsável pelos dados da empresa, pelo certificado A1 e pelo que é emitido. É software, não consultoria tributária: confira as [limitações fiscais](docs/fiscal/limitations.md) antes de emitir em produção. Se você trata dados pessoais, a LGPD se aplica a você como operador.
 
 ## Comunidade e licença
 
-O Corvo NFS-e é licenciado sob a [GNU Affero General Public License, versão 3](LICENSE) (`AGPL-3.0-only`). A participação segue o nosso [Código de Conduta](CODE_OF_CONDUCT.md); siga o [CONTRIBUTING.md](CONTRIBUTING.md) para contribuir. Para relatos privados de vulnerabilidade, veja o [SECURITY.md](SECURITY.md).
+O RGNotas NFS-e é licenciado sob a [GNU Affero General Public License, versão 3](LICENSE) (`AGPL-3.0-only`). A participação segue o nosso [Código de Conduta](CODE_OF_CONDUCT.md); siga o [CONTRIBUTING.md](CONTRIBUTING.md) para contribuir. Para relatos privados de vulnerabilidade, veja o [SECURITY.md](SECURITY.md).

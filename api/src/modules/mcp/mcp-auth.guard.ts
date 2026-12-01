@@ -65,7 +65,7 @@ export function buildMcpAuthContext(payload: McpTokenPayload): AuthContext {
   return {
     authUserId: payload.sub,
     userId: payload.sub,
-    productKey: 'corvo',
+    productKey: 'rgnotas',
     tenantId: payload.tenant_id,
     activeTenantId: payload.tenant_id,
     role: 'admin',
@@ -79,6 +79,6 @@ export function buildMcpAuthContext(payload: McpTokenPayload): AuthContext {
     sessionId: payload.session_id,
     mcpConnectionId: payload.connection_id,
     executionEnvironment: payload.environment ?? 'test',
-    clientId: 'corvo-mcp',
+    clientId: 'rgnotas-mcp',
   };
 }

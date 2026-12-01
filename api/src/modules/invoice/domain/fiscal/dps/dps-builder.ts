@@ -60,7 +60,7 @@ function tribIssqnFor(
  * `regEspTrib` (RTC v1.01 `TSRegEspTrib`) from the stored special tax
  * regime. Rejects free text that predates this validation (old rows may
  * still hold it) and enforces E0174 (MEI) / E0175 (ME/EPP via Simples
- * Nacional, the only `regApTribSN` Corvo sends): both require regEspTrib=0.
+ * Nacional, the only `regApTribSN` RGNotas sends): both require regEspTrib=0.
  */
 function resolveRegEspTrib(
   specialTaxRegime: string | null,
@@ -457,7 +457,8 @@ export class DpsBuilder {
       dCompet: new Date(
         `${input.invoice.competenceDate.slice(0, 10)}T12:00:00Z`,
       ),
-      verAplic: input.invoice.environment === 'live' ? 'Corvo' : 'Corvo-test',
+      verAplic:
+        input.invoice.environment === 'live' ? 'RGNotas' : 'RGNotas-test',
       servico: {
         cTribNac: serviceCode,
         ...(nbsCode !== null ? { cNBS: nbsCode } : {}),

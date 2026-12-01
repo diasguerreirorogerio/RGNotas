@@ -28,7 +28,7 @@ import { TypeOrmCompanyRepository } from '@/modules/company/infra/typeorm-compan
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 const describePostgres = url ? describe : describe.skip;
 // Each run owns a schema. No shared application schema is dropped or truncated.
-const schema = `CorvoBaseline_${randomUUID().replaceAll('-', '')}`;
+const schema = `RGNotasBaseline_${randomUUID().replaceAll('-', '')}`;
 
 if (url) {
   const parsed = new URL(url);
@@ -42,7 +42,7 @@ if (url) {
   }
 }
 
-describePostgres('Corvo baseline PostgreSQL integration', () => {
+describePostgres('RGNotas baseline PostgreSQL integration', () => {
   let db: DataSource;
   let plans: TypeOrmPlanRepository;
   let assignments: TypeOrmTenantPlanRepository;
@@ -56,7 +56,7 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
     await db.initialize();
     await db.query(`CREATE SCHEMA "${schema}"`);
     const migrations = await db.runMigrations();
-    expect(migrations[0].name).toBe('InitialCorvoBaseline1791574778928');
+    expect(migrations[0].name).toBe('InitialRGNotasBaseline1791574778928');
     expect(migrations.map((migration) => migration.timestamp)).toEqual(
       [...migrations.map((migration) => migration.timestamp)].sort(
         (a, b) => a - b,
@@ -67,7 +67,7 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
     );
     expect(migrations.map((m) => m.name)).toEqual(
       expect.arrayContaining([
-        'InitialCorvoBaseline1791574778928',
+        'InitialRGNotasBaseline1791574778928',
         'AddDocumentsReadyAndEmailStateToInvoices1791575000000',
         'SeparateFiscalEnvironments1791589200000',
       ]),

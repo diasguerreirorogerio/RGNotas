@@ -136,7 +136,7 @@ export const listNumberGaps = async (companyId?: string, signal?: AbortSignal) =
 export const getNfeSettings = async (companyId: string, signal?: AbortSignal, check = false) => unwrap(await request<Envelope<NfeSettings>>(`/companies/${idPath(companyId)}/nfe-settings${check ? "?check=sefaz" : ""}`, { signal }));
 export const updateNfeSettings = async (companyId: string, input: NfeSettingsInput) => unwrap(await request<Envelope<NfeSettings>>(`/companies/${idPath(companyId)}/nfe-settings`, body(input, "PUT")));
 
-/** Waiting for the SEFAZ or for Corvo: the detail page keeps looking while the note is in one of these. */
+/** Waiting for the SEFAZ or for RGNotas: the detail page keeps looking while the note is in one of these. */
 export const NFE_PENDING: readonly NfeStatus[] = ["queued", "contingency_pending", "processing", "retry_pending", "reconciliation_required", "cancelling"];
 export const isNfePending = (status: NfeStatus) => NFE_PENDING.includes(status);
 

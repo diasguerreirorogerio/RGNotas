@@ -495,7 +495,7 @@ export type CreateInvoiceInput = ({ companyTaxId: string; companyId?: string } |
   notes?: string;
   /**
    * Deduction from the ISS base declared by the issuer, in BRL (> 0 and < amount, max 2 decimals), sent in the DPS as `vDedRed/vDR`.
-   * The issuer is responsible for the declared value; Corvo does not check whether the deduction is allowed.
+   * The issuer is responsible for the declared value; RGNotas does not check whether the deduction is allowed.
    */
   deduction?: number;
   /** Email the invoice to customer.email once the documents are ready. */

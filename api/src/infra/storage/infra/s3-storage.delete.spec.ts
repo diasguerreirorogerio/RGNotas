@@ -18,7 +18,7 @@ const sent = () => (send.mock.calls as [Sent][]).map(([command]) => command);
 
 describe('S3DocumentStorage.deleteDocumentFiles', () => {
   const storage = new S3DocumentStorage(
-    { get: () => 'corvo-nfse' } as unknown as ConfigService,
+    { get: () => 'rgnotas-nfse' } as unknown as ConfigService,
     { send } as unknown as S3Client,
   );
 

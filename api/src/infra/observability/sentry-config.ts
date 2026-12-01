@@ -79,7 +79,7 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
   }
 
   const safeBreadcrumbs = sanitized.breadcrumbs
-    ?.filter((breadcrumb) => breadcrumb.category?.startsWith('corvo.'))
+    ?.filter((breadcrumb) => breadcrumb.category?.startsWith('rgnotas.'))
     .map((breadcrumb) => ({
       timestamp: breadcrumb.timestamp,
       type: breadcrumb.type,
@@ -91,9 +91,11 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
   else delete sanitized.breadcrumbs;
 
   if (sanitized.contexts) {
-    const { corvo, trace } = sanitized.contexts;
+    const { rgnotas, trace } = sanitized.contexts;
     sanitized.contexts = {
-      ...(corvo ? { corvo: sanitizeRecord(corvo, SAFE_CONTEXT_KEYS) } : {}),
+      ...(rgnotas
+        ? { rgnotas: sanitizeRecord(rgnotas, SAFE_CONTEXT_KEYS) }
+        : {}),
       ...(trace ? { trace } : {}),
     };
   }

@@ -63,7 +63,7 @@ describe('RlsConnectionScopeService waiting for migrations', () => {
 
   function build(query: jest.Mock) {
     const svc = new RlsConnectionScopeService({
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       query,
     } as unknown as DataSource);
     const warn = jest

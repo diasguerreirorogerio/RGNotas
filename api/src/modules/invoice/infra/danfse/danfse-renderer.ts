@@ -284,7 +284,7 @@ export async function renderDanfse(view: DanfseView): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'A4',
     margin: 0,
-    info: { Title: view.title, Author: 'Corvo', Producer: 'Corvo NFS-e' },
+    info: { Title: view.title, Author: 'RGNotas', Producer: 'RGNotas NFS-e' },
   });
   const { regular, bold } = sharedFonts();
   // pdfkit accepts an opened fontkit font in place of a path or a buffer.
@@ -348,7 +348,7 @@ export async function renderDanfse(view: DanfseView): Promise<Buffer> {
 
   doc.fillColor(FAINT).font('regular').fontSize(6);
   doc.text(
-    'DANFSe gerado por Corvo - documento auxiliar da NFS-e',
+    'DANFSe gerado por RGNotas - documento auxiliar da NFS-e',
     cm(0.3),
     cm(PAGE_H - 0.7),
     {

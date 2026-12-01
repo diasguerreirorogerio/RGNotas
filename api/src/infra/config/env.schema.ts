@@ -21,7 +21,7 @@ function effectivePaymentProviders(env: {
 
 export const envSchema = z
   .object({
-    APP_NAME: z.string().min(1).default('corvo-backend'),
+    APP_NAME: z.string().min(1).default('rgnotas-backend'),
     APP_VERSION: z.string().min(1).default('0.0.1'),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
@@ -50,19 +50,19 @@ export const envSchema = z
     /** How far above the last number used an inutilization may start (it raises the numbering to its end). */
     NFE_INUTILIZATION_MAX_AHEAD: z.coerce.number().int().min(0).default(1000),
     NFE_SEFAZ_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
-    /** Responsible technician written in `infRespTec` (Corvo as the software house). All four or none. */
+    /** Responsible technician written in `infRespTec` (RGNotas as the software house). All four or none. */
     NFE_RESP_TEC_CNPJ: z.string().trim().optional(),
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
-    EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
+    EMAIL_FROM: z.string().min(1).default('RGNotas <noreply@corvo.tech>'),
     /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
     WEEKLY_SUMMARY_FROM: z
       .string()
       .min(1)
-      .default('Pedro da Corvo <pedro@news.corvo.tech>'),
+      .default('Pedro da RGNotas <pedro@news.corvo.tech>'),
     WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
@@ -239,7 +239,7 @@ export const envSchema = z
     DB_SCHEMA: z
       .string()
       .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
-      .default('corvo'),
+      .default('rgnotas'),
     DB_SSL: booleanFromEnv.default(false),
     // Verify the PostgreSQL certificate (default). Provide DB_SSL_CA for a private or provider CA.
     DB_SSL_REJECT_UNAUTHORIZED: booleanFromEnv.default(true),
@@ -263,11 +263,11 @@ export const envSchema = z
       .nonnegative()
       .default(1800),
     DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(0),
-    DB_APPLICATION_NAME: z.string().min(1).default('corvo'),
+    DB_APPLICATION_NAME: z.string().min(1).default('rgnotas'),
     DB_CHECKPOINT_APPLICATION_NAME: z
       .string()
       .min(1)
-      .default('corvo-checkpoint'),
+      .default('rgnotas-checkpoint'),
     RATE_LIMIT_AUTHENTICATED: z.coerce.number().int().positive().default(300),
     RATE_LIMIT_PUBLIC: z.coerce.number().int().positive().default(120),
     RATE_LIMIT_TENANT: z.coerce.number().int().positive().default(600),
@@ -282,7 +282,7 @@ export const envSchema = z
       .positive()
       .default(600),
     REDIS_URL: z.string().min(1),
-    REDIS_KEY_PREFIX: z.string().min(1).default('corvo'),
+    REDIS_KEY_PREFIX: z.string().min(1).default('rgnotas'),
     REDIS_CACHE_DEFAULT_TTL_SECONDS: z.coerce
       .number()
       .int()
@@ -527,7 +527,7 @@ export const envSchema = z
       .default('http://localhost:8080/app/settings/payments/stripe/refresh'),
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     STORAGE_PROVIDER: z.enum(['unavailable', 's3']).default('unavailable'),
-    STORAGE_S3_BUCKET: z.string().min(1).default('corvo-nfse'),
+    STORAGE_S3_BUCKET: z.string().min(1).default('rgnotas-nfse'),
     STORAGE_S3_ENDPOINT: z.string().url().optional(),
     STORAGE_S3_REGION: z.string().min(1).default('auto'),
     STORAGE_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
@@ -617,7 +617,7 @@ export const envSchema = z
     // ─── OTP WhatsApp (Meta API) ─────────────────────────────
     OTP_META_PHONE_NUMBER_ID: z.string().min(1).optional(),
     OTP_META_ACCESS_TOKEN: z.string().min(1).optional(),
-    OTP_TEMPLATE_NAME: z.string().min(1).default('corvo_code_verify'),
+    OTP_TEMPLATE_NAME: z.string().min(1).default('rgnotas_code_verify'),
     OTP_TEMPLATE_LANGUAGE: z.string().min(1).default('pt_BR'),
     OTP_META_GRAPH_VERSION: z.string().default('v20.0'),
     REFERRAL_ANNUAL_SALE_PERCENT: z.coerce.number().min(0).max(100).default(10),
@@ -774,7 +774,8 @@ export function parseEnvConfig(config: Record<string, unknown>): EnvConfig {
   const configWithTestDefaults =
     config.NODE_ENV === 'test'
       ? {
-          DATABASE_URL: 'postgresql://corvo:changeme@localhost:5432/corvo_test',
+          DATABASE_URL:
+            'postgresql://rgnotas:changeme@localhost:5432/rgnotas_test',
           REDIS_URL: 'redis://localhost:6379',
           AUTH_JWT_SECRET:
             'test-auth-jwt-secret-at-least-thirty-two-characters',

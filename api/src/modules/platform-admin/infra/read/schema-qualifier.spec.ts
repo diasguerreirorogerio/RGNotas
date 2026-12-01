@@ -11,8 +11,8 @@ describe('schemaQualifier', () => {
     );
   });
 
-  it("usa 'corvo' sem schema nas opções", () => {
-    expect(schemaQualifier(ds({}))('tenants')).toBe('"corvo"."tenants"');
+  it("usa 'rgnotas' sem schema nas opções", () => {
+    expect(schemaQualifier(ds({}))('tenants')).toBe('"rgnotas"."tenants"');
   });
 
   it('recusa schema que não é identificador', () => {

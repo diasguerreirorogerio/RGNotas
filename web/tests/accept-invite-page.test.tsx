@@ -42,7 +42,7 @@ describe("accept invitation page", () => {
     mocks.status = "anonymous";
     renderPage();
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login?next=%2Faccept-invite"));
-    expect(sessionStorage.getItem("corvo_invite_token")).toBe("tok_abc");
+    expect(sessionStorage.getItem("rgnotas_invite_token")).toBe("tok_abc");
     expect(mocks.preview).not.toHaveBeenCalled();
   });
 
@@ -54,7 +54,7 @@ describe("accept invitation page", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/app"));
     expect(mocks.accept).toHaveBeenCalledWith("tok_abc");
     expect(mocks.switchTenant).toHaveBeenCalledWith("t9");
-    expect(sessionStorage.getItem("corvo_invite_token")).toBeNull();
+    expect(sessionStorage.getItem("rgnotas_invite_token")).toBeNull();
   });
 
   it("offers to switch accounts when the signed-in e-mail is not the invited one", async () => {
@@ -64,7 +64,7 @@ describe("accept invitation page", () => {
     await screen.findByText(/different e-mail/);
     fireEvent.click(screen.getByRole("button", { name: "Sign out and use another e-mail" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/login?next=%2Faccept-invite"));
-    expect(sessionStorage.getItem("corvo_invite_token")).toBe("tok_abc");
+    expect(sessionStorage.getItem("rgnotas_invite_token")).toBe("tok_abc");
   });
 
   it.each([

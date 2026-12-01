@@ -281,7 +281,7 @@ export class NfeItemDto {
 
   @ApiPropertyOptional({
     description:
-      'Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.',
+      'Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.',
   })
   @IsOptional()
   @IsNumber(money)
@@ -351,7 +351,7 @@ export class NfePaymentDto {
   @ApiPropertyOptional({
     type: NfceCardDto,
     description:
-      'Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and 17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated).',
+      'Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and 17 (rejection 391): left out, RGNotas sends `tpIntegra` 2 (not integrated).',
   })
   @IsOptional()
   @IsObject()

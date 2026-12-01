@@ -120,7 +120,7 @@ export async function fetchGitHubProfile(
   const headers = {
     Authorization: `Bearer ${token.access_token}`,
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'corvo-nfse',
+    'User-Agent': 'rgnotas-nfse',
   };
   const user = await json<{
     id: number;

@@ -58,7 +58,7 @@ NFC-e (consumer sale, model 65) joins the same `/invoices` routes with `type: "n
 
 ### NF-e in test mode (homologação)
 
-NF-e (goods, model 55) joins the API **inside the existing `/invoices` routes**, chosen by a `type`. It is open to every account (no release; production answers `422 NFE_PRODUCTION_DISABLED` until it is turned on), runs only against the SEFAZ test environment, and is for Simples Nacional / MEI companies in every state. Corvo does not calculate NF-e taxes: the caller sends CFOP, NCM and CSOSN.
+NF-e (goods, model 55) joins the API **inside the existing `/invoices` routes**, chosen by a `type`. It is open to every account (no release; production answers `422 NFE_PRODUCTION_DISABLED` until it is turned on), runs only against the SEFAZ test environment, and is for Simples Nacional / MEI companies in every state. RGNotas does not calculate NF-e taxes: the caller sends CFOP, NCM and CSOSN.
 
 #### Note for SDK and client generators: nothing about NFS-e changed
 
@@ -102,7 +102,7 @@ Update these first. Each one changes something an SDK built for 0.2.0 sends or r
 3. **`GET /credits` changed its fields.** `overageUnits` and `overageAmountCents` are gone (there is no overage billing). `balance` is now the plan notes left plus the loose notes bought separately (plan notes of a lapsed plan count 0). New: `planRemaining`, `avulsoBalance`. `hardLimit` stays.
 4. **`GET /billing/plan` changed its fields.** `usage.overage_units` and `usage.overage_amount_cents` are gone; `usage.avulso_balance` is new. `subscription` gained `stripe_portal_available` (boolean), `stripe_subscription` (boolean: `true` while the account has a live Stripe subscription) and `pix_subscription` (an object with the active or pending Pix subscription, or `null`). `plan.monthly_price_cents` follows the new price table. The 404 of a workspace without a plan now has `code: "NO_PLAN_ASSIGNED"`.
 5. **`POST /credits/purchase/preview` is now `GET /credits/purchase/preview?units=N`.** The old route only answered `410 Gone`. The new one prices a one-off purchase: `{ units, unitPriceCents, totalCents }` (R$ 0,99 each, at least 3 notes, whole numbers). Buying is done in the dashboard.
-6. **A test key can no longer reach live webhooks.** Webhooks created with an API key are tied to that key's environment (`environment` is `test` or `live`) and only receive its events; `GET /webhooks`, `GET /webhooks/deliveries` and the delivery stats show only the key's environment. A client that managed live webhooks with a `corvo_test_` key must use a `corvo_live_` key. (Integration connections and operations follow the same rule from their first release.)
+6. **A test key can no longer reach live webhooks.** Webhooks created with an API key are tied to that key's environment (`environment` is `test` or `live`) and only receive its events; `GET /webhooks`, `GET /webhooks/deliveries` and the delivery stats show only the key's environment. A client that managed live webhooks with a `rgnotas_test_` key must use a `rgnotas_live_` key. (Integration connections and operations follow the same rule from their first release.)
 7. **Webhook destinations are checked more strictly.** URLs that resolve to private, loopback, link-local, CGNAT, benchmarking, multicast or NAT64/6to4 addresses are refused when the webhook is registered and when it is delivered.
 
 ### Corrections of the documented shapes
@@ -153,7 +153,7 @@ Responses:
 - Invoice: `substitutesInvoiceId`, `substitutionDescription` (on a substitute), `portalFlag` (`taker_rejected` or `blocked`, from the national portal).
 - Invoice events: `source` (`portal` or `null`), `portalEvent`, `portalNsu`.
 - Webhook event type `nfse.invoice.taker_rejected` (the customer rejected the invoice on the portal). The full list is `WebhookEventType` in the document: 12 `nfse.invoice.*` types.
-- Error codes added: `ERROR_INVOICE_NOT_SUBSTITUTABLE`, `ERROR_SCHEDULE_NOT_FOUND`, `ERROR_SCHEDULE_LIMIT`, `ERROR_SCHEDULE_STATE`, `ERROR_IMPORT_*`. `lastErrorCode` of an invoice can be a Sefin rule (`E0014`, ...) or a Corvo code such as `DPS_NUMBER_ALREADY_USED`.
+- Error codes added: `ERROR_INVOICE_NOT_SUBSTITUTABLE`, `ERROR_SCHEDULE_NOT_FOUND`, `ERROR_SCHEDULE_LIMIT`, `ERROR_SCHEDULE_STATE`, `ERROR_IMPORT_*`. `lastErrorCode` of an invoice can be a Sefin rule (`E0014`, ...) or a RGNotas code such as `DPS_NUMBER_ALREADY_USED`.
 
 ### Behavior changes that are not breaking
 

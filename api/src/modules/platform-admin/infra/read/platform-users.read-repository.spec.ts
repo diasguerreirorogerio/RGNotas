@@ -10,7 +10,7 @@ import {
 } from './platform-users.read-repository';
 import { encodeCursor } from '@/shared/http/pagination';
 
-const ds = { options: { schema: 'corvo' } } as unknown as DataSource;
+const ds = { options: { schema: 'rgnotas' } } as unknown as DataSource;
 
 function sessionWith(rows: unknown[][]) {
   const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
@@ -111,8 +111,10 @@ describe('PlatformUsersReadRepository.list', () => {
   it('qualifica as tabelas com o schema', async () => {
     const { session, calls } = sessionWith([[{ id: 'u', sort_key: 's' }], []]);
     await new PlatformUsersReadRepository(session, ds).list({ limit: 10 });
-    expect(calls[0].sql).toContain('"corvo"."auth_users"');
-    expect(calls[1].sql).not.toMatch(/(FROM|JOIN) (?!"corvo"\.|LATERAL)[a-z]/);
+    expect(calls[0].sql).toContain('"rgnotas"."auth_users"');
+    expect(calls[1].sql).not.toMatch(
+      /(FROM|JOIN) (?!"rgnotas"\.|LATERAL)[a-z]/,
+    );
   });
 
   it('recusa schema inválido', () => {

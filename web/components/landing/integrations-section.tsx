@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Check, FileText, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { CorvoLogo } from "@/components/ui/corvo-logo";
+import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
 
 const PLATFORMS = [
@@ -29,7 +29,7 @@ function PlatformTile({ id, name, logo, width, height }: (typeof PLATFORMS)[numb
 /** A thin dashed line that carries the eye down on narrow screens, where the side-by-side drawing does not fit. */
 const DownLine = () => <span aria-hidden className="mx-auto block h-8 w-0 border-l-[1.5px] border-dashed border-ink/30 xl:hidden" />;
 
-/** Two payment platforms feed Corvo, which hands back an invoice. Decorative: the text beside it says the same. */
+/** Two payment platforms feed RGNotas, which hands back an invoice. Decorative: the text beside it says the same. */
 function FlowVisual() {
   const t = useTranslations("LandingIntegrations");
   const locale = useLocale();
@@ -58,7 +58,7 @@ function FlowVisual() {
       </div>
 
       <div aria-hidden className="grid h-[76px] w-[76px] shrink-0 place-items-center self-center rounded-[22px] border border-accent-border bg-accent-surface shadow-[0_0_60px_-14px_rgba(89,224,173,0.45)] xl:mt-[62px] xl:self-start">
-        <CorvoLogo size={40} />
+        <RGNotasLogo size={40} />
       </div>
 
       <DownLine />

@@ -9,7 +9,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-12-01T07:00:00Z');
 
 describe('outboxRetentionRules', () => {
-  const rules = outboxRetentionRules('"corvo"', now);
+  const rules = outboxRetentionRules('"rgnotas"', now);
 
   it('keeps 14 days of completed, 90 of dead and 3 of test', () => {
     expect(rules.map((r) => (r.params[0] as Date).getTime())).toEqual([
@@ -42,7 +42,7 @@ describe('outboxRetentionRules', () => {
 });
 
 describe('runRetentionRule', () => {
-  const rule = outboxRetentionRules('"corvo"', now)[0];
+  const rule = outboxRetentionRules('"rgnotas"', now)[0];
   const dataSource = (matched: number, batches: number[]) => {
     const query = jest.fn((sql: string) => {
       if (sql.startsWith('SELECT count'))
@@ -96,7 +96,7 @@ describe('TypeOrmOutboxRetention', () => {
     );
     const db = {
       query,
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (s: string) => `"${s}"` },
     } as unknown as DataSource;
     return { query, scheduler: new TypeOrmOutboxRetention(db) };

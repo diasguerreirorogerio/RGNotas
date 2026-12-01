@@ -39,8 +39,8 @@ describe("llms.txt and llms-full.txt", () => {
     expect(buildLlmsTxt("pt")).toContain("https://www.corvo.tech/llms.txt");
     expect(buildLlmsTxt("pt")).toContain("https://www.corvo.tech/pt/llms-full.txt");
     for (const locale of ["en", "pt"] as const) {
-      expect(buildLlmsTxt(locale)).toContain("tech.corvo:corvo-nfse");
-      expect(buildLlmsTxt(locale)).not.toContain("technology.corvo:corvo-nfse");
+      expect(buildLlmsTxt(locale)).toContain("tech.rgnotas:rgnotas-nfse");
+      expect(buildLlmsTxt(locale)).not.toContain("technology.rgnotas:rgnotas-nfse");
     }
   });
 
@@ -62,7 +62,7 @@ describe("llms.txt and llms-full.txt", () => {
     it(`says the project is open source under AGPL-3.0 and links the repository in ${locale}`, () => {
       const index = buildLlmsTxt(locale);
       expect(index).toMatch(/AGPL-3\.0/);
-      expect(index).toContain("https://github.com/corvo-technology/corvo-nfse");
+      expect(index).toContain("https://github.com/corvo-technology/rgnotas-nfse");
     });
 
     it(`lists the 6 MCP clients and the legal links in ${locale}`, () => {

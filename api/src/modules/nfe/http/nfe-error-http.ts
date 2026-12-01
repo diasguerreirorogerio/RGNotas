@@ -5,7 +5,7 @@ import { cancellationHint } from '../application/nfe-messages';
 import type { NfeDocumentSnapshot, NfeErrorType } from '../domain/nfe-document';
 
 /**
- * The error as the customer reads it. `type` says who acts: `communication` (nobody: Corvo looks
+ * The error as the customer reads it. `type` says who acts: `communication` (nobody: RGNotas looks
  * again), `validation` (fix the fields in `issues`, or the SEFAZ rejected the note) or
  * `configuration` (complete the company or wait for the release).
  */

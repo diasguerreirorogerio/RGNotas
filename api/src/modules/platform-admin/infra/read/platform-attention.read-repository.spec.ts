@@ -11,7 +11,7 @@ import {
 } from './platform-attention.read-repository';
 
 const now = new Date('2026-11-23T12:00:00.000Z');
-const dataSource = { options: { schema: 'corvo' } } as unknown as DataSource;
+const dataSource = { options: { schema: 'rgnotas' } } as unknown as DataSource;
 
 function build(rowsBySql: Record<string, unknown[]>) {
   const calls: Array<{ sql: string; params: readonly unknown[] }> = [];
@@ -43,7 +43,7 @@ describe('PlatformAttentionReadRepository', () => {
   it('mapeia as linhas para o contrato (datas ISO, contagem numérica)', async () => {
     const at = new Date('2026-11-23T10:00:00.000Z');
     const { repo, calls } = build({
-      'FROM "corvo"."nfse_invoices"': [
+      'FROM "rgnotas"."nfse_invoices"': [
         {
           invoice_id: 'i1',
           tenant_id: 't1',
@@ -52,7 +52,7 @@ describe('PlatformAttentionReadRepository', () => {
           updated_at: at,
         },
       ],
-      'FROM "corvo"."nfse_certificates"': [
+      'FROM "rgnotas"."nfse_certificates"': [
         {
           company_id: 'c1',
           tenant_id: 't1',
@@ -61,7 +61,7 @@ describe('PlatformAttentionReadRepository', () => {
           valid_until: at,
         },
       ],
-      'FROM "corvo"."webhook_deliveries"': [
+      'FROM "rgnotas"."webhook_deliveries"': [
         {
           tenant_id: 't1',
           user_id: 'u1',
@@ -69,7 +69,7 @@ describe('PlatformAttentionReadRepository', () => {
           last_failure_at: at,
         },
       ],
-      'FROM "corvo"."payment_intents"': [
+      'FROM "rgnotas"."payment_intents"': [
         {
           tenant_id: 't1',
           user_id: 'u1',

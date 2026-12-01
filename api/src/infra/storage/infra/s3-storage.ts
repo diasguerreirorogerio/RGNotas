@@ -34,7 +34,7 @@ export class S3DocumentStorage implements IDocumentStorage {
   ) {}
 
   private get bucket(): string {
-    return this.configService.get<string>('storage.s3Bucket') || 'corvo-nfse';
+    return this.configService.get<string>('storage.s3Bucket') || 'rgnotas-nfse';
   }
 
   private get s3Endpoint(): string | undefined {

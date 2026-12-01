@@ -308,7 +308,7 @@ describe('PlatformCreditGrantService', () => {
     expect(w.credits.grantBonus).toHaveBeenCalledWith(
       TENANT,
       10,
-      'Notas cedidas pela Corvo',
+      'Notas cedidas pela RGNotas',
     );
     const stored = JSON.stringify(w.committed.credits);
     expect(stored).not.toContain('segredo interno');

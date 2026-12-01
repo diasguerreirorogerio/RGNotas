@@ -1,6 +1,6 @@
 "use client";
 
-const PENDING_KEY = "corvo_cr_pending";
+const PENDING_KEY = "rgnotas_cr_pending";
 
 /** Marks a just-completed signup so the next /app load can fire CompleteRegistration. */
 export function markPendingCompleteRegistration(eventId: string): void {

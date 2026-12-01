@@ -33,7 +33,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
   let fullToken: MintedToken;
   let readOnlyToken: MintedToken;
 
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
 
   const mcpPost = (token: string, body: Record<string, unknown>) =>
     request(app.getHttpServer())
@@ -55,7 +55,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     });
     // A second client: the same client would reuse (and re-scope) the connection above.
     await dataSource.getRepository(AuthOAuthClientOrmEntity).insert({
-      id: 'corvo-mcp-readonly00001',
+      id: 'rgnotas-mcp-readonly00001',
       name: 'Read only e2e',
       redirectUris: [MCP_REDIRECT_URI],
       scopes: ['nfse:read'],
@@ -68,7 +68,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
       authUserId,
       tenantId,
       scopes: 'nfse:read',
-      clientId: 'corvo-mcp-readonly00001',
+      clientId: 'rgnotas-mcp-readonly00001',
     });
   });
 
@@ -204,7 +204,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
 
   it('a live connection works in the live environment and cannot see test companies', async () => {
     await dataSource.getRepository(AuthOAuthClientOrmEntity).insert({
-      id: 'corvo-mcp-liveagent00001',
+      id: 'rgnotas-mcp-liveagent00001',
       name: 'Live e2e',
       redirectUris: [MCP_REDIRECT_URI],
       scopes: ['nfse:read', 'nfse:write'],
@@ -217,7 +217,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
       authUserId,
       tenantId,
       scopes: 'nfse:read nfse:write',
-      clientId: 'corvo-mcp-liveagent00001',
+      clientId: 'rgnotas-mcp-liveagent00001',
       environment: 'live',
     });
 

@@ -26,7 +26,7 @@ RUN NODE_OPTIONS=--max-old-space-size=2048 yarn run build
 ARG SENTRY_RELEASE
 ARG SENTRY_ENVIRONMENT=production
 ARG SENTRY_ORG=banco-do-brasil
-ARG SENTRY_PROJECT=corvo-backend
+ARG SENTRY_PROJECT=rgnotas-backend
 ARG SENTRY_UPLOAD_SOURCE_MAPS=false
 RUN --mount=type=secret,id=sentry_auth_token \
   if [ "$SENTRY_UPLOAD_SOURCE_MAPS" = "true" ]; then \
@@ -43,7 +43,7 @@ FROM node:24-alpine AS production
 
 ARG SENTRY_RELEASE
 ENV NODE_ENV=production
-ENV CORVO_RUNTIME_ROLE=api
+ENV RGNOTAS_RUNTIME_ROLE=api
 ENV SENTRY_RELEASE=${SENTRY_RELEASE:-unversioned}
 WORKDIR /app
 
@@ -60,15 +60,15 @@ COPY --from=build /app/dist ./dist
 COPY api/scripts/deploy-migrate.mjs ./scripts/deploy-migrate.mjs
 # One-off Redis cleanup (yarn queue:clean, dry run by default; --apply deletes); never run automatically.
 COPY api/scripts/queue-clean.mjs ./scripts/queue-clean.mjs
-COPY api/scripts/corvo-entrypoint.sh /usr/local/bin/corvo-entrypoint
-RUN chmod 0555 /usr/local/bin/corvo-entrypoint
+COPY api/scripts/rgnotas-entrypoint.sh /usr/local/bin/rgnotas-entrypoint
+RUN chmod 0555 /usr/local/bin/rgnotas-entrypoint
 
 USER nestjs
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD case "${CORVO_RUNTIME_ROLE:-api}" in \
+  CMD case "${RGNOTAS_RUNTIME_ROLE:-api}" in \
     api) port="${PORT:-3000}" ;; \
     worker) port="${WORKER_PORT:-3002}" ;; \
     *) exit 1 ;; \
@@ -76,5 +76,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # Apply schema changes before accepting traffic. The migration runner takes a
 # PostgreSQL advisory lock, so parallel replica starts safely serialize here.
-# CORVO_RUNTIME_ROLE (api or worker) decides which process starts.
-ENTRYPOINT ["/usr/local/bin/corvo-entrypoint"]
+# RGNOTAS_RUNTIME_ROLE (api or worker) decides which process starts.
+ENTRYPOINT ["/usr/local/bin/rgnotas-entrypoint"]

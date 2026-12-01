@@ -31,9 +31,9 @@ export interface PortalDocumentContext {
 }
 
 /**
- * Applies what the portal reports about invoices Corvo issued: a cancellation becomes `cancelled`,
+ * Applies what the portal reports about invoices RGNotas issued: a cancellation becomes `cancelled`,
  * a taker rejection or a block becomes a badge, everything else stays on the timeline.
- * An event only ever moves an invoice forward, and one for a key Corvo does not know is dropped.
+ * An event only ever moves an invoice forward, and one for a key RGNotas does not know is dropped.
  */
 @Injectable()
 export class PortalEventProcessor {
@@ -171,7 +171,7 @@ export class PortalEventProcessor {
       }
       return true;
     } catch (error: unknown) {
-      // Corvo's own cancellation got there first: the timeline entry is all that is left to add.
+      // RGNotas's own cancellation got there first: the timeline entry is all that is left to add.
       if (error instanceof ConcurrentInvoiceTransitionError) return false;
       throw error;
     }

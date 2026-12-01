@@ -6,7 +6,7 @@ import { formatDate, getPost, readingMinutes } from "./registry";
 
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 export const SHARE_IMAGE_TYPE = "image/png";
-export const SHARE_IMAGE_ALT = "Guia do blog da Corvo sobre nota fiscal de serviço (NFS-e)";
+export const SHARE_IMAGE_ALT = "Guia do blog da RGNotas sobre nota fiscal de serviço (NFS-e)";
 
 // The brand colors of the site (globals.css): off-black canvas, emerald accent, paper for the print.
 const BG = "#0a0a0a";
@@ -25,7 +25,7 @@ const titleSize = (title: string) => (title.length > 80 ? 52 : title.length > 56
 export async function renderShareImage(slug: string): Promise<Response> {
   const post = getPost(slug);
   if (!post) return new Response("Not found", { status: 404 });
-  const mark = await readFile(join(process.cwd(), "public", "brand", "corvo-faceted-green.png"));
+  const mark = await readFile(join(process.cwd(), "public", "brand", "rgnotas-faceted-green.png"));
   const markSrc = `data:image/png;base64,${mark.toString("base64")}`;
   const meta = `${CLUSTER_LABEL[post.cluster]} · ${readingMinutes(post)} min de leitura · ${formatDate(post.publishedAt)}`;
 
@@ -41,7 +41,7 @@ export async function renderShareImage(slug: string): Promise<Response> {
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={markSrc} width={44} height={44} alt="" />
-              <div style={{ display: "flex", fontSize: 34, color: TEXT }}>Corvo</div>
+              <div style={{ display: "flex", fontSize: 34, color: TEXT }}>RGNotas</div>
             </div>
             <div style={{ display: "flex", fontSize: 26, color: MUTED }}>corvo.tech/pt/blog</div>
           </div>

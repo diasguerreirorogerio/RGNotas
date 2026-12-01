@@ -40,10 +40,10 @@ export function nfeIssuerOf(
   };
 }
 
-/** `verProc` (at most 20 characters): the app version, or just "Corvo". */
+/** `verProc` (at most 20 characters): the app version, or just "RGNotas". */
 export function nfeVerProc(config: ConfigService): string {
   const version = config.get<string>('APP_VERSION');
-  return version ? `Corvo ${version}`.slice(0, 20) : 'Corvo';
+  return version ? `RGNotas ${version}`.slice(0, 20) : 'RGNotas';
 }
 
 /** The four NFE_RESP_TEC_* settings, or nothing when any is empty. */

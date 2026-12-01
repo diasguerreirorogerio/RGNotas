@@ -8,7 +8,7 @@ export interface SupportContacts {
 
 export const NO_SUPPORT_CONTACTS: SupportContacts = { whatsappUrl: null, communityUrl: null, email: null, avatarUrl: null };
 
-const DEFAULT_MESSAGE = "Olá! Preciso de ajuda com a Corvo.";
+const DEFAULT_MESSAGE = "Olá! Preciso de ajuda com a RGNotas.";
 
 type Env = Record<string, string | undefined>;
 type Warn = (message: string) => void;

@@ -24,7 +24,7 @@
   },
   "Common": {
     "loadMore": "Load more",
-    "brand": "Corvo",
+    "brand": "RGNotas",
     "loading": "Loading...",
     "retry": "Retry",
     "cancel": "Cancel",
@@ -73,7 +73,7 @@
     "eyebrow": "DASHBOARD",
     "title": "Track every invoice you issue",
     "description": "See what was issued, what is in the queue and how much of your plan you have used.",
-    "alt": "Corvo dashboard showing issued tax invoices, status and plan consumption"
+    "alt": "RGNotas dashboard showing issued tax invoices, status and plan consumption"
   },
   "Sidebar": {
     "nav": {
@@ -600,7 +600,7 @@
     "modal": {
       "title": "New endpoint",
       "url": "URL",
-      "urlPlaceholder": "https://your-app.com/webhooks/corvo",
+      "urlPlaceholder": "https://your-app.com/webhooks/rgnotas",
       "eventsLabel": "Events",
       "signingSecretInfo": "A signing secret (whsec_...) will be generated. Verify requests using HMAC-SHA256.",
       "createEndpoint": "Create endpoint"
@@ -892,7 +892,7 @@
   },
   "Login": {
     "signupTitle": "Create your account",
-    "loginTitle": "Sign in to Corvo",
+    "loginTitle": "Sign in to RGNotas",
     "signupSubtitle": "Create your account with an email code. No password.",
     "loginSubtitle": "Access your account.",
     "signUpWithGoogle": "Sign up with Google",
@@ -966,7 +966,7 @@
   "Hero": {
     "badge": "Tax invoice infrastructure for developers",
     "title": "Issue invoices through an API or an AI agent.",
-    "subtitle": "Send the sale data and Corvo issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services) and, in test mode, NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
+    "subtitle": "Send the sale data and RGNotas issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services) and, in test mode, NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
     "startFree": "Start free",
     "viewDocs": "View documentation",
     "mono": "Your first 5 invoices are free. No credit card required."
@@ -1116,7 +1116,7 @@
     "steps": {
       "step1": "Your application sends the data",
       "step1Desc": "Issuer company, customer, and the service or the goods sold.",
-      "step2": "Corvo issues the invoice",
+      "step2": "RGNotas issues the invoice",
       "step2Desc": "It signs with the company's certificate and sends it to the government.",
       "step3": "The invoice is ready",
       "step3Desc": "You check the status through the API.",
@@ -1179,7 +1179,7 @@
     "subtext": "Your first 5 invoices are free. Test mode is always free."
   },
   "Footer": {
-    "brand": "© Corvo. All rights reserved.",
+    "brand": "© RGNotas. All rights reserved.",
     "product": "Product",
     "features": "Product",
     "pricing": "Pricing",
@@ -1217,23 +1217,23 @@
     "sections": {
       "s1": {
         "title": "1. Acceptance and company identification",
-        "content": "These Terms govern your use of the Corvo dashboard, API, documentation and related services (the Service), operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow or Corvo). By creating an account or using the Service, you accept these Terms. If you act for an organization, you must be authorized to represent it. A separately signed enterprise agreement prevails where it conflicts with these Terms."
+        "content": "These Terms govern your use of the RGNotas dashboard, API, documentation and related services (the Service), operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow or RGNotas). By creating an account or using the Service, you accept these Terms. If you act for an organization, you must be authorized to represent it. A separately signed enterprise agreement prevails where it conflicts with these Terms."
       },
       "s2": {
         "title": "2. What the Service provides",
-        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The current scope is NFS-e; goods invoices (NF-e) and consumer invoices (NFC-e) are not included."
+        "content": "RGNotas lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The current scope is NFS-e; goods invoices (NF-e) and consumer invoices (NFC-e) are not included."
       },
       "s3": {
         "title": "3. Account, workspace and access",
-        "content": "Keep account and workspace information accurate and current. You must control workspace access, assign appropriate permissions and protect your email, sessions, API keys and webhook secrets. Do not expose credentials in browser applications or public repositories. Notify Corvo of suspected unauthorized access. You are responsible for authorized use of your account, without excluding Greenflow’s responsibility for failures attributable to it."
+        "content": "Keep account and workspace information accurate and current. You must control workspace access, assign appropriate permissions and protect your email, sessions, API keys and webhook secrets. Do not expose credentials in browser applications or public repositories. Notify RGNotas of suspected unauthorized access. You are responsible for authorized use of your account, without excluding Greenflow’s responsibility for failures attributable to it."
       },
       "s4": {
         "title": "4. Fiscal responsibilities",
-        "content": "You must be authorized to issue invoices for registered companies and verify issuer, customer, service, amount, tax, fiscal code, tax regime and municipality information. You must meet registration, accreditation and eligibility requirements imposed by the tax authority and track authorizations, rejections and pending requests. Corvo provides integration technology; fiscal and accounting decisions must be checked with the professionals responsible. A rejection, outage or test document does not replace your fiscal obligations."
+        "content": "You must be authorized to issue invoices for registered companies and verify issuer, customer, service, amount, tax, fiscal code, tax regime and municipality information. You must meet registration, accreditation and eligibility requirements imposed by the tax authority and track authorizations, rejections and pending requests. RGNotas provides integration technology; fiscal and accounting decisions must be checked with the professionals responsible. A rejection, outage or test document does not replace your fiscal obligations."
       },
       "s5": {
         "title": "5. Digital certificates",
-        "content": "Where an integration requires an A1 digital certificate, upload only a valid certificate belonging to the issuer company or a representative authorized for the operation. By uploading it, you authorize its use, together with the supplied password, to sign and transmit the fiscal operations you request through the Service. Keep the certificate valid and replace it when needed. Deactivating a certificate in Corvo prevents its further use in the Service; you must request revocation with the issuing certification authority separately."
+        "content": "Where an integration requires an A1 digital certificate, upload only a valid certificate belonging to the issuer company or a representative authorized for the operation. By uploading it, you authorize its use, together with the supplied password, to sign and transmit the fiscal operations you request through the Service. Keep the certificate valid and replace it when needed. Deactivating a certificate in RGNotas prevents its further use in the Service; you must request revocation with the issuing certification authority separately."
       },
       "s6": {
         "title": "6. Acceptable use and abuse prevention",
@@ -1245,7 +1245,7 @@
       },
       "s8": {
         "title": "8. How usage and single invoices work",
-        "content": "Each production NFS-e authorized uses one invoice. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+        "content": "Each production NFS-e authorized uses one invoice. When a request arrives, RGNotas reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
       },
       "s9": {
         "title": "9. Billing, plan changes and cancellation",
@@ -1253,11 +1253,11 @@
       },
       "s10": {
         "title": "10. Fiscal documents and retention",
-        "content": "Corvo stores issuance records and the XML and PDF documents it generates or receives, making them available according to invoice status and your access permissions. Document generation or retrieval failures may require further processing. Storage in the Service does not promise indefinite retention or a specific fiscal retention period unless expressly agreed in a separate contract. Keep your own copies and download documents while you have access to the Service. You remain responsible for retaining documents for the period required for your activity. Export, access or deletion requests after termination are handled under the Privacy Notice, legal obligations and contracted conditions."
+        "content": "RGNotas stores issuance records and the XML and PDF documents it generates or receives, making them available according to invoice status and your access permissions. Document generation or retrieval failures may require further processing. Storage in the Service does not promise indefinite retention or a specific fiscal retention period unless expressly agreed in a separate contract. Keep your own copies and download documents while you have access to the Service. You remain responsible for retaining documents for the period required for your activity. Export, access or deletion requests after termination are handled under the Privacy Notice, legal obligations and contracted conditions."
       },
       "s11": {
         "title": "11. Coverage and third-party services",
-        "content": "Issuance depends on integration coverage, company eligibility, valid certificates and the availability of the national or municipal fiscal systems involved. Verify compatibility before operating in production. Corvo also uses infrastructure, storage, email and payment providers. External systems may delay, reject or interrupt operations. Sending an email or webhook does not guarantee receipt at the destination; track status and configure your integration to query results and handle failures. These dependencies do not exclude Greenflow’s statutory responsibilities for its own actions."
+        "content": "Issuance depends on integration coverage, company eligibility, valid certificates and the availability of the national or municipal fiscal systems involved. Verify compatibility before operating in production. RGNotas also uses infrastructure, storage, email and payment providers. External systems may delay, reject or interrupt operations. Sending an email or webhook does not guarantee receipt at the destination; track status and configure your integration to query results and handle failures. These dependencies do not exclude Greenflow’s statutory responsibilities for its own actions."
       },
       "s12": {
         "title": "12. Personal data and privacy",
@@ -1265,7 +1265,7 @@
       },
       "s13": {
         "title": "13. Security",
-        "content": "Corvo uses access controls, workspace and environment data separation, API-key hashes, encryption of stored certificates and signed webhooks. You must protect credentials, review permissions and verify signatures received by your integration. No system is entirely free of risk. Specific audit, certification, data location or service-level commitments require an express agreement; they do not arise solely from using the Service."
+        "content": "RGNotas uses access controls, workspace and environment data separation, API-key hashes, encryption of stored certificates and signed webhooks. You must protect credentials, review permissions and verify signatures received by your integration. No system is entirely free of risk. Specific audit, certification, data location or service-level commitments require an express agreement; they do not arise solely from using the Service."
       },
       "s14": {
         "title": "14. Suspension and termination",
@@ -1273,7 +1273,7 @@
       },
       "s15": {
         "title": "15. Customer data and intellectual property",
-        "content": "Data and documents you submit remain under your responsibility and are not transferred to Greenflow by these Terms. You authorize the processing needed to provide the Service and execute your instructions. Greenflow retains rights in Corvo’s software, brand and documentation, subject to third-party rights. While complying with these Terms, you may use the Service and documentation for your contracted integrations."
+        "content": "Data and documents you submit remain under your responsibility and are not transferred to Greenflow by these Terms. You authorize the processing needed to provide the Service and execute your instructions. Greenflow retains rights in RGNotas’s software, brand and documentation, subject to third-party rights. While complying with these Terms, you may use the Service and documentation for your contracted integrations."
       },
       "s16": {
         "title": "16. Availability and Service changes",
@@ -1296,7 +1296,7 @@
         "content": "For questions about these Terms, privacy requests, billing or account closure, email contato@corvo.tech. The Service is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, at Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil."
       }
     },
-    "description": "Rules for using Corvo to issue NFS-e: plans, renewal, usage, billing, certificates and fiscal documents."
+    "description": "Rules for using RGNotas to issue NFS-e: plans, renewal, usage, billing, certificates and fiscal documents."
   },
   "Security": {
     "eyebrow": "TRUST",
@@ -1308,7 +1308,7 @@
     "practices": {
       "encryptionTransit": {
         "title": "Secure connections",
-        "description": "Use Corvo’s HTTPS endpoints to protect data transmitted between your application and the API."
+        "description": "Use RGNotas’s HTTPS endpoints to protect data transmitted between your application and the API."
       },
       "encryptionRest": {
         "title": "Protected certificates",
@@ -1383,7 +1383,7 @@
   },
   "AccountantPackage": {
     "title": "Monthly package for your accountant",
-    "hint": "On the 1st of each month, in the morning, Corvo e-mails your accountant a link to download the previous month's package (XML, PDF and summary).",
+    "hint": "On the 1st of each month, in the morning, RGNotas e-mails your accountant a link to download the previous month's package (XML, PDF and summary).",
     "testNote": "Nothing is sent in the test environment.",
     "toggle": "Send the month package to my accountant",
     "email": "Accountant's e-mail",
@@ -1408,7 +1408,7 @@
     "history": {
       "title": "Latest sends",
       "empty": "Nothing sent yet.",
-      "note": "“Sent” means the e-mail left Corvo. We cannot guarantee it reached the accountant’s inbox.",
+      "note": "“Sent” means the e-mail left RGNotas. We cannot guarantee it reached the accountant’s inbox.",
       "month": "{name} {year}",
       "sent": "{month} — sent on {date} at {time} to {email} — {count, plural, one {# note} other {# notes}}",
       "skipped-empty": "{month} — not sent: there were no notes in the month",
@@ -1429,7 +1429,7 @@
   "MeiLimit": {
     "card": {
       "title": "MEI annual limit for {year}",
-      "hint": "How much you have invoiced this year against the MEI limit. It is only a warning: Corvo never stops you from issuing.",
+      "hint": "How much you have invoiced this year against the MEI limit. It is only a warning: RGNotas never stops you from issuing.",
       "used": "{used} of {limit}",
       "barLabel": "How much of the MEI limit is used",
       "percentRemaining": "{percent}% of the limit used. {remaining} left.",
@@ -1440,16 +1440,16 @@
         "tolerance_exceeded": "Over the tolerance"
       },
       "breakdown": {
-        "corvo": "Invoices issued by Corvo",
+        "rgnotas": "Invoices issued by RGNotas",
         "portal": "Other NFS-e from the national portal",
         "manual": "Entered by you"
       },
       "proportional": "Your company opened on {date}. In the first year the limit is proportional to the months in business (the opening month counts in full): {limit}.",
       "proportionalNoDate": "In the first year the limit is proportional to the months in business: {limit}. Set the opening date when editing the company.",
       "tolerance": "There is a tolerance: you may go up to 20% over the limit (up to {limit}). You then pay tax on the excess and become an ME the next year. Above 20%, the company is removed from MEI retroactively to January.",
-      "note": "NF-e and NFC-e issued outside Corvo only count if you type the amount below.",
+      "note": "NF-e and NFC-e issued outside RGNotas only count if you type the amount below.",
       "manual": {
-        "label": "Invoiced outside Corvo this year",
+        "label": "Invoiced outside RGNotas this year",
         "hint": "Add up what you issued in other systems (NF-e and NFC-e, for example) that does not show above.",
         "save": "Save",
         "saved": "Amount saved.",
@@ -1599,7 +1599,7 @@
       "serviceCodeDefault": "Company default: {code}. Leave empty to use it, or choose another code for this invoice.",
       "municipalityDefault": "Company municipality: {code}. Leave empty to use it, or enter another service location for this invoice.",
       "description": "Optional. When empty we use the service code's name.",
-      "deduction": "Optional. An amount your city's legislation allows you to deduct from the ISS base. It is subtracted from the tax base and sent on the invoice. You declare the value: Corvo does not check whether the deduction is allowed, so confirm it with your accountant.",
+      "deduction": "Optional. An amount your city's legislation allows you to deduct from the ISS base. It is subtracted from the tax base and sent on the invoice. You declare the value: RGNotas does not check whether the deduction is allowed, so confirm it with your accountant.",
       "serviceCodeFallback": "Optional. With no code on the invoice or the company, we use {code} (10.09, representation). Pick your own activity code.",
       "purchaseOrder": "Purchase order or service order number the customer asked to see on the invoice. It changes no tax.",
       "notes": "Free text printed on the invoice, such as the instalment or contract number. It changes no tax.",
@@ -2010,7 +2010,7 @@
     "dps": {
       "title": "Note number (DPS)",
       "hint": "If you already issued notes on the government portal, enter the number of your next note so it does not repeat.",
-      "current": "Next note in Corvo: no. {next} (series {series})",
+      "current": "Next note in RGNotas: no. {next} (series {series})",
       "none": "We have not issued any note here yet. The next one will be no. {next} (series {series}).",
       "label": "Next note number (DPS)",
       "help": "Add 1 to the number of the last note you issued. It is in the PDF or XML, in the DPS number field.",
@@ -2019,14 +2019,14 @@
       "invalid": "Enter a whole number, 1 or more.",
       "check": "Check with the government",
       "checking": "Checking...",
-      "checkHint": "Asks the government if the next note numbers were already used. Corvo also does this by itself before the first note, and skips the numbers already used.",
+      "checkHint": "Asks the government if the next note numbers were already used. RGNotas also does this by itself before the first note, and skips the numbers already used.",
       "checkFree": "All good: no. {number} is free at the government.",
       "checkUsed": "{count, plural, one {Note no. {first} was already used at the government.} other {Notes no. {first} to {last} were already used at the government.}} The first note would leave with no. {next}.",
       "checkMore": "There may be more numbers used after these.",
       "useSuggested": "Start at no. {next}",
       "confirmFree": "Confirm numbering",
       "confirmed": "Done. The next note will be no. {number}.",
-      "testNote": "In the test environment the numbering starts at a high random number. This keeps this Corvo from repeating numbers that another installation using the same CNPJ already used at the Receita.",
+      "testNote": "In the test environment the numbering starts at a high random number. This keeps this RGNotas from repeating numbers that another installation using the same CNPJ already used at the Receita.",
       "placeholder": "{next}"
     },
     "fiscalAdvanced": "Advanced mode (accountant)",
@@ -2108,7 +2108,7 @@
   },
   "InvoiceWebhooks": {
     "title": "Notices sent (webhooks)",
-    "hint": "What Corvo told your system about this invoice.",
+    "hint": "What RGNotas told your system about this invoice.",
     "empty": "No notices were sent for this invoice in the last 30 days.",
     "failed": "Could not load the notices.",
     "event": "Notice",
@@ -2150,7 +2150,7 @@
       "rejected": "The city rejected the invoice. Review the data and issue it again.",
       "retry_pending": "Issuance was not completed and will be retried automatically.",
       "reconciliation_required": "We got no answer from the city; we are checking on our own, without resending.",
-      "manual_review": "The city did not confirm the invoice. Use “Retry” (same number, no risk of a duplicate invoice) or “Discard”. Corvo also checks on its own every 30 minutes.",
+      "manual_review": "The city did not confirm the invoice. Use “Retry” (same number, no risk of a duplicate invoice) or “Discard”. RGNotas also checks on its own every 30 minutes.",
       "failed": "The invoice could not be issued.",
       "cancelling": "We sent the cancellation to the Sefin and are waiting for the answer.",
       "cancelled": "The invoice was cancelled."
@@ -2252,7 +2252,7 @@
     }
   },
   "FiscalDocs": {
-    "title": "Corvo API — NFS-e",
+    "title": "RGNotas API — NFS-e",
     "intro": "The dashboard uses an HttpOnly session cookie and CSRF. External integrations use x-api-key with the required scope.",
     "base": "API base",
     "relative": "Table paths are relative to /v1; do not repeat the prefix.",
@@ -2281,7 +2281,7 @@
   },
   "ApiErrors": {
     "unsubscribe_link_invalid": "This link is not valid. You can turn the weekly summary off in Settings.",
-    "proxy_route_unavailable": "This action is not available right now. Please tell Corvo support.",
+    "proxy_route_unavailable": "This action is not available right now. Please tell RGNotas support.",
     "invoice_note_environment_mismatch": "This note cannot be cancelled or replaced: the stored file is from a different environment (test or production) than the note. Contact support.",
     "portal_nfse_wrong_environment": "This note was found on the portal in a different environment (test or production) than the company's. Check the environment and try again.",
     "reconciliation_uncertain": "The fiscal portal gave no conclusive answer for a long time. Retry with the same number or discard the invoice.",
@@ -2349,7 +2349,7 @@
     "inutilization_range_in_use": "An NF-e that was not discarded uses a number of this range. Discard the note before inutilizing.",
     "inutilization_range_overlap": "Another inutilization request, in progress or already approved, covers part of this range.",
     "company_mismatch": "The company of a rejected NF-e cannot be changed.",
-    "sefaz_no_answer": "The SEFAZ did not answer. Corvo checks by the access key and does not issue again.",
+    "sefaz_no_answer": "The SEFAZ did not answer. RGNotas checks by the access key and does not issue again.",
     "sefaz_unavailable": "The SEFAZ is down. The note will be sent when it is back.",
     "certificate_unusable": "The company's digital certificate is expired or invalid. Upload another one to issue.",
     "tax_id_invalid": "The recipient's CPF or CNPJ is not valid.",
@@ -2364,7 +2364,7 @@
     "csosn_101_non_contributor": "The Simples credit (CSOSN 101) only applies to a buyer that pays ICMS; for a final consumer use CSOSN 102.",
     "cfop_invalid": "The CFOP must have 4 digits.",
     "ibpt_table_expired": "The IBPT table has expired; the rates of the last version were used.",
-    "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but Corvo does not calculate it for products yet.",
+    "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but RGNotas does not calculate it for products yet.",
     "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",
     "payments_total_mismatch": "The payments minus the change must equal the invoice total.",
     "text_charset_invalid": "Some characters are not accepted by the SEFAZ (emoji, line breaks or special symbols). Use only letters, digits and common punctuation.",
@@ -2620,11 +2620,11 @@
   "Privacy": {
     "title": "Privacy Notice",
     "effectiveDate": "Last updated: October 12, 2026",
-    "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
+    "description": "How RGNotas processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
         "title": "1. Who operates the Service",
-        "content": "Corvo is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. This Notice explains personal data processing on the website, dashboard and NFS-e issuance and management API. The Data Processing Addendum also applies to data customers submit in their fiscal operations."
+        "content": "RGNotas is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. This Notice explains personal data processing on the website, dashboard and NFS-e issuance and management API. The Data Processing Addendum also applies to data customers submit in their fiscal operations."
       },
       "s2": {
         "title": "2. Data processed",
@@ -2640,7 +2640,7 @@
       },
       "s5": {
         "title": "5. Sharing",
-        "content": "We share necessary data with fiscal systems involved in issuance, including the competent tax authority, and with hosting, storage, email, payment, monitoring and support providers. Sending an invoice by email shares the documents with the address designated by the customer; webhooks send events to the configured destination. Stripe processes payments through Checkout and the billing portal; Corvo receives identifiers, statuses and records needed for the subscription without collecting the full card number through its own form. We may also share data to meet legal obligations. We do not sell personal data."
+        "content": "We share necessary data with fiscal systems involved in issuance, including the competent tax authority, and with hosting, storage, email, payment, monitoring and support providers. Sending an invoice by email shares the documents with the address designated by the customer; webhooks send events to the configured destination. Stripe processes payments through Checkout and the billing portal; RGNotas receives identifiers, statuses and records needed for the subscription without collecting the full card number through its own form. We may also share data to meet legal obligations. We do not sell personal data."
       },
       "s6": {
         "title": "6. Cookies and browser storage",
@@ -2679,7 +2679,7 @@
     "sections": {
       "s1": {
         "title": "1. Scope and relationship with the Terms",
-        "content": "This Addendum forms part of the Terms of Service where Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, processes personal data on the customer’s behalf through Corvo. It covers processing needed to issue and manage NFS-e. For that processing, this Addendum prevails over conflicting general Terms. Data Greenflow processes as an independent controller is described in the Privacy Notice."
+        "content": "This Addendum forms part of the Terms of Service where Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, processes personal data on the customer’s behalf through RGNotas. It covers processing needed to issue and manage NFS-e. For that processing, this Addendum prevails over conflicting general Terms. Data Greenflow processes as an independent controller is described in the Privacy Notice."
       },
       "s2": {
         "title": "2. Roles and instructions",
@@ -2891,10 +2891,10 @@
   },
   "Agents": {
     "title": "AI agents",
-    "subtitle": "Connect Claude, Cursor and other agents to Corvo to query and issue invoices by chat.",
+    "subtitle": "Connect Claude, Cursor and other agents to RGNotas to query and issue invoices by chat.",
     "setup": {
       "title": "How to connect",
-      "intro": "Add the Corvo MCP server to your agent. It opens the browser so you can sign in and approve access, with no keys to copy.",
+      "intro": "Add the RGNotas MCP server to your agent. It opens the browser so you can sign in and approve access, with no keys to copy.",
       "serverUrl": "MCP server URL",
       "copy": "Copy",
       "copied": "Copied",
@@ -2911,23 +2911,23 @@
       "clientsTitle": "Pick your agent",
       "afterTitle": "What happens when you connect",
       "after": [
-        "The browser opens on Corvo. Sign in if you are not already.",
+        "The browser opens on RGNotas. Sign in if you are not already.",
         "Pick the workspace and environment (test or production) and click Allow.",
-        "Go back to the agent: the Corvo tools are now available."
+        "Go back to the agent: the RGNotas tools are now available."
       ],
       "clients": {
         "claude-code": {
           "name": "Claude Code",
           "steps": [
             "In the terminal, add the server with the command below.",
-            "Inside Claude Code, type /mcp, pick corvo and select Authenticate."
+            "Inside Claude Code, type /mcp, pick rgnotas and select Authenticate."
           ]
         },
         "claude-desktop": {
           "name": "Claude Desktop",
           "steps": [
             "Open Settings → Connectors.",
-            "Click Add custom connector, enter a name (Corvo) and paste the server URL.",
+            "Click Add custom connector, enter a name (RGNotas) and paste the server URL.",
             "Click Connect and approve access in the browser."
           ]
         },
@@ -2936,7 +2936,7 @@
           "steps": [
             "Open or create .cursor/mcp.json (project) or ~/.cursor/mcp.json (global).",
             "Add the server as below and save.",
-            "In Settings → MCP, click Connect next to corvo."
+            "In Settings → MCP, click Connect next to rgnotas."
           ]
         },
         "vscode": {
@@ -2944,14 +2944,14 @@
           "steps": [
             "Create the .vscode/mcp.json file in your project.",
             "Add the server as below and save.",
-            "Click Start above the corvo server and approve access."
+            "Click Start above the rgnotas server and approve access."
           ]
         },
         "codex": {
           "name": "Codex",
           "steps": [
             "Edit ~/.codex/config.toml and add the server as below.",
-            "In the terminal, run codex mcp login corvo and approve access in the browser."
+            "In the terminal, run codex mcp login rgnotas and approve access in the browser."
           ]
         },
         "windsurf": {
@@ -3010,10 +3010,10 @@
   },
   "McpAuthorize": {
     "loading": "Loading…",
-    "wants": "{name} wants to access your Corvo account",
+    "wants": "{name} wants to access your RGNotas account",
     "returnTo": "After you decide, you go back to {host}.",
     "canDo": "Access you are granting",
-    "certificateNote": "If you allow it, the agent can upload the certificate. Corvo stores it encrypted and never returns the password.",
+    "certificateNote": "If you allow it, the agent can upload the certificate. RGNotas stores it encrypted and never returns the password.",
     "workspace": "Workspace",
     "workspaceBlocked": "Your role in this workspace does not allow these permissions.",
     "manage": "You can revoke access at any time under AI agents.",
@@ -3076,14 +3076,14 @@
   "LandingAgents": {
     "eyebrow": "AI AGENTS",
     "title": "Ask in plain words. The invoice goes out.",
-    "description": "Connect Claude, Cursor or Codex to Corvo (through MCP, the way AI uses tools). It issues, cancels and looks up invoices. You approve in the browser.",
+    "description": "Connect Claude, Cursor or Codex to RGNotas (through MCP, the way AI uses tools). It issues, cancels and looks up invoices. You approve in the browser.",
     "connectLabel": "CONNECT WITH ONE COMMAND",
     "copy": "Copy",
     "copied": "Copied",
     "agentsLabel": "Compatible agents",
     "docs": "Read the MCP guide",
     "chat": {
-      "status": "Claude Code · Corvo connected",
+      "status": "Claude Code · RGNotas connected",
       "env": "TEST",
       "you": "YOU",
       "agent": "AGENT",
@@ -3124,15 +3124,15 @@
   },
   "LandingOpenSource": {
     "eyebrow": "OPEN SOURCE",
-    "title": "Choose how to run Corvo.",
+    "title": "Choose how to run RGNotas.",
     "description": "The same open source code (AGPL-3.0 license). Run it on your own server or use ours.",
     "cloud": {
-      "name": "Corvo Cloud",
+      "name": "RGNotas Cloud",
       "tagline": "Hosted at corvo.tech. We look after the server.",
       "cta": "Start on Cloud",
       "rows": {
         "price": "From R$ 59.90/month, by card or Pix.",
-        "operator": "Corvo.",
+        "operator": "RGNotas.",
         "data": "Your A1 digital certificate is stored encrypted.",
         "updates": "Automatic.",
         "setup": "Already set up by us.",
@@ -3161,7 +3161,7 @@
       "support": "Support"
     },
     "star": "Star on GitHub",
-    "starHint": "Issues and pull requests are welcome. If Corvo saves you time, a star helps other developers find it.",
+    "starHint": "Issues and pull requests are welcome. If RGNotas saves you time, a star helps other developers find it.",
     "codeLabel": "Want to try it on your computer?",
     "requirements": "Needs Docker Compose v2 and Node.js 24."
   },
@@ -3226,7 +3226,7 @@
         }
       },
       "hints": {
-        "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\"."
+        "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): RGNotas only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\"."
       },
       "awaitingSecret": {
         "title": "Webhook still to connect",
@@ -3255,7 +3255,7 @@
       },
       "done": {
         "title": "Connected!",
-        "body": "One step left: register this address on the platform so it tells Corvo about every payment.",
+        "body": "One step left: register this address on the platform so it tells RGNotas about every payment.",
         "urlLabel": "Webhook address",
         "secretWarning": "This is shown only now. Copy and keep it before closing.",
         "secretLabel": "Secret",
@@ -3320,7 +3320,7 @@
         "saved": "Settings saved.",
         "loadError": "Could not load the settings.",
         "cancelOnRefund": "Cancel the invoice on a refund",
-        "cancelOnRefundHint": "If the customer is refunded on the platform, Corvo asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection)."
+        "cancelOnRefundHint": "If the customer is refunded on the platform, RGNotas asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection)."
       },
       "info": {
         "company": "Company",
@@ -3329,7 +3329,7 @@
         "howTo": "How to register it on the platform",
         "eventsTitle": "Notifications received",
         "eventsEmpty": "No notification received yet.",
-        "eventsHint": "Each time the platform tells Corvo about a payment, it shows up here.",
+        "eventsHint": "Each time the platform tells RGNotas about a payment, it shows up here.",
         "event": {
           "processed": "Processed",
           "ignored": "Ignored",
@@ -3339,7 +3339,7 @@
           "resolved": "Resolved"
         },
         "eventRepeated": "Same sale as an earlier notification",
-        "refundNotFound": "Refund of a payment that is not a Corvo sale."
+        "refundNotFound": "Refund of a payment that is not a RGNotas sale."
       },
       "disconnectHint": "Stops issuing invoices and removes this connection.",
       "credentials": {
@@ -3390,7 +3390,7 @@
       },
       "unsupported_currency": {
         "title": "The sale was not made in reais.",
-        "action": "Corvo only issues invoices for sales in reais (BRL)."
+        "action": "RGNotas only issues invoices for sales in reais (BRL)."
       },
       "invalid_amount": {
         "title": "The sale amount is not valid.",
@@ -3447,7 +3447,7 @@
       "refundNoOriginal": "Refund notice that does not say which payment was returned. It cannot be used.",
       "badAmount": "The amount sent by the platform is not valid. An invoice cannot be issued from it.",
       "notReadable": "We could not read this notice from the platform.",
-      "refundNotFound": "Refund of a payment that is not a Corvo sale.",
+      "refundNotFound": "Refund of a payment that is not a RGNotas sale.",
       "unknown": "This notice could not be used. Technical detail:"
     },
     "reasonLabel": "Reason",
@@ -3512,7 +3512,7 @@
   },
   "LandingIntegrations": {
     "title": "Sold online? The invoice issues itself.",
-    "description": "{count} platforms, from Mercado Pago and Stripe to Hotmart and Kiwify. Connect yours and Corvo issues the NFS-e for every approved payment, with the customer and product details. No code, no spreadsheet.",
+    "description": "{count} platforms, from Mercado Pago and Stripe to Hotmart and Kiwify. Connect yours and RGNotas issues the NFS-e for every approved payment, with the customer and product details. No code, no spreadsheet.",
     "steps": {
       "connect": {
         "title": "Connect the platform",
@@ -3520,7 +3520,7 @@
       },
       "webhook": {
         "title": "Paste the address in the platform",
-        "body": "Copy the address (webhook) Corvo shows and paste it in the platform's dashboard."
+        "body": "Copy the address (webhook) RGNotas shows and paste it in the platform's dashboard."
       },
       "done": {
         "title": "Done",
@@ -3543,7 +3543,7 @@
     "guide": "Read the integrations guide",
     "refund": {
       "title": "Got a refund?",
-      "body": "Corvo cancels the invoice on its own, if you turn that rule on. On most platforms, a dispute (chargeback) only marks the sale, for you to decide."
+      "body": "RGNotas cancels the invoice on its own, if you turn that rule on. On most platforms, a dispute (chargeback) only marks the sale, for you to decide."
     }
   },
   "LandingFaq": {
@@ -3552,41 +3552,41 @@
     "docs": "Read the documentation",
     "items": {
       "coverage": {
-        "q": "Does Corvo cover my company's municipality?",
-        "a": "Corvo issues through the Receita's national environment. Check the documentation to see whether your municipality is on the list (search by name, state or IBGE code). Being on the list does not guarantee every invoice is accepted.",
+        "q": "Does RGNotas cover my company's municipality?",
+        "a": "RGNotas issues through the Receita's national environment. Check the documentation to see whether your municipality is on the list (search by name, state or IBGE code). Being on the list does not guarantee every invoice is accepted.",
         "link": "See the list of municipalities"
       },
       "issues": {
-        "q": "Does Corvo issue the invoice for me?",
-        "a": "Yes. You send the sale data and Corvo builds the invoice, signs it with the company's A1 certificate and sends it to the Receita. If you want, it emails the PDF and XML to your customer. Today it serves MEI and Simples Nacional companies.",
+        "q": "Does RGNotas issue the invoice for me?",
+        "a": "Yes. You send the sale data and RGNotas builds the invoice, signs it with the company's A1 certificate and sends it to the Receita. If you want, it emails the PDF and XML to your customer. Today it serves MEI and Simples Nacional companies.",
         "link": "Read the getting-started guide"
       },
       "types": {
-        "q": "Which types of invoice does Corvo issue?",
+        "q": "Which types of invoice does RGNotas issue?",
         "a": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e are in test mode (homologação); production is coming soon. AI agents can issue all three through MCP as well.",
         "aLive": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e issue in production, with tax value. AI agents can issue all three through MCP as well.",
         "link": "Learn about NF-e",
         "link2": "Learn about NFC-e"
       },
       "companies": {
-        "q": "Can I issue invoices for more than one CNPJ on Corvo?",
+        "q": "Can I issue invoices for more than one CNPJ on RGNotas?",
         "a": "Yes. The recurring plans (Solo, Equipe, Empresa and Escala) have unlimited companies, each with its own certificate and its own usage, without building a new integration for each one. With single invoices only, no plan, the account has 1 company.",
         "link": "See the plans"
       },
       "payments": {
-        "q": "Which payment platforms does Corvo integrate with?",
-        "a": "Corvo integrates with Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay and PushinPay (payments), and with Hotmart, Kiwify, Eduzz and Monetizze (info products). Every approved payment becomes an NFS-e on its own, with no code. If there is a refund, the invoice can be cancelled on its own, if you turn that rule on.",
+        "q": "Which payment platforms does RGNotas integrate with?",
+        "a": "RGNotas integrates with Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay and PushinPay (payments), and with Hotmart, Kiwify, Eduzz and Monetizze (info products). Every approved payment becomes an NFS-e on its own, with no code. If there is a refund, the invoice can be cancelled on its own, if you turn that rule on.",
         "link": "See how to connect"
       },
       "sdks": {
-        "q": "Does Corvo have an SDK for my language or an MCP server for AI agents?",
+        "q": "Does RGNotas have an SDK for my language or an MCP server for AI agents?",
         "a": "Yes. There are official libraries for 9 languages, and you can also call the REST API directly. For AI agents, use the MCP: Claude, Cursor and others connect with a browser login.",
         "link": "See the SDKs",
         "link2": "See the MCP server"
       },
       "opensource": {
-        "q": "Is Corvo open source? Can I run it myself?",
-        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at corvo.tech (Corvo Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
+        "q": "Is RGNotas open source? Can I run it myself?",
+        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at corvo.tech (RGNotas Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
         "link": "See the code on GitHub"
       }
     }
@@ -3642,7 +3642,7 @@
       "nfse": "NFS-e",
       "nfe": "NF-e"
     },
-    "stockWarning": "Items and price stay as they are today: Corvo does not control stock.",
+    "stockWarning": "Items and price stay as they are today: RGNotas does not control stock.",
     "unknownCompany": "Company",
     "form": {
       "titleNew": "New schedule",
@@ -3887,8 +3887,8 @@
   "AcceptInvite": {
     "loading": "Checking the invitation…",
     "title": "You have been invited",
-    "subtitle": "{invitedBy} invited you to an account on Corvo as {role}.",
-    "subtitleNoName": "You have been invited to an account on Corvo as {role}.",
+    "subtitle": "{invitedBy} invited you to an account on RGNotas as {role}.",
+    "subtitleNoName": "You have been invited to an account on RGNotas as {role}.",
     "accept": "Accept invitation",
     "accepting": "Joining…",
     "switchAccount": "Sign out and use another e-mail",
@@ -3910,7 +3910,7 @@
     "doneHint": "Changed your mind? Turn it back on in Settings, under your profile.",
     "failed": "This link is not valid or has expired. You can turn the weekly summary off in Settings.",
     "retry": "Try again",
-    "goToApp": "Go to Corvo"
+    "goToApp": "Go to RGNotas"
   },
   "Profile": {
     "title": "Your profile",
@@ -3920,7 +3920,7 @@
     "save": "Save",
     "saveFailed": "We could not save your name. Try again.",
     "promptTitle": "What should we call you?",
-    "promptBody": "Your name is shown to your team, on invitations you send and in the e-mails Corvo sends you.",
+    "promptBody": "Your name is shown to your team, on invitations you send and in the e-mails RGNotas sends you.",
     "continue": "Continue",
     "skip": "Not now",
     "weeklySummaryLabel": "Receive the weekly summary by e-mail",
@@ -4062,8 +4062,8 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Goods invoices (NF-e, model 55).",
-    "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
-    "liveNotice": "Production notes, with tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
+    "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
+    "liveNotice": "Production notes, with tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "loadFailed": "Could not load the notes. Try again.",
     "loadMore": "Load more",
     "empty": "No NF-e here yet.",
@@ -4128,7 +4128,7 @@
         "crt": "The company's tax regime (Simples Nacional or MEI)"
       },
       "stateRegistration": "State registration (IE)",
-      "stateRegistrationHint": "Digits only. Corvo checks it is valid for the company's state.",
+      "stateRegistrationHint": "Digits only. RGNotas checks it is valid for the company's state.",
       "readiness": {
         "button": "Check at the SEFAZ",
         "checking": "Checking at the SEFAZ…",
@@ -4367,7 +4367,7 @@
           "payments": "payments equal to the total"
         }
       },
-      "totalPreview": "Total of the items (Corvo makes the final calculation)",
+      "totalPreview": "Total of the items (RGNotas makes the final calculation)",
       "items": {
         "title": "Items",
         "item": "Item {number}",
@@ -4388,7 +4388,7 @@
         "add": "Add item",
         "remove": "Remove item {number}",
         "removeShort": "Remove item",
-        "codeHint": "Left empty, Corvo uses ITEM-1, ITEM-2...",
+        "codeHint": "Left empty, RGNotas uses ITEM-1, ITEM-2...",
         "codePlaceholder": "ITEM-{number}",
         "optional": "optional",
         "descriptionPlaceholder": "E.g. Cotton T-shirt size M",
@@ -4704,13 +4704,13 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay, PushinPay, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels."
+      "description": "Connect Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay, PushinPay, Hotmart, Kiwify, Eduzz or Monetizze. Paid, RGNotas issues the invoice. Refunded, it cancels."
     },
     "crumb": "Integrations",
     "hero": {
       "eyebrow": "Integrations · {count} platforms",
       "title": "Connect where you get paid. An invoice goes out for every paid sale.",
-      "lead": "Copy an address, paste it in your platform and you are done. Paid, Corvo issues. Refunded, Corvo cancels, if you turn that rule on.",
+      "lead": "Copy an address, paste it in your platform and you are done. Paid, RGNotas issues. Refunded, RGNotas cancels, if you turn that rule on.",
       "cta": "Connect my platform",
       "how": "How it works"
     },
@@ -4755,7 +4755,7 @@
         "emit": "Payment received or confirmed: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback requested: the sale is flagged for you to decide",
         "extra": "Turn off Asaas's own invoice so it does not go out twice",
-        "note": "Token generated by Corvo"
+        "note": "Token generated by RGNotas"
       },
       "pagarme": {
         "pays": "Orders",
@@ -4769,21 +4769,21 @@
         "emit": "Paid charge: issues the invoice",
         "cancel": "Full Pix refund: cancels the invoice. Partial refunds are ignored",
         "extra": "If the charge has no tax ID, uses the data of whoever paid the Pix",
-        "note": "Token generated by Corvo"
+        "note": "Token generated by RGNotas"
       },
       "abacatepay": {
         "pays": "Pix, card and boleto",
         "emit": "Completed payment (checkout or transparent): issues the invoice",
         "cancel": "Refund: cancels the invoice. Dispute: the sale is flagged for you to decide",
         "extra": "With the API key, looks up the full tax ID and the product names",
-        "note": "Secret generated by Corvo"
+        "note": "Secret generated by RGNotas"
       },
       "pushinpay": {
         "pays": "Pix, boleto and recurring Pix",
         "emit": "Paid charge: issues the invoice",
         "cancel": "Charge canceled after payment: cancels the invoice",
         "extra": "PushinPay does not send the buyer's e-mail: the invoice is not e-mailed to the customer by itself",
-        "note": "Secret and token generated by Corvo"
+        "note": "Secret and token generated by RGNotas"
       },
       "hotmart": {
         "pays": "Purchases",
@@ -4819,11 +4819,11 @@
       "steps": {
         "choose": {
           "title": "Pick the platform and the company",
-          "body": "If the platform asks, paste the API key. Corvo only looks up the sale data."
+          "body": "If the platform asks, paste the API key. RGNotas only looks up the sale data."
         },
         "paste": {
           "title": "Paste the webhook address",
-          "body": "Corvo shows the address and, when needed, the token or secret. The step by step for each platform is on screen."
+          "body": "RGNotas shows the address and, when needed, the token or secret. The step by step for each platform is on screen."
         },
         "done": {
           "title": "Sell and done",
@@ -4836,7 +4836,7 @@
       "items": {
         "refund": {
           "title": "A refund cancels the invoice",
-          "body": "When the platform reports the refund, Corvo cancels the invoice, if you turn that rule on."
+          "body": "When the platform reports the refund, RGNotas cancels the invoice, if you turn that rule on."
         },
         "dispute": {
           "title": "Chargebacks and disputes",
@@ -4859,7 +4859,7 @@
     "contribute": {
       "eyebrow": "Open source",
       "title": "Missing your platform? Build the integration with us.",
-      "body": "Corvo is open source (AGPL-3.0). Each integration is a small connector with the same shape: it receives the platform notice and says whether it is a sale, a refund or a dispute. Corvo already does the rest, from issuing to cancelling. Send the PR and it ships for everyone.",
+      "body": "RGNotas is open source (AGPL-3.0). Each integration is a small connector with the same shape: it receives the platform notice and says whether it is a sale, a refund or a dispute. RGNotas already does the rest, from issuing to cancelling. Send the PR and it ships for everyone.",
       "example": "See the connectors on GitHub",
       "guide": "How to contribute",
       "steps": {
@@ -4882,14 +4882,14 @@
       "body": "Issue through the API with one call, or tell us which integration you want next.",
       "api": "See the API",
       "request": "Request an integration",
-      "subject": "I want an integration on Corvo"
+      "subject": "I want an integration on RGNotas"
     }
   },
   "NfePage": {
     "meta": {
       "title": "NF-e API: goods invoice in one call",
-      "description": "Issue NF-e (model 55) with the Corvo API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in test mode (homologação).",
-      "descriptionLive": "Issue NF-e (model 55) with the Corvo API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in production."
+      "description": "Issue NF-e (model 55) with the RGNotas API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in test mode (homologação).",
+      "descriptionLive": "Issue NF-e (model 55) with the RGNotas API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in production."
     },
     "crumb": "NF-e",
     "hero": {
@@ -4908,7 +4908,7 @@
       "result": "status: queued → authorized · DANFE ready"
     },
     "features": {
-      "title": "What Corvo NF-e does",
+      "title": "What RGNotas NF-e does",
       "items": {
         "danfe": {
           "title": "DANFE ready",
@@ -4928,7 +4928,7 @@
         },
         "svc": {
           "title": "SVC contingency",
-          "body": "If the state SEFAZ goes down while the rest of the government stays up, Corvo sends through the SEFAZ Virtual de Contingência, on its own."
+          "body": "If the state SEFAZ goes down while the rest of the government stays up, RGNotas sends through the SEFAZ Virtual de Contingência, on its own."
         },
         "webhooks": {
           "title": "Webhooks and history",
@@ -4972,8 +4972,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e API: the tax receipt for your register",
-      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test mode (homologação), starting with SP.",
-      "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, starting with SP."
+      "description": "Issue NFC-e (model 65) with the RGNotas API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test mode (homologação), starting with SP.",
+      "descriptionLive": "Issue NFC-e (model 65) with the RGNotas API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, starting with SP."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5011,7 +5011,7 @@
         },
         "offline": {
           "title": "Offline contingency",
-          "body": "With no answer from the SEFAZ, Corvo numbers, signs and answers at once. The invoice goes to the SEFAZ later, within 24 hours."
+          "body": "With no answer from the SEFAZ, RGNotas numbers, signs and answers at once. The invoice goes to the SEFAZ later, within 24 hours."
         },
         "payment": {
           "title": "Change and several payment methods",

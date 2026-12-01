@@ -66,7 +66,7 @@ export class AddCursorPaginationIndexes1791730000000 implements MigrationInterfa
   async up(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     for (const [name, table, columns, predicate] of indexes)
       await runner.query(
@@ -76,7 +76,7 @@ export class AddCursorPaginationIndexes1791730000000 implements MigrationInterfa
   async down(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     for (const [name] of [...indexes].reverse())
       await runner.query(`DROP INDEX ${schema}."${name}"`);

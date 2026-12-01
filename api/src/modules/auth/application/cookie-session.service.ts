@@ -36,7 +36,7 @@ export class CookieSessionService {
     const session = await this.sessions.save({
       id: crypto.randomUUID(),
       authUserId: input.authUserId,
-      clientId: 'corvo-web',
+      clientId: 'rgnotas-web',
       refreshTokenHash: null,
       kind: 'web',
       sessionTokenHash,

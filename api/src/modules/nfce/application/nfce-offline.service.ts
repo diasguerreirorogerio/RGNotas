@@ -70,7 +70,7 @@ export function nfceOfflineNotAvailable(): UnprocessableEntityException {
 const dayOf = (dhEmi: string): string => dhEmi.slice(8, 10);
 
 /**
- * The NFC-e issued off-line (`tpEmis` 9): the Corvo numbers, builds and signs the note, makes the QR
+ * The NFC-e issued off-line (`tpEmis` 9): the RGNotas numbers, builds and signs the note, makes the QR
  * Code v3 with its signature (RSA SHA-1 with the A1) and answers at once. Nothing here calls the
  * SEFAZ: the transmission is the `nfe.emit` message left in the outbox, sent when the authority
  * answers (spec 4.3). Everything is written in the single transaction of the intake.

@@ -55,7 +55,7 @@ describe("landing AI agents section", () => {
     Object.assign(navigator, { clipboard: { writeText } });
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: /Copy/ }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`claude mcp add --transport http corvo ${MCP_SERVER_URL}`));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`claude mcp add --transport http rgnotas ${MCP_SERVER_URL}`));
     expect(await screen.findByRole("button", { name: /Copied/ })).toBeTruthy();
   });
 

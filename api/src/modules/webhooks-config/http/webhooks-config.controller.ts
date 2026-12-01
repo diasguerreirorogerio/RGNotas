@@ -28,7 +28,7 @@ import { WebhookConfig } from '../domain/webhook-config';
 class CreateWebhookConfigDto {
   @ApiProperty({
     format: 'uri',
-    example: 'https://example.com/webhooks/corvo',
+    example: 'https://example.com/webhooks/rgnotas',
     description: 'HTTPS (or HTTP) address that receives the events.',
   })
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })

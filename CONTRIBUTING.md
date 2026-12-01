@@ -1,6 +1,6 @@
-# Contributing to Corvo NFS-e
+# Contributing to RGNotas NFS-e
 
-Corvo NFS-e is licensed under [AGPL-3.0](LICENSE). By participating in the project, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+RGNotas NFS-e is licensed under [AGPL-3.0](LICENSE). By participating in the project, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up your environment
 
@@ -34,7 +34,7 @@ Some API specs run against a real database. Start one (`yarn infra:up`, or the `
 
 ```bash
 cd api
-MIGRATION_TEST_DATABASE_URL=postgresql://corvo:changeme@localhost:5434/corvo_test \
+MIGRATION_TEST_DATABASE_URL=postgresql://rgnotas:changeme@localhost:5434/rgnotas_test \
   NODE_ENV=test yarn jest --runInBand src/modules/integrations
 ```
 
@@ -48,7 +48,7 @@ Each application owns its `yarn.lock`. Install dependencies in the appropriate d
 
 ## Build an integration (connector)
 
-A connector connects Corvo to a sales or payment platform: it checks that a webhook is genuine, then turns the event into a common sale model. Everything else (rules, issuing, cancelling, retries) is shared code. Copy the closest existing connector from [`api/src/modules/integrations/connectors`](api/src/modules/integrations/connectors), build your fixtures from the platform's official documentation, and open a pull request.
+A connector connects RGNotas to a sales or payment platform: it checks that a webhook is genuine, then turns the event into a common sale model. Everything else (rules, issuing, cancelling, retries) is shared code. Copy the closest existing connector from [`api/src/modules/integrations/connectors`](api/src/modules/integrations/connectors), build your fixtures from the platform's official documentation, and open a pull request.
 
 Read the [connector guide](docs/integrations/new-connector.md) first. It has the checklist of files to touch, a step-by-step walkthrough, the security rules (never log tokens or personal data, constant-time comparison, verify signatures), how to run the Postgres flow spec, the CI rules, and what to put in the pull request. The design behind it is in [docs/integrations/architecture.md](docs/integrations/architecture.md) (in Portuguese). Connectors on `main` today: Stripe, AbacatePay, Woovi, PushinPay, Hotmart and Kiwify.
 
@@ -62,7 +62,7 @@ Report community conduct incidents through the private contact listed in [CODE_O
 
 ## Sign your commits
 
-Corvo NFS-e is licensed under the AGPL-3.0. By contributing you confirm you have the right to submit your work under that license, following the [Developer Certificate of Origin](https://developercertificate.org/). Please sign off your commits:
+RGNotas NFS-e is licensed under the AGPL-3.0. By contributing you confirm you have the right to submit your work under that license, following the [Developer Certificate of Origin](https://developercertificate.org/). Please sign off your commits:
 
 ```bash
 git commit -s -m "fix: describe the change"

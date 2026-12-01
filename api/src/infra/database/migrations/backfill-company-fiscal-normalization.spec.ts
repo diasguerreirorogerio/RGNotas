@@ -5,7 +5,7 @@ function fakeRunner(duplicates: unknown[] = []) {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn(async (sql: string) => {
@@ -26,7 +26,7 @@ describe('BackfillCompanyFiscalNormalization', () => {
     await new BackfillCompanyFiscalNormalization1791700000000().up(runner);
     const sql = queries.join('\n');
     expect(sql).toMatch(
-      /UPDATE "corvo"\.nfse_companies[\s\S]*regexp_replace\(tax_id/,
+      /UPDATE "rgnotas"\.nfse_companies[\s\S]*regexp_replace\(tax_id/,
     );
     expect(sql).toMatch(/address_zip/);
     expect(sql).toMatch(/status <> 'blocked'/);

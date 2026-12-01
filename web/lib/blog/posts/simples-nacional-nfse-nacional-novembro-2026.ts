@@ -49,19 +49,19 @@ export const post: BlogPost = {
       items: [
         "Confirme que sua empresa é ME ou EPP optante do Simples Nacional. Seu contador ou o seu comprovante de opção mostra isso.",
         "Veja como você emite hoje. Se é pelo site da prefeitura, vale perguntar ao contador como a sua cidade ficou com a mudança.",
-        "**Escolha como emitir no sistema nacional:** pelo portal do governo, pelo contador ou por um emissor como a Corvo.",
-        "Teste antes de emitir de verdade. Na Corvo, o ambiente de teste é grátis e não tem valor fiscal.",
+        "**Escolha como emitir no sistema nacional:** pelo portal do governo, pelo contador ou por um emissor como a RGNotas.",
+        "Teste antes de emitir de verdade. Na RGNotas, o ambiente de teste é grátis e não tem valor fiscal.",
         "**Separe o certificado digital A1 da empresa**, se for emitir por um emissor. O [guia do certificado A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa) explica o que é.",
       ],
     },
-    { kind: "h2", text: "Como a Corvo ajuda" },
+    { kind: "h2", text: "Como a RGNotas ajuda" },
     {
       kind: "p",
-      text: "A Corvo emite a NFS-e no padrão nacional para empresas **MEI e do Simples Nacional**. Para a ME e a EPP, o cadastro tem uma particularidade: você informa a **alíquota efetiva** do Simples Nacional da empresa, o número que aparece no extrato do PGDAS-D e que o seu contador conhece. Ela vai em todas as notas, e a Corvo calcula os tributos antes de emitir.",
+      text: "A RGNotas emite a NFS-e no padrão nacional para empresas **MEI e do Simples Nacional**. Para a ME e a EPP, o cadastro tem uma particularidade: você informa a **alíquota efetiva** do Simples Nacional da empresa, o número que aparece no extrato do PGDAS-D e que o seu contador conhece. Ela vai em todas as notas, e a RGNotas calcula os tributos antes de emitir.",
     },
     {
       kind: "p",
-      text: "Antes de começar, confira se o seu município está coberto na [página de cobertura por município](/pt/docs/municipalities). A Corvo **não** gera a guia do DAS.",
+      text: "Antes de começar, confira se o seu município está coberto na [página de cobertura por município](/pt/docs/municipalities). A RGNotas **não** gera a guia do DAS.",
     },
     { kind: "h2", text: "Se a nota der problema" },
     {
@@ -80,11 +80,11 @@ export const post: BlogPost = {
     },
     {
       q: "Preciso trocar de sistema?",
-      a: "Depende de onde você emite hoje. Se emite pelo site da prefeitura, a emissão agora é no sistema nacional, pelo portal do governo, pelo contador ou por um emissor como a Corvo.",
+      a: "Depende de onde você emite hoje. Se emite pelo site da prefeitura, a emissão agora é no sistema nacional, pelo portal do governo, pelo contador ou por um emissor como a RGNotas.",
     },
     {
-      q: "A Corvo atende empresas do Simples Nacional?",
-      a: "Sim. A Corvo emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e) estão disponíveis só em teste por enquanto.",
+      q: "A RGNotas atende empresas do Simples Nacional?",
+      a: "Sim. A RGNotas emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e) estão disponíveis só em teste por enquanto.",
     },
     {
       q: "Quem informa a alíquota do Simples Nacional?",

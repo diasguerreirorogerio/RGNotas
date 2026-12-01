@@ -1,19 +1,19 @@
 import { metrics } from '@opentelemetry/api';
 
-const meter = metrics.getMeter('corvo.security');
-const authCounter = meter.createCounter('corvo.auth.events.total');
-const csrfCounter = meter.createCounter('corvo.auth.csrf.failures.total');
+const meter = metrics.getMeter('rgnotas.security');
+const authCounter = meter.createCounter('rgnotas.auth.events.total');
+const csrfCounter = meter.createCounter('rgnotas.auth.csrf.failures.total');
 const humanCounter = meter.createCounter(
-  'corvo.security.human_proof.events.total',
+  'rgnotas.security.human_proof.events.total',
 );
 const authLoginStageDuration = meter.createHistogram(
-  'corvo.auth.session_login.stage.duration',
+  'rgnotas.auth.session_login.stage.duration',
   { unit: 's' },
 );
 const authContextCacheCounter = meter.createCounter(
-  'corvo.auth.context_cache.events.total',
+  'rgnotas.auth.context_cache.events.total',
 );
-const otpCounter = meter.createCounter('corvo.security.otp.events.total');
+const otpCounter = meter.createCounter('rgnotas.security.otp.events.total');
 
 export const recordAuthEvent = (event: string, reason?: string) =>
   authCounter.add(1, { event, ...(reason ? { reason } : {}) });

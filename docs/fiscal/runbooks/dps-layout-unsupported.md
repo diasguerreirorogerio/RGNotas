@@ -1,6 +1,6 @@
 # Runbook: layout/DPS não suportado (`DPS_LAYOUT_UNSUPPORTED`, `DPS_SCHEMA_VALIDATION_FAILED`)
 
-**Sintoma.** Invoice `rejected` com `lastErrorCode` `DPS_LAYOUT_UNSUPPORTED` ou `DPS_SCHEMA_VALIDATION_FAILED` e webhook `nfse.invoice.rejected`; métrica `corvo.fiscal.dps.validation.failed.total{code}`. Nenhuma transmissão à Sefin acontece nesses casos.
+**Sintoma.** Invoice `rejected` com `lastErrorCode` `DPS_LAYOUT_UNSUPPORTED` ou `DPS_SCHEMA_VALIDATION_FAILED` e webhook `nfse.invoice.rejected`; métrica `rgnotas.fiscal.dps.validation.failed.total{code}`. Nenhuma transmissão à Sefin acontece nesses casos.
 
 **O que cada código significa.**
 - `DPS_LAYOUT_UNSUPPORTED`: o layout configurado em `FISCAL_DPS_LAYOUT` não está no registro de layouts implantados (`rtc-v1.01` tem status `in_production`; `nt009-r1`, `restricted_and_scheduled`, pois o XSD de produção ainda não foi publicado), ou está publicado mas ainda não implantado. O layout `nt009-r1` (NT 009 release 1, XSD de Produção Restrita 20261020) na seleção explícita só é aceito com `NFSE_SEFIN_ENVIRONMENT=restricted`: a API não sobe com `FISCAL_DPS_LAYOUT=nt009-r1` apontando para produção, e o `DpsBuilder` recusa (`details.reason = restricted_environment_only`) uma nota `live` destinada à produção nessa seleção explícita. Os códigos 99.02.01, 99.03.01 a 99.03.05 e 99.04.01 só existem nesse layout (`details.reason = layout_without_event` no layout atual). O leiaute 1.04.01 é suportado como release 1 (XSD Produção Restrita 20261020); releases 2/3 não são suportadas.

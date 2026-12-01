@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_NAME, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
@@ -42,7 +42,7 @@ export default async function StartPage({ params }: Props) {
       <JsonLd data={[howTo, breadcrumbList([{ name: SITE_NAME, url: pageUrl(locale) }, { name: copy.title, url: pageUrl(locale, START_PATH) }])]} />
       <nav className="border-b border-border-soft px-6 sm:px-10 py-4 flex items-center justify-between">
         <Link href={`/${locale}`} aria-label={copy.backToHome}>
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link href={`/${locale}/docs`} className="text-sm text-text-3 hover:text-text transition-colors">
           {copy.docsLabel}

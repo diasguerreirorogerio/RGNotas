@@ -1,6 +1,6 @@
-# Corvo public API contract
+# RGNotas public API contract
 
-`openapi.json` (and the same document as `openapi.yaml`) is the contract of the **public API**: the routes a customer calls with an API key. The SDK repositories (`corvo-nfse-node`, `-python`, `-php`, `-ruby`, `-java`, `-dotnet`, `-go`, `-elixir`, `-rust`) are updated from it.
+`openapi.json` (and the same document as `openapi.yaml`) is the contract of the **public API**: the routes a customer calls with an API key. The SDK repositories (`rgnotas-nfse-node`, `-python`, `-php`, `-ruby`, `-java`, `-dotnet`, `-go`, `-elixir`, `-rust`) are updated from it.
 
 - Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
 - Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
@@ -10,7 +10,7 @@
 
 1. Generate the client, or compare your hand-written one, from `openapi.json`.
 2. Name each method after the `operationId` (`resource_action`, for example `invoices_create`, `customers_search`, `cnpj_lookup`, `serviceFavorites_list`). The ids are stable: a route can move or change, the id stays. A removed id is announced in the changelog.
-3. Send the key in the `x-api-key` header: `corvo_test_...` for the test environment, `corvo_live_...` for live. A key only sees its own environment.
+3. Send the key in the `x-api-key` header: `rgnotas_test_...` for the test environment, `rgnotas_live_...` for live. A key only sees its own environment.
 
 ## Conventions the SDKs must follow
 
@@ -119,7 +119,7 @@ Where each part lives:
 | `fiscalProfiles_list` | GET | `/companies/{id}/fiscal-profile` | 0.2.0 | List the fiscal profile history of the company |
 | `fiscalProfiles_upsert` | PUT | `/companies/{id}/fiscal-profile` | 0.2.0 | Create a fiscal profile validity period (idempotent for an identical desired state) |
 | `meiLimit_get` | GET | `/companies/{id}/mei-limit` | 0.4.0 | Yearly revenue limit of a MEI company |
-| `meiLimit_setManualRevenue` | PUT | `/companies/{id}/mei-limit/manual-revenue` | 0.4.0 | Set the revenue billed outside Corvo in a year |
+| `meiLimit_setManualRevenue` | PUT | `/companies/{id}/mei-limit/manual-revenue` | 0.4.0 | Set the revenue billed outside RGNotas in a year |
 | `serviceTaxProfiles_approve` | POST | `/companies/{id}/service-tax-profiles/{serviceId}/approve` | 0.2.0 | Approve the saved service tax classification for this company |
 | `serviceTaxProfiles_create` | POST | `/companies/{id}/service-tax-profiles` | 0.2.0 | Create a service tax profile in the company catalog |
 | `serviceTaxProfiles_delete` | DELETE | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Delete an expired, not yet approved service tax profile |
@@ -193,7 +193,7 @@ Where each part lives:
 | `integrationOperations_listPending` | GET | `/integrations/operations` | 0.3.0 | Sales of all connections that wait for you to complete them |
 | `integrationOperations_resolve` | POST | `/integrations/operations/{id}/resolve` | 0.3.0 | Complete the data of a sale (customer, service) and issue its invoice |
 | `integrationOperations_retry` | POST | `/integrations/operations/{id}/retry` | 0.3.0 | Try to issue the invoice of an operation again |
-| `integrations_listProviders` | GET | `/integrations/providers` | 0.3.0 | List the payment platforms Corvo can connect to |
+| `integrations_listProviders` | GET | `/integrations/providers` | 0.3.0 | List the payment platforms RGNotas can connect to |
 | **NF-e** | | | | |
 | `companies_getNfeSettings` | GET | `/companies/{id}/nfe-settings` | 0.4.0 | Get the NF-e settings of the company |
 | `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |

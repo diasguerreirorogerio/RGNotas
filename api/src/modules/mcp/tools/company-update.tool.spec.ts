@@ -16,7 +16,7 @@ describe('company_update tool', () => {
     update.mockResolvedValue({
       toSnapshot: () => ({
         id: companyId,
-        legalName: 'Corvo',
+        legalName: 'RGNotas',
         tradeName: 'Novo',
         taxId: '11222333000181',
         municipalityCode: '3550308',

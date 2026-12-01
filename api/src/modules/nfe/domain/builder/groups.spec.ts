@@ -26,7 +26,7 @@ import { SETTINGS, issuerFixture } from '../../testing/draft-fixture';
 
 const RESP_TEC: NfeRespTec = {
   cnpj: '11222333000181',
-  contact: 'Corvo Suporte',
+  contact: 'RGNotas Suporte',
   email: 'suporte@corvo.tech',
   phone: '1133334444',
 };
@@ -45,7 +45,7 @@ function context(
     dhEmi: '2026-11-26T10:00:00-03:00',
     tpAmb: 2,
     accessKey: `${KEY}0`,
-    verProc: 'Corvo 0.0.1',
+    verProc: 'RGNotas 0.0.1',
     respTec: RESP_TEC,
     tpEmis: 1,
     contingency: null,
@@ -74,7 +74,7 @@ describe('NF-e groups', () => {
       indFinal: 1,
       indPres: 1,
       procEmi: 0,
-      verProc: 'Corvo 0.0.1',
+      verProc: 'RGNotas 0.0.1',
     });
   });
 
@@ -235,7 +235,7 @@ describe('NF-e groups', () => {
   it('infRespTec comes from the settings, without idCSRT', () => {
     expect(infRespTecGroup(context())).toEqual({
       CNPJ: '11222333000181',
-      xContato: 'Corvo Suporte',
+      xContato: 'RGNotas Suporte',
       email: 'suporte@corvo.tech',
       fone: '1133334444',
     });
@@ -278,7 +278,7 @@ describe('NfeXmlBuilder', () => {
       .withNumber(1, 10)
       .withCnf('12345678')
       .withIssuedAt('2026-11-26T10:00:00-03:00')
-      .withVerProc('Corvo 0.0.1')
+      .withVerProc('RGNotas 0.0.1')
       .withRespTec(RESP_TEC);
 
   it('produces the XML of the fixture, byte for byte', () => {

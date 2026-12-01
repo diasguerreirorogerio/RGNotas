@@ -57,7 +57,7 @@ export class McpConsentController {
     const rows =
       await this.memberships.listActiveWithEstablishmentByAuthUserAndProduct(
         authUserId,
-        'corvo',
+        'rgnotas',
       );
     return data({
       client: { id: client.id, name: client.name },

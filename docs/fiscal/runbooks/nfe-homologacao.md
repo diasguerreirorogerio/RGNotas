@@ -46,8 +46,8 @@ Roteiro de aceite do PR 5, em **SP** e numa UF da **SVRS**, sempre em homologaç
    uma faixa acima do último número: a próxima NF-e deve sair com o número seguinte ao fim da faixa.
 4. **Anote no relatório do spike** ([`nfe-spike.md`](../nfe-spike.md), pergunta 7): a consulta pela
    chave devolveu `procEventoNFe` com o cancelamento registrado? E, ao repetir a mesma inutilização, a
-   SEFAZ respondeu 563 ou 206 (o Corvo trata os dois como já inutilizado)? Se a consulta não devolver
-   o evento, o evento fica `pending_check`, o Corvo para de olhar depois de 5 tentativas e **não
+   SEFAZ respondeu 563 ou 206 (o RGNotas trata os dois como já inutilizado)? Se a consulta não devolver
+   o evento, o evento fica `pending_check`, o RGNotas para de olhar depois de 5 tentativas e **não
    reenvia sozinho**: confira no portal da SEFAZ.
 
 ## O que liga a NF-e

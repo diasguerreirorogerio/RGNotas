@@ -1,7 +1,7 @@
 # Homologação — Calculadora RTC (IBS/CBS)
 
 Registro das versões da Calculadora RTC (Calculadora de Tributos do IBS/CBS,
-`deploy/rtc-calculator`) homologadas contra o contrato da Corvo
+`deploy/rtc-calculator`) homologadas contra o contrato da RGNotas
 (`docs/fiscal/rtc/README.md` + fixtures).
 
 ## Versões homologadas

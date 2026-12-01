@@ -11,7 +11,7 @@ export function importAuthContext(
 ): AuthContext {
   return {
     authUserId: 'system:import',
-    productKey: 'corvo',
+    productKey: 'rgnotas',
     userId: 'system:import',
     tenantId,
     activeTenantId: tenantId,

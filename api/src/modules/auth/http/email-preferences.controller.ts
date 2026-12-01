@@ -24,7 +24,7 @@ class UpdateEmailPreferencesDto {
 }
 
 /**
- * The weekly summary's on/off switch. Internal routes for the Corvo app and the e-mail's own links;
+ * The weekly summary's on/off switch. Internal routes for the RGNotas app and the e-mail's own links;
  * not part of the public API document.
  */
 @Controller('email-preferences')

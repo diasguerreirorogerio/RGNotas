@@ -1,29 +1,29 @@
 import { metrics } from '@opentelemetry/api';
 
-const meter = metrics.getMeter('corvo.fiscal');
+const meter = metrics.getMeter('rgnotas.fiscal');
 const pipelineDuration = meter.createHistogram(
-  'corvo.fiscal.pipeline.duration',
+  'rgnotas.fiscal.pipeline.duration',
   { unit: 's' },
 );
-const stepDuration = meter.createHistogram('corvo.fiscal.step.duration', {
+const stepDuration = meter.createHistogram('rgnotas.fiscal.step.duration', {
   unit: 's',
 });
-const stepFailed = meter.createCounter('corvo.fiscal.step.failed.total');
-const stepSkipped = meter.createCounter('corvo.fiscal.step.skipped.total');
+const stepFailed = meter.createCounter('rgnotas.fiscal.step.failed.total');
+const stepSkipped = meter.createCounter('rgnotas.fiscal.step.skipped.total');
 const dpsValidationFailed = meter.createCounter(
-  'corvo.fiscal.dps.validation.failed.total',
+  'rgnotas.fiscal.dps.validation.failed.total',
 );
 const reconciliationMismatch = meter.createCounter(
-  'corvo.fiscal.reconciliation.mismatch.total',
+  'rgnotas.fiscal.reconciliation.mismatch.total',
 );
-const calculateTotal = meter.createCounter('corvo.fiscal.calculate.total');
+const calculateTotal = meter.createCounter('rgnotas.fiscal.calculate.total');
 const calculateDuration = meter.createHistogram(
-  'corvo.fiscal.calculate.duration',
+  'rgnotas.fiscal.calculate.duration',
   { unit: 's' },
 );
 const authorizationFailed = metrics
-  .getMeter('corvo.nfse')
-  .createCounter('corvo.nfse.authorization.failed.total');
+  .getMeter('rgnotas.nfse')
+  .createCounter('rgnotas.nfse.authorization.failed.total');
 
 export function recordFiscalStep(
   step: string,

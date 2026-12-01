@@ -8,7 +8,7 @@ export const INTEGRATION_OPERATION_KEEP_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Cleanup of the notices Corvo sends to a customer's system and of the notices platforms send to Corvo.
+ * Cleanup of the notices RGNotas sends to a customer's system and of the notices platforms send to RGNotas.
  * `schema` is already escaped for SQL. Rules that "erase" keep the row and every key that recognises a
  * repeated notice; only the content goes.
  *

@@ -11,7 +11,7 @@ const change = {
   dhCont: '2026-11-26T12:00:00-03:00',
 };
 
-function setup(opsEmails = 'ops@corvo.test, outro@corvo.test') {
+function setup(opsEmails = 'ops@rgnotas.test, outro@rgnotas.test') {
   const seen = new Set<string>();
   const redis = {
     set: jest.fn((key: string) => {
@@ -86,21 +86,21 @@ describe('NfeSvcAnnouncer', () => {
       string,
       { subject: string; text: string },
     ];
-    expect(to).toBe('ops@corvo.test');
+    expect(to).toBe('ops@rgnotas.test');
     expect(rendered.subject).toContain('SP');
     expect(rendered.text).toContain('SVC-AN');
   });
 
   it('tells who left the SVC by hand in the operator e-mail only', async () => {
     const t = setup();
-    await t.announcer.exited({ ...change, by: 'admin@corvo.test' });
+    await t.announcer.exited({ ...change, by: 'admin@rgnotas.test' });
     const [, rendered] = t.email.enqueueNotice.mock.calls[0] as unknown as [
       string,
       { text: string },
     ];
-    expect(rendered.text).toContain('admin@corvo.test');
+    expect(rendered.text).toContain('admin@rgnotas.test');
     const payload = JSON.stringify(t.webhooks.publishTenantEvent.mock.calls);
-    expect(payload).not.toContain('admin@corvo.test');
+    expect(payload).not.toContain('admin@rgnotas.test');
   });
 
   it('sends nothing by e-mail without recipients, and still publishes the webhooks', async () => {
@@ -118,7 +118,7 @@ describe('NfeSvcAnnouncer', () => {
   });
 
   it('e-mails an entered change once per UF and environment inside the cooldown', async () => {
-    const t = setup('ops@corvo.test');
+    const t = setup('ops@rgnotas.test');
     await t.announcer.entered(change);
     await t.announcer.entered(change);
     expect(t.email.enqueueNotice).toHaveBeenCalledTimes(1);
@@ -127,7 +127,7 @@ describe('NfeSvcAnnouncer', () => {
   });
 
   it('e-mails the exit once too, and still publishes every webhook', async () => {
-    const t = setup('ops@corvo.test');
+    const t = setup('ops@rgnotas.test');
     await t.announcer.exited(change);
     await t.announcer.exited(change);
     expect(t.email.enqueueNotice).toHaveBeenCalledTimes(1);
@@ -135,9 +135,9 @@ describe('NfeSvcAnnouncer', () => {
   });
 
   it('a manual exit by the admin is always e-mailed', async () => {
-    const t = setup('ops@corvo.test');
+    const t = setup('ops@rgnotas.test');
     await t.announcer.exited(change);
-    await t.announcer.exited({ ...change, by: 'ops@corvo.test' });
+    await t.announcer.exited({ ...change, by: 'ops@rgnotas.test' });
     expect(t.email.enqueueNotice).toHaveBeenCalledTimes(2);
   });
 });

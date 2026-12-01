@@ -1,11 +1,11 @@
 # NF-e pela SEFAZ Virtual de Contingência (SVC)
 
-Quando a SEFAZ do estado de uma empresa para de responder, a Corvo manda a NF-e (modelo 55) pela
+Quando a SEFAZ do estado de uma empresa para de responder, a RGNotas manda a NF-e (modelo 55) pela
 SVC: **SVC-AN** (Ambiente Nacional) ou **SVC-RS** (Rio Grande do Sul), conforme o estado (Ato COTEPE
 39/2012). Só vale para a NF-e. A NFS-e e a NFC-e não usam a SVC, e a inutilização é sempre feita na
 SEFAZ do estado.
 
-## Quando a Corvo entra na SVC
+## Quando a RGNotas entra na SVC
 
 Por estado e ambiente (`nfe_contingency_states`, global, não é da empresa). O vigia roda a cada minuto
 (`NfeSvcSwitchScheduler`) e entra quando:
@@ -18,10 +18,10 @@ Por estado e ambiente (`nfe_contingency_states`, global, não é da empresa). O 
 Se quem não alcança o governo é a nossa rede (`gov_unreachable_from_us` ou `no_internet`), a SVC **não**
 é usada: ela também é um endereço do governo. O caminho certo é o proxy de reserva (Contingência 4/4).
 
-A Corvo **sai** sozinha quando a SEFAZ de origem voltou ao normal (disjuntor fechado, rede normal) e a
+A RGNotas **sai** sozinha quando a SEFAZ de origem voltou ao normal (disjuntor fechado, rede normal) e a
 sonda dela responde.
 
-Ao entrar e ao sair, a Corvo avisa por webhook (`nfe.contingency.entered` e `nfe.contingency.exited`) as
+Ao entrar e ao sair, a RGNotas avisa por webhook (`nfe.contingency.entered` e `nfe.contingency.exited`) as
 contas que têm ao menos uma empresa no estado, e por e-mail os endereços de
 `OPS_ALERT_EMAILS`.
 
@@ -45,7 +45,7 @@ contas que têm ao menos uma empresa no estado, e por e-mail os endereços de
 
 A SVC só autoriza para o estado depois que a SEFAZ de origem a coloca em operação (ou depois de
 avisar a contingência no Portal da NF-e). Se a SVC rejeitar a nota por o estado não estar em
-contingência, a nota fica `rejected` com o `cStat` da SEFAZ e a Corvo continua tentando a origem nas
+contingência, a nota fica `rejected` com o `cStat` da SEFAZ e a RGNotas continua tentando a origem nas
 próximas emissões. **[Verificar na homologação]** qual `cStat` a SVC devolve para um estado que não está
 em contingência e se ele deve levar a nota de volta à origem.
 
@@ -53,7 +53,7 @@ em contingência e se ele deve levar a nota de volta à origem.
 
 Painel de administração, bloco "NF-e na contingência (SVC)": cada estado em SVC tem o botão
 "Sair da SVC" (pede um motivo de 5 a 500 caracteres, que fica na auditoria como `svc_forced_exit`).
-A saída forçada avisa por webhook e e-mail como a automática. Se a Corvo ainda achar a origem fora do
+A saída forçada avisa por webhook e e-mail como a automática. Se a RGNotas ainda achar a origem fora do
 ar, ela pode voltar a entrar no minuto seguinte: nesse caso confira o disjuntor e as sondas.
 
 ## O que verificar antes de liberar em produção

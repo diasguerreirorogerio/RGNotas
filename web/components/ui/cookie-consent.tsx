@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { acceptCookies, rejectCookies } from "@/lib/consent";
-import { CorvoLogo } from "./corvo-logo";
+import { RGNotasLogo } from "./rgnotas-logo";
 
 export function CookieConsent() {
   const t = useTranslations("CookieConsent");
@@ -33,7 +33,7 @@ export function CookieConsent() {
             {/* Logo + text */}
             <div className="flex items-start gap-3 flex-1 min-w-0">
               <div className="mt-0.5 shrink-0">
-                <CorvoLogo size={18} variant="green" />
+                <RGNotasLogo size={18} variant="green" />
               </div>
               <div className="flex flex-col gap-1">
                 <p className="text-[13.5px] text-text-2 leading-relaxed">

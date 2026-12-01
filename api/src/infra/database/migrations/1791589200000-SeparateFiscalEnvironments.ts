@@ -4,7 +4,7 @@ export class SeparateFiscalEnvironments1791589200000 implements MigrationInterfa
   async up(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     await runner.query(
       `ALTER TABLE ${schema}.nfse_companies DROP CONSTRAINT ck_nfse_companies_environment`,
@@ -29,7 +29,7 @@ export class SeparateFiscalEnvironments1791589200000 implements MigrationInterfa
       `ALTER TABLE ${schema}.nfse_invoices ALTER COLUMN document_key_version SET DEFAULT 2, ALTER COLUMN environment SET NOT NULL, ALTER COLUMN environment SET DEFAULT 'test', ADD CONSTRAINT ck_nfse_invoices_environment CHECK (environment IN ('test','live'))`,
     );
     const table = await runner.getTable(
-      `${'schema' in options ? (options.schema ?? 'corvo') : 'corvo'}.nfse_invoices`,
+      `${'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas'}.nfse_invoices`,
     );
     for (const unique of table?.uniques ?? []) {
       if (

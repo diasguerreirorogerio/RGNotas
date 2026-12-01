@@ -1,6 +1,6 @@
 import type { Invoice } from "@/lib/types";
 
-/** Where a note came from. Same rules as the API filter: read from the keys Corvo writes itself. */
+/** Where a note came from. Same rules as the API filter: read from the keys RGNotas writes itself. */
 export const INVOICE_ORIGINS = ["dashboard", "api", "integration", "schedule", "import"] as const;
 export type InvoiceOriginKind = (typeof INVOICE_ORIGINS)[number];
 

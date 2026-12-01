@@ -9,7 +9,7 @@ const children = [
 export class EnableTenantRls1791750000000 implements MigrationInterface {
   async up(runner: QueryRunner): Promise<void> {
     const schema = runner.connection.driver.escape(
-      (runner.connection.options as { schema?: string }).schema ?? 'corvo',
+      (runner.connection.options as { schema?: string }).schema ?? 'rgnotas',
     );
     const system = "current_setting('app.system_context', true) = 'on'";
     const tenant = "current_setting('app.current_tenant_id', true)";
@@ -35,7 +35,7 @@ export class EnableTenantRls1791750000000 implements MigrationInterface {
   }
   async down(runner: QueryRunner): Promise<void> {
     const schema = runner.connection.driver.escape(
-      (runner.connection.options as { schema?: string }).schema ?? 'corvo',
+      (runner.connection.options as { schema?: string }).schema ?? 'rgnotas',
     );
     for (const table of [...BASELINE_RLS_TABLES].reverse()) {
       if (table === 'tenant_memberships')

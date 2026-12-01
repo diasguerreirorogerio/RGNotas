@@ -1,7 +1,7 @@
 /** Preferences of the first-note banner that live only in this browser. Every access is guarded: storage can be blocked (private window), and the banner must still work. */
 export type OnboardingFlag = "noteBannerDismissed" | `dpsSkipped:${string}`;
 
-const key = (tenantId: string, flag: OnboardingFlag) => `corvo:onboarding:${tenantId}:${flag}`;
+const key = (tenantId: string, flag: OnboardingFlag) => `rgnotas:onboarding:${tenantId}:${flag}`;
 
 export function readFlag(tenantId: string, flag: OnboardingFlag): boolean {
   try {

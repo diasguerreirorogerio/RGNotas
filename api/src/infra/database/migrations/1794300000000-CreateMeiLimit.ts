@@ -3,9 +3,9 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 /**
  * The yearly limit of a MEI.
  * - `nfse_companies.opening_date`: when the CNPJ opened, to size the limit of the first year.
- * - `mei_manual_revenue`: what the MEI typed as billed outside Corvo (sales without a note, notes of
+ * - `mei_manual_revenue`: what the MEI typed as billed outside RGNotas (sales without a note, notes of
  *   other systems), one row per company and year.
- * - `portal_issued_notes`: NFS-e the company issued outside Corvo, read from the national portal feed
+ * - `portal_issued_notes`: NFS-e the company issued outside RGNotas, read from the national portal feed
  *   (value and emission date taken from the stored XML when the document is processed).
  * - `mei_limit_notices`: which "80%" and "100%" e-mails were sent, once per company, year and level.
  * The three tables follow the tenant isolation policy of the other tenant-owned tables.
@@ -14,7 +14,7 @@ export class CreateMeiLimit1794300000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
   }
 

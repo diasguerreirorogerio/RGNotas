@@ -2,10 +2,10 @@ openapi: 3.0.0
 info:
   contact:
     email: contato@corvo.tech
-    name: Corvo
+    name: RGNotas
     url: https://corvo.tech
   description: >-
-    The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national
+    The RGNotas API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national
     system.
 
 
@@ -15,10 +15,10 @@ info:
     environments:
 
 
-    - `corvo_test_...` works on the **test** environment (restricted production of the Receita):
+    - `rgnotas_test_...` works on the **test** environment (restricted production of the Receita):
     invoices have no fiscal value and use the company test certificate.
 
-    - `corvo_live_...` works on the **live** environment: invoices are real and each one uses a
+    - `rgnotas_live_...` works on the **live** environment: invoices are real and each one uses a
     credit.
 
 
@@ -54,7 +54,7 @@ info:
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
-  title: Corvo API
+  title: RGNotas API
   version: 0.4.0
 servers:
   - description: Production (corvo.tech)
@@ -314,9 +314,9 @@ paths:
         - nfse.companies.view
     post:
       description: >-
-        Creates a company in the environment of the API key (`corvo_test_` or `corvo_live_`). The
-        CNPJ cannot be changed later. The answer may carry `warnings` when the public CNPJ registry
-        disagrees with what you sent.
+        Creates a company in the environment of the API key (`rgnotas_test_` or `rgnotas_live_`).
+        The CNPJ cannot be changed later. The answer may carry `warnings` when the public CNPJ
+        registry disagrees with what you sent.
 
 
         Permission: `nfse.companies.manage`.
@@ -1752,15 +1752,15 @@ paths:
         date, live environment only). Only for a company whose current fiscal profile is `MEI`: any
         other answers `applicable: false`. In the year the company opened the limit is proportional
         (R$ 6.750 per month, the opening month counting in full; the full limit when `openingDate`
-        is unknown). The revenue is `corvo` (NFS-e, NF-e and NFC-e issued by Corvo, authorized and
-        not cancelled) + `portal` (NFS-e issued outside Corvo that the national portal shows, not
-        cancelled) + `manual` (what you typed with `PUT /companies/{id}/mei-limit/manual-revenue`).
-        NF-e and NFC-e issued outside Corvo only count if typed in: the SEFAZ has no way to list
-        them. Up to 20% above the limit the MEI pays tax on the excess and becomes ME the next year;
-        above that the exclusion is retroactive to January. A note that would pass the limit gets
-        the warning `MEI_LIMIT_EXCEEDED` or `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of
-        `POST /invoices/calculate`, `POST /invoices/validate` and `POST /invoices`; the note is
-        issued anyway.
+        is unknown). The revenue is `rgnotas` (NFS-e, NF-e and NFC-e issued by RGNotas, authorized
+        and not cancelled) + `portal` (NFS-e issued outside RGNotas that the national portal shows,
+        not cancelled) + `manual` (what you typed with `PUT
+        /companies/{id}/mei-limit/manual-revenue`). NF-e and NFC-e issued outside RGNotas only count
+        if typed in: the SEFAZ has no way to list them. Up to 20% above the limit the MEI pays tax
+        on the excess and becomes ME the next year; above that the exclusion is retroactive to
+        January. A note that would pass the limit gets the warning `MEI_LIMIT_EXCEEDED` or
+        `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of `POST /invoices/calculate`, `POST
+        /invoices/validate` and `POST /invoices`; the note is issued anyway.
 
 
         Permission: `nfse.companies.view`.
@@ -1823,7 +1823,7 @@ paths:
   /companies/{id}/mei-limit/manual-revenue:
     put:
       description: >-
-        Sets what the company billed outside Corvo in `year` (sales without a note, NF-e of other
+        Sets what the company billed outside RGNotas in `year` (sales without a note, NF-e of other
         systems). It replaces the previous value (0 clears it) and answers like `GET
         /companies/{id}/mei-limit`.
 
@@ -1879,7 +1879,7 @@ paths:
           $ref: '#/components/responses/Error500'
       security:
         - ApiKeyAuth: []
-      summary: Set the revenue billed outside Corvo in a year
+      summary: Set the revenue billed outside RGNotas in a year
       tags:
         - Companies
       x-required-permissions:
@@ -4507,7 +4507,7 @@ paths:
   /integrations/providers:
     get:
       description: >-
-        The payment platforms Corvo can connect to, with the credentials each one needs and the
+        The payment platforms RGNotas can connect to, with the credentials each one needs and the
         webhook setup instructions.
 
 
@@ -4546,7 +4546,7 @@ paths:
           $ref: '#/components/responses/Error500'
       security:
         - ApiKeyAuth: []
-      summary: List the payment platforms Corvo can connect to
+      summary: List the payment platforms RGNotas can connect to
       tags:
         - Integrations
       x-required-permissions:
@@ -4771,7 +4771,7 @@ paths:
         as the day of the first run) nothing is issued now: the whole NF-e is checked as `POST
         /invoices/validate` does, and the answer is `202` with the schedule (`type: "nfe"`). Each
         run, at 09:00 America/Sao_Paulo on business days, issues the NF-e as it was saved: items and
-        prices stay as they are, because Corvo does not control stock. The credit is used at the
+        prices stay as they are, because RGNotas does not control stock. The credit is used at the
         run. If the SEFAZ is down at the run, the note is queued as usual; if the note is refused
         (invalid, company not ready, production closed, no credits), the attempt fails and the third
         failure in a row pauses the schedule. A NFC-e cannot be scheduled: it answers `422
@@ -4787,11 +4787,11 @@ paths:
 
 
         **Off-line NFC-e (`contingency: "offline"`):** the PDV asks for the contingency `tpEmis` 9.
-        Corvo numbers, signs and answers **`201` at once** with `{ type: "nfce", id, status:
+        RGNotas numbers, signs and answers **`201` at once** with `{ type: "nfce", id, status:
         "contingency_pending", accessKey, qrCode, xmlUrl, pdfUrl }`; the DANFCE says "EMITIDA EM
-        CONTINGÊNCIA". Nothing is sent to the SEFAZ in this call: Corvo transmits when the authority
-        answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after 20 hours
-        (the limit is 24). Without `contingency`, a company that turned on "issue off-line
+        CONTINGÊNCIA". Nothing is sent to the SEFAZ in this call: RGNotas transmits when the
+        authority answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after
+        20 hours (the limit is 24). Without `contingency`, a company that turned on "issue off-line
         automatically" gets the same answer when the SEFAZ cannot be reached; otherwise the NFC-e
         goes the normal way. A state with no off-line QR Code address answers `422
         NFCE_OFFLINE_NOT_AVAILABLE`. The note can still be rejected after it was handed to the
@@ -4918,7 +4918,7 @@ paths:
 
         **For an NF-e:** The NF-e with its state, number, key and protocol. While it is
         `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ
-        did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection
+        did not answer and RGNotas checks by the key, you must not issue it again. A SEFAZ rejection
         has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a
         `hint`.
 
@@ -5082,10 +5082,10 @@ paths:
         SEFAZ answer comes by webhook (`nfe.document.cancelled`, or
         `nfe.document.cancellation_rejected` with the reason as the SEFAZ wrote it, and the NF-e
         goes back to `authorized`) and in `GET /invoices/{id}/events`. If the SEFAZ does not answer,
-        the event stays `pending_check` and Corvo checks by the key; the same signed request is the
-        only one ever sent. The legal deadline depends on the state: past it, the SEFAZ rejection is
-        shown as it comes. **Cancelling does not give the credit back** (the NF-e was authorized).
-        Any other state answers `409 NFE_INVALID_STATE`.
+        the event stays `pending_check` and RGNotas checks by the key; the same signed request is
+        the only one ever sent. The legal deadline depends on the state: past it, the SEFAZ
+        rejection is shown as it comes. **Cancelling does not give the credit back** (the NF-e was
+        authorized). Any other state answers `409 NFE_INVALID_STATE`.
 
 
         **For a NFC-e:** Same as the NF-e, with `nfce.document.cancelled` and
@@ -7911,7 +7911,7 @@ components:
           description: >-
             Only on NF-e errors: who has to act. `validation`: fix the fields in `details`.
             `configuration`: complete the company or wait for the release. `communication`: the
-            SEFAZ did not answer; Corvo retries or checks by itself.
+            SEFAZ did not answer; RGNotas retries or checks by itself.
           enum:
             - communication
             - validation
@@ -8216,8 +8216,8 @@ components:
         vTotTrib:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
-            out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you
+            send wins.
           minimum: 0
           type: number
       required:
@@ -8859,7 +8859,7 @@ components:
           description: >-
             Deduction from the ISS tax base declared by the issuer, in BRL (> 0 and < amount -
             discount, max 2 decimals). Sent in the DPS as vDedRed/vDR. The issuer is responsible for
-            the declared value; Corvo does not check whether the deduction is allowed for the
+            the declared value; RGNotas does not check whether the deduction is allowed for the
             service or municipality.
           example: 40
           type: number
@@ -9156,7 +9156,7 @@ components:
           type: array
         url:
           description: HTTPS (or HTTP) address that receives the events.
-          example: https://example.com/webhooks/corvo
+          example: https://example.com/webhooks/rgnotas
           format: uri
           type: string
       required:
@@ -10379,7 +10379,7 @@ components:
         lastErrorCode:
           description: >-
             Rejection or failure code of the last attempt: an `E`-prefixed Sefin rule (E0014) or one
-            of Corvo (DPS_NUMBER_ALREADY_USED, DPS_NUMBER_BELOW_CURRENT, ...).
+            of RGNotas (DPS_NUMBER_ALREADY_USED, DPS_NUMBER_BELOW_CURRENT, ...).
           nullable: true
           type: string
         lastErrorMessage:
@@ -10593,7 +10593,7 @@ components:
           description: >-
             Deduction from the ISS tax base declared by the issuer, in BRL (> 0 and < amount -
             discount, max 2 decimals). Sent in the DPS as vDedRed/vDR. The issuer is responsible for
-            the declared value; Corvo does not check whether the deduction is allowed for the
+            the declared value; RGNotas does not check whether the deduction is allowed for the
             service or municipality.
           example: 40
           type: number
@@ -11077,7 +11077,7 @@ components:
             the company opened.
           type: number
         note:
-          description: NF-e and NFC-e issued outside Corvo only count when typed in manually.
+          description: NF-e and NFC-e issued outside RGNotas only count when typed in manually.
           type: string
         openingDate:
           example: '2026-11-24'
@@ -11097,22 +11097,22 @@ components:
           type: number
         revenue:
           properties:
-            corvo:
-              description: NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled.
-              type: number
             manual:
-              description: What was typed as billed outside Corvo.
+              description: What was typed as billed outside RGNotas.
               type: number
             portal:
               description: >-
-                NFS-e issued outside Corvo that the national portal shows, minus the ones the portal
-                cancelled.
+                NFS-e issued outside RGNotas that the national portal shows, minus the ones the
+                portal cancelled.
+              type: number
+            rgnotas:
+              description: NFS-e, NF-e and NFC-e issued by RGNotas, authorized and not cancelled.
               type: number
             total:
               type: number
           required:
             - total
-            - corvo
+            - rgnotas
             - portal
             - manual
           type: object
@@ -11277,7 +11277,7 @@ components:
             - $ref: '#/components/schemas/NfceCard'
           description: >-
             Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and
-            17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated).
+            17 (rejection 391): left out, RGNotas sends `tpIntegra` 2 (not integrated).
         tPag:
           description: Payment means (tPag), 2 digits.
           example: '17'
@@ -11326,9 +11326,9 @@ components:
           description: >-
             Issue in off-line contingency (`tpEmis` 9): the NFC-e is numbered, signed and returned
             at once (`201`, status `contingency_pending`, with `qrCode`, `xmlUrl` and `pdfUrl`) and
-            Corvo transmits it when the SEFAZ answers, within 24 hours. Left out, the company option
-            "issue off-line automatically" decides when the SEFAZ cannot be reached; without it the
-            NFC-e goes the normal way (`202`).
+            RGNotas transmits it when the SEFAZ answers, within 24 hours. Left out, the company
+            option "issue off-line automatically" decides when the SEFAZ cannot be reached; without
+            it the NFC-e goes the normal way (`202`).
           enum:
             - offline
           type: string
@@ -11410,7 +11410,7 @@ components:
           type: string
         contingencyDeadlineAt:
           description: >-
-            NFC-e only: the limit (24 hours) to transmit an off-line NFC-e. Corvo warns by e-mail
+            NFC-e only: the limit (24 hours) to transmit an off-line NFC-e. RGNotas warns by e-mail
             and webhook after 20 hours.
           format: date-time
           nullable: true
@@ -11510,7 +11510,7 @@ components:
         natOp:
           type: string
         nextCheckAt:
-          description: When Corvo looks at the SEFAZ again, if it does.
+          description: When RGNotas looks at the SEFAZ again, if it does.
           format: date-time
           nullable: true
           type: string
@@ -11739,7 +11739,7 @@ components:
       properties:
         code:
           description: >-
-            The cStat of a SEFAZ rejection (`225`), or a Corvo code (`SEFAZ_NO_ANSWER`,
+            The cStat of a SEFAZ rejection (`225`), or a RGNotas code (`SEFAZ_NO_ANSWER`,
             `SEFAZ_UNAVAILABLE`, `CERTIFICATE_NOT_FOUND`...).
           type: string
         hint:
@@ -11750,7 +11750,7 @@ components:
         type:
           description: >-
             `validation`: the SEFAZ rejected or denied the note, fix what the message says.
-            `communication`: the SEFAZ did not answer; Corvo checks by the key, you do not resend.
+            `communication`: the SEFAZ did not answer; RGNotas checks by the key, you do not resend.
             `configuration`: complete the company or the release.
           enum:
             - communication
@@ -11786,7 +11786,7 @@ components:
           type: integer
         status:
           description: >-
-            `pending_check`: the SEFAZ did not answer; Corvo checks by the key and does not send
+            `pending_check`: the SEFAZ did not answer; RGNotas checks by the key and does not send
             another.
           enum:
             - pending
@@ -12018,8 +12018,8 @@ components:
         vTotTrib:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
-            out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            out, RGNotas fills it from the IBPT table (by NCM and the UF of the issuer); what you
+            send wins.
           minimum: 0
           type: number
       required:
@@ -12119,7 +12119,7 @@ components:
             - $ref: '#/components/schemas/NfceCard'
           description: >-
             Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and
-            17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated).
+            17 (rejection 391): left out, RGNotas sends `tpIntegra` 2 (not integrated).
         tPag:
           description: Payment means (tPag), 2 digits.
           example: '17'
@@ -12810,7 +12810,7 @@ components:
                 type: object
               type: array
             ourSide:
-              description: True when the trouble is on the Corvo side, not the portal.
+              description: True when the trouble is on the RGNotas side, not the portal.
               type: boolean
             since:
               format: date-time
@@ -12819,7 +12819,7 @@ components:
             state:
               description: >-
                 What the connection tests see: `portal_down` when the national portal is down, or a
-                problem on the Corvo side (`gov_unreachable_from_us`, `no_internet`,
+                problem on the RGNotas side (`gov_unreachable_from_us`, `no_internet`,
                 `emission_failures`). Invoices wait in the queue and are sent once the connection is
                 back.
               enum:
@@ -13671,7 +13671,7 @@ components:
     SetMeiManualRevenue:
       properties:
         amount:
-          description: Reais billed outside Corvo in the year (0 clears it).
+          description: Reais billed outside RGNotas in the year (0 clears it).
           example: 12500.5
           type: number
         year:
@@ -14370,7 +14370,7 @@ components:
       type: object
   securitySchemes:
     ApiKeyAuth:
-      description: 'Your API key: `corvo_test_...` for the test environment, `corvo_live_...` for live.'
+      description: 'Your API key: `rgnotas_test_...` for the test environment, `rgnotas_live_...` for live.'
       in: header
       name: x-api-key
       type: apiKey

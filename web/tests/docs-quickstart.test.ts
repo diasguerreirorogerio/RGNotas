@@ -10,12 +10,12 @@ describe("docs quickstart", () => {
       const home = text(tree.home.blocks);
       const quickstart = home.slice(home.indexOf("Quickstart"), home.indexOf("BASE_URL` (`"));
       expect(quickstart).toContain("/login?mode=signup");
-      expect(quickstart).toContain("corvo_test_");
+      expect(quickstart).toContain("rgnotas_test_");
       expect(quickstart).toContain("POST /v1/companies");
       expect(quickstart).toContain("POST /v1/invoices");
       expect(quickstart).toContain("202");
       expect(quickstart).toContain("queued");
-      expect(quickstart).toContain("corvo_live_");
+      expect(quickstart).toContain("rgnotas_live_");
       // Required fields of CreateCompanyDto (api/src/modules/company/http/company.dto.ts).
       for (const field of ["legalName", "taxId", "taxRegime", "municipalityCode"]) expect(quickstart).toContain(field);
     });

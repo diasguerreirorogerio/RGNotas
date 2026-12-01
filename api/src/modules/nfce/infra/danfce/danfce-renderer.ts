@@ -265,8 +265,8 @@ function open(
     margin: 0,
     info: {
       Title: `DANFCE NFC-e ${view.ident.number}`,
-      Author: 'Corvo',
-      Producer: 'Corvo NFC-e',
+      Author: 'RGNotas',
+      Producer: 'RGNotas NFC-e',
     },
   });
   doc.registerFont('regular', FONT_REGULAR);

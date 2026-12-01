@@ -20,7 +20,7 @@ export interface PortalIncident {
 export interface PortalReachability {
   state: PortalHealth;
   since: string | null;
-  /** True when the trouble is on the Corvo side (not the portal being down). */
+  /** True when the trouble is on the RGNotas side (not the portal being down). */
   ourSide: boolean;
 }
 

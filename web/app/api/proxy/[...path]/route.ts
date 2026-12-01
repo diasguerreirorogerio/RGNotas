@@ -101,12 +101,12 @@ async function proxyRequest(request: NextRequest, context: { params: Promise<{ p
   } catch { return failure(503, "API configuration invalid"); }
   const target = new URL(`/v1/${route}`, backend); target.search = request.nextUrl.search;
   const headers = new Headers();
-  for (const name of ["accept", "content-type", "origin", "sec-fetch-site", "x-csrf-token", "idempotency-key", "x-corvo-environment"]) {
+  for (const name of ["accept", "content-type", "origin", "sec-fetch-site", "x-csrf-token", "idempotency-key", "x-rgnotas-environment"]) {
     const value = request.headers.get(name); if (value) headers.set(name, value);
   }
   // The API only believes this IP when the shared secret matches; otherwise every visitor looks like this server.
   const proxySecret = process.env.PROXY_SHARED_SECRET; const clientIp = browserIp(request);
-  if (proxySecret && clientIp) { headers.set("x-corvo-proxy-secret", proxySecret); headers.set("x-corvo-client-ip", clientIp); }
+  if (proxySecret && clientIp) { headers.set("x-rgnotas-proxy-secret", proxySecret); headers.set("x-rgnotas-client-ip", clientIp); }
   // Restrict credentials to session cookies; never proxy Bearer or integration keys.
   const cookie = request.headers.get("cookie")?.split(";").filter((entry) => sessionNames.has(entry.trim().split("=", 1)[0])).map((entry) => entry.trim()).join("; ");
   if (cookie) headers.set("cookie", cookie);

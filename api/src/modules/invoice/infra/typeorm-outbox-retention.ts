@@ -72,7 +72,7 @@ export class TypeOrmOutboxRetention implements IOutboxRetention {
   async purge(enabled: boolean, now: Date): Promise<void> {
     const options = this.dataSource.options;
     const schema = this.dataSource.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     // The nightly job is one: the outbox rules, then the notice rules (webhook deliveries and the
     // platform inboxes, in notice-retention.ts). Same dry run switch, same caps.

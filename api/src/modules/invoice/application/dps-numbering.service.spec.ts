@@ -122,7 +122,7 @@ describe('DpsNumberingService.check', () => {
     );
   });
 
-  it('starts after the numbers Corvo already used', async () => {
+  it('starts after the numbers RGNotas already used', async () => {
     const { service, provider } = build({ lastNumber: 41 });
     provider.queryByDps.mockResolvedValue(free);
     const result = await service.check('c1', 't1', 'live');

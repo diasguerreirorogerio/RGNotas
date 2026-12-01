@@ -9,7 +9,7 @@ const ROWS = ["price", "operator", "data", "updates", "setup", "support"] as con
 // Same commands as the "Local testing" section of SELF_HOSTING.md.
 const COMMANDS = [
   `git clone ${REPO_URL}.git`,
-  "cd corvo-nfse",
+  "cd rgnotas-nfse",
   "node scripts/setup-env.mjs",
   "docker compose --env-file deploy/.env.local \\",
   "  -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \\",

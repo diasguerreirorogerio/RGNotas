@@ -22,7 +22,7 @@ describe('spreadsheet import (e2e)', () => {
   let ctx: E2eTestApp;
   let dataSource: DataSource;
   let tenantId: string;
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
   const files = new Map<string, Buffer>();
   const jobs: Array<{ queue: string; name: string }> = [];
   const fakeStorage = {

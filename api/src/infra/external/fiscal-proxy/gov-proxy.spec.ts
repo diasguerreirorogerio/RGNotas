@@ -15,7 +15,7 @@ jest.mock('undici', () => ({
   })),
 }));
 
-const PROXY = 'http://corvo:s3cret@proxy.example.com:3128';
+const PROXY = 'http://rgnotas:s3cret@proxy.example.com:3128';
 const pem = { keyPem: 'K', certPem: 'C' };
 
 describe('government host allowlist', () => {

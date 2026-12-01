@@ -9,10 +9,10 @@ import {
 
 describe('mcp client policy', () => {
   it('recognises the fixed and dynamic MCP client ids', () => {
-    expect(isMcpClientId('corvo-mcp')).toBe(true);
-    expect(isMcpClientId('corvo-mcp-AbCdEfGh12345678')).toBe(true);
-    expect(isMcpClientId('corvo-web')).toBe(false);
-    expect(isMcpClientId('corvo-mcp-short')).toBe(false);
+    expect(isMcpClientId('rgnotas-mcp')).toBe(true);
+    expect(isMcpClientId('rgnotas-mcp-AbCdEfGh12345678')).toBe(true);
+    expect(isMcpClientId('rgnotas-web')).toBe(false);
+    expect(isMcpClientId('rgnotas-mcp-short')).toBe(false);
   });
 
   it.each([

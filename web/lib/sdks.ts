@@ -14,7 +14,7 @@ export interface Sdk {
   install: string;
   /** GitHub repository name inside the corvo-technology organization. */
   repo: string;
-  /** Issues an invoice, authenticating with the CORVO_API_KEY environment variable. */
+  /** Issues an invoice, authenticating with the RGNOTAS_API_KEY environment variable. */
   snippet: string;
 }
 
@@ -30,15 +30,15 @@ export const SDKS: readonly Sdk[] = [
   {
     id: "node",
     name: "Node.js / TypeScript",
-    pkg: "corvo-nfse-node",
+    pkg: "rgnotas-nfse-node",
     registry: "npm",
-    install: "npm install corvo-nfse-node",
-    repo: "corvo-nfse-node",
-    snippet: `import { Corvo } from "corvo-nfse-node";
+    install: "npm install rgnotas-nfse-node",
+    repo: "rgnotas-nfse-node",
+    snippet: `import { RGNotas } from "rgnotas-nfse-node";
 
-const corvo = new Corvo(); // reads CORVO_API_KEY
+const rgnotas = new RGNotas(); // reads RGNOTAS_API_KEY
 
-const { data: invoice, error } = await corvo.invoices.create(
+const { data: invoice, error } = await rgnotas.invoices.create(
   {
     companyTaxId: "${SAMPLE.company}",
     service: { description: "${SAMPLE.description}" },
@@ -51,14 +51,14 @@ const { data: invoice, error } = await corvo.invoices.create(
   {
     id: "python",
     name: "Python",
-    pkg: "corvo-nfse",
+    pkg: "rgnotas-nfse",
     registry: "PyPI",
-    install: "pip install corvo-nfse",
-    repo: "corvo-nfse-python",
-    snippet: `from corvo_nfse import Corvo
+    install: "pip install rgnotas-nfse",
+    repo: "rgnotas-nfse-python",
+    snippet: `from rgnotas_nfse import RGNotas
 
-async with Corvo() as corvo:  # reads CORVO_API_KEY
-    invoice, error = await corvo.invoices.create(
+async with RGNotas() as rgnotas:  # reads RGNOTAS_API_KEY
+    invoice, error = await rgnotas.invoices.create(
         {
             "companyTaxId": "${SAMPLE.company}",
             "service": {"description": "${SAMPLE.description}"},
@@ -71,15 +71,15 @@ async with Corvo() as corvo:  # reads CORVO_API_KEY
   {
     id: "go",
     name: "Go",
-    pkg: "github.com/corvo-technology/corvo-nfse-go",
+    pkg: "github.com/corvo-technology/rgnotas-nfse-go",
     registry: "Go modules",
-    install: "go get github.com/corvo-technology/corvo-nfse-go",
-    repo: "corvo-nfse-go",
-    snippet: `client := corvonfse.NewClient(corvonfse.Options{}) // reads CORVO_API_KEY
+    install: "go get github.com/corvo-technology/rgnotas-nfse-go",
+    repo: "rgnotas-nfse-go",
+    snippet: `client := rgnotasnfse.NewClient(rgnotasnfse.Options{}) // reads RGNOTAS_API_KEY
 
-invoice, err := client.Invoices.Create(ctx, corvonfse.InvoiceCreateParams{
+invoice, err := client.Invoices.Create(ctx, rgnotasnfse.InvoiceCreateParams{
 	CompanyTaxID:   "${SAMPLE.company}",
-	Service:        corvonfse.InvoiceServiceInput{Description: "${SAMPLE.description}"},
+	Service:        rgnotasnfse.InvoiceServiceInput{Description: "${SAMPLE.description}"},
 	Amount:         ${SAMPLE.amount},
 	CompetenceDate: "${SAMPLE.date}",
 }, "${SAMPLE.key}")`,
@@ -87,13 +87,13 @@ invoice, err := client.Invoices.Create(ctx, corvonfse.InvoiceCreateParams{
   {
     id: "php",
     name: "PHP",
-    pkg: "corvo-technology/corvo-nfse",
+    pkg: "corvo-technology/rgnotas-nfse",
     registry: "Packagist",
-    install: "composer require corvo-technology/corvo-nfse",
-    repo: "corvo-nfse-php",
-    snippet: `$corvo = new \\CorvoNfse\\Client(); // reads CORVO_API_KEY
+    install: "composer require corvo-technology/rgnotas-nfse",
+    repo: "rgnotas-nfse-php",
+    snippet: `$rgnotas = new \\RGNotasNfse\\Client(); // reads RGNOTAS_API_KEY
 
-$result = $corvo->invoices->create([
+$result = $rgnotas->invoices->create([
     'companyTaxId' => '${SAMPLE.company}',
     'service' => ['description' => '${SAMPLE.description}'],
     'amount' => ${SAMPLE.amount},
@@ -103,11 +103,11 @@ $result = $corvo->invoices->create([
   {
     id: "ruby",
     name: "Ruby",
-    pkg: "corvo-nfse",
+    pkg: "rgnotas-nfse",
     registry: "RubyGems",
-    install: "gem install corvo-nfse",
-    repo: "corvo-nfse-ruby",
-    snippet: `client = CorvoNfse::Client.new # reads CORVO_API_KEY
+    install: "gem install rgnotas-nfse",
+    repo: "rgnotas-nfse-ruby",
+    snippet: `client = RGNotasNfse::Client.new # reads RGNOTAS_API_KEY
 
 invoice, error = client.invoices.create(
   {
@@ -122,13 +122,13 @@ invoice, error = client.invoices.create(
   {
     id: "rust",
     name: "Rust",
-    pkg: "corvo-nfse",
+    pkg: "rgnotas-nfse",
     registry: "crates.io",
-    install: "cargo add corvo-nfse",
-    repo: "corvo-nfse-rust",
-    snippet: `let corvo = Corvo::from_env()?; // reads CORVO_API_KEY
+    install: "cargo add rgnotas-nfse",
+    repo: "rgnotas-nfse-rust",
+    snippet: `let rgnotas = RGNotas::from_env()?; // reads RGNOTAS_API_KEY
 
-let invoice = corvo
+let invoice = rgnotas
     .invoices()
     .create(
         &InvoiceCreateParams {
@@ -148,11 +148,11 @@ let invoice = corvo
   {
     id: "java",
     name: "Java",
-    pkg: "tech.corvo:corvo-nfse",
+    pkg: "tech.rgnotas:rgnotas-nfse",
     registry: "Maven Central",
-    install: 'implementation("tech.corvo:corvo-nfse:0.1.1")',
-    repo: "corvo-nfse-java",
-    snippet: `Corvo corvo = Corvo.builder().build(); // reads CORVO_API_KEY
+    install: 'implementation("tech.rgnotas:rgnotas-nfse:0.1.1")',
+    repo: "rgnotas-nfse-java",
+    snippet: `RGNotas rgnotas = RGNotas.builder().build(); // reads RGNOTAS_API_KEY
 
 InvoiceCreateParams params = InvoiceCreateParams.of(
         null,
@@ -161,19 +161,19 @@ InvoiceCreateParams params = InvoiceCreateParams.of(
         "${SAMPLE.date}")
     .withCompanyTaxId("${SAMPLE.company}");
 
-Result<Invoice> invoice = corvo.invoices().create(params, "${SAMPLE.key}").join();`,
+Result<Invoice> invoice = rgnotas.invoices().create(params, "${SAMPLE.key}").join();`,
   },
   {
     id: "elixir",
     name: "Elixir",
-    pkg: "corvo_nfse",
+    pkg: "rgnotas_nfse",
     registry: "Hex",
-    install: '{:corvo_nfse, "~> 0.1.1"}',
-    repo: "corvo-nfse-elixir",
-    snippet: `client = CorvoNfse.new() # reads CORVO_API_KEY
+    install: '{:rgnotas_nfse, "~> 0.1.1"}',
+    repo: "rgnotas-nfse-elixir",
+    snippet: `client = RGNotasNfse.new() # reads RGNOTAS_API_KEY
 
 {:ok, invoice} =
-  CorvoNfse.Resources.Invoices.create(
+  RGNotasNfse.Resources.Invoices.create(
     client,
     %{
       "companyTaxId" => "${SAMPLE.company}",
@@ -187,11 +187,11 @@ Result<Invoice> invoice = corvo.invoices().create(params, "${SAMPLE.key}").join(
   {
     id: "dotnet",
     name: ".NET",
-    pkg: "Corvo.Nfse",
+    pkg: "RGNotas.Nfse",
     registry: "NuGet",
-    install: "dotnet add package Corvo.Nfse",
-    repo: "corvo-nfse-dotnet",
-    snippet: `using var client = new CorvoClient(); // reads CORVO_API_KEY
+    install: "dotnet add package RGNotas.Nfse",
+    repo: "rgnotas-nfse-dotnet",
+    snippet: `using var client = new RGNotasClient(); // reads RGNOTAS_API_KEY
 
 var invoice = await client.Invoices.CreateAsync(
     new InvoiceCreateParams

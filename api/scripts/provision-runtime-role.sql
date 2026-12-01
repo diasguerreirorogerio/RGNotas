@@ -1,6 +1,6 @@
 -- Run after migrations as an administrator. No password is embedded or printed.
--- psql "$MIGRATION_DATABASE_URL" -v runtime_role=corvo_runtime \
---   -v migration_role=corvo -v app_schema=corvo -f scripts/provision-runtime-role.sql
+-- psql "$MIGRATION_DATABASE_URL" -v runtime_role=rgnotas_runtime \
+--   -v migration_role=rgnotas -v app_schema=rgnotas -f scripts/provision-runtime-role.sql
 \set ON_ERROR_STOP on
 \if :{?runtime_role}
 \else

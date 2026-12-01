@@ -10,7 +10,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => <AuthProvider>{
 beforeEach(() => { setCsrfToken(null); fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); vi.stubGlobal("BroadcastChannel", undefined); vi.stubGlobal("localStorage", window.localStorage); vi.stubGlobal("sessionStorage", window.sessionStorage); localStorage.clear(); sessionStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("restores exclusively from the cookie session, clears old caches and keeps CSRF in memory", async () => {
-  localStorage.setItem("corvo_user", JSON.stringify({ id: "forged-user" })); fetchMock.mockResolvedValue(reply({ data: session }));
+  localStorage.setItem("rgnotas_user", JSON.stringify({ id: "forged-user" })); fetchMock.mockResolvedValue(reply({ data: session }));
   const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("authenticated"));
   expect(result.current.session?.context.authUserId).toBe("user-1"); expect(localStorage.length).toBe(0); expect(sessionStorage.length).toBe(0); expect(getCsrfToken()).toBe("test-csrf");
   expect(result.current.can("nfse.invoices.issue")).toBe(true); expect(result.current.can("unknown.permission")).toBe(false);
@@ -21,7 +21,7 @@ it("distinguishes anonymous 401 from a service failure and can recover", async (
   expect(result.current.isAuthenticated).toBe(false); await act(() => result.current.refreshSession()); expect(result.current.status).toBe("authenticated");
 });
 it("does not trust an old cached identity when the server rejects its cookie", async () => {
-  localStorage.setItem("corvo_user", JSON.stringify({ id: "fake", role: "admin" })); fetchMock.mockResolvedValue(reply({ message: "Expired" }, 401));
+  localStorage.setItem("rgnotas_user", JSON.stringify({ id: "fake", role: "admin" })); fetchMock.mockResolvedValue(reply({ message: "Expired" }, 401));
   const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("anonymous")); expect(result.current.tenantId).toBeNull();
 });
 it("verifies exactly once, ignores focus refresh during login and then loads the session", async () => {

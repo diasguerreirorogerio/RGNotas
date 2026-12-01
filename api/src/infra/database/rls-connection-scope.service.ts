@@ -23,7 +23,7 @@ export class RlsConnectionScopeService implements OnModuleInit {
       );
     }
     const schema =
-      (this.database.options as { schema?: string }).schema ?? 'corvo';
+      (this.database.options as { schema?: string }).schema ?? 'rgnotas';
     // Migrations run in a separate deploy step; on a fresh deploy the runtime
     // can boot before they finish. Wait (without reporting each try) and only
     // fail after the timeout, so we never run without RLS policies.

@@ -58,7 +58,7 @@ describe('Invoice overview HTTP contract', () => {
   it('uses the selected execution environment and validates periods', async () => {
     await request(app.getHttpServer())
       .get('/invoices/overview?period=30d')
-      .set('X-Corvo-Environment', 'live')
+      .set('X-RGNotas-Environment', 'live')
       .expect(200);
     expect(get).toHaveBeenLastCalledWith('tenant-a', 'live', '30d');
     await request(app.getHttpServer())
@@ -69,7 +69,7 @@ describe('Invoice overview HTTP contract', () => {
       .expect(400);
     await request(app.getHttpServer())
       .get('/invoices/overview')
-      .set('X-Corvo-Environment', 'invalid')
+      .set('X-RGNotas-Environment', 'invalid')
       .expect(400);
   });
   it('requires invoice viewing and documents the aggregated response', () => {

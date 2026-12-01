@@ -23,7 +23,7 @@ export class McpDiscoveryController {
   @Get('/.well-known/mcp.json')
   wellKnown(): Record<string, unknown> {
     return {
-      name: 'corvo-nfse',
+      name: 'rgnotas-nfse',
       version: '1.0.0',
       protocolVersion: '2024-11-05',
       capabilities: { tools: {} },
@@ -37,7 +37,7 @@ export class McpDiscoveryController {
       authorization_servers: [this.urls.apiOrigin(req)],
       scopes_supported: supportedScopes(),
       bearer_methods_supported: ['header'],
-      resource_name: 'Corvo NFS-e',
+      resource_name: 'RGNotas NFS-e',
     };
   }
 

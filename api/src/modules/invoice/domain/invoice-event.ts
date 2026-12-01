@@ -7,7 +7,7 @@ export interface InvoiceEventSnapshot {
   toStatus: InvoiceStatus;
   reason: string | null;
   createdAt: Date;
-  /** `portal` when the entry comes from the national portal instead of Corvo's own work. */
+  /** `portal` when the entry comes from the national portal instead of RGNotas's own work. */
   source: 'portal' | null;
   /** Portal event type (e.g. `REJEICAO_TOMADOR`), set with `source: 'portal'`. */
   portalEvent: string | null;

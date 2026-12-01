@@ -20,7 +20,7 @@ import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm
 const databaseUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const redisUrl = process.env.AUTH_TEST_REDIS_URL;
 const describeReal = databaseUrl && redisUrl ? describe : describe.skip;
-const schema = `CorvoAuth_${randomUUID().replaceAll('-', '')}`;
+const schema = `RGNotasAuth_${randomUUID().replaceAll('-', '')}`;
 
 type FrontendResponse = {
   data: {

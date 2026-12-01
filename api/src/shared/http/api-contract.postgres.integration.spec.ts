@@ -275,11 +275,11 @@ describeIntegration('complete API module HTTP contract', () => {
   it('preserves OAuth token exchange and authenticated MCP JSON-RPC', async () => {
     const { McpAuthService } = require('@/modules/mcp/mcp-auth.service');
     await db.query(
-      `UPDATE "${schema}".auth_oauth_clients SET redirect_uris = ARRAY['http://localhost:9999/callback'] WHERE id = 'corvo-mcp'`,
+      `UPDATE "${schema}".auth_oauth_clients SET redirect_uris = ARRAY['http://localhost:9999/callback'] WHERE id = 'rgnotas-mcp'`,
     );
     const verifier = randomBytes(32).toString('base64url');
     const code = await app.get(McpAuthService).createAuthorizationCode({
-      clientId: 'corvo-mcp',
+      clientId: 'rgnotas-mcp',
       userId,
       tenantId: tenant,
       redirectUri: 'http://localhost:9999/callback',
@@ -293,7 +293,7 @@ describeIntegration('complete API module HTTP contract', () => {
         grant_type: 'authorization_code',
         code,
         code_verifier: verifier,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
         redirect_uri: 'http://localhost:9999/callback',
       })
       .expect(200);
@@ -335,7 +335,7 @@ describeIntegration('complete API module HTTP contract', () => {
       .send({
         grant_type: 'refresh_token',
         refresh_token: token.body.refresh_token,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
       })
       .expect(200);
     expect(refreshed.body.access_token).toBeDefined();
@@ -343,7 +343,10 @@ describeIntegration('complete API module HTTP contract', () => {
       (
         await request(app.getHttpServer())
           .post('/v1/mcp/revoke')
-          .send({ token: refreshed.body.refresh_token, client_id: 'corvo-mcp' })
+          .send({
+            token: refreshed.body.refresh_token,
+            client_id: 'rgnotas-mcp',
+          })
           .expect(200)
       ).body,
     ).toEqual({});

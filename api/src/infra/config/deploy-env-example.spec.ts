@@ -39,7 +39,7 @@ describe('deploy/.env.example', () => {
     const config = parseEnvConfig({
       ...filled,
       SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
-      DATABASE_URL: 'postgresql://runtime:pw@postgres:5432/corvo_dev',
+      DATABASE_URL: 'postgresql://runtime:pw@postgres:5432/rgnotas_dev',
       REDIS_URL: 'redis://redis:6379',
     });
     expect(config.DEPLOYMENT_MODE).toBe('self_hosted');

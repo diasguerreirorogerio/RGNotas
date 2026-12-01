@@ -67,14 +67,14 @@ describe('figures', () => {
       annualLimit: 81000,
       openingDate: null,
       revenue: {
-        corvo: cents(30000),
+        rgnotas: cents(30000),
         portal: cents(10000.5),
         manual: cents(1000),
       },
     });
     expect(result.revenue).toEqual({
       total: 41000.5,
-      corvo: 30000,
+      rgnotas: 30000,
       portal: 10000.5,
       manual: 1000,
     });
@@ -90,7 +90,7 @@ describe('figures', () => {
       year: 2026,
       annualLimit: 81000,
       openingDate: null,
-      revenue: { corvo: cents(100000), portal: 0, manual: 0 },
+      revenue: { rgnotas: cents(100000), portal: 0, manual: 0 },
     });
     expect(result.remaining).toBe(0);
     expect(result.percentUsed).toBe(123.5);
@@ -102,7 +102,7 @@ describe('figures', () => {
       year: 2026,
       annualLimit: 81000,
       openingDate: '2026-07-05',
-      revenue: { corvo: cents(33000), portal: 0, manual: 0 },
+      revenue: { rgnotas: cents(33000), portal: 0, manual: 0 },
     });
     expect(result.limit).toBe(40500);
     expect(result.proportional).toBe(true);

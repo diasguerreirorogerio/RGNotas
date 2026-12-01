@@ -57,7 +57,7 @@ describe("schedule details", () => {
     expect(screen.getByText("2 × Camiseta")).toBeTruthy();
     expect(screen.getByText("1 × Calça")).toBeTruthy();
     expect(screen.getAllByText("R$ 50,50").length).toBeGreaterThan(0);
-    expect(screen.getByText("Items and price stay as they are today: Corvo does not control stock.")).toBeTruthy();
+    expect(screen.getByText("Items and price stay as they are today: RGNotas does not control stock.")).toBeTruthy();
     expect(screen.getAllByText(/NF-e/).length).toBeGreaterThan(0);
     expect((await screen.findByText("View note")).closest("a")?.getAttribute("href")).toBe("/app/nfe/inv-1");
   });

@@ -321,7 +321,7 @@ export function PlanPicker({
               setDraft(null);
               setNotes(posToNotes(parseInt(e.target.value, 10)));
             }}
-            className="corvo-range relative w-full"
+            className="rgnotas-range relative w-full"
           />
           <div className="relative mt-4 hidden h-11 sm:block">
             {zones.map((z, i) => {

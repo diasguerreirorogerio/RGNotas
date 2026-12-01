@@ -36,7 +36,7 @@ describe("useCompleteRegistration", () => {
     renderHook(() => useCompleteRegistration());
     await waitFor(() => expect(trackMetaMock).toHaveBeenCalledTimes(1));
     expect(trackMetaMock).toHaveBeenCalledWith("CompleteRegistration", {}, "evt-1");
-    expect(localStorage.getItem("corvo_cr_pending")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBeNull();
   });
 
   it("does nothing without a pending flag", async () => {
@@ -53,7 +53,7 @@ describe("useCompleteRegistration", () => {
     renderHook(() => useCompleteRegistration());
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(trackMetaMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem("corvo_cr_pending")).toBe("evt-1");
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBe("evt-1");
   });
 
   it("never fires twice for the same signup, even across remounts", async () => {
@@ -88,7 +88,7 @@ describe("useCompleteRegistration", () => {
 
     // fbq hasn't loaded yet: the flag must stay untouched, not be consumed against a missing fbq.
     expect(trackMetaMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem("corvo_cr_pending")).toBe("evt-1");
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBe("evt-1");
 
     vi.advanceTimersByTime(750);
     expect(trackMetaMock).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("useCompleteRegistration", () => {
 
     expect(trackMetaMock).toHaveBeenCalledTimes(1);
     expect(trackMetaMock).toHaveBeenCalledWith("CompleteRegistration", {}, "evt-1");
-    expect(localStorage.getItem("corvo_cr_pending")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBeNull();
   });
 
   it("gives up after ~10s if fbq never appears, leaving the flag unconsumed for the next mount", () => {
@@ -110,12 +110,12 @@ describe("useCompleteRegistration", () => {
     vi.advanceTimersByTime(11_000);
 
     expect(trackMetaMock).not.toHaveBeenCalled();
-    expect(localStorage.getItem("corvo_cr_pending")).toBe("evt-1");
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBe("evt-1");
   });
 
   it("clearCompleteRegistrationFlags removes the pending flag", () => {
     markPendingCompleteRegistration("evt-1");
     clearCompleteRegistrationFlags();
-    expect(localStorage.getItem("corvo_cr_pending")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBeNull();
   });
 });

@@ -32,18 +32,18 @@ describe("cookie consent", () => {
   it("acceptCookies stores 'accepted' and notifies listeners", async () => {
     const { acceptCookies } = await freshConsentModule();
     const listener = vi.fn();
-    window.addEventListener("corvo-consent", listener);
+    window.addEventListener("rgnotas-consent", listener);
     acceptCookies();
-    expect(localStorage.getItem("corvo_cookie_consent")).toBe("accepted");
+    expect(localStorage.getItem("rgnotas_cookie_consent")).toBe("accepted");
     expect(listener).toHaveBeenCalledTimes(1);
-    window.removeEventListener("corvo-consent", listener);
+    window.removeEventListener("rgnotas-consent", listener);
   });
 
   it("rejectCookies stores 'rejected' and clears any pending CompleteRegistration flag", async () => {
-    localStorage.setItem("corvo_cr_pending", "evt-1");
+    localStorage.setItem("rgnotas_cr_pending", "evt-1");
     const { rejectCookies } = await freshConsentModule();
     rejectCookies();
-    expect(localStorage.getItem("corvo_cookie_consent")).toBe("rejected");
-    expect(localStorage.getItem("corvo_cr_pending")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cookie_consent")).toBe("rejected");
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBeNull();
   });
 });

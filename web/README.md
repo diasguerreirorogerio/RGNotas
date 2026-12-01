@@ -1,4 +1,4 @@
-# Corvo NFS-e — Web
+# RGNotas NFS-e — Web
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000" />
@@ -6,7 +6,7 @@
   <img alt="License: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" />
 </p>
 
-The Corvo website, API reference and dashboard. Part of the [Corvo monorepo](../README.md); the backend is in [`api/`](../api/README.md).
+The RGNotas website, API reference and dashboard. Part of the [RGNotas monorepo](../README.md); the backend is in [`api/`](../api/README.md).
 
 ## 📑 Contents
 
@@ -73,7 +73,7 @@ Copy [.env.example](.env.example) to `.env.local` for development outside Docker
 | `SITE_ACCESS_MODE` | `open` enables login and dashboard; `coming-soon` keeps the site in prelaunch mode. |
 | `NEXT_PUBLIC_MCP_URL` | Optional. Address shown to users for the MCP server (defaults to `https://api.corvo.tech/mcp`). |
 | `SUPPORT_WHATSAPP_NUMBER` | Optional, read at runtime. Digits with country code (e.g. `5551999999999`). Shows the "Precisa de ajuda?" WhatsApp button in the dashboard. |
-| `SUPPORT_WHATSAPP_MESSAGE` | Optional. Prefilled WhatsApp text (default: "Olá! Preciso de ajuda com a Corvo."). |
+| `SUPPORT_WHATSAPP_MESSAGE` | Optional. Prefilled WhatsApp text (default: "Olá! Preciso de ajuda com a RGNotas."). |
 | `SUPPORT_EMAIL` | Optional. Support e-mail, shown in the Ajuda menu. |
 | `COMMUNITY_WHATSAPP_URL` | Optional. Group invite, `https://chat.whatsapp.com/...` or `https://wa.me/...`. |
 | `SUPPORT_AVATAR_URL` | Optional. `https://` image shown on the help button. |
@@ -116,7 +116,7 @@ Vitest covers the API client, the proxy, authentication, documentation content, 
 Run from the repository root:
 
 ```bash
-docker build -f deploy/Dockerfile.web -t corvo-web:local .
+docker build -f deploy/Dockerfile.web -t rgnotas-web:local .
 ```
 
 The image uses Next.js standalone output. See [SELF_HOSTING.md](../SELF_HOSTING.md) for the complete stack.

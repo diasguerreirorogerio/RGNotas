@@ -5,7 +5,7 @@ permite abater da base de cálculo do ISS. O valor é enviado na DPS em
 `vDedRed/vDR` e reduz a base do ISS. A nota continua sendo emitida pelo valor
 total (`amount`).
 
-> **Responsabilidade.** O emitente declara o valor e responde por ele. O Corvo
+> **Responsabilidade.** O emitente declara o valor e responde por ele. O RGNotas
 > emite o que foi informado: não confere se a dedução é permitida para o
 > serviço ou município e não substitui o contador.
 

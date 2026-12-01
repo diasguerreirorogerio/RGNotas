@@ -99,7 +99,7 @@ constraint is deferred until commit to support reservation before invoice insert
    (or `yarn migration:run:prod` for a built deployment).
 2. Provision a separate role with the reviewed
    [SQL script](scripts/provision-runtime-role.sql). Set its password separately
-   using psql's `\password corvo_runtime`; keep credentials out of Git.
+   using psql's `\password rgnotas_runtime`; keep credentials out of Git.
 3. Set `DATABASE_URL` in **every runtime** to the restricted role, with
    `NOSUPERUSER NOBYPASSRLS`. The runtime should neither own the tables nor have
    membership in the migration/admin role. Default grants in the script must
@@ -113,8 +113,8 @@ Migrations use their separate data source and do not install the runtime hook
 (they run as the schema owner and never depend on `app.*`).
 
 ```sh
-psql "$MIGRATION_DATABASE_URL" -v runtime_role=corvo_runtime \
-  -v migration_role=corvo -v app_schema=corvo \
+psql "$MIGRATION_DATABASE_URL" -v runtime_role=rgnotas_runtime \
+  -v migration_role=rgnotas -v app_schema=rgnotas \
   -f scripts/provision-runtime-role.sql
 ```
 
@@ -147,14 +147,14 @@ single-message path, streams and double wrapping are in
 `PGBOUNCER_TEST_URL` (CI runs `edoburu/pgbouncer` as a service). Locally:
 
 ```sh
-docker run -d -p 127.0.0.1:6432:5432 -e DB_HOST=<postgres ip> -e DB_USER=corvo_pgb_runtime \
+docker run -d -p 127.0.0.1:6432:5432 -e DB_HOST=<postgres ip> -e DB_USER=rgnotas_pgb_runtime \
   -e DB_PASSWORD=pgb -e POOL_MODE=transaction -e AUTH_TYPE=scram-sha-256 \
   -e DEFAULT_POOL_SIZE=3 edoburu/pgbouncer
-PGBOUNCER_TEST_URL=postgresql://corvo_pgb_runtime:pgb@localhost:6432/corvo_test yarn test rls-pgbouncer
+PGBOUNCER_TEST_URL=postgresql://rgnotas_pgb_runtime:pgb@localhost:6432/rgnotas_test yarn test rls-pgbouncer
 ```
 
 ```sh
-MIGRATION_TEST_DATABASE_URL=postgresql://corvo:changeme@localhost:5434/corvo_test \
+MIGRATION_TEST_DATABASE_URL=postgresql://rgnotas:changeme@localhost:5434/rgnotas_test \
 RATE_LIMIT_TEST_REDIS_URL=redis://localhost:6382 \
 yarn test --runInBand
 ```

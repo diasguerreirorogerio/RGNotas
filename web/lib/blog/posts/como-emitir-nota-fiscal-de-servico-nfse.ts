@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "Como emitir nota fiscal de serviço (NFS-e): guia simples para MEI e Simples Nacional",
   seoTitle: "Como emitir nota fiscal de serviço (NFS-e) para MEI",
   description:
-    "Entenda o que é a NFS-e, quem precisa emitir e os três jeitos de emitir a nota de serviço: no portal do governo, com a Corvo ou pelo seu contador.",
+    "Entenda o que é a NFS-e, quem precisa emitir e os três jeitos de emitir a nota de serviço: no portal do governo, com a RGNotas ou pelo seu contador.",
   publishedAt: "2026-11-10",
   updatedAt: "2026-11-10",
   cluster: "basico",
@@ -18,7 +18,7 @@ export const post: BlogPost = {
     "emitir nota fiscal de serviço online",
   ],
   answer:
-    "Para emitir a nota fiscal de serviço (NFS-e), você usa o sistema nacional do governo ou um emissor, como a Corvo. No portal, o MEI entra com a conta gov.br e preenche os dados a cada nota. Na Corvo, você cadastra a empresa uma vez e depois emite pelo painel, por planilha, por agenda ou conversando com um assistente de IA.",
+    "Para emitir a nota fiscal de serviço (NFS-e), você usa o sistema nacional do governo ou um emissor, como a RGNotas. No portal, o MEI entra com a conta gov.br e preenche os dados a cada nota. Na RGNotas, você cadastra a empresa uma vez e depois emite pelo painel, por planilha, por agenda ou conversando com um assistente de IA.",
   blocks: [
     {
       kind: "p",
@@ -61,14 +61,14 @@ export const post: BlogPost = {
           "Quem emite poucas notas por mês.",
         ],
         [
-          "Emissor, como a Corvo",
+          "Emissor, como a RGNotas",
           "Você cadastra a empresa uma vez e emite pelo painel, por planilha, por agenda ou conversando com um assistente de IA.",
           "Quem emite todo mês, para vários clientes ou para mais de uma empresa.",
         ],
         ["Contador", "Você passa os dados e ele emite a nota.", "Quem prefere não mexer com isso."],
       ],
     },
-    { kind: "h2", text: "Como começar na Corvo, passo a passo" },
+    { kind: "h2", text: "Como começar na RGNotas, passo a passo" },
     {
       kind: "ol",
       items: [
@@ -79,7 +79,7 @@ export const post: BlogPost = {
         "Emita a nota real. As 5 primeiras são grátis.",
       ],
     },
-    { kind: "h2", text: "O que a Corvo faz por você" },
+    { kind: "h2", text: "O que a RGNotas faz por você" },
     {
       kind: "ul",
       items: [
@@ -91,12 +91,12 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "A Corvo emite nota de produto (NF-e) e de balcão (NFC-e) só em teste por enquanto. Ela também não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
+      text: "A RGNotas emite nota de produto (NF-e) e de balcão (NFC-e) só em teste por enquanto. Ela também não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
     },
     { kind: "h2", text: "E se eu não entendo de imposto?" },
     {
       kind: "p",
-      text: "Você não precisa entender. O MEI não informa alíquota nenhuma. A ME e a EPP informam uma vez, ao cadastrar a empresa, a alíquota efetiva do Simples Nacional, que é o número que o seu contador já conhece. O resto, a Corvo calcula antes de emitir.",
+      text: "Você não precisa entender. O MEI não informa alíquota nenhuma. A ME e a EPP informam uma vez, ao cadastrar a empresa, a alíquota efetiva do Simples Nacional, que é o número que o seu contador já conhece. O resto, a RGNotas calcula antes de emitir.",
     },
     {
       kind: "p",
@@ -106,14 +106,14 @@ export const post: BlogPost = {
   faq: [
     {
       q: "O MEI precisa de certificado digital para emitir nota de serviço?",
-      a: "No portal do governo, não: o MEI entra com a conta gov.br em nível prata ou ouro. Para emitir pela Corvo uma nota de verdade, a empresa precisa do certificado digital A1. No ambiente de teste, não precisa de nenhum.",
+      a: "No portal do governo, não: o MEI entra com a conta gov.br em nível prata ou ouro. Para emitir pela RGNotas uma nota de verdade, a empresa precisa do certificado digital A1. No ambiente de teste, não precisa de nenhum.",
     },
     {
       q: "Posso testar antes de emitir uma nota de verdade?",
       a: "Pode. O ambiente de teste é grátis e as notas emitidas nele não têm valor fiscal. Use para conhecer o painel e conferir os dados antes de emitir de verdade.",
     },
     {
-      q: "A Corvo emite nota de produto?",
+      q: "A RGNotas emite nota de produto?",
       a: "Em teste, sim. A NFS-e, a nota de serviço, já sai de verdade. A NF-e (nota de produto) e a NFC-e (nota de balcão) estão disponíveis só em teste (homologação), sem valor fiscal, e a produção chega em breve.",
     },
     {

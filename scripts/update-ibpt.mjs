@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rebuilds the IBPT tables ("De Olho no Imposto") that Corvo uses for the approximate taxes of the
+// Rebuilds the IBPT tables ("De Olho no Imposto") that RGNotas uses for the approximate taxes of the
 // NF-e and NFC-e (Lei 12.741/2012). It reads the official CSVs from LOCAL files (no network) and writes
 // one compact file per UF, `ibpt-<UF>.json.gz`, in api/src/modules/nfe/infra/ibpt/data.
 //

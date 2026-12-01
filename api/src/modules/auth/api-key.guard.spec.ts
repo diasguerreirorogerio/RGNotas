@@ -30,7 +30,7 @@ describe('ApiKeyGuard', () => {
 
     await expect(
       guard.canActivate(
-        context({ headers: { 'x-api-key': 'corvo_live_test' } }),
+        context({ headers: { 'x-api-key': 'rgnotas_live_test' } }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(authContext.buildForApiKey).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('ApiKeyGuard', () => {
     );
 
     const err = await guard
-      .canActivate(context({ headers: { 'x-api-key': 'corvo_live_test' } }))
+      .canActivate(context({ headers: { 'x-api-key': 'rgnotas_live_test' } }))
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NotFoundException);
     expect((err as NotFoundException).getResponse()).toMatchObject({
@@ -82,7 +82,7 @@ describe('ApiKeyGuard', () => {
     );
 
     const err = await guard
-      .canActivate(context({ headers: { 'x-api-key': 'corvo_live_test' } }))
+      .canActivate(context({ headers: { 'x-api-key': 'rgnotas_live_test' } }))
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ForbiddenException);
     expect((err as ForbiddenException).getResponse()).toMatchObject({
@@ -113,7 +113,7 @@ describe('ApiKeyGuard', () => {
       service as never,
       authContext as never,
     );
-    const request = { headers: { 'x-api-key': 'corvo_live_test' } };
+    const request = { headers: { 'x-api-key': 'rgnotas_live_test' } };
 
     await expect(guard.canActivate(context(request))).resolves.toBe(true);
     expect(request).toMatchObject({ authContext: built, authMode: 'api_key' });

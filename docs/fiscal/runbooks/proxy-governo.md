@@ -21,7 +21,7 @@ fica **fora da Guara**. Fora disso, tudo vai direto, como sempre.
 - **O que passa por ele:** NFS-e (Sefin e ADN), NF-e e NFC-e (SEFAZ e SVC). A consulta de CNPJ, a
   calculadora RTC e qualquer outro site **não** passam.
 - **Segurança:** o proxy só faz um túnel (`CONNECT`). O certificado A1 da empresa e as notas
-  continuam cifrados de ponta a ponta entre a Corvo e o governo; o proxy só vê bytes cifrados.
+  continuam cifrados de ponta a ponta entre a RGNotas e o governo; o proxy só vê bytes cifrados.
   A senha do proxy nunca vai para log nem para e-mail (aparece como `http://***@host:porta`).
 - **Lista de hosts:** exata, nada de `*.gov.br`. A API e o proxy usam a mesma lista (um teste
   confere que são iguais).
@@ -50,7 +50,7 @@ Precisa só de Node 18 ou mais novo, sem instalar pacotes. Copie `scripts/gov-pr
 para a máquina e rode:
 
 ```sh
-PROXY_USER=corvo PROXY_PASS='senha-longa-aleatoria' PORT=3128 node gov-proxy.mjs
+PROXY_USER=rgnotas PROXY_PASS='senha-longa-aleatoria' PORT=3128 node gov-proxy.mjs
 ```
 
 - Aceita só `CONNECT`, com usuário e senha, só porta 443 e só os hosts da lista abaixo.
@@ -105,14 +105,14 @@ www.svc.fazenda.gov.br
 Da sua máquina (ou de qualquer lugar liberado no firewall):
 
 ```sh
-curl -v -x http://corvo:SENHA@IP-DO-PROXY:3128 https://sefin.nfse.gov.br/ -o /dev/null
+curl -v -x http://rgnotas:SENHA@IP-DO-PROXY:3128 https://sefin.nfse.gov.br/ -o /dev/null
 ```
 
 Um erro de certificado do governo (pedindo certificado de cliente) **já prova que o túnel abriu**.
 Um pedido para um site fora da lista tem que dar `403`:
 
 ```sh
-curl -v -x http://corvo:SENHA@IP-DO-PROXY:3128 https://example.com/ -o /dev/null
+curl -v -x http://rgnotas:SENHA@IP-DO-PROXY:3128 https://example.com/ -o /dev/null
 ```
 
 ## 3. Ligar na Guara
@@ -120,8 +120,8 @@ curl -v -x http://corvo:SENHA@IP-DO-PROXY:3128 https://example.com/ -o /dev/null
 Nos dois serviços (API e worker):
 
 ```sh
-guara env set -p corvo -s worker-d74b62 -y FISCAL_HTTPS_PROXY='http://corvo:SENHA@IP-DO-PROXY:3128'
-guara env set -p corvo -s api-b71de3    -y FISCAL_HTTPS_PROXY='http://corvo:SENHA@IP-DO-PROXY:3128'
+guara env set -p rgnotas -s worker-d74b62 -y FISCAL_HTTPS_PROXY='http://rgnotas:SENHA@IP-DO-PROXY:3128'
+guara env set -p rgnotas -s api-b71de3    -y FISCAL_HTTPS_PROXY='http://rgnotas:SENHA@IP-DO-PROXY:3128'
 ```
 
 Faça o redeploy dos dois. Para desligar de vez, remova a variável e faça o redeploy.

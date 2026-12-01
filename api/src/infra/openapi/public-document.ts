@@ -64,13 +64,13 @@ const RATE_LIMIT_HEADERS = [
   'X-Request-Id',
 ];
 
-const INFO_DESCRIPTION = `The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.
+const INFO_DESCRIPTION = `The RGNotas API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.
 
 ## Authentication
 Send your key in the \`x-api-key\` header. Keys are created in the dashboard and come in two environments:
 
-- \`corvo_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.
-- \`corvo_live_...\` works on the **live** environment: invoices are real and each one uses a credit.
+- \`rgnotas_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.
+- \`rgnotas_live_...\` works on the **live** environment: invoices are real and each one uses a credit.
 
 A key only sees the data of its own environment. Every route needs a permission (for example \`nfse.invoices.issue\`) that the key must carry; without it the answer is 403.
 
@@ -248,7 +248,7 @@ function apiErrorSchema(): Json {
         type: 'string',
         enum: ['communication', 'validation', 'configuration'],
         description:
-          'Only on NF-e errors: who has to act. `validation`: fix the fields in `details`. `configuration`: complete the company or wait for the release. `communication`: the SEFAZ did not answer; Corvo retries or checks by itself.',
+          'Only on NF-e errors: who has to act. `validation`: fix the fields in `details`. `configuration`: complete the company or wait for the release. `communication`: the SEFAZ did not answer; RGNotas retries or checks by itself.',
       },
       details: {
         description:
@@ -587,11 +587,11 @@ export function toPublicDocument(
   const document: Json = {
     openapi: '3.0.0',
     info: {
-      title: 'Corvo API',
+      title: 'RGNotas API',
       version: PUBLIC_API_VERSION,
       description: INFO_DESCRIPTION,
       contact: {
-        name: 'Corvo',
+        name: 'RGNotas',
         email: 'contato@corvo.tech',
         url: 'https://corvo.tech',
       },
@@ -626,7 +626,7 @@ export function toPublicDocument(
           in: 'header',
           name: 'x-api-key',
           description:
-            'Your API key: `corvo_test_...` for the test environment, `corvo_live_...` for live.',
+            'Your API key: `rgnotas_test_...` for the test environment, `rgnotas_live_...` for live.',
         },
       },
       headers: shared.headers,

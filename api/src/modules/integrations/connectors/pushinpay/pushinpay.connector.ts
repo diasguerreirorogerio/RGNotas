@@ -15,7 +15,7 @@ import {
 } from '../../domain/connector';
 
 /** Name of the custom header the merchant sets in the PushinPay panel. */
-export const PUSHINPAY_TOKEN_HEADER = 'x-corvo-token';
+export const PUSHINPAY_TOKEN_HEADER = 'x-rgnotas-token';
 
 interface PushinPayWebhook {
   id?: unknown;
@@ -86,8 +86,8 @@ export class PushinPayConnector implements Connector {
       },
     ],
     webhookInstructions: {
-      pt: `1) Copie o endereço do webhook da Corvo e envie-o como webhook_url ao criar cada cobrança no seu sistema (Pix, boleto ou recorrente). 2) No painel da PushinPay, configure o cabeçalho personalizado ${PUSHINPAY_TOKEN_HEADER} com o token mostrado aqui. 3) Envie um teste. A PushinPay não informa o e-mail do comprador, então a nota não é enviada ao cliente automaticamente.`,
-      en: `1) Copy the Corvo webhook address and pass it as webhook_url when creating each charge in your system (Pix, boleto or recurring). 2) In the PushinPay panel, set the custom header ${PUSHINPAY_TOKEN_HEADER} to the token shown here. 3) Send a test. PushinPay does not send the buyer's email, so the invoice is not emailed to the customer automatically.`,
+      pt: `1) Copie o endereço do webhook da RGNotas e envie-o como webhook_url ao criar cada cobrança no seu sistema (Pix, boleto ou recorrente). 2) No painel da PushinPay, configure o cabeçalho personalizado ${PUSHINPAY_TOKEN_HEADER} com o token mostrado aqui. 3) Envie um teste. A PushinPay não informa o e-mail do comprador, então a nota não é enviada ao cliente automaticamente.`,
+      en: `1) Copy the RGNotas webhook address and pass it as webhook_url when creating each charge in your system (Pix, boleto or recurring). 2) In the PushinPay panel, set the custom header ${PUSHINPAY_TOKEN_HEADER} to the token shown here. 3) Send a test. PushinPay does not send the buyer's email, so the invoice is not emailed to the customer automatically.`,
     },
     supportedFlows: ['pix', 'boleto', 'pix-recurring'],
   };

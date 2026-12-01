@@ -3,7 +3,7 @@ import { parseEnvConfig } from './env.schema';
 const base = { NODE_ENV: 'test' };
 const production = {
   NODE_ENV: 'production',
-  DATABASE_URL: 'postgresql://runtime:password@postgres/corvo_dev',
+  DATABASE_URL: 'postgresql://runtime:password@postgres/rgnotas_dev',
   REDIS_URL: 'redis://redis:6379',
   AUTH_JWT_SECRET: 'jwt-secret-at-least-thirty-two-characters',
   AUTH_CSRF_SIGNING_SECRET: 'csrf-secret-at-least-thirty-two-characters',
@@ -13,7 +13,7 @@ const production = {
   NFSE_MASTER_KEY: 'certificate-secret-at-least-thirty-two-characters',
   OTP_HMAC_SECRET: 'otp-secret-at-least-thirty-two-characters',
   RESEND_API_KEY: 'ms_test_fixture',
-  PUBLIC_API_URL: 'https://api.corvo.example',
+  PUBLIC_API_URL: 'https://api.rgnotas.example',
   STRIPE_SECRET_KEY: 'sk_test_fixture',
   STRIPE_PLATFORM_WEBHOOK_SECRET: 'whsec_fixture',
   STORAGE_PROVIDER: 's3',

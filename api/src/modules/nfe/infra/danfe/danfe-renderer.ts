@@ -356,7 +356,7 @@ function drawItem(doc: Doc, item: DanfeItem, y: number, h: number): void {
 function drawFooter(doc: Doc, y: number): void {
   doc.fillColor('#8a9096').font('regular').fontSize(5.5);
   doc.text(
-    'DANFE gerado por Corvo - documento auxiliar da NF-e',
+    'DANFE gerado por RGNotas - documento auxiliar da NF-e',
     cm(LEFT),
     cm(y),
     { width: cm(WIDTH), align: 'center', lineBreak: false },
@@ -542,8 +542,8 @@ export async function renderDanfe(
     bufferPages: true,
     info: {
       Title: `DANFE NF-e ${view.number}`,
-      Author: 'Corvo',
-      Producer: 'Corvo NF-e',
+      Author: 'RGNotas',
+      Producer: 'RGNotas NF-e',
     },
   });
   doc.registerFont('regular', FONT_REGULAR);

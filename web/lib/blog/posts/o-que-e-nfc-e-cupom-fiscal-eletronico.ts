@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "O que é NFC-e (cupom fiscal eletrônico): quem precisa, QR Code e contingência offline",
   seoTitle: "O que é NFC-e: cupom fiscal, QR Code e contingência",
   description:
-    "NFC-e é o cupom fiscal eletrônico do varejo. Entenda para quem serve, como o QR Code funciona, o que é a contingência offline e como emitir pela Corvo, em teste.",
+    "NFC-e é o cupom fiscal eletrônico do varejo. Entenda para quem serve, como o QR Code funciona, o que é a contingência offline e como emitir pela RGNotas, em teste.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "basico",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "DANFCE",
   ],
   answer:
-    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na Corvo, a NFC-e está em teste (homologação), começa por São Paulo e tem contingência offline de até 24 horas.",
+    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na RGNotas, a NFC-e está em teste (homologação), começa por São Paulo e tem contingência offline de até 24 horas.",
   blocks: [
     {
       kind: "p",
@@ -28,7 +28,7 @@ export const post: BlogPost = {
     {
       kind: "callout",
       tone: "warn",
-      text: "A NFC-e da Corvo está em **teste (homologação)**: as notas emitidas agora **não têm valor fiscal**. Ela começa por **São Paulo**, e os outros estados entram depois. A produção chega em breve.",
+      text: "A NFC-e da RGNotas está em **teste (homologação)**: as notas emitidas agora **não têm valor fiscal**. Ela começa por **São Paulo**, e os outros estados entram depois. A produção chega em breve.",
     },
     { kind: "h2", text: "O que é a NFC-e" },
     {
@@ -37,7 +37,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "O consumidor pode ficar sem se identificar. O CPF é opcional na maioria das vendas. A partir de um limite definido pelo estado, a identificação passa a ser obrigatória. Na Corvo, o limite padrão é de R$ 10.000,00. Confira o valor do seu estado com o contador.",
+      text: "O consumidor pode ficar sem se identificar. O CPF é opcional na maioria das vendas. A partir de um limite definido pelo estado, a identificação passa a ser obrigatória. Na RGNotas, o limite padrão é de R$ 10.000,00. Confira o valor do seu estado com o contador.",
     },
     { kind: "h2", text: "Quem precisa emitir NFC-e" },
     {
@@ -46,7 +46,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Para emitir pela Corvo, a empresa deve ser do **Simples Nacional ou MEI**, e a inscrição estadual precisa estar **credenciada para NFC-e** na SEFAZ. O credenciamento é feito uma vez, no site da SEFAZ, pela empresa ou pelo contador.",
+      text: "Para emitir pela RGNotas, a empresa deve ser do **Simples Nacional ou MEI**, e a inscrição estadual precisa estar **credenciada para NFC-e** na SEFAZ. O credenciamento é feito uma vez, no site da SEFAZ, pela empresa ou pelo contador.",
     },
     { kind: "h2", text: "Como funciona o QR Code" },
     {
@@ -55,19 +55,19 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Na Corvo, você não cadastra o código de segurança do estado (o CSC). Ela usa a versão do QR Code que dispensa esse código, então você não tem nada para guardar. O cupom pode ser impresso em **80 mm**, para a impressora térmica do caixa, ou em **A4**, para mandar por e-mail.",
+      text: "Na RGNotas, você não cadastra o código de segurança do estado (o CSC). Ela usa a versão do QR Code que dispensa esse código, então você não tem nada para guardar. O cupom pode ser impresso em **80 mm**, para a impressora térmica do caixa, ou em **A4**, para mandar por e-mail.",
     },
     { kind: "h2", text: "O que é a contingência offline" },
     {
       kind: "p",
-      text: "A venda no balcão não espera. Se a SEFAZ não responde, o cliente fica na fila. Para esse caso existe a **contingência offline**: a Corvo numera e assina a nota na hora, e você entrega o cupom, que já sai com o aviso de contingência. A nota vai à SEFAZ depois, **em até 24 horas**.",
+      text: "A venda no balcão não espera. Se a SEFAZ não responde, o cliente fica na fila. Para esse caso existe a **contingência offline**: a RGNotas numera e assina a nota na hora, e você entrega o cupom, que já sai com o aviso de contingência. A nota vai à SEFAZ depois, **em até 24 horas**.",
     },
     {
       kind: "ul",
       items: [
         "Você pode **pedir** a contingência numa nota específica, pela API.",
         "Ou pode ligar, na empresa, a opção de emitir offline **automaticamente**. Ela vem **desligada** por padrão. Ligada, a nota sai offline sozinha quando a SEFAZ não responde.",
-        "Perto do fim do prazo, a Corvo avisa o seu sistema. Depois de 24 horas, ela ainda tenta enviar.",
+        "Perto do fim do prazo, a RGNotas avisa o seu sistema. Depois de 24 horas, ela ainda tenta enviar.",
       ],
     },
     {
@@ -80,13 +80,13 @@ export const post: BlogPost = {
       kind: "p",
       text: "A NFC-e **não tem carta de correção** (CC-e). Se a venda saiu errada, você cancela a nota, com uma justificativa, e emite outra. O prazo para cancelar é curto e definido pelo estado. Confira com a SEFAZ ou com o contador antes de contar com ele.",
     },
-    { kind: "h2", text: "Como emitir pela Corvo" },
+    { kind: "h2", text: "Como emitir pela RGNotas" },
     {
       kind: "ol",
       items: [
         "Cadastre a empresa, com inscrição estadual e endereço.",
         "Peça a liberação da NFC-e para a sua conta, se ainda não tiver.",
-        "Monte a venda com `type` igual a `nfce`, os itens (com CFOP, NCM e CSOSN, que **você informa**; a Corvo calcula o crédito do Simples e o valor aproximado dos tributos) e a forma de pagamento.",
+        "Monte a venda com `type` igual a `nfce`, os itens (com CFOP, NCM e CSOSN, que **você informa**; a RGNotas calcula o crédito do Simples e o valor aproximado dos tributos) e a forma de pagamento.",
         "Valide e emita. A nota volta com o QR Code e o cupom em 80 mm ou A4.",
       ],
     },
@@ -106,7 +106,7 @@ export const post: BlogPost = {
     },
     {
       q: "Preciso de impressora fiscal para emitir NFC-e?",
-      a: "Pela Corvo, não. A nota é emitida pela API ou pelo painel, e o cupom pode ser impresso em uma impressora térmica comum de 80 mm ou enviado em A4.",
+      a: "Pela RGNotas, não. A nota é emitida pela API ou pelo painel, e o cupom pode ser impresso em uma impressora térmica comum de 80 mm ou enviado em A4.",
     },
     {
       q: "O cliente precisa dar o CPF?",
@@ -114,10 +114,10 @@ export const post: BlogPost = {
     },
     {
       q: "O que acontece se a SEFAZ estiver fora do ar?",
-      a: "Na contingência offline, a Corvo numera, assina e responde na hora, e envia a nota à SEFAZ depois, em até 24 horas. A opção automática vem desligada, e você escolhe se liga.",
+      a: "Na contingência offline, a RGNotas numera, assina e responde na hora, e envia a nota à SEFAZ depois, em até 24 horas. A opção automática vem desligada, e você escolhe se liga.",
     },
     {
-      q: "A NFC-e da Corvo já funciona em todos os estados?",
+      q: "A NFC-e da RGNotas já funciona em todos os estados?",
       a: "Não. Ela está em teste (homologação) e começa por São Paulo. Os outros estados entram depois de testados, e a produção chega em breve.",
     },
     {

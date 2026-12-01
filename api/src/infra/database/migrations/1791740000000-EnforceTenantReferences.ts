@@ -41,7 +41,7 @@ export class EnforceTenantReferences1791740000000 implements MigrationInterface 
   async up(runner: QueryRunner): Promise<void> {
     const schema = runner.connection.driver.escape(
       String(
-        (runner.connection.options as { schema?: string }).schema ?? 'corvo',
+        (runner.connection.options as { schema?: string }).schema ?? 'rgnotas',
       ),
     );
     for (const [child, column, parent] of references) {
@@ -69,7 +69,7 @@ export class EnforceTenantReferences1791740000000 implements MigrationInterface 
   async down(runner: QueryRunner): Promise<void> {
     const schema = runner.connection.driver.escape(
       String(
-        (runner.connection.options as { schema?: string }).schema ?? 'corvo',
+        (runner.connection.options as { schema?: string }).schema ?? 'rgnotas',
       ),
     );
     await runner.query(

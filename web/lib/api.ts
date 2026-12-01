@@ -49,7 +49,7 @@ export function isCompanyLimitError(cause: unknown): boolean {
   return cause instanceof ApiError && cause.status === 422 && /company[ _]limit[ _]exceeded/i.test(cause.message);
 }
 export type FiscalEnvironment = "test" | "live";
-const FISCAL_ENV_KEY = "corvo_fiscal_environment";
+const FISCAL_ENV_KEY = "rgnotas_fiscal_environment";
 export function getFiscalEnvironment(): FiscalEnvironment {
   if (typeof window === "undefined") return "test";
   return (localStorage.getItem(FISCAL_ENV_KEY) as FiscalEnvironment) ?? "test";
@@ -118,7 +118,7 @@ export async function request<T>(path: string, options: RequestInit = {}, binary
   else if (options.body) headers.set("Content-Type", "application/json");
   if (mutation && !publicRequest && csrfToken) headers.set("x-csrf-token", csrfToken);
   else headers.delete("x-csrf-token");
-  if (!headers.has("X-Corvo-Environment")) headers.set("X-Corvo-Environment", getFiscalEnvironment());
+  if (!headers.has("X-RGNotas-Environment")) headers.set("X-RGNotas-Environment", getFiscalEnvironment());
   let response: Response;
   const generation = csrfGeneration;
   try { response = await fetch(`${BASE}${path}`, { ...options, method, headers, credentials: "include", cache: "no-store" }); }
@@ -281,7 +281,7 @@ export const invoices = {
     return { ...result, recentInvoices: result.recentInvoices.map((item) => (item.type === "nfe" || item.type === "nfce" ? adaptOverviewNfe(item as OverviewNfeWire) : adaptInvoice(item as InvoiceWire))) };
   },
   /** `environment` overrides the active one for this call only (used to look at both environments). */
-  list: async (params: InvoiceQuery = {}, signal?: AbortSignal, environment?: FiscalEnvironment): Promise<Page<Invoice>> => { const page = toPage(await request<ListBody<InvoiceBody>>(`/invoices${query(params)}`, { signal, ...(environment ? { headers: { "X-Corvo-Environment": environment } } : {}) })); return { ...page, items: page.items.map(adaptInvoice) }; },
+  list: async (params: InvoiceQuery = {}, signal?: AbortSignal, environment?: FiscalEnvironment): Promise<Page<Invoice>> => { const page = toPage(await request<ListBody<InvoiceBody>>(`/invoices${query(params)}`, { signal, ...(environment ? { headers: { "X-RGNotas-Environment": environment } } : {}) })); return { ...page, items: page.items.map(adaptInvoice) }; },
   get: async (id: string, signal?: AbortSignal) => adaptInvoice(unwrap(await request<Envelope<InvoiceBody>>(`/invoices/${idPath(id)}`, { signal }))),
   create: async (data: CreateInvoiceInput, idempotencyKey: string) => adaptInvoice(unwrap(await request<Envelope<InvoiceBody>>("/invoices", { ...json(data), headers: { "idempotency-key": idempotencyKey } }))),
   calculate: async (data: CreateInvoiceInput, signal?: AbortSignal) => unwrap(await request<Envelope<InvoiceCalculation>>("/invoices/calculate", { ...json(data), signal })),

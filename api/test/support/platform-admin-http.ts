@@ -123,14 +123,14 @@ export async function bootPlatformAdminApp(
   const memberTenantId = await tenantFor(memberUserId);
   const unverifiedTenantId = await tenantFor(unverifiedUserId);
 
-  const apiKey = `corvo_live_${randomBytes(20).toString('hex')}`;
+  const apiKey = `rgnotas_live_${randomBytes(20).toString('hex')}`;
   await owner.query(
     `INSERT INTO ${table('api_keys')} (id,tenant_id,name,environment,key_prefix,key_hash,scope)
      VALUES ($1,$2,'admin-key','live',$3,$4,'full_access')`,
     [
       randomUUID(),
       adminTenantId,
-      apiKey.slice(0, 23),
+      apiKey.slice(0, 25),
       await argon2.hash(apiKey),
     ],
   );

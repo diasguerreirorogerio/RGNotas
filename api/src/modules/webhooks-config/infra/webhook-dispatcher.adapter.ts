@@ -56,8 +56,8 @@ export class WebhookDispatcherAdapter {
           headers: {
             'Content-Type': 'application/json',
             'Content-Length': Buffer.byteLength(body),
-            'X-Corvo-Signature': `sha256=${signature}`,
-            'X-Corvo-Environment': environment ?? event.environment,
+            'X-RGNotas-Signature': `sha256=${signature}`,
+            'X-RGNotas-Environment': environment ?? event.environment,
           },
           lookup: this.lookup,
           signal: AbortSignal.timeout(10_000),

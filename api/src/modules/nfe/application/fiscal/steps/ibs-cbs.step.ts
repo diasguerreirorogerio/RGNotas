@@ -23,7 +23,7 @@ export class IbsCbsStep implements ProductFiscalStep {
     return withWarning(context, {
       code: 'IBS_CBS_NOT_SUPPORTED',
       message:
-        'The IBS/CBS group is required on this date, but Corvo does not calculate it for products yet',
+        'The IBS/CBS group is required on this date, but RGNotas does not calculate it for products yet',
     });
   }
 }

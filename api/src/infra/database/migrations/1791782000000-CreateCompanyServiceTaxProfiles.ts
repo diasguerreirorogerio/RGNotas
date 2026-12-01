@@ -4,7 +4,7 @@ export class CreateCompanyServiceTaxProfiles1791782000000 implements MigrationIn
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
   }
 

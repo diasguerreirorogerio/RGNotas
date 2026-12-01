@@ -44,7 +44,7 @@ export interface McpTokenPayload {
   session_id?: string;
 }
 
-export const MCP_TOKEN_AUDIENCE = 'corvo-mcp';
+export const MCP_TOKEN_AUDIENCE = 'rgnotas-mcp';
 const ACCESS_TOKEN_TTL_SECONDS = 900;
 const ACCESS_TOKEN_TTL = '15m';
 const AUTHORIZATION_CODE_TTL_MS = 5 * 60 * 1000;
@@ -105,7 +105,7 @@ export class McpAuthService {
         id: randomUUID(),
         clientId: params.clientId,
         authUserId: params.userId,
-        productKey: 'corvo',
+        productKey: 'rgnotas',
         codeHash: sha256(rawCode),
         codeChallenge: params.codeChallenge,
         codeChallengeMethod: params.codeChallengeMethod,

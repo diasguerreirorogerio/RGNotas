@@ -13,7 +13,7 @@ import { markPendingCompleteRegistration } from "@/lib/complete-registration";
 import { safeNextPath } from "@/lib/safe-next";
 import { cn } from "@/lib/utils";
 import { trackMeta } from "@/components/MetaPixel";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 const posthogConfigured = Boolean(
@@ -177,7 +177,7 @@ function LoginPageContent() {
 
         <div className="relative flex w-full max-w-[400px] flex-col items-center">
           <Link href="/" aria-label={tCommon("brand")} className="mb-9 transition-opacity hover:opacity-80">
-            <CorvoWordmark size={17} variant="green" />
+            <RGNotasWordmark size={17} variant="green" />
           </Link>
 
           <div className="w-full rounded-2xl border border-white/[0.07] bg-[#0c0c0c] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:p-8">
@@ -455,14 +455,14 @@ function LoginPageContent() {
             </div>
             <div className="px-4 py-3.5 font-mono text-[12px] leading-[1.85]">
               <div>
-                <span className="text-text-2">CORVO_API_KEY=</span>
+                <span className="text-text-2">RGNOTAS_API_KEY=</span>
                 <span className="text-[#8fd6a0]">&lt;sua-chave-de-integração&gt;</span>
               </div>
               <div className="mt-1.5 text-text-3">
                 <span className="text-text">curl</span> -X POST api.corvo.tech/v1/invoices \
               </div>
               <div className="pl-4 text-text-3">
-                -H <span className="text-[#8fd6a0]">&quot;x-api-key: $CORVO_API_KEY&quot;</span>
+                -H <span className="text-[#8fd6a0]">&quot;x-api-key: $RGNOTAS_API_KEY&quot;</span>
               </div>
             </div>
           </div>

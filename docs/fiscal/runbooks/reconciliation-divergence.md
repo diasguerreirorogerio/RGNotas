@@ -1,8 +1,8 @@
 # Runbook: divergência de conciliação fiscal
 
-**Contexto.** Depois que uma nota é `authorized`, o job `nfse-fiscal-reconcile` compara os valores que a engine calculou (snapshot) com os que a Sefin consolidou na NFS-e autorizada e grava uma linha em `corvo.invoice_fiscal_reconciliations`. Isso **nunca** altera o snapshot, o XML autorizado nem o status da invoice.
+**Contexto.** Depois que uma nota é `authorized`, o job `nfse-fiscal-reconcile` compara os valores que a engine calculou (snapshot) com os que a Sefin consolidou na NFS-e autorizada e grava uma linha em `rgnotas.invoice_fiscal_reconciliations`. Isso **nunca** altera o snapshot, o XML autorizado nem o status da invoice.
 
-**Sintoma.** Webhook `nfse.invoice.fiscal_discrepancy` para o tenant, métrica `corvo.fiscal.reconciliation.mismatch.total` e linha com `status = 'divergent'`.
+**Sintoma.** Webhook `nfse.invoice.fiscal_discrepancy` para o tenant, métrica `rgnotas.fiscal.reconciliation.mismatch.total` e linha com `status = 'divergent'`.
 
 **Estados.**
 | `status` | Significado | Ação |
@@ -14,7 +14,7 @@
 **Diagnóstico.**
 ```sql
 SELECT status, differences, local_values, authorized_values, tolerance_absolute, rules_version, reconciled_at
-  FROM corvo.invoice_fiscal_reconciliations WHERE invoice_id = '<id>';
+  FROM rgnotas.invoice_fiscal_reconciliations WHERE invoice_id = '<id>';
 ```
 `differences` lista `{ field, local, authorized, delta, kind }`:
 - `kind = 'amount'` com `delta` de poucos centavos em vários tributos ⇒ provável regra de arredondamento da Sefin. Registrar o padrão (campo, valores, regime) e levar à revisão fiscal para ajustar a tolerância/arredondamento; **não** editar valores.

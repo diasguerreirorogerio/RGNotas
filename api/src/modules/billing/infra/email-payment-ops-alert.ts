@@ -31,7 +31,7 @@ export class EmailPaymentOpsAlert extends PaymentOpsAlert {
       this.config.get<string>('OPS_ALERT_EMAILS'),
     );
     if (recipients.length === 0) return;
-    const rendered = emailLayout(`[Corvo] ${alert.title}`, [
+    const rendered = emailLayout(`[RGNotas] ${alert.title}`, [
       paragraph(alert.explanation),
       details(alert.rows),
     ]);

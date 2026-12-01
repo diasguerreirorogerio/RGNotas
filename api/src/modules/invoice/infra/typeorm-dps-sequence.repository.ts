@@ -12,7 +12,7 @@ import { IDpsSequenceRepository } from '../domain/dps-sequence';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 
 /**
- * Test notes go to the Receita's Produção Restrita, one shared notebook per CNPJ that every Corvo
+ * Test notes go to the Receita's Produção Restrita, one shared notebook per CNPJ that every RGNotas
  * installation using that CNPJ writes into. Each installation counts on its own, so two of them
  * starting at 1 would repeat numbers (E0014). A test company therefore starts at a random high
  * number: the installations no longer meet. Live companies start at 0, because their numbering

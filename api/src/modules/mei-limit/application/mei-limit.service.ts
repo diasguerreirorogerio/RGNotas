@@ -36,7 +36,7 @@ const DEFAULT_LIMIT = 81000;
 
 /**
  * The yearly revenue limit of a MEI (R$ 81.000, `MEI_ANNUAL_LIMIT`; proportional in the year the
- * company opened). Year revenue is A (notes Corvo issued) + B (NFS-e issued outside Corvo and read
+ * company opened). Year revenue is A (notes RGNotas issued) + B (NFS-e issued outside RGNotas and read
  * from the national portal) + C (what the MEI typed). Only the live environment counts.
  */
 @Injectable()
@@ -114,7 +114,7 @@ export class MeiLimitService {
           year,
           CANCEL_EVENT_TYPES,
         )
-      : { corvo: 0, portal: 0, manual: 0 };
+      : { rgnotas: 0, portal: 0, manual: 0 };
     return {
       applicable,
       year,
@@ -185,7 +185,7 @@ export class MeiLimitService {
         year,
         limit: yearLimit(this.annualLimit(), result.figures.openingDate, year),
         revenueCents:
-          result.revenueCents.corvo +
+          result.revenueCents.rgnotas +
           result.revenueCents.portal +
           result.revenueCents.manual,
         noteCents: toCents(amount),

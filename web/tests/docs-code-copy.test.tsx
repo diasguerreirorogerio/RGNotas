@@ -17,7 +17,7 @@ describe("docs code blocks", () => {
     render(<DocBlocks blocks={tree.pages.llms.blocks} copy={tree.chrome.copy} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[0]);
 
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("CORVO_API_KEY")));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("RGNOTAS_API_KEY")));
     await screen.findByRole("button", { name: "Copied" });
   });
 
@@ -25,8 +25,8 @@ describe("docs code blocks", () => {
     for (const locale of ["en", "pt"]) {
       const block = getDocsTree(locale)!.pages.llms.blocks.find((item) => item.kind === "code");
       const code = block && block.kind === "code" ? block.code : "";
-      expect(code).toContain("corvo_test_");
-      expect(code).not.toContain("corvo_live_");
+      expect(code).toContain("rgnotas_test_");
+      expect(code).not.toContain("rgnotas_live_");
     }
   });
 });

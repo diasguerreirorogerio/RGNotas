@@ -55,7 +55,7 @@ const COMPANY_PROPERTIES = {
 export const MEI_LIMIT_GET_TOOL = {
   name: 'mei_limit_get',
   description:
-    'How much of the yearly MEI revenue limit (R$ 81.000, proportional in the year the company opened) a company already used. Only for a company whose fiscal profile is MEI: any other returns applicable: false. Returns the limit, the tolerance limit (20% above), revenue { total, corvo, portal, manual } (notes issued by Corvo, NFS-e issued elsewhere read from the national portal, and the value typed as billed outside Corvo), remaining, percentUsed and status (ok, near from 80%, exceeded above 100%, tolerance_exceeded above 120%). Up to 120% the MEI pays tax on the excess and becomes ME next year; above it the exclusion is retroactive to January. NF-e and NFC-e issued outside Corvo only count if set with mei_limit_set_manual_revenue. nfse_calculate, nfse_issue and nfe_validate already return a MEI_LIMIT_EXCEEDED or MEI_LIMIT_TOLERANCE_EXCEEDED warning when a note would pass the limit; they never block the note.',
+    'How much of the yearly MEI revenue limit (R$ 81.000, proportional in the year the company opened) a company already used. Only for a company whose fiscal profile is MEI: any other returns applicable: false. Returns the limit, the tolerance limit (20% above), revenue { total, rgnotas, portal, manual } (notes issued by RGNotas, NFS-e issued elsewhere read from the national portal, and the value typed as billed outside RGNotas), remaining, percentUsed and status (ok, near from 80%, exceeded above 100%, tolerance_exceeded above 120%). Up to 120% the MEI pays tax on the excess and becomes ME next year; above it the exclusion is retroactive to January. NF-e and NFC-e issued outside RGNotas only count if set with mei_limit_set_manual_revenue. nfse_calculate, nfse_issue and nfe_validate already return a MEI_LIMIT_EXCEEDED or MEI_LIMIT_TOLERANCE_EXCEEDED warning when a note would pass the limit; they never block the note.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -73,7 +73,7 @@ export const MEI_LIMIT_GET_TOOL = {
 export const MEI_LIMIT_SET_MANUAL_REVENUE_TOOL = {
   name: 'mei_limit_set_manual_revenue',
   description:
-    'Set the value a MEI company billed outside Corvo in a year (sales without a note, NF-e of other systems). It replaces the previous value (0 clears it), counts toward the yearly MEI limit and returns the updated limit like mei_limit_get.',
+    'Set the value a MEI company billed outside RGNotas in a year (sales without a note, NF-e of other systems). It replaces the previous value (0 clears it), counts toward the yearly MEI limit and returns the updated limit like mei_limit_get.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -81,7 +81,7 @@ export const MEI_LIMIT_SET_MANUAL_REVENUE_TOOL = {
       year: { type: 'integer', description: 'Calendar year.' },
       amount: {
         type: 'number',
-        description: 'Reais billed outside Corvo in that year, 2 decimals.',
+        description: 'Reais billed outside RGNotas in that year, 2 decimals.',
       },
     },
     required: ['year', 'amount'],

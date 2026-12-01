@@ -3,7 +3,7 @@ import type { AuthContext } from './auth-context';
 
 function request(key?: 'test' | 'live', header?: unknown, body?: unknown) {
   const req = {
-    headers: { 'x-corvo-environment': header },
+    headers: { 'x-rgnotas-environment': header },
     authContext: { apiKeyEnvironment: key } as AuthContext,
     body,
   };

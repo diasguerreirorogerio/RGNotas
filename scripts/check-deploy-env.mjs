@@ -20,7 +20,7 @@ for (const key of required) {
   if (!config[key] || /[<>]|example\.com|_placeholder/.test(config[key])) errors.push(`Configure ${key}.`);
 }
 if (config.NODE_ENV !== 'production') errors.push('NODE_ENV must be production.');
-if (config.CORVO_ENV_FILE && config.CORVO_ENV_FILE !== '.env') errors.push('Production must use deploy/.env.');
+if (config.RGNOTAS_ENV_FILE && config.RGNOTAS_ENV_FILE !== '.env') errors.push('Production must use deploy/.env.');
 if (config.STORAGE_PROVIDER !== 's3') errors.push('STORAGE_PROVIDER must be s3.');
 for (const [key, domain] of [['APP_ORIGIN', 'WEB_DOMAIN'], ['PUBLIC_API_URL', 'API_DOMAIN']]) {
   try {

@@ -327,7 +327,7 @@ export class InvoiceLifecycleService {
             ),
           }),
         );
-      // Cancelled by any route (Corvo, portal, substitution): the stored PDF gets its mark.
+      // Cancelled by any route (RGNotas, portal, substitution): the stored PDF gets its mark.
       if (applied && invoice.status === 'cancelled')
         await this.requestPdfRefresh(invoice);
       return applied;

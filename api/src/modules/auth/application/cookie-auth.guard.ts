@@ -60,7 +60,7 @@ export class CookieAuthGuard implements CanActivate {
     request.authContext = {
       ...(await this.authContextService.buildForAuthUser(
         session.authUserId,
-        'corvo',
+        'rgnotas',
         session.activeTenantId ?? undefined,
       )),
       sessionId: session.id,

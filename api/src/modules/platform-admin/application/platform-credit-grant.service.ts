@@ -26,7 +26,7 @@ export type CreditGrantInput = {
 };
 
 /** Customer-facing description: it reaches GET /credits/history, so it stays generic. */
-const GRANT_DESCRIPTION = 'Notas cedidas pela Corvo';
+const GRANT_DESCRIPTION = 'Notas cedidas pela RGNotas';
 
 function errorCode(error: unknown): string {
   if (error instanceof HttpException) {

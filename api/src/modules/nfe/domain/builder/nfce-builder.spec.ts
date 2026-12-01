@@ -31,7 +31,7 @@ const builderOf = (input: NfceInput, environment: 'test' | 'live' = 'test') =>
     .withNumber(1, 10)
     .withCnf('12345678')
     .withIssuedAt('2026-11-26T10:00:00-03:00')
-    .withVerProc('Corvo 0.0.1')
+    .withVerProc('RGNotas 0.0.1')
     .withSupplement({
       qrCodeBase: 'https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode',
       urlChave: 'https://www.homologacao.nfce.fazenda.sp.gov.br/consulta',
