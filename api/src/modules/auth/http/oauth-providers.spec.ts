@@ -8,7 +8,7 @@ const client = {
   clientId: 'id',
   clientSecret: 'secret',
   redirectUrl:
-    'https://rgnota.rgconnect.tech/api/proxy/v1/auth/oauth/x/callback',
+    'https://rgnotas.rgconnect.tech/api/proxy/v1/auth/oauth/x/callback',
 };
 
 const urlOf = (input: Parameters<typeof fetch>[0]): string =>

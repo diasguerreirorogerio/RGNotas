@@ -15,7 +15,7 @@ import {
 } from '../domain/mei-limit.repository';
 import { MeiLimitService } from './mei-limit.service';
 
-const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
+const DEFAULT_APP_URL = 'https://rgnotas.rgconnect.tech/app';
 
 export interface MeiNoticeSummary {
   tenants: number;

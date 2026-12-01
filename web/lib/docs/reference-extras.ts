@@ -4,7 +4,7 @@ import type { DocBlock, DocsLocale, EndpointBlock, ParamRow } from "./types";
  * Reference blocks for the public routes that have no hand-written entry in the
  * content trees. Both languages come from one builder so they cannot drift apart.
  * The shapes follow the public contract (docs/openapi/openapi.json, also served at
- * https://rgnota.rgconnect.tech/openapi.json): when a field changes there, change it here.
+ * https://rgnotas.rgconnect.tech/openapi.json): when a field changes there, change it here.
  */
 const FULL = ["full_access"];
 const READ = ["full_access", "invoices_view", "invoices_read_write"];

@@ -11,13 +11,13 @@ const GOOGLE = {
   clientId: 'gid',
   clientSecret: 'gsecret',
   redirectUrl:
-    'https://rgnota.rgconnect.tech/api/proxy/v1/auth/oauth/google/callback',
+    'https://rgnotas.rgconnect.tech/api/proxy/v1/auth/oauth/google/callback',
 };
 const GITHUB = {
   clientId: 'hid',
   clientSecret: 'hsecret',
   redirectUrl:
-    'https://rgnota.rgconnect.tech/api/proxy/v1/auth/oauth/github/callback',
+    'https://rgnotas.rgconnect.tech/api/proxy/v1/auth/oauth/github/callback',
 };
 
 function build(

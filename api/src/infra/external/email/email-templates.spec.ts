@@ -62,7 +62,7 @@ describe('email templates', () => {
   it('escapes user-provided text', () => {
     const email = welcomeEmail({
       name: '<script>x</script>',
-      dashboardUrl: 'https://rgnota.rgconnect.tech/app',
+      dashboardUrl: 'https://rgnotas.rgconnect.tech/app',
     });
     expect(email.html).not.toContain('<script>');
     expect(email.html).toContain('&lt;script&gt;');
@@ -73,12 +73,12 @@ describe('email templates', () => {
       planName: 'Pro',
       remaining: 3,
       total: 100,
-      billingUrl: 'https://rgnota.rgconnect.tech/app/billing',
+      billingUrl: 'https://rgnotas.rgconnect.tech/app/billing',
     });
     expect(email.html).toContain(
-      'href="https://rgnota.rgconnect.tech/app/billing"',
+      'href="https://rgnotas.rgconnect.tech/app/billing"',
     );
-    expect(email.text).toContain('https://rgnota.rgconnect.tech/app/billing');
+    expect(email.text).toContain('https://rgnotas.rgconnect.tech/app/billing');
     expect(email.html).toContain('Comprar créditos');
   });
 
@@ -87,7 +87,7 @@ describe('email templates', () => {
       planName: 'Pro',
       remaining: 3,
       total: 100,
-      billingUrl: 'https://rgnota.rgconnect.tech/app/billing',
+      billingUrl: 'https://rgnotas.rgconnect.tech/app/billing',
     };
     expect(creditsLowEmail({ ...base, daysLeft: 4 }).text).toContain(
       'No ritmo atual, seus créditos acabam em ~4 dias.',
@@ -102,12 +102,12 @@ describe('email templates', () => {
   it('explains a rejected invoice and links to the fix', () => {
     const email = invoiceRejectedHelpEmail({
       reason: 'Tire o número do cadastro.',
-      invoiceUrl: 'https://rgnota.rgconnect.tech/app/invoices/i1',
+      invoiceUrl: 'https://rgnotas.rgconnect.tech/app/invoices/i1',
     });
     expect(email.subject).toBe('Uma nota foi rejeitada');
     expect(email.text).toContain('O que aconteceu: Tire o número do cadastro.');
     expect(email.html).toContain(
-      'href="https://rgnota.rgconnect.tech/app/invoices/i1"',
+      'href="https://rgnotas.rgconnect.tech/app/invoices/i1"',
     );
     expect(email.html).toContain('Corrigir e emitir de novo');
     expect(email.text).not.toContain('!');
@@ -116,14 +116,14 @@ describe('email templates', () => {
   it('congratulates on the first invoice and points to the billing integration', () => {
     const sent = firstInvoiceEmail({
       customerEmailed: true,
-      integrationsUrl: 'https://rgnota.rgconnect.tech/app/integrations',
+      integrationsUrl: 'https://rgnotas.rgconnect.tech/app/integrations',
     });
     expect(sent.subject).toBe('Sua primeira nota fiscal saiu');
     expect(sent.text).toContain('enviada por e-mail ao seu cliente');
     expect(sent.text).toContain('agende as notas que se repetem');
     expect(sent.text).toContain('cadastre o seu contador');
     expect(sent.html).toContain(
-      'href="https://rgnota.rgconnect.tech/app/integrations"',
+      'href="https://rgnotas.rgconnect.tech/app/integrations"',
     );
     expect(sent.html).toContain('Conectar minha cobrança');
     expect(sent.text).not.toContain('!');
@@ -143,7 +143,7 @@ describe('email templates', () => {
       topCustomers: ['Ana Silva', 'Beta Ltda', 'Casa Verde'],
       rejected: 2,
       creditsRemaining: 38,
-      accountantUrl: 'https://rgnota.rgconnect.tech/app/companies/c1',
+      accountantUrl: 'https://rgnotas.rgconnect.tech/app/companies/c1',
     };
     const withAccountant = monthlySummaryEmail({
       ...input,
@@ -160,7 +160,7 @@ describe('email templates', () => {
     expect(withAccountant.text).toContain('Ainda restam 38 notas');
     expect(withAccountant.html).toContain('Enviar ao contador');
     expect(withAccountant.html).toContain(
-      'href="https://rgnota.rgconnect.tech/app/companies/c1"',
+      'href="https://rgnotas.rgconnect.tech/app/companies/c1"',
     );
     const without = monthlySummaryEmail({
       ...input,
@@ -179,13 +179,13 @@ describe('email templates', () => {
   it('reminds about an unpaid purchase and says nothing was charged', () => {
     const email = paymentPendingEmail({
       what: '50 notas',
-      billingUrl: 'https://rgnota.rgconnect.tech/app/billing',
+      billingUrl: 'https://rgnotas.rgconnect.tech/app/billing',
     });
     expect(email.subject).toBe('Seu pagamento ficou pendente');
     expect(email.text).toContain('comprar 50 notas');
     expect(email.text).toContain('Nada foi cobrado');
     expect(email.html).toContain(
-      'href="https://rgnota.rgconnect.tech/app/billing"',
+      'href="https://rgnotas.rgconnect.tech/app/billing"',
     );
     expect(email.html).toContain('Tentar de novo');
     expect(email.text).not.toContain('!');

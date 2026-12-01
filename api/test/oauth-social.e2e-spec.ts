@@ -9,7 +9,7 @@ import {
 jest.setTimeout(180_000);
 
 const CALLBACK =
-  'https://rgnota.rgconnect.tech/api/proxy/v1/auth/oauth/google/callback';
+  'https://rgnotas.rgconnect.tech/api/proxy/v1/auth/oauth/google/callback';
 
 describe('Social sign-in (e2e)', () => {
   let ctx: E2eTestApp;

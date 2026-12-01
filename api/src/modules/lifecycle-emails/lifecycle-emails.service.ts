@@ -54,7 +54,7 @@ import {
   type WeekIssued,
 } from './weekly-summary.model';
 
-const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
+const DEFAULT_APP_URL = 'https://rgnotas.rgconnect.tech/app';
 const HOUR_MS = 3_600_000;
 /** A purchase is reminded about from 24 hours after it started, for as long as 3 days. */
 const REMINDER_AFTER_MS = 24 * HOUR_MS;

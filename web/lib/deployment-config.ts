@@ -10,7 +10,7 @@ export interface DeploymentConfig {
  * What the web assumes when the config cannot be read (API blip, or an older API without the endpoint).
  *
  * Deliberate deviation from the spec (5.3), which says to assume the most restrictive mode: here the
- * fallback is cloud WITH billing, so rgnota.rgconnect.tech never loses its billing screens because of a failed fetch.
+ * fallback is cloud WITH billing, so rgnotas.rgconnect.tech never loses its billing screens because of a failed fetch.
  * A self-hosted instance runs a current API, so for it the endpoint answers and this value is not used.
  */
 export const CLOUD_DEFAULT_CONFIG: DeploymentConfig = {

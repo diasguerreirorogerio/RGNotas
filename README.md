@@ -139,7 +139,7 @@ The second call returns `202` with the invoice in `queued` state. Follow it with
 
 ## API clients
 
-There are no official SDKs yet. The API is REST with JSON, so any language with an HTTP client works: send the `X-API-Key` header and use the base URL `https://apirgnotas.rgconnect.tech/v1` (or your own API domain). The full contract is in [docs/openapi](docs/openapi) and at `https://rgnota.rgconnect.tech/openapi.json`; you can generate a client from it with a tool such as OpenAPI Generator. For AI agents, use the [MCP server](#ai-agents-mcp).
+There are no official SDKs yet. The API is REST with JSON, so any language with an HTTP client works: send the `X-API-Key` header and use the base URL `https://apirgnotas.rgconnect.tech/v1` (or your own API domain). The full contract is in [docs/openapi](docs/openapi) and at `https://rgnotas.rgconnect.tech/openapi.json`; you can generate a client from it with a tool such as OpenAPI Generator. For AI agents, use the [MCP server](#ai-agents-mcp).
 
 ## AI agents (MCP)
 
@@ -220,7 +220,7 @@ API and worker share backend code and run as separate production processes. Each
 | `/llms.txt` and `/llms-full.txt` (source: [web/lib/llms.ts](web/lib/llms.ts)) | The same documentation for AI tools. |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Run RGNotas on your own infrastructure (Compose, Caddy or Dokploy). |
 | [deploy/README.md](deploy/README.md) | Docker files and the tax calculator. |
-| [docs/openapi](docs/openapi) | The public API contract (`openapi.json`, also at `https://rgnota.rgconnect.tech/openapi.json`), its route table and its changelog. |
+| [docs/openapi](docs/openapi) | The public API contract (`openapi.json`, also at `https://rgnotas.rgconnect.tech/openapi.json`), its route table and its changelog. |
 | [docs/integrations](docs/integrations) | [How to build a connector](docs/integrations/new-connector.md) and the [design](docs/integrations/architecture.md) behind sales and payment integrations (design in Portuguese). |
 | [docs/architecture.md](docs/architecture.md) | How it works inside: outbox, credit ledger, transactions, statuses and queues, with diagrams (in Portuguese). |
 | [docs/fiscal](docs/fiscal) | Fiscal rules, examples, limitations, observability and runbooks, including NF-e and NFC-e (in Portuguese). |

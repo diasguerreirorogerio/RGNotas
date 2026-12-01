@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-// @vitest-environment-options {"url":"https://app.rgnota.rgconnect.tech/"}
+// @vitest-environment-options {"url":"https://app.rgnotas.rgconnect.tech/"}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // fbevents.js and gtag.js write these cookies with `domain=.<registrable-domain>`,
 // not host-only. A plain `localhost` run can't reproduce the bug this guards against:
 // jsdom/tough-cookie treat host-only `localhost` and `.localhost` as the same cookie
 // jar entry, so even a `path=/`-only delete happens to clear it there. On a real host
-// like `app.rgnota.rgconnect.tech` that's no longer true, which is why this test pins the URL.
+// like `app.rgnotas.rgconnect.tech` that's no longer true, which is why this test pins the URL.
 async function freshConsentModule() {
   vi.resetModules();
   return import("@/lib/consent");
@@ -16,7 +16,7 @@ beforeEach(() => {
   localStorage.clear();
   document.cookie.split(";").forEach((entry) => {
     const name = entry.split("=")[0]?.trim();
-    if (name) document.cookie = `${name}=; Max-Age=0; path=/; domain=.rgnota.rgconnect.tech`;
+    if (name) document.cookie = `${name}=; Max-Age=0; path=/; domain=.rgnotas.rgconnect.tech`;
   });
 });
 
@@ -26,11 +26,11 @@ afterEach(() => {
 });
 
 describe("cookie consent: revoke on a real registrable domain", () => {
-  it("revokeConsent clears _fbp/_fbc/_ga cookies set with domain=.rgnota.rgconnect.tech, tells the Pixel to revoke, resets to null and reloads", async () => {
-    document.cookie = "_fbp=fb.1.111.222; path=/; domain=.rgnota.rgconnect.tech";
-    document.cookie = "_fbc=fb.1.111.333; path=/; domain=.rgnota.rgconnect.tech";
-    document.cookie = "_ga=GA1.1.111.222; path=/; domain=.rgnota.rgconnect.tech";
-    document.cookie = "_ga_ABC123=GS1.1.111; path=/; domain=.rgnota.rgconnect.tech";
+  it("revokeConsent clears _fbp/_fbc/_ga cookies set with domain=.rgnotas.rgconnect.tech, tells the Pixel to revoke, resets to null and reloads", async () => {
+    document.cookie = "_fbp=fb.1.111.222; path=/; domain=.rgnotas.rgconnect.tech";
+    document.cookie = "_fbc=fb.1.111.333; path=/; domain=.rgnotas.rgconnect.tech";
+    document.cookie = "_ga=GA1.1.111.222; path=/; domain=.rgnotas.rgconnect.tech";
+    document.cookie = "_ga_ABC123=GS1.1.111; path=/; domain=.rgnotas.rgconnect.tech";
     localStorage.setItem("rgnotas_cookie_consent", "accepted");
     localStorage.setItem("rgnotas_cr_pending", "evt-1");
 

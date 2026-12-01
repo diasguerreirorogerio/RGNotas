@@ -43,7 +43,7 @@ export async function renderShareImage(slug: string): Promise<Response> {
               <img src={markSrc} width={44} height={44} alt="" />
               <div style={{ display: "flex", fontSize: 34, color: TEXT }}>RGNotas</div>
             </div>
-            <div style={{ display: "flex", fontSize: 26, color: MUTED }}>rgnota.rgconnect.tech/pt/blog</div>
+            <div style={{ display: "flex", fontSize: 26, color: MUTED }}>rgnotas.rgconnect.tech/pt/blog</div>
           </div>
         </div>
       </div>

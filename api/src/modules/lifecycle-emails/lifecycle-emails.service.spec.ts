@@ -74,7 +74,7 @@ function build(
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
   const config = {
-    get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
+    get: jest.fn().mockReturnValue('https://rgnotas.rgconnect.tech/app'),
   };
   const marker = { key: 'k', token: 't', ttlMs: 1 };
   const locks = {
@@ -135,7 +135,7 @@ describe('LifecycleEmailsService: first invoice', () => {
     expect(mail.to).toBe('dono@example.com');
     expect(mail.subject).toBe('Sua primeira nota fiscal saiu');
     expect(mail.html).toContain(
-      'https://rgnota.rgconnect.tech/app/integrations',
+      'https://rgnotas.rgconnect.tech/app/integrations',
     );
     expect(mail.text).toContain('enviada por e-mail ao seu cliente');
     expect(f.recipients.ownerEmailsFor).toHaveBeenCalledWith(tenantId);
@@ -240,7 +240,7 @@ describe('LifecycleEmailsService: monthly summary', () => {
     expect(mail.text).toContain('Ainda restam 38 notas');
     expect(mail.html).toContain('Cadastrar contador');
     expect(mail.html).toContain(
-      'https://rgnota.rgconnect.tech/app/companies/company-1',
+      'https://rgnotas.rgconnect.tech/app/companies/company-1',
     );
     expect(f.ledger.rows.has('monthly-summary|2026-10')).toBe(true);
     const [, start, end] = f.stats.monthSummary.mock.calls[0] as [
@@ -374,7 +374,7 @@ describe('LifecycleEmailsService: pending payment', () => {
     const [mail] = sent(f);
     expect(mail.subject).toBe('Seu pagamento ficou pendente');
     expect(mail.text).toContain('comprar 50 notas');
-    expect(mail.html).toContain('https://rgnota.rgconnect.tech/app/billing');
+    expect(mail.html).toContain('https://rgnotas.rgconnect.tech/app/billing');
     expect(f.ledger.rows.has('payment-pending|p1')).toBe(true);
   });
 

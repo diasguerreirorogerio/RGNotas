@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 
-// Optional: node scripts/setup-env.mjs --domain=rgnota.rgconnect.tech --api-domain=apirgnotas.rgconnect.tech [--force-deploy]
+// Optional: node scripts/setup-env.mjs --domain=rgnotas.rgconnect.tech --api-domain=apirgnotas.rgconnect.tech [--force-deploy]
 // --force-deploy replaces an existing deploy/.env (the old one is kept as deploy/.env.old).
 const args = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, value = 'true'] = arg.replace(/^--/, '').split('=');

@@ -57,9 +57,9 @@ describe("integrations page", () => {
 
   it("is indexable with canonical and hreflang", async () => {
     const meta = await integrationsMeta(params("en"));
-    expect(meta.alternates?.canonical).toBe("https://rgnota.rgconnect.tech/en/integrations");
-    expect(meta.alternates?.languages).toMatchObject({ pt: "https://rgnota.rgconnect.tech/pt/integrations" });
-    expect(meta.openGraph?.url).toBe("https://rgnota.rgconnect.tech/en/integrations");
+    expect(meta.alternates?.canonical).toBe("https://rgnotas.rgconnect.tech/en/integrations");
+    expect(meta.alternates?.languages).toMatchObject({ pt: "https://rgnotas.rgconnect.tech/pt/integrations" });
+    expect(meta.openGraph?.url).toBe("https://rgnotas.rgconnect.tech/en/integrations");
   });
 });
 
@@ -154,8 +154,8 @@ describe("NF-e and NFC-e pages", () => {
   it("both have English copy and canonical URLs", async () => {
     expect(renderToStaticMarkup(await NfePage(params("en")))).toContain("Available in test mode (homologação). Production coming soon.");
     expect(renderToStaticMarkup(await NfcePage(params("en")))).toContain("Available in test mode (homologação). Production coming soon.");
-    expect((await nfeMeta(params("pt"))).alternates?.canonical).toBe("https://rgnota.rgconnect.tech/pt/nf-e");
-    expect((await nfceMeta(params("en"))).alternates?.canonical).toBe("https://rgnota.rgconnect.tech/en/nfc-e");
+    expect((await nfeMeta(params("pt"))).alternates?.canonical).toBe("https://rgnotas.rgconnect.tech/pt/nf-e");
+    expect((await nfceMeta(params("en"))).alternates?.canonical).toBe("https://rgnotas.rgconnect.tech/en/nfc-e");
   });
 });
 
@@ -163,17 +163,17 @@ describe("routing", () => {
   it("lists the three pages in the sitemap in both languages", () => {
     const urls = sitemap().map((entry) => entry.url);
     for (const path of ["integrations", "nf-e", "nfc-e"]) {
-      expect(urls).toContain(`https://rgnota.rgconnect.tech/pt/${path}`);
-      expect(urls).toContain(`https://rgnota.rgconnect.tech/en/${path}`);
+      expect(urls).toContain(`https://rgnotas.rgconnect.tech/pt/${path}`);
+      expect(urls).toContain(`https://rgnotas.rgconnect.tech/en/${path}`);
     }
   });
 
   it("a page that is not public still gets the 404 rewrite", () => {
-    expect(proxy(new NextRequest("https://rgnota.rgconnect.tech/pt/nope")).headers.get("x-middleware-rewrite")).toContain("__not-found");
+    expect(proxy(new NextRequest("https://rgnotas.rgconnect.tech/pt/nope")).headers.get("x-middleware-rewrite")).toContain("__not-found");
   });
 
   it.each(["/pt/integrations", "/en/integrations", "/pt/nf-e", "/en/nfc-e"])("%s is public: no redirect to login", (path) => {
-    const response = proxy(new NextRequest(`https://rgnota.rgconnect.tech${path}`));
+    const response = proxy(new NextRequest(`https://rgnotas.rgconnect.tech${path}`));
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain("__not-found");
   });

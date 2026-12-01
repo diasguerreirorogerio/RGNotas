@@ -96,7 +96,7 @@ async function main() {
   const outputs: Record<string, string> = {
     'docs/openapi/openapi.json': json,
     'docs/openapi/openapi.yaml': dump(sorted, { lineWidth: 100, noRefs: true }),
-    // Served by the website at https://rgnota.rgconnect.tech/openapi.json
+    // Served by the website at https://rgnotas.rgconnect.tech/openapi.json
     'web/public/openapi.json': json,
   };
   const readme = join(root, 'docs', 'openapi', 'README.md');

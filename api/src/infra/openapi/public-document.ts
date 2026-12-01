@@ -593,7 +593,7 @@ export function toPublicDocument(
       contact: {
         name: 'RGNotas',
         email: 'contato@rgconnect.tech',
-        url: 'https://rgnota.rgconnect.tech',
+        url: 'https://rgnotas.rgconnect.tech',
       },
       license: {
         name: 'AGPL-3.0-only',
@@ -602,12 +602,12 @@ export function toPublicDocument(
     },
     externalDocs: {
       description: 'Guides and examples',
-      url: 'https://rgnota.rgconnect.tech/docs',
+      url: 'https://rgnotas.rgconnect.tech/docs',
     },
     servers: [
       {
         url: PRODUCTION_SERVER,
-        description: 'Production (rgnota.rgconnect.tech)',
+        description: 'Production (rgnotas.rgconnect.tech)',
       },
       {
         url: 'https://{host}/v1',

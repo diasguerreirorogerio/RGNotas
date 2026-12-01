@@ -140,7 +140,7 @@ A segunda chamada devolve `202` com a nota no estado `queued`. Acompanhe com `GE
 
 ## Clientes da API
 
-Ainda não há SDKs oficiais. A API é REST com JSON, então qualquer linguagem com um cliente HTTP funciona: envie o header `X-API-Key` e use a URL base `https://apirgnotas.rgconnect.tech/v1` (ou o domínio da sua própria API). O contrato completo está em [docs/openapi](docs/openapi) e em `https://rgnota.rgconnect.tech/openapi.json`; dá para gerar um cliente a partir dele com uma ferramenta como o OpenAPI Generator. Para agentes de IA, use o [servidor MCP](#agentes-de-ia-mcp).
+Ainda não há SDKs oficiais. A API é REST com JSON, então qualquer linguagem com um cliente HTTP funciona: envie o header `X-API-Key` e use a URL base `https://apirgnotas.rgconnect.tech/v1` (ou o domínio da sua própria API). O contrato completo está em [docs/openapi](docs/openapi) e em `https://rgnotas.rgconnect.tech/openapi.json`; dá para gerar um cliente a partir dele com uma ferramenta como o OpenAPI Generator. Para agentes de IA, use o [servidor MCP](#agentes-de-ia-mcp).
 
 ## Agentes de IA (MCP)
 
@@ -221,7 +221,7 @@ A API e o worker compartilham código de backend e rodam como processos separado
 | `/llms.txt` e `/llms-full.txt` (código: [web/lib/llms.ts](web/lib/llms.ts)) | A mesma documentação para ferramentas de IA. |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Rodar o RGNotas na sua própria infraestrutura (Compose, Caddy ou Dokploy), em inglês. |
 | [deploy/README.md](deploy/README.md) | Arquivos Docker e a calculadora de tributos. |
-| [docs/openapi](docs/openapi) | O contrato da API pública (`openapi.json`, também em `https://rgnota.rgconnect.tech/openapi.json`), a tabela de rotas e o changelog. |
+| [docs/openapi](docs/openapi) | O contrato da API pública (`openapi.json`, também em `https://rgnotas.rgconnect.tech/openapi.json`), a tabela de rotas e o changelog. |
 | [docs/integrations](docs/integrations) | [Como criar um conector](docs/integrations/new-connector.md) (em inglês) e o [desenho](docs/integrations/architecture.md) das integrações de vendas e pagamentos. |
 | [docs/architecture.md](docs/architecture.md) | Como funciona por dentro: outbox, ledger de créditos, transações, status e filas, com diagramas. |
 | [docs/fiscal](docs/fiscal) | Regras fiscais, exemplos, limitações, observabilidade e runbooks, incluindo NF-e e NFC-e. |

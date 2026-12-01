@@ -20,7 +20,7 @@ function build(
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
   const config = {
-    get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
+    get: jest.fn().mockReturnValue('https://rgnotas.rgconnect.tech/app'),
   };
   const locks = {
     acquire: jest.fn().mockResolvedValue(opts.first === false ? null : {}),
@@ -117,7 +117,7 @@ describe('AccountNoticeListener', () => {
     expect(message.text).not.toContain('IM do prestador');
     expect(message.html).toContain('Corrigir e emitir de novo');
     expect(message.html).toContain(
-      'https://rgnota.rgconnect.tech/app/invoices/i1',
+      'https://rgnotas.rgconnect.tech/app/invoices/i1',
     );
   });
 
@@ -304,7 +304,7 @@ describe('AccountNoticeListener', () => {
     ];
     expect(to).toBe('owner@x.com');
     expect(message.html).toContain(
-      'https://rgnota.rgconnect.tech/app/webhooks',
+      'https://rgnotas.rgconnect.tech/app/webhooks',
     );
     expect(message.html).toContain('nfse.invoice.authorized');
     expect(message.text).not.toMatch(/secret|signature|payload/i);
@@ -343,7 +343,7 @@ describe('AccountNoticeListener', () => {
     expect(to).toBe('new@x.com');
     expect(message.subject).toContain('Convite');
     expect(message.html).toContain(
-      'https://rgnota.rgconnect.tech/accept-invite#token=tok_123',
+      'https://rgnotas.rgconnect.tech/accept-invite#token=tok_123',
     );
     expect(message.html).not.toContain('accept-invite?token');
     // The invitee is greeted by the name the admin typed, and it cannot inject markup.
@@ -436,7 +436,7 @@ describe('AccountNoticeListener', () => {
         } as never,
         made.email as never,
         {
-          get: jest.fn().mockReturnValue('https://rgnota.rgconnect.tech/app'),
+          get: jest.fn().mockReturnValue('https://rgnotas.rgconnect.tech/app'),
         } as never,
         locks as never,
       );
