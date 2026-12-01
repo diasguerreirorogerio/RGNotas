@@ -15,7 +15,7 @@ import {
   type ReviewDocumentType,
 } from './infra/manual-review-warning.repository';
 
-const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
+const DEFAULT_APP_URL = 'https://rgnotas.rgconnect.tech/app';
 const DAY_MS = 86_400_000;
 /** Notes listed in one e-mail; the rest is counted. */
 const NOTES_PER_EMAIL = 10;

@@ -3,7 +3,7 @@ info:
   contact:
     email: contato@rgconnect.tech
     name: RGNotas
-    url: https://rgnota.rgconnect.tech
+    url: https://rgnotas.rgconnect.tech
   description: >-
     The RGNotas API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national
     system.
@@ -57,7 +57,7 @@ info:
   title: RGNotas API
   version: 0.4.0
 servers:
-  - description: Production (rgnota.rgconnect.tech)
+  - description: Production (rgnotas.rgconnect.tech)
     url: https://apirgnotas.rgconnect.tech/v1
   - description: 'Self-hosted instance: use the public API address (`PUBLIC_API_URL`) of your installation.'
     url: https://{host}/v1
@@ -99,7 +99,7 @@ tags:
     name: Health
 externalDocs:
   description: Guides and examples
-  url: https://rgnota.rgconnect.tech/docs
+  url: https://rgnotas.rgconnect.tech/docs
 paths:
   /billing/plan:
     get:

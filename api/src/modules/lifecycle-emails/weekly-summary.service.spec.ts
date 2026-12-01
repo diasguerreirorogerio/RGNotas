@@ -110,7 +110,7 @@ function build(
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
   const env: Record<string, string | undefined> = {
-    APP_URL: 'https://rgnota.rgconnect.tech/app',
+    APP_URL: 'https://rgnotas.rgconnect.tech/app',
     PUBLIC_API_URL:
       options.publicApi === null
         ? undefined
@@ -295,7 +295,7 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
       /^<https:\/\/apirgnotas\.rgconnect\.tech\/v1\/email-preferences\/weekly-summary\/unsubscribe\?token=/,
     );
     expect(mail.html).toContain(
-      'https://rgnota.rgconnect.tech/unsubscribe?token=',
+      'https://rgnotas.rgconnect.tech/unsubscribe?token=',
     );
   });
 

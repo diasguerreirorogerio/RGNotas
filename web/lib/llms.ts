@@ -55,7 +55,7 @@ RGNotas registers issuer companies, stores their A1 certificates, calculates tax
 - Saved customers: after an invoice with a customer is accepted, RGNotas keeps the CPF/CNPJ, the name and the email. On the next invoice for the same document, \`customer.taxId\` alone is enough: the \`name\` is filled from the saved customer (what the request carries always wins; without a saved customer the name falls back to \`Consumidor\`). Manage them with \`GET /v1/customers?search=\`, \`GET\`, \`PATCH\` and \`DELETE /v1/customers/:taxId\`. MCP tools: \`customer_list\`, \`customer_update\`, \`customer_delete\`.
 - Customer abroad: send \`customer.foreign\` (\`taxId\` or \`noTaxIdReason\`, \`country\` in ISO2 other than BR, \`postalCode\`, \`city\`, \`region\`, \`street\`, \`number\`, \`district\`) instead of \`customer.taxId\`; \`customer.name\` is then required. The DPS identifies the customer by NIF with the address abroad. It does not declare a service export: the tax treatment does not change, and exports are not supported yet.
 - Substitution: \`POST /v1/invoices/:id/substitute\` with a \`description\` (15 to 255 characters) issues a new invoice that replaces an \`authorized\` one; only \`service.description\`, \`purchaseOrder\` and \`notes\` can change (for MEI and Simples Nacional the Sefin refuses a substitute that changes the customer, the competence date or the amount). It answers \`202\` with the substitute in \`queued\` and \`substitutesInvoiceId\`. The original becomes \`cancelled\` only after the substitute is authorized (webhook \`nfse.invoice.cancelled\` with \`substitutedBy\`); a refusal leaves it authorized. The substitute uses a credit. An invoice that is not \`authorized\` returns \`409 ERROR_INVOICE_NOT_SUBSTITUTABLE\`. MCP tool: \`nfse_substitute\`.
-- API clients: there are no official SDKs yet. The API is REST with JSON; generate a client in any language from the OpenAPI contract at https://rgnota.rgconnect.tech/openapi.json.
+- API clients: there are no official SDKs yet. The API is REST with JSON; generate a client in any language from the OpenAPI contract at https://rgnotas.rgconnect.tech/openapi.json.
 - Open source: the API, the worker and the dashboard are public under AGPL-3.0 at https://github.com/diasguerreirorogerio/RGNotas, and can be self-hosted with Docker Compose (see SELF_HOSTING.md in the repository).
 - Multi-company: one account can hold many issuer companies, each with its own certificate.
 - Pricing: the first 5 invoices are free (no plan needed, no credit card) and the sandbox is always free. Plans Solo, Equipe, Empresa and Escala (monthly, or annual with 30% off) and single invoices at R$ 0,99 are public at \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. There is no overage billing.`;
@@ -84,7 +84,7 @@ A RGNotas cadastra empresas emissoras, guarda os certificados A1, calcula os tri
 - Cliente no exterior: envie \`customer.foreign\` (\`taxId\` ou \`noTaxIdReason\`, \`country\` em ISO2 diferente de BR, \`postalCode\`, \`city\`, \`region\`, \`street\`, \`number\`, \`district\`) no lugar de \`customer.taxId\`; \`customer.name\` passa a ser obrigatório. Não declara exportação de serviço: a tributação não muda.
 - Substituição: \`POST /v1/invoices/:id/substitute\` com \`description\` (15 a 255 caracteres) emite uma nota que substitui uma \`authorized\`; só mudam \`service.description\`, \`purchaseOrder\` e \`notes\`. A original só passa a \`cancelled\` depois de a substituta ser autorizada. A substituta usa um crédito. No MCP: \`nfse_substitute\`.
 - Código aberto: a API, o worker e o painel são públicos sob a AGPL-3.0 em https://github.com/diasguerreirorogerio/RGNotas e podem ser hospedados por você com Docker Compose (veja SELF_HOSTING.md no repositório).
-- Clientes da API: ainda não há SDKs oficiais. A API é REST com JSON; gere um cliente em qualquer linguagem pelo contrato OpenAPI em https://rgnota.rgconnect.tech/openapi.json.
+- Clientes da API: ainda não há SDKs oficiais. A API é REST com JSON; gere um cliente em qualquer linguagem pelo contrato OpenAPI em https://rgnotas.rgconnect.tech/openapi.json.
 - Preço: as 5 primeiras notas são grátis (sem plano e sem cartão) e a homologação é sempre grátis. Planos Solo, Equipe, Empresa e Escala (mensal, ou anual com 30% de desconto) e notas avulsas a R$ 0,99 em \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. Não há cobrança de excedente.`;
 
 interface Labels {
@@ -110,7 +110,7 @@ const LABELS: Record<SeoLocale, Labels> = {
     fullDesc: "Every documentation page in English, for AI tools.",
     other: "Documentação em português (llms.txt)",
     otherDesc: "The same index in Brazilian Portuguese.",
-    legal: "[Privacy notice](https://rgnota.rgconnect.tech/en/privacy), [Terms of service](https://rgnota.rgconnect.tech/en/terms) and [Data processing addendum](https://rgnota.rgconnect.tech/en/dpa).",
+    legal: "[Privacy notice](https://rgnotas.rgconnect.tech/en/privacy), [Terms of service](https://rgnotas.rgconnect.tech/en/terms) and [Data processing addendum](https://rgnotas.rgconnect.tech/en/dpa).",
     title: "RGNotas API documentation",
   },
   pt: {
@@ -122,7 +122,7 @@ const LABELS: Record<SeoLocale, Labels> = {
     fullDesc: "Todas as páginas da documentação em português, para ferramentas de IA.",
     other: "English documentation (llms.txt)",
     otherDesc: "O mesmo índice em inglês.",
-    legal: "[Aviso de privacidade](https://rgnota.rgconnect.tech/pt/privacy), [Termos de uso](https://rgnota.rgconnect.tech/pt/terms) e [Adendo de tratamento de dados](https://rgnota.rgconnect.tech/pt/dpa).",
+    legal: "[Aviso de privacidade](https://rgnotas.rgconnect.tech/pt/privacy), [Termos de uso](https://rgnotas.rgconnect.tech/pt/terms) e [Adendo de tratamento de dados](https://rgnotas.rgconnect.tech/pt/dpa).",
     title: "Documentação da API RGNotas",
   },
 };

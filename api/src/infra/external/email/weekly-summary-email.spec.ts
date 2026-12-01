@@ -10,12 +10,12 @@ const full: WeeklySummaryEmailInput = {
   attention: [
     {
       text: '2 notas rejeitadas',
-      url: 'https://rgnota.rgconnect.tech/app/invoices',
+      url: 'https://rgnotas.rgconnect.tech/app/invoices',
     },
     { text: 'Certificado A1 de Acme vence em 12 dias' },
   ],
-  dashboardUrl: 'https://rgnota.rgconnect.tech/app/',
-  unsubscribeUrl: 'https://rgnota.rgconnect.tech/unsubscribe?token=abc',
+  dashboardUrl: 'https://rgnotas.rgconnect.tech/app/',
+  unsubscribeUrl: 'https://rgnotas.rgconnect.tech/unsubscribe?token=abc',
   stats: {
     count: 47,
     total: 'R$ 38.420',
@@ -83,7 +83,7 @@ describe('weeklySummaryEmail', () => {
       '↑ 12% nas notas · ↓ 3% no valor vs. semana passada',
     );
     expect(text).toContain(
-      '· 2 notas rejeitadas → https://rgnota.rgconnect.tech/app/invoices',
+      '· 2 notas rejeitadas → https://rgnotas.rgconnect.tech/app/invoices',
     );
     expect(text).toContain('NFS-e: 47 · R$ 38.420,00');
     expect(text).toContain('Equipe RGNotas');

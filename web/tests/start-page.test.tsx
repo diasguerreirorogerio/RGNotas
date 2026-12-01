@@ -32,15 +32,15 @@ describe("start page", () => {
   it("is indexable with canonical and hreflang", async () => {
     const meta = await generateMetadata(params("en"));
     expect(meta.robots).toBeUndefined();
-    expect(meta.alternates?.canonical).toBe("https://rgnota.rgconnect.tech/en/start");
-    expect(meta.alternates?.languages).toMatchObject({ pt: "https://rgnota.rgconnect.tech/pt/start" });
+    expect(meta.alternates?.canonical).toBe("https://rgnotas.rgconnect.tech/en/start");
+    expect(meta.alternates?.languages).toMatchObject({ pt: "https://rgnotas.rgconnect.tech/pt/start" });
   });
 
   it("redirects /signup permanently to the start page", () => {
-    const root = proxy(new NextRequest("https://rgnota.rgconnect.tech/signup", { headers: { cookie: "NEXT_LOCALE=pt" } }));
+    const root = proxy(new NextRequest("https://rgnotas.rgconnect.tech/signup", { headers: { cookie: "NEXT_LOCALE=pt" } }));
     expect(root.status).toBe(308);
     expect(new URL(root.headers.get("location")!).pathname).toBe("/pt/start");
-    const en = proxy(new NextRequest("https://rgnota.rgconnect.tech/en/signup"));
+    const en = proxy(new NextRequest("https://rgnotas.rgconnect.tech/en/signup"));
     expect(new URL(en.headers.get("location")!).pathname).toBe("/en/start");
   });
 });

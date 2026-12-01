@@ -3128,7 +3128,7 @@
     "description": "The same open source code (AGPL-3.0 license). Run it on your own server or use ours.",
     "cloud": {
       "name": "RGNotas Cloud",
-      "tagline": "Hosted at rgnota.rgconnect.tech. We look after the server.",
+      "tagline": "Hosted at rgnotas.rgconnect.tech. We look after the server.",
       "cta": "Start on Cloud",
       "rows": {
         "price": "From R$ 59.90/month, by card or Pix.",
@@ -3570,7 +3570,7 @@
       },
       "opensource": {
         "q": "Is RGNotas open source? Can I run it myself?",
-        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at rgnota.rgconnect.tech (RGNotas Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
+        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at rgnotas.rgconnect.tech (RGNotas Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
         "link": "See the code on GitHub"
       }
     }

@@ -55,7 +55,7 @@ export type EnqueueSchedulePausedInput = {
   reason: string;
 };
 
-const DEFAULT_APP_URL = 'https://rgnota.rgconnect.tech/app';
+const DEFAULT_APP_URL = 'https://rgnotas.rgconnect.tech/app';
 
 /** APP_URL may be the site origin or already end with /app; the pages live under /app/... */
 function appPage(appUrl: string, path: string): string {

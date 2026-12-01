@@ -17,11 +17,11 @@ describe("page metadata", () => {
   });
   it("gives every page its own canonical and both languages", () => {
     expect(localizedAlternates("pt", "/docs/invoices")).toEqual({
-      canonical: "https://rgnota.rgconnect.tech/pt/docs/invoices",
+      canonical: "https://rgnotas.rgconnect.tech/pt/docs/invoices",
       languages: {
-        en: "https://rgnota.rgconnect.tech/en/docs/invoices",
-        pt: "https://rgnota.rgconnect.tech/pt/docs/invoices",
-        "x-default": "https://rgnota.rgconnect.tech/pt/docs/invoices",
+        en: "https://rgnotas.rgconnect.tech/en/docs/invoices",
+        pt: "https://rgnotas.rgconnect.tech/pt/docs/invoices",
+        "x-default": "https://rgnotas.rgconnect.tech/pt/docs/invoices",
       },
     });
   });
@@ -56,7 +56,7 @@ describe("title and description fit", () => {
 
   it("gives a page its own canonical", () => {
     const meta = pageMetadata({ locale: "pt", path: "/status", title: "Status do serviço", description: "Estado da API." });
-    expect(meta.alternates?.canonical).toBe("https://rgnota.rgconnect.tech/pt/status");
+    expect(meta.alternates?.canonical).toBe("https://rgnotas.rgconnect.tech/pt/status");
   });
 });
 
@@ -186,33 +186,33 @@ describe("robots and sitemap", () => {
             "userAgent": "Applebot-Extended",
           },
         ],
-        "sitemap": "https://rgnota.rgconnect.tech/sitemap.xml",
+        "sitemap": "https://rgnotas.rgconnect.tech/sitemap.xml",
       }
     `);
   });
 
-  it("publishes only https://rgnota.rgconnect.tech, with no query string", () => {
+  it("publishes only https://rgnotas.rgconnect.tech, with no query string", () => {
     for (const entry of sitemap()) {
-      expect(entry.url.startsWith("https://rgnota.rgconnect.tech/")).toBe(true);
+      expect(entry.url.startsWith("https://rgnotas.rgconnect.tech/")).toBe(true);
       expect(entry.url.includes("?")).toBe(false);
     }
-    expect(robots().sitemap).toBe("https://rgnota.rgconnect.tech/sitemap.xml");
+    expect(robots().sitemap).toBe("https://rgnotas.rgconnect.tech/sitemap.xml");
   });
 
   it("lists every page in both languages with hreflang alternates", () => {
     const entries = sitemap();
     const urls = entries.map((entry) => entry.url);
-    expect(urls).toContain("https://rgnota.rgconnect.tech/en");
-    expect(urls).toContain("https://rgnota.rgconnect.tech/pt");
+    expect(urls).toContain("https://rgnotas.rgconnect.tech/en");
+    expect(urls).toContain("https://rgnotas.rgconnect.tech/pt");
     for (const slug of DOC_SLUGS) {
-      expect(urls).toContain(`https://rgnota.rgconnect.tech/en/docs/${slug}`);
-      expect(urls).toContain(`https://rgnota.rgconnect.tech/pt/docs/${slug}`);
+      expect(urls).toContain(`https://rgnotas.rgconnect.tech/en/docs/${slug}`);
+      expect(urls).toContain(`https://rgnotas.rgconnect.tech/pt/docs/${slug}`);
     }
     expect(new Set(urls).size).toBe(urls.length);
-    expect(entries[0].alternates?.languages).toMatchObject({ en: "https://rgnota.rgconnect.tech/en", pt: "https://rgnota.rgconnect.tech/pt", "x-default": "https://rgnota.rgconnect.tech/pt" });
+    expect(entries[0].alternates?.languages).toMatchObject({ en: "https://rgnotas.rgconnect.tech/en", pt: "https://rgnotas.rgconnect.tech/pt", "x-default": "https://rgnotas.rgconnect.tech/pt" });
     for (const entry of entries) {
       const xDefault = entry.alternates?.languages?.["x-default" as keyof typeof entry.alternates.languages];
-      expect(xDefault).toMatch(/^https:\/\/rgnota\.rgconnect\.tech\/pt(\/|$)/);
+      expect(xDefault).toMatch(/^https:\/\/rgnotas\.rgconnect\.tech\/pt(\/|$)/);
     }
   });
 });
@@ -230,8 +230,8 @@ describe("llms-full", () => {
 describe("start page", () => {
   it("is in the sitemap in both languages, and /login stays blocked", () => {
     const urls = sitemap().map((entry) => entry.url);
-    expect(urls).toContain("https://rgnota.rgconnect.tech/pt/start");
-    expect(urls).toContain("https://rgnota.rgconnect.tech/en/start");
+    expect(urls).toContain("https://rgnotas.rgconnect.tech/pt/start");
+    expect(urls).toContain("https://rgnotas.rgconnect.tech/en/start");
     for (const rule of [robots().rules].flat() as { disallow: string[] }[]) expect(rule.disallow).toContain("/login");
   });
 });
@@ -243,7 +243,7 @@ describe("sitemap coverage", () => {
     const dir = join(__dirname, "..", "app", "[locale]");
     const pages = readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory() && existsSync(join(dir, name, "page.tsx")));
     const urls = sitemap().map((entry) => entry.url);
-    for (const name of pages) expect(urls).toContain(`https://rgnota.rgconnect.tech/pt/${name}`);
+    for (const name of pages) expect(urls).toContain(`https://rgnotas.rgconnect.tech/pt/${name}`);
     for (const entry of sitemap()) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

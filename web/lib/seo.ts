@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 /**
  * Public origin. Sitemaps, canonicals and in-app redirects must use this host.
  */
-export const SITE_URL = "https://rgnota.rgconnect.tech";
+export const SITE_URL = "https://rgnotas.rgconnect.tech";
 /**
  * Other hosts that serve the same site and must 301 to SITE_URL in one hop (for example an apex
  * domain in front of a www origin). Empty: the site has a single host.
