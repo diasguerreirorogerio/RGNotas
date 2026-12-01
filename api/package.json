@@ -94,7 +94,7 @@
     "libphonenumber-js": "1.13.16",
     "luxon": "~3.7.0",
     "multer": "2.5.0",
-    "nanoid": "3",
+    "nanoid": "6",
     "nestjs-pino": "^4.6.1",
     "node-forge": "1.4.3",
     "open-nfse": "file:../vendor/open-nfse",
