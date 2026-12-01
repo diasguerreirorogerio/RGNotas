@@ -42,7 +42,7 @@ describe('S3DocumentStorage by DocumentRef', () => {
     mockSend.mockResolvedValue({});
     const config = {
       get: jest.fn((key: string) =>
-        key === 'storage.s3Bucket' ? 'corvo-nfse' : undefined,
+        key === 'storage.s3Bucket' ? 'rgnotas-nfse' : undefined,
       ),
     } as unknown as ConfigService;
     storage = new S3DocumentStorage(config, {
@@ -59,7 +59,7 @@ describe('S3DocumentStorage by DocumentRef', () => {
     );
     expect(key).toBe('t-1/test/nfe/doc-1/nfe-proc.xml');
     expect(sent().args).toMatchObject({
-      Bucket: 'corvo-nfse',
+      Bucket: 'rgnotas-nfse',
       Key: 't-1/test/nfe/doc-1/nfe-proc.xml',
       ContentType: 'application/xml',
       Body: '<nfeProc/>',

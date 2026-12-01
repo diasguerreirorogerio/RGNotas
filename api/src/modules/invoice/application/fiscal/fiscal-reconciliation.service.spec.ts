@@ -196,7 +196,7 @@ describe('FiscalReconciliationService', () => {
       const metric = resource.metrics.find(
         (candidate) =>
           candidate.descriptor.name ===
-          'corvo.fiscal.reconciliation.mismatch.total',
+          'rgnotas.fiscal.reconciliation.mismatch.total',
       );
       if (metric)
         return metric.dataPoints.reduce(

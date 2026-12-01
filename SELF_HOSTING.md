@@ -1,6 +1,6 @@
-# Self-hosting Corvo NFS-e
+# Self-hosting RGNotas NFS-e
 
-Run Corvo on your own infrastructure with Docker Compose. Use the local stack to explore the application, then configure production with your domains and external services.
+Run RGNotas on your own infrastructure with Docker Compose. Use the local stack to explore the application, then configure production with your domains and external services.
 
 ## Choose an environment
 
@@ -10,17 +10,17 @@ Run Corvo on your own infrastructure with Docker Compose. Use the local stack to
 | Production on Dokploy | `deploy/docker-compose.dokploy.yml` | `deploy/.env` (pasted in Dokploy) | External S3 bucket |
 | Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | LocalStack |
 
-Production and local stacks use separate project names and volumes: `corvo-nfse` and `corvo-nfse-local`. Both publish web and API on the same default host ports, so run one at a time or change the ports for one stack.
+Production and local stacks use separate project names and volumes: `rgnotas-nfse` and `rgnotas-nfse-local`. Both publish web and API on the same default host ports, so run one at a time or change the ports for one stack.
 
-The local containers use `NODE_ENV=development` so browser sessions work over HTTP on localhost. The fiscal `test`/`live` setting is separate and uses the `x-corvo-environment` header.
+The local containers use `NODE_ENV=development` so browser sessions work over HTTP on localhost. The fiscal `test`/`live` setting is separate and uses the `x-rgnotas-environment` header.
 
 ## Generate your env files
 
 Install Docker with Compose v2 and Node.js 24. Yarn is optional for Docker; install Yarn 1.22.22 if you want to use the root command shortcuts.
 
 ```bash
-git clone https://github.com/corvo-technology/corvo-nfse.git
-cd corvo-nfse
+git clone https://github.com/corvo-technology/rgnotas-nfse.git
+cd rgnotas-nfse
 node scripts/setup-env.mjs
 ```
 
@@ -45,7 +45,7 @@ docker compose --env-file deploy/.env.local \
 
 Open the dashboard at `http://localhost:4000` and the API reference at `http://localhost:4000/en/docs`. The API listens at `http://localhost:3000/v1`.
 
-The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and LocalStack. LocalStack creates the `corvo-nfse` bucket automatically. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
+The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and LocalStack. LocalStack creates the `rgnotas-nfse` bucket automatically. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
 
 ### Email and billing
 
@@ -54,7 +54,7 @@ Local services can start with the generated configuration. Signing in by email c
 ```dotenv
 RESEND_API_KEY=your_email_provider_api_key
 RESEND_BASE_URL=https://api.millionsend.com
-EMAIL_FROM=Corvo <noreply@yourdomain.com>
+EMAIL_FROM=RGNotas <noreply@yourdomain.com>
 ```
 
 Use a sender authorized by your provider. In `self_hosted` mode there is no billing to test. The Stripe placeholder values are ignored.
@@ -130,11 +130,11 @@ Production uses an external S3 bucket. The endpoint must also be reachable by cl
 
 Route the frontend domain to service `web`, internal port `3000`, and the API domain to service `api`, internal port `3000`. Enable HTTPS in your hosting platform. The worker does not need a public domain.
 
-The frontend reaches the backend internally through `http://api:3000` (plain Compose) or, with Dokploy, through the unique network name `http://corvo-nfse-api:3000`, so another app on the shared `dokploy-network` that also has a service called `api` can never receive the web's cookies and proxy secret. Dokploy needs `PROXY_SHARED_SECRET` set; `check-deploy-env` refuses to continue without it. Browser requests go through the frontend's same-origin API proxy. `APP_ORIGIN` must match the public browser origin exactly so mutations pass the origin check and secure session cookies work.
+The frontend reaches the backend internally through `http://api:3000` (plain Compose) or, with Dokploy, through the unique network name `http://rgnotas-nfse-api:3000`, so another app on the shared `dokploy-network` that also has a service called `api` can never receive the web's cookies and proxy secret. Dokploy needs `PROXY_SHARED_SECRET` set; `check-deploy-env` refuses to continue without it. Browser requests go through the frontend's same-origin API proxy. `APP_ORIGIN` must match the public browser origin exactly so mutations pass the origin check and secure session cookies work.
 
 ### Government portal pause and certificates
 
-The shared pause (circuit breaker) for the government portal opens only when failures come from at least `NFSE_PORTAL_BREAKER_MIN_TENANTS` different accounts (default `2`), so one account with a bad certificate cannot stop everybody. If you run Corvo for a single account, set it to `1`. Certificate upload only accepts A1 certificates issued by an ICP-Brasil authority.
+The shared pause (circuit breaker) for the government portal opens only when failures come from at least `NFSE_PORTAL_BREAKER_MIN_TENANTS` different accounts (default `2`), so one account with a bad certificate cannot stop everybody. If you run RGNotas for a single account, set it to `1`. Certificate upload only accepts A1 certificates issued by an ICP-Brasil authority.
 
 ### Dokploy
 
@@ -170,49 +170,49 @@ Email login codes and invoice e-mails use your email provider. Invoice e-mails c
 
 ## Using the SDKs and the CLI with your instance
 
-The official SDKs and the `corvo` CLI call `https://api.corvo.tech` by default. To use them with your own server, change the base URL and use an API key from your own dashboard (**API keys**; `corvo_test_...` for test, `corvo_live_...` for live).
+The official SDKs and the `rgnotas` CLI call `https://api.corvo.tech` by default. To use them with your own server, change the base URL and use an API key from your own dashboard (**API keys**; `rgnotas_test_...` for test, `rgnotas_live_...` for live).
 
 The base URL is your API domain **without `/v1`** (the SDKs add `/v1` themselves): for example `https://api.yourdomain.com`, or `http://localhost:3000` on the local stack. Plain `http://` is accepted only for localhost and private addresses.
 
 Every SDK reads two environment variables, so this works in any language:
 
 ```bash
-export CORVO_BASE_URL=https://api.yourdomain.com
-export CORVO_API_KEY=corvo_test_your_key
+export RGNOTAS_BASE_URL=https://api.yourdomain.com
+export RGNOTAS_API_KEY=rgnotas_test_your_key
 ```
 
 You can also set the base URL in code:
 
 | Language | Install | Set the base URL | Repository |
 | --- | --- | --- | --- |
-| Node.js | `npm install corvo-nfse-node` | `baseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-node](https://github.com/corvo-technology/corvo-nfse-node) |
-| Python | `pip install corvo-nfse` | `base_url=` argument or `CORVO_BASE_URL` | [corvo-nfse-python](https://github.com/corvo-technology/corvo-nfse-python) |
-| Go | `go get github.com/corvo-technology/corvo-nfse-go` | `BaseURL` in `Options` or `CORVO_BASE_URL` | [corvo-nfse-go](https://github.com/corvo-technology/corvo-nfse-go) |
-| PHP | `composer require corvo-technology/corvo-nfse` | `'base_url'` option or `CORVO_BASE_URL` | [corvo-nfse-php](https://github.com/corvo-technology/corvo-nfse-php) |
-| Ruby | `gem install corvo-nfse` | `base_url:` argument or `CORVO_BASE_URL` | [corvo-nfse-ruby](https://github.com/corvo-technology/corvo-nfse-ruby) |
-| Rust | `cargo add corvo-nfse` | `.base_url(...)` or `CORVO_BASE_URL` | [corvo-nfse-rust](https://github.com/corvo-technology/corvo-nfse-rust) |
-| Java | Maven `tech.corvo:corvo-nfse` | `.baseUrl(...)` or `CORVO_BASE_URL` | [corvo-nfse-java](https://github.com/corvo-technology/corvo-nfse-java) |
-| Elixir | `{:corvo_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `CORVO_BASE_URL` | [corvo-nfse-elixir](https://github.com/corvo-technology/corvo-nfse-elixir) |
-| .NET | `dotnet add package Corvo.Nfse` | `BaseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-dotnet](https://github.com/corvo-technology/corvo-nfse-dotnet) |
+| Node.js | `npm install rgnotas-nfse-node` | `baseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-node](https://github.com/corvo-technology/rgnotas-nfse-node) |
+| Python | `pip install rgnotas-nfse` | `base_url=` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-python](https://github.com/corvo-technology/rgnotas-nfse-python) |
+| Go | `go get github.com/corvo-technology/rgnotas-nfse-go` | `BaseURL` in `Options` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-go](https://github.com/corvo-technology/rgnotas-nfse-go) |
+| PHP | `composer require corvo-technology/rgnotas-nfse` | `'base_url'` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-php](https://github.com/corvo-technology/rgnotas-nfse-php) |
+| Ruby | `gem install rgnotas-nfse` | `base_url:` argument or `RGNOTAS_BASE_URL` | [rgnotas-nfse-ruby](https://github.com/corvo-technology/rgnotas-nfse-ruby) |
+| Rust | `cargo add rgnotas-nfse` | `.base_url(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-rust](https://github.com/corvo-technology/rgnotas-nfse-rust) |
+| Java | Maven `tech.rgnotas:rgnotas-nfse` | `.baseUrl(...)` or `RGNOTAS_BASE_URL` | [rgnotas-nfse-java](https://github.com/corvo-technology/rgnotas-nfse-java) |
+| Elixir | `{:rgnotas_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-elixir](https://github.com/corvo-technology/rgnotas-nfse-elixir) |
+| .NET | `dotnet add package RGNotas.Nfse` | `BaseUrl` option or `RGNOTAS_BASE_URL` | [rgnotas-nfse-dotnet](https://github.com/corvo-technology/rgnotas-nfse-dotnet) |
 
 ### CLI
 
 ```bash
-npm install -g corvo-nfse-node
+npm install -g rgnotas-nfse-node
 
 # one-off, with flags
-corvo --base-url https://api.yourdomain.com --api-key corvo_test_your_key <command>
+rgnotas --base-url https://api.yourdomain.com --api-key rgnotas_test_your_key <command>
 
 # or with environment variables
-export CORVO_BASE_URL=https://api.yourdomain.com
-export CORVO_API_KEY=corvo_test_your_key
+export RGNOTAS_BASE_URL=https://api.yourdomain.com
+export RGNOTAS_API_KEY=rgnotas_test_your_key
 
-# or save them once in ~/.config/corvo/config.json
-corvo config set baseUrl https://api.yourdomain.com
-corvo config set apiKey corvo_test_your_key
+# or save them once in ~/.config/rgnotas/config.json
+rgnotas config set baseUrl https://api.yourdomain.com
+rgnotas config set apiKey rgnotas_test_your_key
 ```
 
-Precedence: flags, then environment variables, then the saved file. Run `corvo --help` to see the commands.
+Precedence: flags, then environment variables, then the saved file. Run `rgnotas --help` to see the commands.
 
 The SDKs are being updated to contract 0.4.0. NF-e and NFC-e support arrives with contract 0.4.0.
 

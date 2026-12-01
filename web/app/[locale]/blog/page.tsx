@@ -90,7 +90,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
         <section aria-labelledby="quem-somos" className="mt-24 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
           <div>
             <h2 id="quem-somos" className="max-w-[16ch] text-[clamp(28px,4vw,38px)] font-semibold leading-[1.1] tracking-[-0.02em] text-balance">
-              A Corvo emite a nota de serviço por você.
+              A RGNotas emite a nota de serviço por você.
             </h2>
             <p className="mt-4 max-w-[44ch] text-[16px] leading-[1.7] text-text-3 text-pretty">
               Para MEI e empresas do Simples Nacional. Você cadastra a empresa uma vez e escolhe o jeito que couber no seu dia.

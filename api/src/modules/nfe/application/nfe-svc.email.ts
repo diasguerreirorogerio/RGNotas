@@ -23,7 +23,7 @@ const rows = (input: SvcEmailInput): Array<[string, string]> => [
 
 /** To the platform operator: the NF-e of a UF started to go out through the SEFAZ Virtual de Contingência. */
 export function svcEnteredEmail(input: SvcEmailInput): RenderedEmail {
-  return emailLayout(`[Corvo] NF-e de ${input.uf} passou para a contingência`, [
+  return emailLayout(`[RGNotas] NF-e de ${input.uf} passou para a contingência`, [
     paragraph(
       `A SEFAZ de ${input.uf} não está respondendo e a SEFAZ Virtual de Contingência está no ar. As NF-e que ainda não tinham sido enviadas passam a sair pela contingência, com chave nova.`,
     ),
@@ -36,7 +36,7 @@ export function svcEnteredEmail(input: SvcEmailInput): RenderedEmail {
 
 /** To the platform operator: the NF-e of a UF is back to its own SEFAZ. */
 export function svcExitedEmail(input: SvcEmailInput): RenderedEmail {
-  return emailLayout(`[Corvo] NF-e de ${input.uf} voltou ao normal`, [
+  return emailLayout(`[RGNotas] NF-e de ${input.uf} voltou ao normal`, [
     paragraph(
       input.by
         ? `A contingência de ${input.uf} foi encerrada à mão por ${input.by}. As NF-e voltam a sair pela SEFAZ de origem.`

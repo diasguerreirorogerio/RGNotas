@@ -37,7 +37,7 @@ export default async function DocsHomePage({
   const article = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    headline: lang === "pt" ? "Documentação da API Corvo" : "Corvo API documentation",
+    headline: lang === "pt" ? "Documentação da API RGNotas" : "RGNotas API documentation",
     description: SITE_COPY[lang].description,
     url: pageUrl(lang, "/docs"),
     inLanguage: lang === "pt" ? "pt-BR" : "en",

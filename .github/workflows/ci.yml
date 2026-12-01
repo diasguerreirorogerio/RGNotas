@@ -26,13 +26,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: corvo
-          POSTGRES_PASSWORD: corvo
-          POSTGRES_DB: corvo_test
+          POSTGRES_USER: rgnotas
+          POSTGRES_PASSWORD: rgnotas
+          POSTGRES_DB: rgnotas_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U corvo -d corvo_test"
+          --health-cmd "pg_isready -U rgnotas -d rgnotas_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -52,7 +52,7 @@ jobs:
         env:
           DB_HOST: postgres
           DB_PORT: 5432
-          DB_USER: corvo_pgb_runtime
+          DB_USER: rgnotas_pgb_runtime
           DB_PASSWORD: pgb
           AUTH_TYPE: scram-sha-256
           POOL_MODE: transaction
@@ -83,9 +83,9 @@ jobs:
       - name: Test (unit, Postgres and Redis)
         env:
           NODE_ENV: test
-          MIGRATION_TEST_DATABASE_URL: postgresql://corvo:corvo@localhost:5432/corvo_test
-          POSTGRES_POOL_TEST_DATABASE_URL: postgresql://corvo:corvo@localhost:5432/corvo_test
-          PGBOUNCER_TEST_URL: postgresql://corvo_pgb_runtime:pgb@localhost:6432/corvo_test
+          MIGRATION_TEST_DATABASE_URL: postgresql://rgnotas:rgnotas@localhost:5432/rgnotas_test
+          POSTGRES_POOL_TEST_DATABASE_URL: postgresql://rgnotas:rgnotas@localhost:5432/rgnotas_test
+          PGBOUNCER_TEST_URL: postgresql://rgnotas_pgb_runtime:pgb@localhost:6432/rgnotas_test
           AUTH_TEST_REDIS_URL: redis://localhost:6379
           RATE_LIMIT_TEST_REDIS_URL: redis://localhost:6379
           REDIS_URL: redis://localhost:6379
@@ -142,13 +142,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: corvo
-          POSTGRES_PASSWORD: corvo
-          POSTGRES_DB: corvo_test
+          POSTGRES_USER: rgnotas
+          POSTGRES_PASSWORD: rgnotas
+          POSTGRES_DB: rgnotas_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U corvo -d corvo_test"
+          --health-cmd "pg_isready -U rgnotas -d rgnotas_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -173,7 +173,7 @@ jobs:
         working-directory: api
     env:
       NODE_ENV: test
-      E2E_DATABASE_URL: postgresql://corvo:corvo@localhost:5432/corvo_test
+      E2E_DATABASE_URL: postgresql://rgnotas:rgnotas@localhost:5432/rgnotas_test
       REDIS_URL: redis://localhost:6379
       E2E_STORAGE_S3_ENDPOINT: http://127.0.0.1:4566
     steps:
@@ -233,7 +233,7 @@ jobs:
           build api web rtc-calculator
       - name: Start the tax calculator
         run: |
-          docker image ls corvo-rtc:local
+          docker image ls rgnotas-rtc:local
           docker compose --env-file deploy/.env.local \
             -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \
             up -d --wait --no-deps rtc-calculator

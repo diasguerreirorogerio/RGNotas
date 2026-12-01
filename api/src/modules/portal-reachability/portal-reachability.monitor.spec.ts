@@ -267,7 +267,7 @@ describe('alert e-mails', () => {
       failedProbes: ['sefin.nfse.gov.br', 'adn.nfse.gov.br', 'www.gov.br'],
     });
     expect(email.text).toContain(
-      'Os servidores da Corvo não alcançam a rede do governo; outros sites funcionam. Provável problema de rede do provedor (Guara).',
+      'Os servidores da RGNotas não alcançam a rede do governo; outros sites funcionam. Provável problema de rede do provedor (Guara).',
     );
     expect(email.text).toContain('Desde: 26/11/2026');
     expect(email.text).toContain('Notas esperando na fila: 12');

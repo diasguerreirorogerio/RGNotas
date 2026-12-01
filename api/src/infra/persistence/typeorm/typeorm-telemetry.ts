@@ -13,8 +13,8 @@ import {
   durationHistogramOptions,
 } from '@/shared/observability/duration-histogram';
 
-const TRACER_NAME = 'corvo.typeorm';
-const METER_NAME = 'corvo.typeorm';
+const TRACER_NAME = 'rgnotas.typeorm';
+const METER_NAME = 'rgnotas.typeorm';
 
 const repositoryOperations = new Set([
   'average',
@@ -71,7 +71,7 @@ const repositoryProxies = new WeakMap<object, object>();
 const operationDuration = metrics
   .getMeter(METER_NAME)
   .createHistogram(
-    'corvo.typeorm.operation.duration',
+    'rgnotas.typeorm.operation.duration',
     durationHistogramOptions(
       'Duration of TypeORM entity and query-builder operations',
       TYPEORM_OPERATION_DURATION_BOUNDARIES_SECONDS,
@@ -80,7 +80,7 @@ const operationDuration = metrics
 const transactionDuration = metrics
   .getMeter(METER_NAME)
   .createHistogram(
-    'corvo.typeorm.transaction.duration',
+    'rgnotas.typeorm.transaction.duration',
     durationHistogramOptions(
       'Duration of application-managed TypeORM transactions',
       TYPEORM_TRANSACTION_DURATION_BOUNDARIES_SECONDS,
@@ -89,14 +89,14 @@ const transactionDuration = metrics
 const meter = metrics.getMeter(METER_NAME);
 let activeTransactionCount = 0;
 const activeTransactions = meter.createObservableGauge(
-  'corvo.typeorm.transaction.active',
+  'rgnotas.typeorm.transaction.active',
   {
     description: 'Number of active application-managed TypeORM transactions',
     unit: '{transaction}',
   },
 );
 const startedTransactions = meter.createCounter(
-  'corvo.typeorm.transaction.started',
+  'rgnotas.typeorm.transaction.started',
   {
     description: 'Number of application-managed TypeORM transactions started',
     unit: '{transaction}',
@@ -160,12 +160,12 @@ export function observeTypeOrmTransaction<T>(
         committed: () => {
           result = 'committed';
           span.addEvent('typeorm.transaction.commit');
-          span.setAttribute('corvo.typeorm.transaction.result', 'committed');
+          span.setAttribute('rgnotas.typeorm.transaction.result', 'committed');
         },
         rolledBack: () => {
           result = 'rolled_back';
           span.addEvent('typeorm.transaction.rollback');
-          span.setAttribute('corvo.typeorm.transaction.result', 'rolled_back');
+          span.setAttribute('rgnotas.typeorm.transaction.result', 'rolled_back');
         },
         rollbackFailed: (error) => {
           span.addEvent('typeorm.transaction.rollback_failed', {

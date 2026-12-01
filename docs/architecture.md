@@ -1,4 +1,4 @@
-# Arquitetura do Corvo
+# Arquitetura do RGNotas
 
 Como uma NFS-e anda pelo sistema: do pedido na API até a autorização no portal nacional, passando pela outbox, pelos créditos e pelas filas. Para cada passo, diz o que é gravado **junto** na mesma transação e o que acontece se algo falhar no meio.
 
@@ -25,7 +25,7 @@ São dois processos com o mesmo código: a **API**, que recebe pedidos e respond
 flowchart LR
   client["Seu app / ERP / agente de IA"] -->|"REST (X-API-Key) ou MCP"| api
 
-  subgraph corvo["Corvo"]
+  subgraph rgnotas["RGNotas"]
     api["API (NestJS)<br/>valida, reserva crédito,<br/>grava a nota e responde 202"]
     worker["Worker (NestJS)<br/>outbox relay, filas BullMQ,<br/>rotinas agendadas"]
   end
@@ -275,7 +275,7 @@ stateDiagram-v2
 | filas `*-test` | as mesmas rotinas, para notas de teste (homologação) | Cada fila de produção tem uma gêmea de teste, para um lote grande de teste nunca atrasar a produção (`TEST_QUEUE_CONCURRENCY`, padrão 2) | como a fila de produção |
 | `import-read`, `import-emit` | importação de planilha | Lê as linhas e cria as notas em blocos de 50 | — |
 | `docs-recovery` (a cada 5 min) | — | Rede de segurança: reenfileira a reconciliação de notas paradas há mais de 5 min em `processing` ou `reconciliation_required`, e o PDF de notas autorizadas sem documento (até 50 de cada por cliente) | 5 por job |
-| Webhooks (a cada 10 s) | `InvoiceWebhookPublisher` grava a entrega como `pending` | Entrega os webhooks assinados (`X-Corvo-Signature: sha256=…`) com timeout de 10 s. A primeira tentativa sai no próximo ciclo, até 10 s depois | 5: 0 s, 60 s, 160 s, 15 min, 30 min |
+| Webhooks (a cada 10 s) | `InvoiceWebhookPublisher` grava a entrega como `pending` | Entrega os webhooks assinados (`X-RGNotas-Signature: sha256=…`) com timeout de 10 s. A primeira tentativa sai no próximo ciclo, até 10 s depois | 5: 0 s, 60 s, 160 s, 15 min, 30 min |
 | `EventProcessorScheduler` (a cada 5 s) | integrações de venda | Ver [docs/integrations/architecture.md](integrations/architecture.md) | — |
 | Cobrança (de hora em hora) | — | Reconcilia a cobrança (`billing.reconcile`) | — |
 

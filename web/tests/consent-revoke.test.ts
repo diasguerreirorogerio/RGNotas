@@ -31,8 +31,8 @@ describe("cookie consent: revoke on a real registrable domain", () => {
     document.cookie = "_fbc=fb.1.111.333; path=/; domain=.corvo.tech";
     document.cookie = "_ga=GA1.1.111.222; path=/; domain=.corvo.tech";
     document.cookie = "_ga_ABC123=GS1.1.111; path=/; domain=.corvo.tech";
-    localStorage.setItem("corvo_cookie_consent", "accepted");
-    localStorage.setItem("corvo_cr_pending", "evt-1");
+    localStorage.setItem("rgnotas_cookie_consent", "accepted");
+    localStorage.setItem("rgnotas_cr_pending", "evt-1");
 
     // Pre-condition: without this, the `not.toContain` assertions below would
     // pass even if the cookies were never cleared (or never created).
@@ -57,8 +57,8 @@ describe("cookie consent: revoke on a real registrable domain", () => {
     expect(document.cookie).not.toContain("_fbc=fb.1.111.333");
     expect(document.cookie).not.toContain("_ga=GA1.1.111.222");
     expect(document.cookie).not.toContain("_ga_ABC123=GS1.1.111");
-    expect(localStorage.getItem("corvo_cr_pending")).toBeNull();
-    expect(localStorage.getItem("corvo_cookie_consent")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cr_pending")).toBeNull();
+    expect(localStorage.getItem("rgnotas_cookie_consent")).toBeNull();
     expect(fbq).toHaveBeenCalledWith("consent", "revoke");
     expect(reload).toHaveBeenCalledTimes(1);
   });

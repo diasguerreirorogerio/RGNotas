@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "Nota fiscal para infoprodutor: Hotmart, Kiwify, Eduzz e Monetizze, pelo valor total ou só pela sua parte",
   seoTitle: "Nota fiscal para infoprodutor: Hotmart, Kiwify, Eduzz",
   description:
-    "Vende curso ou e-book na Hotmart, Kiwify, Eduzz ou Monetizze? Veja como a Corvo emite a nota a cada venda, pelo valor total ou só pela sua parte.",
+    "Vende curso ou e-book na Hotmart, Kiwify, Eduzz ou Monetizze? Veja como a RGNotas emite a nota a cada venda, pelo valor total ou só pela sua parte.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "rotina",
@@ -19,13 +19,13 @@ export const post: BlogPost = {
     "nota fiscal valor total ou parte",
   ],
   answer:
-    "Conecte a Hotmart, a Kiwify, a Eduzz ou a Monetizze à Corvo e cada venda aprovada vira uma nota fiscal de serviço. Em cada conexão, você escolhe se a nota sai pelo valor total da venda ou só pela sua parte. Qual escolher depende do seu contrato e da sua situação: confirme com o seu contador.",
+    "Conecte a Hotmart, a Kiwify, a Eduzz ou a Monetizze à RGNotas e cada venda aprovada vira uma nota fiscal de serviço. Em cada conexão, você escolhe se a nota sai pelo valor total da venda ou só pela sua parte. Qual escolher depende do seu contrato e da sua situação: confirme com o seu contador.",
   blocks: [
     {
       kind: "p",
       text: "Quem vende curso, mentoria, e-book ou assinatura digital recebe dezenas ou centenas de vendas por mês. Emitir uma nota para cada uma, à mão, não funciona. A integração faz isso sozinha, e deixa você decidir sobre o valor da nota.",
     },
-    { kind: "h2", text: "Como a Corvo emite a nota de cada plataforma" },
+    { kind: "h2", text: "Como a RGNotas emite a nota de cada plataforma" },
     {
       kind: "table",
       head: ["Plataforma", "A nota sai quando", "Cancela a nota quando"],
@@ -54,13 +54,13 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Qual modo é o correto depende de como a venda é organizada: quem é o vendedor perante o cliente, como o contrato com a plataforma e com afiliados e coprodutores foi feito, e como o seu contador enquadra a operação. **A Corvo não decide isso por você, e este texto não substitui a orientação do contador.** Leve o seu contrato e um exemplo de venda para ele, e configure a Corvo com a resposta.",
+      text: "Qual modo é o correto depende de como a venda é organizada: quem é o vendedor perante o cliente, como o contrato com a plataforma e com afiliados e coprodutores foi feito, e como o seu contador enquadra a operação. **A RGNotas não decide isso por você, e este texto não substitui a orientação do contador.** Leve o seu contrato e um exemplo de venda para ele, e configure a RGNotas com a resposta.",
     },
     { kind: "h2", text: "Passo a passo" },
     {
       kind: "ol",
       items: [
-        "Cadastre a empresa na Corvo e, para emitir de verdade, envie o [certificado A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
+        "Cadastre a empresa na RGNotas e, para emitir de verdade, envie o [certificado A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
         "Abra as [integrações](/pt/integrations), escolha a plataforma e a empresa que vai emitir.",
         "Copie o endereço de aviso e cole na sua plataforma. A tela mostra o passo a passo. Cada plataforma tem a sua forma de conferir o aviso: o Hottok na Hotmart, o token do aviso na Kiwify, a chave secreta na Eduzz e a chave única na Monetizze.",
         "Escolha **valor total** ou **só a sua parte**.",
@@ -76,7 +76,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso dentro do prazo de garantia" },
     {
       kind: "p",
-      text: "Infoprodutos têm prazo de garantia, e o pedido de reembolso é comum. Com a regra ligada, a Corvo cancela a nota quando a plataforma avisa o reembolso. Na Hotmart e na Eduzz, o chargeback também conta como reembolso. Prazos para cancelar uma nota variam conforme a prefeitura. Consulte o seu contador.",
+      text: "Infoprodutos têm prazo de garantia, e o pedido de reembolso é comum. Com a regra ligada, a RGNotas cancela a nota quando a plataforma avisa o reembolso. Na Hotmart e na Eduzz, o chargeback também conta como reembolso. Prazos para cancelar uma nota variam conforme a prefeitura. Consulte o seu contador.",
     },
     {
       kind: "callout",
@@ -86,20 +86,20 @@ export const post: BlogPost = {
     { kind: "h2", text: "Outras plataformas" },
     {
       kind: "p",
-      text: "Se você recebe também por Pix, cartão ou gateway, veja [como conectar Mercado Pago, Stripe, Asaas, Pagar.me e Pix](/pt/blog/nota-fiscal-automatica-para-cada-venda-integracoes). A lista completa está na [página de integrações](/pt/integrations). A Corvo é open source, e quem sentir falta de uma plataforma pode contribuir com um conector.",
+      text: "Se você recebe também por Pix, cartão ou gateway, veja [como conectar Mercado Pago, Stripe, Asaas, Pagar.me e Pix](/pt/blog/nota-fiscal-automatica-para-cada-venda-integracoes). A lista completa está na [página de integrações](/pt/integrations). A RGNotas é open source, e quem sentir falta de uma plataforma pode contribuir com um conector.",
     },
   ],
   faq: [
     {
       q: "Infoprodutor precisa emitir nota fiscal?",
-      a: "Depende do seu município, do seu regime e de como você vende. Confirme com o seu contador. Se você emite, a Corvo faz isso a cada venda, sem trabalho manual.",
+      a: "Depende do seu município, do seu regime e de como você vende. Confirme com o seu contador. Se você emite, a RGNotas faz isso a cada venda, sem trabalho manual.",
     },
     {
       q: "A nota sai pelo valor total ou só pela minha parte?",
       a: "Você escolhe, em cada conexão. Na Hotmart, a nota só pela sua parte deixa de fora afiliados e coprodutores. Qual modo usar é uma decisão do seu contador.",
     },
     {
-      q: "A Corvo funciona com a Hotmart, a Kiwify, a Eduzz e a Monetizze?",
+      q: "A RGNotas funciona com a Hotmart, a Kiwify, a Eduzz e a Monetizze?",
       a: "Sim, com as quatro. Em todas, a nota sai quando a venda é aprovada ou paga, e você escolhe entre valor total e só a sua parte.",
     },
     {

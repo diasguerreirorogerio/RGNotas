@@ -30,7 +30,7 @@
    "method": "POST",
    "path": "/calculadora/regime-geral",
    "request": {
-    "id": "corvo-teste-1",
+    "id": "rgnotas-teste-1",
     "versao": "1.0.0",
     "dhFatoGerador": "2026-12-10T12:00:00Z",
     "municipio": 3550308,

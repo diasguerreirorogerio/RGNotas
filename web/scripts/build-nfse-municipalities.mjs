@@ -5,7 +5,7 @@
  * Sources (both public):
  *  - Receita Federal, Portal da NFS-e, "Monitoramento das Adesões" (spreadsheet of the municipalities):
  *    https://www.gov.br/nfse/pt-br/municipios/monitoramento-adesoes
- *  - IBGE localities (the 7-digit code that the Corvo API takes as `municipalityCode`):
+ *  - IBGE localities (the 7-digit code that the RGNotas API takes as `municipalityCode`):
  *    https://servicodados.ibge.gov.br/api/v1/localidades/municipios
  *
  * Usage (download the two files first):

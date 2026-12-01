@@ -24,7 +24,7 @@ describe('MillionSendEmailProvider', () => {
       const map: Record<string, string> = {
         RESEND_API_KEY: 'ms_test_key',
         RESEND_BASE_URL: 'https://api.millionsend.com',
-        EMAIL_FROM: 'Corvo <noreply@corvo.com>',
+        EMAIL_FROM: 'RGNotas <noreply@rgnotas.com>',
       };
       return map[key] ?? '';
     }),
@@ -54,7 +54,7 @@ describe('MillionSendEmailProvider', () => {
       to: ['user@example.com'],
       subject: 'Test',
       html: '<p>Hello</p>',
-      from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+      from: 'Pedro da RGNotas <pedro@news.corvo.tech>',
       fromName: 'Ignored',
       replyTo: 'pedro@corvo.tech',
       headers: {
@@ -64,7 +64,7 @@ describe('MillionSendEmailProvider', () => {
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+        from: 'Pedro da RGNotas <pedro@news.corvo.tech>',
         replyTo: 'pedro@corvo.tech',
         headers: {
           'List-Unsubscribe': '<https://x.test/u>',
@@ -75,7 +75,7 @@ describe('MillionSendEmailProvider', () => {
     );
   });
 
-  it('sends with the company name as sender and keeps the Corvo address', async () => {
+  it('sends with the company name as sender and keeps the RGNotas address', async () => {
     const provider = new MillionSendEmailProvider(
       mockConfig as unknown as ConfigService,
     );
@@ -88,7 +88,7 @@ describe('MillionSendEmailProvider', () => {
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'Greenflow <noreply@corvo.com>',
+        from: 'Greenflow <noreply@rgnotas.com>',
         replyTo: 'contato@greenflow.com',
       }),
       undefined,
@@ -183,7 +183,7 @@ describe('MillionSendEmailProvider', () => {
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       {
-        from: 'Corvo <noreply@corvo.com>',
+        from: 'RGNotas <noreply@rgnotas.com>',
         to: ['user@example.com'],
         subject: 'Invoice',
         html: '<p>Your invoice</p>',
@@ -241,7 +241,7 @@ describe('MillionSendEmailProvider', () => {
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       {
-        from: 'Corvo <noreply@corvo.com>',
+        from: 'RGNotas <noreply@rgnotas.com>',
         to: ['user@example.com'],
         subject: 'Test',
         html: '<p>Hello</p>',
@@ -270,7 +270,7 @@ describe('MillionSendEmailProvider', () => {
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       {
-        from: 'Corvo <noreply@corvo.com>',
+        from: 'RGNotas <noreply@rgnotas.com>',
         to: ['user@example.com'],
         subject: 'Invoice',
         html: '<p>Your invoice</p>',

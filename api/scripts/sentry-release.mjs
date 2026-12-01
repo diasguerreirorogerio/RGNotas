@@ -11,7 +11,7 @@ for (const key of ['SENTRY_RELEASE', 'SENTRY_AUTH_TOKEN']) {
 const { SentryCli } = createRequire(import.meta.url)('@sentry/cli');
 const cli = new SentryCli(null, {
   org: process.env.SENTRY_ORG ?? 'banco-do-brasil',
-  project: process.env.SENTRY_PROJECT ?? 'corvo-backend',
+  project: process.env.SENTRY_PROJECT ?? 'rgnotas-backend',
 });
 const release = process.env.SENTRY_RELEASE;
 if (command === 'prepare') {

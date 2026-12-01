@@ -29,7 +29,7 @@ if (databaseName === 'greenflow_dev') {
 process.env.NODE_ENV = 'test';
 process.env.NFSE_TEST_PROVIDER = 'fake';
 process.env.DATABASE_URL = e2eDatabaseUrl;
-process.env.DB_SCHEMA = 'corvo';
+process.env.DB_SCHEMA = 'rgnotas';
 // The dashboard-origin checks (cookie + CSRF flows) need the dashboard origin allowed.
 process.env.CORS_ORIGINS ??= 'http://localhost:4000';
 // The NF-e simulator answers instead of a SEFAZ (no certificate needed for a `test` company).

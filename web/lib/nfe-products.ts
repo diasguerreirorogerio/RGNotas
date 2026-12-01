@@ -7,7 +7,7 @@ import type { ProductFavorite, ProductFavoriteInput } from "./types";
 export type SavedProduct = Pick<NfeItemForm, "code" | "description" | "ncm" | "cfop" | "unit" | "unitPrice" | "csosn">;
 
 /** The old list, kept in this browser before the catalog moved to the server. */
-export const LOCAL_PRODUCTS_KEY = "corvo.nfe.products";
+export const LOCAL_PRODUCTS_KEY = "rgnotas.nfe.products";
 
 export function toItemFields(product: ProductFavorite): SavedProduct {
   return { code: product.code, description: product.description, ncm: product.ncm, cfop: product.cfop ?? "", unit: product.unit, unitPrice: toMoneyText(product.unitPrice), csosn: product.csosn ?? "" };

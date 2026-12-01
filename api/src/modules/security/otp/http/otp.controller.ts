@@ -58,7 +58,7 @@ export class PublicOtpController {
         'OTP purpose is not public',
       );
     }
-    const productKey = 'corvo';
+    const productKey = 'rgnotas';
     try {
       return data(
         presentIssue(
@@ -98,7 +98,7 @@ export class PublicOtpController {
         'OTP purpose is not public',
       );
     }
-    const productKey = 'corvo';
+    const productKey = 'rgnotas';
     try {
       return data(
         presentProof(
@@ -142,7 +142,7 @@ export class AuthenticatedOtpController {
           await this.otp.request({
             ...body,
             audience: 'authenticated',
-            productKey: 'corvo',
+            productKey: 'rgnotas',
             subjectId: requireAuthUserId(req),
             tenantId: req.authContext?.tenantId,
             requestIp: resolveClientIp(req),
@@ -170,7 +170,7 @@ export class AuthenticatedOtpController {
             ...body,
             challengeId,
             audience: 'authenticated',
-            productKey: 'corvo',
+            productKey: 'rgnotas',
             subjectId: requireAuthUserId(req),
           }),
         ),

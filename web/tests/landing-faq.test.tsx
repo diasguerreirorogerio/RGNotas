@@ -43,14 +43,14 @@ describe("landing FAQ", () => {
     expect(link("Ver como conectar")).toBe("/pt/docs/payment-integrations");
     expect(link("Ver os SDKs")).toBe("/pt/docs/sdks");
     expect(link("Ver o MCP")).toBe("/pt/docs/mcp");
-    expect(link("Ver o código no GitHub")).toBe("https://github.com/corvo-technology/corvo-nfse");
+    expect(link("Ver o código no GitHub")).toBe("https://github.com/corvo-technology/rgnotas-nfse");
   });
 
   it("covers municipalities, issuing (with email, certificate and regimes), several CNPJs, payment platforms and SDKs", () => {
     wrap("pt");
-    for (const question of ["A Corvo atende o município da minha empresa?", "A Corvo emite a nota por mim?", "Posso emitir notas para mais de um CNPJ na Corvo?", "Com quais plataformas de pagamento a Corvo se integra?", "A Corvo tem SDK para a minha linguagem ou MCP para agentes de IA?"])
+    for (const question of ["A RGNotas atende o município da minha empresa?", "A RGNotas emite a nota por mim?", "Posso emitir notas para mais de um CNPJ na RGNotas?", "Com quais plataformas de pagamento a RGNotas se integra?", "A RGNotas tem SDK para a minha linguagem ou MCP para agentes de IA?"])
       expect(screen.getByText(question)).toBeTruthy();
-    const issues = screen.getByText("A Corvo emite a nota por mim?").closest("details")!.textContent!;
+    const issues = screen.getByText("A RGNotas emite a nota por mim?").closest("details")!.textContent!;
     for (const part of ["certificado A1", "e-mail", "MEI e Simples Nacional"]) expect(issues).toContain(part);
     const companies = screen.getByText(/empresas ilimitadas/).textContent!;
     expect(companies).toContain("Só com notas avulsas, sem plano, a conta tem 1 empresa");

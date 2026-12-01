@@ -1,4 +1,4 @@
-# Corvo NFS-e — API and worker
+# RGNotas NFS-e — API and worker
 
 <p>
   <img alt="NestJS 11" src="https://img.shields.io/badge/NestJS-11-e0234e" />
@@ -6,7 +6,7 @@
   <img alt="License: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" />
 </p>
 
-NestJS backend that registers companies, calculates taxes, issues NFS-e on the national standard (and NF-e and NFC-e in test mode) and reports the result by webhook. Part of the [Corvo monorepo](../README.md); the dashboard is in [`web/`](../web/README.md).
+NestJS backend that registers companies, calculates taxes, issues NFS-e on the national standard (and NF-e and NFC-e in test mode) and reports the result by webhook. Part of the [RGNotas monorepo](../README.md); the dashboard is in [`web/`](../web/README.md).
 
 ## 📑 Contents
 
@@ -151,7 +151,7 @@ yarn migration:run
 ## 🧪 Testing
 
 - Unit tests: `yarn test` (PostgreSQL integration specs are skipped unless configured; CI fails on any skipped test).
-- PostgreSQL integration tests need `MIGRATION_TEST_DATABASE_URL` pointing at a local database whose name ends in `_test` (for example `postgresql://corvo:changeme@localhost:5434/corvo_test` with `yarn infra:up`); run them with `NODE_ENV=test yarn jest --runInBand <path>`.
+- PostgreSQL integration tests need `MIGRATION_TEST_DATABASE_URL` pointing at a local database whose name ends in `_test` (for example `postgresql://rgnotas:changeme@localhost:5434/rgnotas_test` with `yarn infra:up`); run them with `NODE_ENV=test yarn jest --runInBand <path>`.
 - End-to-end tests need `E2E_DATABASE_URL` (a local database with `test` in its name; the suite recreates its schema).
 > [!NOTE]
 > Unit tests do not verify real fiscal issuance, email delivery or Stripe checkout. Nothing here is a homologation against the national system; see [fiscal limitations](../docs/fiscal/limitations.md).
@@ -161,9 +161,9 @@ yarn migration:run
 Run from the repository root:
 
 ```bash
-docker build -f deploy/Dockerfile.api -t corvo-api:local api
+docker build -f deploy/Dockerfile.api -t rgnotas-api:local api
 ```
 
-The same image runs the API and the worker (set `CORVO_RUNTIME_ROLE=worker` to start `dist/main.worker.js`; the default is `api`).
+The same image runs the API and the worker (set `RGNOTAS_RUNTIME_ROLE=worker` to start `dist/main.worker.js`; the default is `api`).
 
 Liveness uses `/v1/health/live` and readiness `/v1/health/ready`. See [SELF_HOSTING.md](../SELF_HOSTING.md) and [deploy/README.md](../deploy/README.md).

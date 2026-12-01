@@ -178,17 +178,17 @@ function captureExceptionSafely(
       }
       if (diagnostics?.failureKind === 'dependency' && diagnostics.errorCode) {
         scope.setFingerprint([
-          'corvo-dependency',
+          'rgnotas-dependency',
           operation,
           diagnostics.errorCode,
         ]);
       }
       scope.setLevel(level);
-      if (context) scope.setContext('corvo', removeUndefined(context));
+      if (context) scope.setContext('rgnotas', removeUndefined(context));
       return Sentry.captureException(exception, {
         mechanism: {
           handled: diagnostics?.handled ?? false,
-          type: 'corvo.global_error_handler',
+          type: 'rgnotas.global_error_handler',
         },
       });
     });

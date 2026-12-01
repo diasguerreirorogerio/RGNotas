@@ -83,8 +83,8 @@ describe('resolveClientIp', () => {
         {
           ip: '172.18.0.4',
           headers: {
-            'x-corvo-client-ip': '198.51.100.44',
-            'x-corvo-proxy-secret': SECRET,
+            'x-rgnotas-client-ip': '198.51.100.44',
+            'x-rgnotas-proxy-secret': SECRET,
           },
         },
         { PROXY_SHARED_SECRET: SECRET },
@@ -92,10 +92,10 @@ describe('resolveClientIp', () => {
     ).toBe('198.51.100.44');
   });
 
-  it('ignores x-corvo-client-ip with a wrong or missing secret', () => {
+  it('ignores x-rgnotas-client-ip with a wrong or missing secret', () => {
     const headers = {
-      'x-corvo-client-ip': '198.51.100.44',
-      'x-corvo-proxy-secret': 'wrong',
+      'x-rgnotas-client-ip': '198.51.100.44',
+      'x-rgnotas-proxy-secret': 'wrong',
       'x-forwarded-for': '203.0.113.9',
     };
     expect(

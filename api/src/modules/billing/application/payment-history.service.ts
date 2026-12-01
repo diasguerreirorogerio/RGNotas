@@ -14,7 +14,7 @@ export interface PaymentRecord {
   paid_at: string | null;
 }
 
-/** What the customer has actually paid Corvo, through any provider. Unpaid attempts are not history. */
+/** What the customer has actually paid RGNotas, through any provider. Unpaid attempts are not history. */
 @Injectable()
 export class PaymentHistoryService {
   constructor(private readonly intents: PaymentIntentStore) {}

@@ -100,7 +100,7 @@ describePostgres('PushinPay connector through the real pipeline', () => {
     over: { token?: string } = {},
   ) => ({
     rawBody: Buffer.from(body),
-    headers: { 'x-corvo-token': over.token ?? auth.webhookToken },
+    headers: { 'x-rgnotas-token': over.token ?? auth.webhookToken },
     query: { webhookSecret: auth.webhookSecret },
   });
   const drain = async () => {

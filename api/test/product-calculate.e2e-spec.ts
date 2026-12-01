@@ -26,7 +26,7 @@ describe('POST /v1/invoices/calculate for goods (e2e)', () => {
   let ctx: E2eTestApp;
   let db: DataSource;
   let key: string;
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
   const companyId = randomUUID();
 
   const calculate = (payload: unknown) =>
@@ -41,14 +41,14 @@ describe('POST /v1/invoices/calculate for goods (e2e)', () => {
     ctx = await createSeededE2eApp();
     db = ctx.dataSource;
     const hex = randomBytes(20).toString('hex');
-    key = `corvo_test_${hex}`;
+    key = `rgnotas_test_${hex}`;
     await db.query(
       `INSERT INTO "${schema}".api_keys (id, tenant_id, name, environment, key_prefix, key_hash, scope, created_at)
        VALUES ($1, $2, 'e2e-calc', 'test', $3, $4, 'full_access', NOW())`,
       [
         randomUUID(),
         ctx.tenantId,
-        `corvo_test_${hex.substring(0, 12)}`,
+        `rgnotas_test_${hex.substring(0, 12)}`,
         await argon2.hash(key),
       ],
     );

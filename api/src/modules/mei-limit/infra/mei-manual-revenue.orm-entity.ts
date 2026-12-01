@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-/** What the MEI typed as billed outside Corvo, one row per company and year. */
+/** What the MEI typed as billed outside RGNotas, one row per company and year. */
 @Entity('mei_manual_revenue')
 @ForeignKey('TenantOrmEntity', ['tenantId'], ['id'], {
   name: 'mei_manual_revenue_tenant_id_fkey',

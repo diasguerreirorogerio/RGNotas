@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { rootMetadata } from "@/lib/root-metadata";
 import "./globals.css";
 
@@ -18,7 +18,7 @@ export default function NotFound() {
       {/* Nav */}
       <nav className="border-b border-border-soft px-6 sm:px-10 py-4 flex items-center justify-between">
         <Link href="/pt">
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link
           href="/pt"

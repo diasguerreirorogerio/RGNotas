@@ -17,7 +17,7 @@ export const MAX_PFX_BASE64_CHARS = 70_000;
 export const CERTIFICATE_UPLOAD_TOOL = {
   name: 'certificate_upload',
   description:
-    "Upload the A1 digital certificate (.pfx/.p12, base64) and its password for a company that already exists in the connected environment. The password comes from the agent's secret vault: never ask the user to paste it in chat if you can avoid it. Corvo stores both encrypted and never returns them. Replaces the company's previous certificate. Afterwards call company_fiscal_status to confirm the company is ready.",
+    "Upload the A1 digital certificate (.pfx/.p12, base64) and its password for a company that already exists in the connected environment. The password comes from the agent's secret vault: never ask the user to paste it in chat if you can avoid it. RGNotas stores both encrypted and never returns them. Replaces the company's previous certificate. Afterwards call company_fiscal_status to confirm the company is ready.",
   inputSchema: {
     type: 'object',
     properties: {

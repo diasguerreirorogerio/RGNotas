@@ -8,7 +8,7 @@ describe('cnpj_lookup tool', () => {
   it('returns the registry profile of a valid CNPJ', async () => {
     const lookupProfile = jest.fn().mockResolvedValue({
       status: 'found',
-      profile: { legalName: 'Corvo', mei: false, active: true },
+      profile: { legalName: 'RGNotas', mei: false, active: true },
     });
     await expect(
       createCnpjLookupHandler({ lookupProfile })(
@@ -16,7 +16,7 @@ describe('cnpj_lookup tool', () => {
         ctx,
       ),
     ).resolves.toEqual({
-      profile: { legalName: 'Corvo', mei: false, active: true },
+      profile: { legalName: 'RGNotas', mei: false, active: true },
     });
     expect(lookupProfile).toHaveBeenCalledWith(VALID);
   });
@@ -25,7 +25,7 @@ describe('cnpj_lookup tool', () => {
     const lookupProfile = jest.fn().mockResolvedValue({
       status: 'found',
       profile: {
-        legalName: 'Corvo',
+        legalName: 'RGNotas',
         cnae: { code: '9602501', description: 'Cabeleireiros' },
         suggestedServiceCode: { code: '060101', description: 'Barbearia' },
       },
@@ -34,7 +34,7 @@ describe('cnpj_lookup tool', () => {
       createCnpjLookupHandler({ lookupProfile })({ cnpj: VALID }, ctx),
     ).resolves.toEqual({
       profile: {
-        legalName: 'Corvo',
+        legalName: 'RGNotas',
         cnae: { code: '9602501', description: 'Cabeleireiros' },
       },
       suggested_service_code: { code: '060101', description: 'Barbearia' },

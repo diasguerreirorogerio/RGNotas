@@ -8,11 +8,11 @@ const fallback = SITE_COPY.en;
 export const rootMetadata: Metadata = {
   title: {
     default: fallback.title,
-    template: "%s | Corvo",
+    template: "%s | RGNotas",
   },
   description: fallback.description,
-  authors: [{ name: "Corvo Tech" }],
-  creator: "Corvo Tech",
+  authors: [{ name: "RGNotas Tech" }],
+  creator: "RGNotas Tech",
   metadataBase: new URL(SITE_URL),
   icons: {
     icon: [
@@ -25,7 +25,7 @@ export const rootMetadata: Metadata = {
   openGraph: {
     title: fallback.title,
     description: fallback.description,
-    siteName: "Corvo",
+    siteName: "RGNotas",
     type: "website",
     images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: fallback.ogAlt, type: "image/png" }],
   },

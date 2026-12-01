@@ -54,6 +54,6 @@ export function issueParams(
     dCompet: new Date(
       `${(payload.competenceDate ?? new Date()).toISOString().slice(0, 10)}T12:00:00Z`,
     ),
-    verAplic: payload.environment === 'test' ? 'Corvo-test' : 'Corvo',
+    verAplic: payload.environment === 'test' ? 'RGNotas-test' : 'RGNotas',
   };
 }

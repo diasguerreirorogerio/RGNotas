@@ -101,7 +101,7 @@ describePostgres('MEI limit on PostgreSQL', () => {
     );
   };
 
-  it('A: counts authorized notes of Corvo, NFS-e by its value and NF-e/NFC-e by vNF, and leaves out cancelled, rejected and test notes', async () => {
+  it('A: counts authorized notes of RGNotas, NFS-e by its value and NF-e/NFC-e by vNF, and leaves out cancelled, rejected and test notes', async () => {
     await addInvoice(1000, '2026-03-10T12:00:00Z');
     await addInvoice(500, '2026-03-11T12:00:00Z', { status: 'cancelled' });
     await addInvoice(500, '2026-03-11T12:00:00Z', { status: 'rejected' });
@@ -110,7 +110,7 @@ describePostgres('MEI limit on PostgreSQL', () => {
     await addNfe('49.50', '2026-04-02T12:00:00Z', 65);
     await addNfe('900.00', '2026-04-02T12:00:00Z', 55, 'cancelled');
 
-    expect(await revenue()).toEqual({ corvo: 130000, portal: 0, manual: 0 });
+    expect(await revenue()).toEqual({ rgnotas: 130000, portal: 0, manual: 0 });
   });
 
   it('counts by the calendar year of America/Sao_Paulo', async () => {
@@ -118,25 +118,25 @@ describePostgres('MEI limit on PostgreSQL', () => {
     await addInvoice(10, '2027-01-01T02:59:59Z');
     // 03:00:00 UTC is already January 1st there.
     await addInvoice(20, '2027-01-01T03:00:00Z');
-    expect((await revenue(2027)).corvo).toBe(2000);
-    expect((await revenue(2026)).corvo).toBe(130000 + 1000);
+    expect((await revenue(2027)).rgnotas).toBe(2000);
+    expect((await revenue(2026)).rgnotas).toBe(130000 + 1000);
   });
 
-  it('B: counts the NFS-e of the portal that are not Corvo notes, once, and not the cancelled ones', async () => {
+  it('B: counts the NFS-e of the portal that are not RGNotas notes, once, and not the cancelled ones', async () => {
     const outside = KEY_OF_COMPANY.replace(/1$/, '2');
-    const corvoNote = KEY_OF_COMPANY.replace(/1$/, '3');
+    const rgnotasNote = KEY_OF_COMPANY.replace(/1$/, '3');
     const cancelled = KEY_OF_COMPANY.replace(/1$/, '4');
     await addPortalNote(outside, 3000, '2026-05-01T12:00:00Z');
     await addPortalNote(outside, 3000, '2026-05-01T12:00:00Z');
-    await addPortalNote(corvoNote, 800, '2026-05-02T12:00:00Z');
-    await addInvoice(800, '2026-05-02T12:00:00Z', { accessKey: corvoNote });
+    await addPortalNote(rgnotasNote, 800, '2026-05-02T12:00:00Z');
+    await addInvoice(800, '2026-05-02T12:00:00Z', { accessKey: rgnotasNote });
     await addPortalNote(cancelled, 1200, '2026-05-03T12:00:00Z');
     await addPortalEvent(cancelled, CANCEL_EVENT_TYPES[0]);
 
     const result = await revenue();
     expect(result.portal).toBe(300000);
-    // The Corvo note is counted once, in A.
-    expect(result.corvo).toBe(130000 + 1000 + 80000);
+    // The RGNotas note is counted once, in A.
+    expect(result.rgnotas).toBe(130000 + 1000 + 80000);
   });
 
   it('B: only the company itself as provider counts: a note issued by another CNPJ is not stored', async () => {
@@ -161,7 +161,7 @@ describePostgres('MEI limit on PostgreSQL', () => {
 
   it('a test company never has revenue: only the live environment counts', async () => {
     expect(await revenue(2026, h.companyId)).toEqual({
-      corvo: 0,
+      rgnotas: 0,
       portal: 0,
       manual: 0,
     });
@@ -206,6 +206,6 @@ describePostgres('MEI limit on PostgreSQL', () => {
         2026,
         CANCEL_EVENT_TYPES,
       ),
-    ).toEqual({ corvo: 0, portal: 0, manual: 0 });
+    ).toEqual({ rgnotas: 0, portal: 0, manual: 0 });
   });
 });

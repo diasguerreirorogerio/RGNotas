@@ -10,10 +10,10 @@ Contrato verificado em 2026-10-15 (app `1.6.0`); fixtures recapturados em **2026
 - O site público (`piloto-cbs.tributos.gov.br`) fica atrás de WAF que rejeita rajadas ("Request Rejected"); nunca usar como dependência de produção nem em CI intensivo.
 - Simples Nacional: o `regime-geral` só recebe o campo `OpcaoSimplesNacional` (1 não optante, 2 MEI, 3 ME/EPP, 4 optante pendente) em entradas que o aceitam. A Receita publica um componente à parte, `calculadora-rtc-simples-nacional` no mesmo repositório oficial da Receita (tag `1.0.2`). Ele precisa da alíquota efetiva do Simples da empresa (`aliquotasEfetivas`, vinda do PGDAS-D, ainda indisponível), usa campos da NT 009 cujo XSD não foi publicado e vale a partir de 2027. **Decidimos não integrar por enquanto**; veja [limitações](../limitations.md).
 
-## Endpoints usados pela Corvo (todos sob `/api`)
+## Endpoints usados pela RGNotas (todos sob `/api`)
 | Uso | Método e caminho | Observações |
 |---|---|---|
-| Saúde/versão | `GET /calculadora/dados-abertos/versao` | `{versaoApp, versaoDb, dataVersaoDb, ambiente}`; versão da Corvo = `versaoApp/versaoDb` (ex.: `1.7.2/V0073`) |
+| Saúde/versão | `GET /calculadora/dados-abertos/versao` | `{versaoApp, versaoDb, dataVersaoDb, ambiente}`; versão da RGNotas = `versaoApp/versaoDb` (ex.: `1.7.2/V0073`) |
 | Base da NFS-e | `POST /calculadora/nfse/base-calculo` | `{anoFatoGerador*, valorServico*, descontoIncondicional, iss, pis, cofins, vCalcReeRepRes, vCalcDedRedIBSCBS}` → `{baseCalculo}`. PIS/COFINS proibidos a partir de 2027; ISS a partir de 2033. **Beta.** |
 | Cálculo | `POST /calculadora/regime-geral` | `OperacaoInput`: `id*, versao*, dhFatoGerador, municipio*(IBGE int), uf, itens*[{numero*, nbs, cst*, cClassTrib*, baseCalculo, aliquotasNominais?}]` |
 | NBS válidas | `GET /calculadora/dados-abertos/nbs/lista?data=` | 920 itens em 2026-12-10 `{codigo, descricao}` |
@@ -29,12 +29,12 @@ Contrato verificado em 2026-10-15 (app `1.6.0`); fixtures recapturados em **2026
 - `gCBS.{pCBS, vCBS, gRed.{pRedAliq, pAliqEfet}?, gDif?}`
 - `gIBSUF.{pIBSUF, vIBSUF, gRed?, gDif?}`; `gIBSMun.{pIBSMun, vIBSMun, gRed?, gDif?}`
 - `objetos[0].tribCalc.IBSCBS.memoriaCalculo.{cbs, ibsUF, ibsMun}`: desde a 1.7.0 a memória fica aqui, fora dos grupos (antes ficava em cada grupo). O mapper aceita os dois formatos.
-- Arredondamento (1.7.2): cada valor publicado é arredondado uma vez e os totais são a soma dos itens exibidos (evita a rejeição 1091 da SEFIN). A Corvo não recalcula totais: usa os valores do motor.
-- `objetos[0].calculoSimulado` (boolean): **`true` ⇒ a Corvo rejeita** (nunca aceita valor simulado).
+- Arredondamento (1.7.2): cada valor publicado é arredondado uma vez e os totais são a soma dos itens exibidos (evita a rejeição 1091 da SEFIN). A RGNotas não recalcula totais: usa os valores do motor.
+- `objetos[0].calculoSimulado` (boolean): **`true` ⇒ a RGNotas rejeita** (nunca aceita valor simulado).
 - Totais em `total.tribCalc.IBSCBSTot`. Valores monetários e percentuais chegam como **strings**.
 
 ## Comportamentos que moldam o projeto
-1. **2027+**: sem `aliquotasNominais` o motor responde **422** `aliquotas-nominais-nao-informadas` (a base dele não tem alíquotas de 2027). Com alíquotas informadas ele calcula, mas marca `calculoSimulado: true`. A Corvo **nunca** envia alíquotas estimadas ⇒ erro não retryable `TAX_RATE_NOT_FOUND`.
+1. **2027+**: sem `aliquotasNominais` o motor responde **422** `aliquotas-nominais-nao-informadas` (a base dele não tem alíquotas de 2027). Com alíquotas informadas ele calcula, mas marca `calculoSimulado: true`. A RGNotas **nunca** envia alíquotas estimadas ⇒ erro não retryable `TAX_RATE_NOT_FOUND`.
 2. A **base de IBS/CBS** vem de `nfse/base-calculo` (ex.: 1000 − 100 desconto − 30 ISS = 870), não do valor bruto. Fluxo: base → regime-geral.
 3. Catálogos não trazem vigência: as respostas valem para o parâmetro `data` informado ⇒ validação por consulta com a data da competência.
 4. Erros vêm em `application/problem+json` (`type`, `title`, `status`, `detail`); classificar pelo sufixo de `type` (`classificacao-tributaria-nao-encontrada`, `aliquota-nao-encontrada`, `aliquotas-nominais-nao-informadas`).

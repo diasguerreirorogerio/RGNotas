@@ -18,7 +18,7 @@ export const post: BlogPost = {
     "para que serve certificado digital",
   ],
   answer:
-    "O certificado digital A1 é um arquivo que funciona como o “RG digital” do CNPJ da empresa. Para emitir nota pelo portal do governo, o MEI não precisa dele: basta a conta gov.br em nível prata ou ouro. Para emitir notas de verdade por um emissor como a Corvo, o A1 da empresa é necessário. Nos testes, não.",
+    "O certificado digital A1 é um arquivo que funciona como o “RG digital” do CNPJ da empresa. Para emitir nota pelo portal do governo, o MEI não precisa dele: basta a conta gov.br em nível prata ou ouro. Para emitir notas de verdade por um emissor como a RGNotas, o A1 da empresa é necessário. Nos testes, não.",
   blocks: [
     {
       kind: "p",
@@ -43,10 +43,10 @@ export const post: BlogPost = {
           "Não. Entra com a conta gov.br em nível prata ou ouro, ligada ao CNPJ.",
         ],
         [
-          "Emitindo notas de verdade pela Corvo",
+          "Emitindo notas de verdade pela RGNotas",
           "Sim. O A1 do CNPJ da empresa é necessário para assinar as notas.",
         ],
-        ["Testando na Corvo", "Não. O ambiente de teste não usa certificado e as notas não têm valor fiscal."],
+        ["Testando na RGNotas", "Não. O ambiente de teste não usa certificado e as notas não têm valor fiscal."],
       ],
     },
     {
@@ -54,12 +54,12 @@ export const post: BlogPost = {
       tone: "accent",
       text: "Para o portal do governo, as regras de acesso podem mudar. Confira na [página oficial da NFS-e](https://www.gov.br/pt-br/servicos/emitir-nota-fiscal-de-servico-eletronica) e com o seu contador.",
     },
-    { kind: "h2", text: "Como enviar o certificado para a Corvo" },
+    { kind: "h2", text: "Como enviar o certificado para a RGNotas" },
     {
       kind: "ol",
       items: [
         "Tenha o arquivo do certificado A1 da empresa e a **senha** dele, que você definiu na compra.",
-        "Entre no painel da Corvo e abra a página da empresa que vai emitir.",
+        "Entre no painel da RGNotas e abra a página da empresa que vai emitir.",
         "Clique em **Enviar certificado**, escolha o arquivo (.p12 ou .pfx, de até 50 KB) e informe a senha. A senha é usada só nesse envio.",
         "Depois disso, a empresa pode emitir notas reais.",
       ],
@@ -85,7 +85,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Na Corvo, o certificado fica **criptografado**. Mesmo assim, o cuidado é seu na hora de enviar e guardar.",
+      text: "Na RGNotas, o certificado fica **criptografado**. Mesmo assim, o cuidado é seu na hora de enviar e guardar.",
     },
     { kind: "h2", text: "Meu certificado venceu. E agora?" },
     {
@@ -100,10 +100,10 @@ export const post: BlogPost = {
     },
     {
       q: "O MEI precisa de certificado digital para emitir nota de serviço?",
-      a: "No portal do governo, não: basta a conta gov.br em nível prata ou ouro. Para emitir notas reais por um emissor como a Corvo, a empresa precisa do certificado A1.",
+      a: "No portal do governo, não: basta a conta gov.br em nível prata ou ouro. Para emitir notas reais por um emissor como a RGNotas, a empresa precisa do certificado A1.",
     },
     {
-      q: "Preciso do certificado para testar a Corvo?",
+      q: "Preciso do certificado para testar a RGNotas?",
       a: "Não. O ambiente de teste não usa certificado, é grátis e as notas não têm valor fiscal. Você só precisa do A1 para emitir notas de verdade.",
     },
     {

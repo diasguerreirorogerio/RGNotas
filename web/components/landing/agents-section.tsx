@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MCP_SERVER_URL } from "@/lib/mcp-config";
 import { cn } from "@/lib/utils";
 
-const CONNECT_COMMAND = `claude mcp add --transport http corvo ${MCP_SERVER_URL}`;
+const CONNECT_COMMAND = `claude mcp add --transport http rgnotas ${MCP_SERVER_URL}`;
 const AGENTS = ["Claude Code", "Claude Desktop", "Cursor", "VS Code", "Codex", "Windsurf"] as const;
 
 /** Delays (s) of the scripted conversation; reduced motion shows everything at once. */
@@ -31,7 +31,7 @@ function CopyCommand() {
     <div className="flex items-start gap-2 rounded-[11px] border border-white/[0.08] bg-[#080808] py-1.5 pl-4 pr-1.5">
       <span aria-hidden className="select-none py-2 font-mono text-[13px] leading-snug text-accent">$</span>
       <code className="min-w-0 flex-1 py-1.5 font-mono text-[12.5px] leading-snug text-text-2">
-        claude mcp add --transport http corvo <span className="whitespace-nowrap">{MCP_SERVER_URL}</span>
+        claude mcp add --transport http rgnotas <span className="whitespace-nowrap">{MCP_SERVER_URL}</span>
       </code>
       <button
         type="button"
@@ -61,7 +61,7 @@ function ToolCall({ name, result, delay, show, instant }: { name: string; result
   );
 }
 
-/** The Claude Code conversation that issues an invoice through the Corvo MCP server. */
+/** The Claude Code conversation that issues an invoice through the RGNotas MCP server. */
 export function Conversation({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("LandingAgents.chat");
   const reduce = useReducedMotion() ?? false;

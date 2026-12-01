@@ -8,7 +8,7 @@ const config = (secret = 'a'.repeat(32)) =>
   new ConfigService({
     auth: { csrfSigningSecret: secret },
     app: { apiPrefix: 'v1' },
-    PUBLIC_API_URL: 'https://api.corvo.example',
+    PUBLIC_API_URL: 'https://api.rgnotas.example',
   });
 
 const scope = {
@@ -78,7 +78,7 @@ describe('PackageLinkService', () => {
 
   it('builds the public URL under the API prefix', () => {
     expect(new PackageLinkService(config()).url('tok')).toBe(
-      'https://api.corvo.example/v1/invoice-package-links/tok',
+      'https://api.rgnotas.example/v1/invoice-package-links/tok',
     );
   });
 });

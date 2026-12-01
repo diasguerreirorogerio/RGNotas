@@ -25,18 +25,18 @@ export class ExecutionEnvironmentGuard implements CanActivate {
     const keyEnvironment = request.authContext.apiKeyEnvironment;
     const selected = keyEnvironment
       ? undefined
-      : request.headers['x-corvo-environment'];
+      : request.headers['x-rgnotas-environment'];
     if (selected !== undefined && selected !== 'test' && selected !== 'live') {
       throw new BadRequestException({
         code: 'ENVIRONMENT_INVALID',
-        message: 'X-Corvo-Environment must be test or live',
+        message: 'X-RGNotas-Environment must be test or live',
       });
     }
     if (request.body && Object.hasOwn(request.body, 'environment')) {
       throw new BadRequestException({
         code: 'ENVIRONMENT_INVALID',
         message:
-          'Select the environment through authentication or X-Corvo-Environment',
+          'Select the environment through authentication or X-RGNotas-Environment',
       });
     }
     request.authContext.executionEnvironment =

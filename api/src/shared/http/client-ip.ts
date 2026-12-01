@@ -11,8 +11,8 @@ export type HttpClientIpRequest = {
  *
  * Forwarded headers are only believed when they come from something we can
  * authenticate or that the operator explicitly declared:
- * - the Corvo web proxy, which proves itself with PROXY_SHARED_SECRET and
- *   sends the real browser IP in `x-corvo-client-ip`;
+ * - the RGNotas web proxy, which proves itself with PROXY_SHARED_SECRET and
+ *   sends the real browser IP in `x-rgnotas-client-ip`;
  * - Cloudflare, only when TRUST_CF_CONNECTING_IP=true (the origin must then
  *   accept traffic from Cloudflare only).
  * Otherwise the last `x-forwarded-for` entry is used: it is the one appended
@@ -26,7 +26,7 @@ export function resolveClientIp(
   if (!remoteIp || !isTrustedProxyIp(remoteIp)) return remoteIp;
 
   if (isAuthenticatedWebProxy(req, env.PROXY_SHARED_SECRET)) {
-    const webClientIp = firstValidIpFromHeader(req, 'x-corvo-client-ip');
+    const webClientIp = firstValidIpFromHeader(req, 'x-rgnotas-client-ip');
     if (webClientIp) return webClientIp;
   }
 
@@ -43,7 +43,7 @@ function isAuthenticatedWebProxy(
   expectedSecret: string | undefined,
 ): boolean {
   if (!expectedSecret) return false;
-  const providedSecret = firstHeader(req, 'x-corvo-proxy-secret');
+  const providedSecret = firstHeader(req, 'x-rgnotas-proxy-secret');
   if (!providedSecret) return false;
 
   const expected = Buffer.from(expectedSecret);

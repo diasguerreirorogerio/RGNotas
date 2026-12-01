@@ -11,7 +11,7 @@ valem igual. Aqui está só o que é da NFC-e. Tudo em **homologação** (`tpAmb
   hoje **SP**); outro estado responde `422 UF_NOT_ENABLED` até ganhar a linha nessas tabelas.
 - **Produção fechada.** `NFE_PRODUCTION_ENABLED=false` também trava o modelo 65 (`NFE_PRODUCTION_DISABLED`);
   é o mesmo interruptor da NF-e.
-- **Sem CSC.** A Corvo só usa o QR Code v3 (online): não pede CSC nem id do CSC, e as colunas
+- **Sem CSC.** A RGNotas só usa o QR Code v3 (online): não pede CSC nem id do CSC, e as colunas
   `nfce_csc_id` e `nfce_csc_encrypted` ficam vazias.
 - **Responsável técnico.** Reaproveita `NFE_RESP_TEC_CNPJ|CONTACT|EMAIL|PHONE`; sem as quatro, o grupo
   `infRespTec` é omitido.
@@ -29,7 +29,7 @@ passo da empresa (ou do contador), feito uma vez, no site da SEFAZ. Sem ele a SE
 2. Peça o credenciamento para o **ambiente de homologação** (e, mais tarde, para o de produção).
 3. Anote a data e quem fez. Sem credenciamento, espere rejeição de credenciamento na primeira nota.
 4. Em outros estados o caminho muda. Em SC, por exemplo, o credenciamento pode vir pela autorização do
-   desenvolvedor do sistema emissor **[não verificado]**; se valer onde você for ligar, a Corvo pode precisar se
+   desenvolvedor do sistema emissor **[não verificado]**; se valer onde você for ligar, a RGNotas pode precisar se
    cadastrar como desenvolvedor do emissor naquele estado.
 
 ## Quem pode emitir
@@ -81,7 +81,7 @@ Registre o resultado de cada um (e corrija o código se a SEFAZ discordar):
 
 1. **Primeiro item em homologação.** O builder troca o `xProd` do item 1 por
    `NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL` (rejeição 373 se faltar). Confirme que a
-   SEFAZ autoriza com esse texto e que o item guardado na Corvo e a NF-e não mudam.
+   SEFAZ autoriza com esse texto e que o item guardado na RGNotas e a NF-e não mudam.
 2. **Nome do destinatário em homologação.** Com CPF informado, o `xNome` vira o texto fixo de homologação.
    Confirme que essa regra vale só quando existe `dest`.
 3. **XSD e `infNFeSupl`.** O schema do `enviNFe` 4.00 deve aceitar o modelo 65 e o `infNFeSupl` (QR Code v3 e
@@ -108,7 +108,7 @@ Antes de liberar em produção, na homologação de SP:
    o ponto a conferir é o texto assinado (o `|` entre os campos 6 e 7 vazios, o formato de `vNF`).
 2. **`xJust` e `dhCont`.** Confirme que a SEFAZ aceita os textos `SEFAZ indisponivel` e
    `Sem comunicacao com a SEFAZ` (15 a 256 caracteres).
-3. **Prazo.** Uma nota transmitida depois de 24 h volta com `cStat` 150 (autorizada fora do prazo); a Corvo
+3. **Prazo.** Uma nota transmitida depois de 24 h volta com `cStat` 150 (autorizada fora do prazo); a RGNotas
    trata 150 como autorização.
 4. **Rejeição depois da entrega.** Corrija só os campos livres (`PUT /v1/invoices/{id}`): a chave não muda. Se
    a rejeição não puder ser corrigida assim, o caso é do contador do cliente.

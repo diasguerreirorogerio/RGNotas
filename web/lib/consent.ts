@@ -4,8 +4,8 @@ import { clearCompleteRegistrationFlags } from "@/lib/complete-registration";
 
 export type CookieConsentState = "accepted" | "rejected" | null;
 
-const KEY = "corvo_cookie_consent";
-const EVENT = "corvo-consent";
+const KEY = "rgnotas_cookie_consent";
+const EVENT = "rgnotas-consent";
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);

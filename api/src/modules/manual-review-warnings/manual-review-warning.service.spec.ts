@@ -66,8 +66,8 @@ describe('ManualReviewWarningService', () => {
     expect(summary).toEqual({ tenants: 1, warned: 1 });
     expect(sentTo()).toEqual([
       ['admin@empresa.com', 'Uma nota está em revisão manual'],
-      ['ops@corvo.tech', '[Corvo] Notas em revisão manual há dias (1)'],
-      ['ops2@corvo.tech', '[Corvo] Notas em revisão manual há dias (1)'],
+      ['ops@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
+      ['ops2@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
     ]);
     const adminText = (
       enqueueNotice.mock.calls[0] as [string, { text: string }]
@@ -147,7 +147,7 @@ describe('ManualReviewWarningService', () => {
     adminEmailsFor.mockResolvedValue([]);
     await build().run(now);
     expect(sentTo()).toEqual([
-      ['ops@corvo.tech', '[Corvo] Notas em revisão manual há dias (1)'],
+      ['ops@corvo.tech', '[RGNotas] Notas em revisão manual há dias (1)'],
     ]);
   });
 

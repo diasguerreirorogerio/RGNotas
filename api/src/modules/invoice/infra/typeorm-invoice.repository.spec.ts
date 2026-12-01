@@ -405,13 +405,13 @@ describe('applyOrigin', () => {
     expect(only).toContain(like);
   });
 
-  it('dashboard excludes Corvo-made keys and keeps the dashboard reference', () => {
+  it('dashboard excludes RGNotas-made keys and keeps the dashboard reference', () => {
     const [keys, ref] = clauses('dashboard');
     expect(keys).toMatch(/^NOT \(.*integ.*schedule:.*import:/);
     expect(ref).toBe("COALESCE(invoice.external_id, '') LIKE 'dashboard-%'");
   });
 
-  it('api is everything that is neither Corvo-made nor from the dashboard', () => {
+  it('api is everything that is neither RGNotas-made nor from the dashboard', () => {
     const [keys, ref] = clauses('api');
     expect(keys).toMatch(/^NOT \(/);
     expect(ref).toBe(

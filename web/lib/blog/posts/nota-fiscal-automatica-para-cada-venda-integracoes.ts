@@ -2,10 +2,10 @@ import type { BlogPost } from "../types";
 
 export const post: BlogPost = {
   slug: "nota-fiscal-automatica-para-cada-venda-integracoes",
-  title: "Nota fiscal automática para cada venda: como conectar Mercado Pago, Stripe, Asaas, Pagar.me e Pix à Corvo",
+  title: "Nota fiscal automática para cada venda: como conectar Mercado Pago, Stripe, Asaas, Pagar.me e Pix à RGNotas",
   seoTitle: "Nota fiscal automática: Mercado Pago, Stripe, Asaas e Pix",
   description:
-    "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay ou PushinPay à Corvo e a nota fiscal sai sozinha a cada venda paga. Veja como funciona.",
+    "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay ou PushinPay à RGNotas e a nota fiscal sai sozinha a cada venda paga. Veja como funciona.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "rotina",
@@ -19,18 +19,18 @@ export const post: BlogPost = {
     "integração nota fiscal pagamento",
   ],
   answer:
-    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay. O reembolso cancela a nota, se você ligar essa regra.",
+    "Você conecta a plataforma de pagamento à RGNotas, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a RGNotas, e a nota fiscal de serviço é emitida sozinha. Funciona com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay. O reembolso cancela a nota, se você ligar essa regra.",
   blocks: [
     {
       kind: "p",
-      text: "Receber pelo Pix ou pelo cartão e depois lembrar de emitir a nota é uma tarefa que se acumula. A integração tira essa tarefa da sua lista: **pagou, a Corvo emite**. Veja como funciona e o que cada plataforma faz.",
+      text: "Receber pelo Pix ou pelo cartão e depois lembrar de emitir a nota é uma tarefa que se acumula. A integração tira essa tarefa da sua lista: **pagou, a RGNotas emite**. Veja como funciona e o que cada plataforma faz.",
     },
     { kind: "h2", text: "Como a conexão funciona" },
     {
       kind: "ol",
       items: [
-        "**Escolha a plataforma e a empresa** que vai emitir. Se a plataforma pedir, cole a chave de API. A Corvo só consulta os dados da venda.",
-        "**Cole o endereço de aviso** na sua plataforma. A Corvo mostra o endereço e, quando precisa, um token ou segredo. A tela traz o passo a passo de cada plataforma.",
+        "**Escolha a plataforma e a empresa** que vai emitir. Se a plataforma pedir, cole a chave de API. A RGNotas só consulta os dados da venda.",
+        "**Cole o endereço de aviso** na sua plataforma. A RGNotas mostra o endereço e, quando precisa, um token ou segredo. A tela traz o passo a passo de cada plataforma.",
         "**Venda e pronto.** Cada pagamento aprovado vira uma nota. O cliente recebe a nota por e-mail quando a plataforma informa o e-mail dele.",
       ],
     },
@@ -56,18 +56,18 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Mercado Pago:** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
-        "**Stripe:** você pode criar uma chave restrita, só de leitura, para a Corvo buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
+        "**Mercado Pago:** com o Access Token, a RGNotas busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
+        "**Stripe:** você pode criar uma chave restrita, só de leitura, para a RGNotas buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
         "**Asaas:** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
         "**Pagar.me:** o reembolso parcial é ignorado.",
-        "**Woovi:** se a cobrança não traz CPF ou CNPJ, a Corvo usa os dados de quem pagou o Pix. A devolução parcial é ignorada.",
-        "**AbacatePay:** com a chave de API, a Corvo busca o CPF ou CNPJ completo e o nome dos produtos.",
+        "**Woovi:** se a cobrança não traz CPF ou CNPJ, a RGNotas usa os dados de quem pagou o Pix. A devolução parcial é ignorada.",
+        "**AbacatePay:** com a chave de API, a RGNotas busca o CPF ou CNPJ completo e o nome dos produtos.",
         "**PushinPay:** ela não manda o e-mail do comprador. Por isso, a nota não vai por e-mail ao cliente sozinha.",
       ],
     },
     {
       kind: "p",
-      text: "Cada conexão tem seu jeito de provar que o aviso é verdadeiro: assinatura, token, segredo ou usuário e senha. A Corvo cuida disso e mostra o que você precisa colar.",
+      text: "Cada conexão tem seu jeito de provar que o aviso é verdadeiro: assinatura, token, segredo ou usuário e senha. A RGNotas cuida disso e mostra o que você precisa colar.",
     },
     { kind: "h2", text: "E se faltar o CPF ou o CNPJ?" },
     {
@@ -77,7 +77,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso e chargeback" },
     {
       kind: "p",
-      text: "Quando a plataforma avisa um reembolso, a Corvo cancela a nota, **se você ligar essa regra** na conexão. O cancelamento automático não vem ligado por padrão. Já o chargeback e a disputa, na maioria das plataformas, só deixam a venda marcada para você decidir. Todos os casos estão em [reembolso e chargeback: o que acontece com a nota fiscal](/pt/blog/reembolso-chargeback-nota-fiscal-cancelar).",
+      text: "Quando a plataforma avisa um reembolso, a RGNotas cancela a nota, **se você ligar essa regra** na conexão. O cancelamento automático não vem ligado por padrão. Já o chargeback e a disputa, na maioria das plataformas, só deixam a venda marcada para você decidir. Todos os casos estão em [reembolso e chargeback: o que acontece com a nota fiscal](/pt/blog/reembolso-chargeback-nota-fiscal-cancelar).",
     },
     { kind: "h2", text: "Antes de conectar" },
     {
@@ -96,15 +96,15 @@ export const post: BlogPost = {
   faq: [
     {
       q: "Como emitir nota fiscal automática a cada venda?",
-      a: "Conecte a sua plataforma de pagamento à Corvo, colando o endereço de aviso que a Corvo mostra. Cada pagamento aprovado vira uma nota fiscal de serviço, sem você precisar emitir.",
+      a: "Conecte a sua plataforma de pagamento à RGNotas, colando o endereço de aviso que a RGNotas mostra. Cada pagamento aprovado vira uma nota fiscal de serviço, sem você precisar emitir.",
     },
     {
-      q: "Quais plataformas de pagamento a Corvo aceita?",
+      q: "Quais plataformas de pagamento a RGNotas aceita?",
       a: "Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay, além de Hotmart, Kiwify, Eduzz e Monetizze para infoprodutos.",
     },
     {
       q: "A nota pode sair duas vezes para a mesma venda?",
-      a: "Não. Se o mesmo aviso chegar duas vezes, a Corvo emite uma nota só. No Asaas, desligue também a emissão de nota do próprio Asaas.",
+      a: "Não. Se o mesmo aviso chegar duas vezes, a RGNotas emite uma nota só. No Asaas, desligue também a emissão de nota do próprio Asaas.",
     },
     {
       q: "O que acontece se o comprador não informou o CPF?",

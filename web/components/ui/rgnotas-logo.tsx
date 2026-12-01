@@ -1,10 +1,10 @@
-interface CorvoLogoProps {
+interface RGNotasLogoProps {
   size?: number;
   variant?: "green" | "white" | "black";
   className?: string;
 }
 
-export function CorvoLogo({ size = 16, variant = "green", className }: CorvoLogoProps) {
+export function RGNotasLogo({ size = 16, variant = "green", className }: RGNotasLogoProps) {
   const fills = {
     green: { main: "#3fd6a8", wing: "#3fd6a88c", eye: "#0a0a0a" },
     white: { main: "#ededec", wing: "#ededec8c", eye: "#0a0a0a" },
@@ -28,12 +28,12 @@ export function CorvoLogo({ size = 16, variant = "green", className }: CorvoLogo
   );
 }
 
-export function CorvoWordmark({ size = 16, variant = "green", className }: CorvoLogoProps) {
+export function RGNotasWordmark({ size = 16, variant = "green", className }: RGNotasLogoProps) {
   return (
     <div className={`flex items-center gap-2 ${className ?? ""}`}>
-      <CorvoLogo size={size} variant={variant} />
+      <RGNotasLogo size={size} variant={variant} />
       <span className="font-semibold tracking-tight" style={{ fontSize: size * 1.06 }}>
-        Corvo
+        RGNotas
       </span>
     </div>
   );

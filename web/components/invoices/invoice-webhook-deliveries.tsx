@@ -22,7 +22,7 @@ export function useDeliveryLabels() {
   };
 }
 
-/** What Corvo told the customer's system about one invoice, with a button to send it again. */
+/** What RGNotas told the customer's system about one invoice, with a button to send it again. */
 export function InvoiceWebhookDeliveries({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations("InvoiceWebhooks");
   const tc = useTranslations("Common");

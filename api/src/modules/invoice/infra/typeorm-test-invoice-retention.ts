@@ -53,7 +53,7 @@ export class TypeOrmTestInvoiceRetention implements ITestInvoiceRetention {
   async purge(enabled: boolean, now: Date, keepDays: number): Promise<void> {
     const options = this.dataSource.options;
     const schema = this.dataSource.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     const before = new Date(now.getTime() - keepDays * DAY_MS);
     for (const kind of ['nfse', 'nfe'] as const) {

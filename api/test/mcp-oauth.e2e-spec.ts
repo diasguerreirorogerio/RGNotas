@@ -34,7 +34,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
   let authUserId: string;
 
   beforeAll(async () => {
-    // The seeded corvo-mcp client reads its redirect URIs from this env var at
+    // The seeded rgnotas-mcp client reads its redirect URIs from this env var at
     // boot. Set it defensively; we also re-point the client explicitly below.
     process.env.MCP_REDIRECT_URIS ??= MCP_REDIRECT_URI;
 
@@ -49,7 +49,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     await dataSource
       .getRepository(AuthOAuthClientOrmEntity)
       .update(
-        { id: 'corvo-mcp' },
+        { id: 'rgnotas-mcp' },
         { redirectUris: [MCP_REDIRECT_URI], isActive: true },
       );
 
@@ -86,7 +86,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     return {
       pkce,
       params: {
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
         redirect_uri: MCP_REDIRECT_URI,
         response_type: 'code',
         scope: MCP_SCOPE_FULL,
@@ -153,7 +153,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
         code,
         code_verifier: verifier,
         redirect_uri: MCP_REDIRECT_URI,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
       })
       .expect(200);
 
@@ -169,7 +169,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     const payload = decodeJwtPayload(access_token);
     expect(payload.sub).toBe(authUserId);
     expect(payload.tenant_id).toBe(tenantId);
-    expect(payload.aud).toBe('corvo-mcp');
+    expect(payload.aud).toBe('rgnotas-mcp');
     expect(payload.scopes).toEqual(
       expect.arrayContaining(['nfse:read', 'nfse:write']),
     );
@@ -182,7 +182,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
       .findOne({ where: { refreshTokenHash: sha256Hex(refresh_token) } });
     expect(sessionRow).toBeTruthy();
     expect(sessionRow!.kind).toBe('oauth_refresh');
-    expect(sessionRow!.clientId).toBe('corvo-mcp');
+    expect(sessionRow!.clientId).toBe('rgnotas-mcp');
     expect(sessionRow!.activeTenantId).toBe(tenantId);
     expect(sessionRow!.revokedAt).toBeNull();
 
@@ -210,7 +210,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
         code,
         code_verifier: verifier,
         redirect_uri: MCP_REDIRECT_URI,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
       })
       .expect(200);
     const oldRefresh = first.body.refresh_token as string;
@@ -248,7 +248,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
         code,
         code_verifier: 'this-is-not-the-right-verifier',
         redirect_uri: MCP_REDIRECT_URI,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
       })
       .expect(400);
     expect(res.body.error).toBe('invalid_grant');
@@ -264,7 +264,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
         code,
         code_verifier: verifier,
         redirect_uri: MCP_REDIRECT_URI,
-        client_id: 'corvo-mcp',
+        client_id: 'rgnotas-mcp',
       })
       .expect(200);
     const refreshToken = tokenRes.body.refresh_token as string;
@@ -348,7 +348,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
       })
       .expect(201);
     const clientId = registered.body.client_id as string;
-    expect(clientId).toMatch(/^corvo-mcp-/);
+    expect(clientId).toMatch(/^rgnotas-mcp-/);
     expect(registered.body.token_endpoint_auth_method).toBe('none');
 
     const redirectUri = 'http://localhost:7002/callback';
@@ -493,13 +493,13 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
           code,
           code_verifier: verifier,
           redirect_uri: MCP_REDIRECT_URI,
-          client_id: 'corvo-mcp',
+          client_id: 'rgnotas-mcp',
         })
         .expect(200);
     }
     const rows = await dataSource
       .getRepository(McpConnectionOrmEntity)
-      .find({ where: { authUserId, tenantId, clientId: 'corvo-mcp' } });
+      .find({ where: { authUserId, tenantId, clientId: 'rgnotas-mcp' } });
     expect(rows).toHaveLength(1);
     expect(rows[0].revokedAt).toBeNull();
   });

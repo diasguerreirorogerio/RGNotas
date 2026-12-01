@@ -55,7 +55,7 @@ describe('OpenAPI contract against the real API (e2e)', () => {
   let dataSource: DataSource;
   let tenantId: string;
   let testKey: string;
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
   const companyId = randomUUID();
   const covered = new Set<string>();
   const problems: string[] = [];
@@ -251,14 +251,14 @@ describe('OpenAPI contract against the real API (e2e)', () => {
     dataSource = ctx.dataSource;
     tenantId = ctx.tenantId;
     const tokenHex = randomBytes(20).toString('hex');
-    testKey = `corvo_test_${tokenHex}`;
+    testKey = `rgnotas_test_${tokenHex}`;
     await dataSource.query(
       `INSERT INTO "${schema}".api_keys (id, tenant_id, name, environment, key_prefix, key_hash, scope, created_at)
        VALUES ($1, $2, 'e2e-contract', 'test', $3, $4, 'full_access', NOW())`,
       [
         randomUUID(),
         tenantId,
-        `corvo_test_${tokenHex.substring(0, 12)}`,
+        `rgnotas_test_${tokenHex.substring(0, 12)}`,
         await argon2.hash(testKey),
       ],
     );

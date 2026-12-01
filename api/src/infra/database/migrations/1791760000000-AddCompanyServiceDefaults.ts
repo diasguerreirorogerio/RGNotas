@@ -4,7 +4,7 @@ export class AddCompanyServiceDefaults1791760000000 implements MigrationInterfac
   async up(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     await runner.query(
       `ALTER TABLE ${schema}.nfse_companies ADD COLUMN default_service_code varchar(6)`,
@@ -18,7 +18,7 @@ export class AddCompanyServiceDefaults1791760000000 implements MigrationInterfac
   async down(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     await runner.query(
       `ALTER TABLE ${schema}.nfse_companies DROP COLUMN default_service_code`,

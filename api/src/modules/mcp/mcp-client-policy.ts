@@ -2,16 +2,16 @@ import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import type { TenantPermission } from '../auth/domain/permission';
 
 /** The pre-registered first-party OAuth client. */
-export const MCP_CLIENT_ID = 'corvo-mcp';
+export const MCP_CLIENT_ID = 'rgnotas-mcp';
 /** Clients created through dynamic registration (RFC 7591) get this prefix. */
-export const MCP_DYNAMIC_CLIENT_PREFIX = 'corvo-mcp-';
+export const MCP_DYNAMIC_CLIENT_PREFIX = 'rgnotas-mcp-';
 export const MCP_SCOPES = ['nfse:read', 'nfse:write'] as const;
 /** Extra scopes the person ticks (unchecked) on the consent screen. */
 export const MCP_OPTIONAL_SCOPES = [
   'nfse:certificates',
   'billing:purchase',
 ] as const;
-export const MCP_CLIENT_ID_PATTERN = /^corvo-mcp(-[A-Za-z0-9_-]{8,40})?$/;
+export const MCP_CLIENT_ID_PATTERN = /^rgnotas-mcp(-[A-Za-z0-9_-]{8,40})?$/;
 
 export function isMcpClientId(clientId: string): boolean {
   return MCP_CLIENT_ID_PATTERN.test(clientId);
@@ -112,7 +112,7 @@ export function supportedScopes(
 }
 
 export function missingScopeMessage(scope: string): string {
-  return `Esta conexão não tem permissão para: ${SCOPE_DESCRIPTIONS[scope] ?? scope}. Peça para a pessoa conectar a Corvo de novo e marcar essa opção na tela Autorizar Corvo.`;
+  return `Esta conexão não tem permissão para: ${SCOPE_DESCRIPTIONS[scope] ?? scope}. Peça para a pessoa conectar a RGNotas de novo e marcar essa opção na tela Autorizar RGNotas.`;
 }
 
 export function missingMemberPermissionMessage(

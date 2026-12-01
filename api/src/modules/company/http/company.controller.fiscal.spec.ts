@@ -20,7 +20,7 @@ const companyId = '11111111-1111-4111-8111-111111111111';
 
 const authContext: AuthContext = {
   authUserId: 'user-1',
-  productKey: 'corvo',
+  productKey: 'rgnotas',
   userId: 'membership-1',
   tenantId: 'tenant-fixture',
   activeTenantId: 'tenant-fixture',

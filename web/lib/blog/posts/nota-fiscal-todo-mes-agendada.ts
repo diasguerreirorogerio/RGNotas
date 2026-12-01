@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "Nota fiscal todo mês para o mesmo cliente: como agendar e esquecer",
   seoTitle: "Nota fiscal recorrente: agende a NFS-e todo mês",
   description:
-    "Cobra o mesmo valor do mesmo cliente todo mês? Veja como agendar a nota fiscal de serviço na Corvo para ela ser emitida sozinha, sem você lembrar.",
+    "Cobra o mesmo valor do mesmo cliente todo mês? Veja como agendar a nota fiscal de serviço na RGNotas para ela ser emitida sozinha, sem você lembrar.",
   publishedAt: "2026-11-10",
   updatedAt: "2026-11-10",
   cluster: "rotina",
@@ -18,7 +18,7 @@ export const post: BlogPost = {
     "nota fiscal todo mês",
   ],
   answer:
-    "Na Corvo, você cria uma agenda com a empresa, o valor, a descrição do serviço e o cliente, e escolhe se a nota é única ou recorrente (semanal, quinzenal ou mensal). A nota é emitida sozinha, às 9h (horário de Brasília), em dia útil. Você pode pausar, editar ou cancelar a agenda quando quiser.",
+    "Na RGNotas, você cria uma agenda com a empresa, o valor, a descrição do serviço e o cliente, e escolhe se a nota é única ou recorrente (semanal, quinzenal ou mensal). A nota é emitida sozinha, às 9h (horário de Brasília), em dia útil. Você pode pausar, editar ou cancelar a agenda quando quiser.",
   blocks: [
     {
       kind: "p",
@@ -27,7 +27,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Como funciona" },
     {
       kind: "p",
-      text: "Você cria uma **agenda** com os dados da nota uma única vez. Depois, a Corvo emite a nota nas datas combinadas. Há dois tipos:",
+      text: "Você cria uma **agenda** com os dados da nota uma única vez. Depois, a RGNotas emite a nota nas datas combinadas. Há dois tipos:",
     },
     {
       kind: "ul",
@@ -62,7 +62,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "E se der algum problema?" },
     {
       kind: "p",
-      text: "Se a Corvo não conseguir emitir (por exemplo, porque as notas do plano acabaram), ela tenta de novo no dia útil seguinte e avisa você por e-mail. Depois de **3 tentativas que falharam**, a agenda é **pausada** e você recebe outro e-mail. Resolva a causa e clique em **Retomar**: a agenda continua a partir da próxima data, sem recuperar as notas que ficaram para trás.",
+      text: "Se a RGNotas não conseguir emitir (por exemplo, porque as notas do plano acabaram), ela tenta de novo no dia útil seguinte e avisa você por e-mail. Depois de **3 tentativas que falharam**, a agenda é **pausada** e você recebe outro e-mail. Resolva a causa e clique em **Retomar**: a agenda continua a partir da próxima data, sem recuperar as notas que ficaram para trás.",
     },
     { kind: "h2", text: "Mudou o valor ou o cliente?" },
     {
@@ -95,7 +95,7 @@ export const post: BlogPost = {
     },
     {
       q: "O que acontece se a emissão falhar?",
-      a: "A Corvo tenta de novo no próximo dia útil e avisa você por e-mail. Depois de 3 falhas seguidas, a agenda é pausada. Resolva a causa e use Retomar.",
+      a: "A RGNotas tenta de novo no próximo dia útil e avisa você por e-mail. Depois de 3 falhas seguidas, a agenda é pausada. Resolva a causa e use Retomar.",
     },
     {
       q: "Posso mudar o valor de uma agenda que já está ativa?",

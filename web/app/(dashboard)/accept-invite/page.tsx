@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { forgetInviteToken as forgetToken, takeInviteToken as takeToken } from "@/lib/invite-token";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 
 type Problem = "invalid" | "expired" | "mismatch" | "missing" | "failed";
 
@@ -26,7 +26,7 @@ function problemOf(error: unknown): Problem {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-bg px-4 py-10 text-text">
-      <CorvoWordmark size={18} variant="green" />
+      <RGNotasWordmark size={18} variant="green" />
       <Card className="w-full max-w-[460px] p-6">{children}</Card>
     </div>
   );

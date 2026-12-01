@@ -20,7 +20,7 @@ import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 
-/** Looks again while the SEFAZ or Corvo is still working; slower when it is only waiting to check. */
+/** Looks again while the SEFAZ or RGNotas is still working; slower when it is only waiting to check. */
 const pollMs = (nfe: NfeDocument) => (nfe.status === "reconciliation_required" ? 30000 : 5000);
 
 export default function NfeDetailPage() {

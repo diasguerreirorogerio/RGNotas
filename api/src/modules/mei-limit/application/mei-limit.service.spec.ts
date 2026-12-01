@@ -38,7 +38,7 @@ describe('MeiLimitService', () => {
     for (const k of Object.keys(settings)) delete settings[k];
     findById.mockResolvedValue(company());
     current.mockResolvedValue({ taxRegime: 'MEI' });
-    revenue.mockResolvedValue({ corvo: 0, portal: 0, manual: 0 });
+    revenue.mockResolvedValue({ rgnotas: 0, portal: 0, manual: 0 });
   });
 
   it('is not applicable to any other regime, and reads no revenue', async () => {
@@ -52,9 +52,9 @@ describe('MeiLimitService', () => {
     ).resolves.toEqual([]);
   });
 
-  it('answers the figures of a MEI with the note about NF-e and NFC-e outside Corvo', async () => {
+  it('answers the figures of a MEI with the note about NF-e and NFC-e outside RGNotas', async () => {
     revenue.mockResolvedValue({
-      corvo: cents(40000),
+      rgnotas: cents(40000),
       portal: cents(5000),
       manual: cents(1000),
     });
@@ -65,7 +65,7 @@ describe('MeiLimitService', () => {
       limit: 81000,
       toleranceLimit: 97200,
       proportional: false,
-      revenue: { total: 46000, corvo: 40000, portal: 5000, manual: 1000 },
+      revenue: { total: 46000, rgnotas: 40000, portal: 5000, manual: 1000 },
       remaining: 35000,
       status: 'ok',
     });
@@ -104,7 +104,7 @@ describe('MeiLimitService', () => {
   });
 
   it('saves the manual revenue and answers the new figures', async () => {
-    revenue.mockResolvedValue({ corvo: 0, portal: 0, manual: cents(2500) });
+    revenue.mockResolvedValue({ rgnotas: 0, portal: 0, manual: cents(2500) });
     const view = await build().setManualRevenue(
       't',
       'live',
@@ -118,7 +118,7 @@ describe('MeiLimitService', () => {
 
   describe('warningsFor', () => {
     it('warns when the note passes the limit, and with the tolerance code past 120%', async () => {
-      revenue.mockResolvedValue({ corvo: cents(80000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({ rgnotas: cents(80000), portal: 0, manual: 0 });
       const service = build();
       await expect(
         service.warningsFor('t', 'live', 'company-1', 1000, now),
@@ -133,7 +133,7 @@ describe('MeiLimitService', () => {
 
     it('counts the three sources together', async () => {
       revenue.mockResolvedValue({
-        corvo: cents(30000),
+        rgnotas: cents(30000),
         portal: cents(30000),
         manual: cents(20000),
       });
@@ -143,7 +143,7 @@ describe('MeiLimitService', () => {
     });
 
     it('never warns in the test environment', async () => {
-      revenue.mockResolvedValue({ corvo: cents(200000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({ rgnotas: cents(200000), portal: 0, manual: 0 });
       await expect(
         build().warningsFor('t', 'test', 'company-1', 1000, now),
       ).resolves.toEqual([]);
@@ -157,7 +157,7 @@ describe('MeiLimitService', () => {
     });
 
     it('counts an NF-e by the vNF of its items', async () => {
-      revenue.mockResolvedValue({ corvo: cents(80000), portal: 0, manual: 0 });
+      revenue.mockResolvedValue({ rgnotas: cents(80000), portal: 0, manual: 0 });
       const warnings = await build().warningsForGoods(
         't',
         'live',

@@ -2,8 +2,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Client } from 'pg';
 
-const schema = process.env.DB_SCHEMA ?? 'corvo';
-const runtimeRole = 'corvo_backend_runtime';
+const schema = process.env.DB_SCHEMA ?? 'rgnotas';
+const runtimeRole = 'rgnotas_backend_runtime';
 const password = process.env.POSTGRES_RUNTIME_PASSWORD;
 if (!/^[a-z_][a-z0-9_]*$/i.test(schema) || !password) {
   throw new Error('Invalid DB_SCHEMA or POSTGRES_RUNTIME_PASSWORD.');
@@ -13,7 +13,7 @@ const client = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL
 await client.connect();
 try {
   // Serialize repeated setup jobs without changing API/worker startup.
-  await client.query("SELECT pg_advisory_lock(hashtext('corvo-deploy-migrations'))");
+  await client.query("SELECT pg_advisory_lock(hashtext('rgnotas-deploy-migrations'))");
   const { stdout, stderr } = await promisify(execFile)(process.execPath, [
     'node_modules/typeorm/cli.js', 'migration:run', '-d', 'dist/infra/database/data-source.js',
   ], { maxBuffer: 10 * 1024 * 1024 });

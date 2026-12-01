@@ -21,7 +21,7 @@ describe("start page", () => {
   it("renders the steps, the curl snippet, the unchanged free-plan copy and the signup CTA", async () => {
     const html = renderToStaticMarkup(await StartPage(params("pt")));
     expect(html).toContain("Comece grátis");
-    expect(html).toContain("corvo_test_");
+    expect(html).toContain("rgnotas_test_");
     expect(html).toContain("/v1/invoices");
     expect(html).toContain(pt.FreeTrial.title);
     expect(html).toContain(pt.FreeTrial.finePrint);

@@ -11,7 +11,7 @@ jest.mock('undici', () => ({
   })),
 }));
 
-const PROXY = 'http://corvo:p@ssw0rd@proxy.example.com:3128';
+const PROXY = 'http://rgnotas:p@ssw0rd@proxy.example.com:3128';
 const pem = { keyPem: 'K', certPem: 'C' };
 
 function build(opts: { proxy?: string; state?: PortalHealth; redis?: Error }) {
@@ -146,6 +146,6 @@ describe('GovRouteSelector', () => {
     expect(text).toContain('proxy.example.com:3128');
     expect(text).not.toContain('p@');
     expect(text).not.toContain('ssw0rd');
-    expect(text).not.toContain('corvo:');
+    expect(text).not.toContain('rgnotas:');
   });
 });

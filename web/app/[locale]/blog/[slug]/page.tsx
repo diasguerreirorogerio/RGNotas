@@ -50,7 +50,7 @@ export async function generateMetadata({
   });
   return {
     ...base,
-    authors: [{ name: "Corvo" }],
+    authors: [{ name: "RGNotas" }],
     robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
     openGraph: {
       ...base.openGraph,
@@ -82,7 +82,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/pt" className="transition-colors hover:text-text-2">
-                Corvo
+                RGNotas
               </Link>
             </li>
             <li aria-hidden="true">/</li>

@@ -27,12 +27,12 @@ const ptWithRetiredCredits: DocsTree = {
     blocks: [
       {
         kind: "text",
-        body: "A API da Corvo permite cadastrar empresas (MEI e Simples Nacional), enviar certificados A1, calcular tributos antes de emitir, emitir notas fiscais de serviço (NFS-e) e acompanhar o ciclo de vida completo por webhooks. Agentes de IA como Claude Code, Cursor e Codex fazem o mesmo pelo servidor MCP (veja Agentes de IA).",
+        body: "A API da RGNotas permite cadastrar empresas (MEI e Simples Nacional), enviar certificados A1, calcular tributos antes de emitir, emitir notas fiscais de serviço (NFS-e) e acompanhar o ciclo de vida completo por webhooks. Agentes de IA como Claude Code, Cursor e Codex fazem o mesmo pelo servidor MCP (veja Agentes de IA).",
       },
       { kind: "heading", level: 2, body: "Quickstart" },
-      { kind: "text", body: "Do cadastro à primeira nota, no ambiente de teste. Em teste não é preciso certificado; em produção são necessários uma chave `corvo_live_` e um certificado A1." },
-      { kind: "list", items: ["Crie a conta grátis em https://www.corvo.tech/login?mode=signup (sem cartão de crédito).", "No painel, gere uma chave de teste. Ela começa com `corvo_test_`; notas emitidas com ela não têm valor fiscal.", "Cadastre a empresa emissora com `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` e `municipalityCode` são obrigatórios).", "Emita a nota com `POST /v1/invoices`. A resposta é `202` com status `queued`: a emissão é assíncrona.", "Acompanhe com `GET /v1/invoices/:id` ou receba o webhook `nfse.invoice.authorized` / `nfse.invoice.rejected`.", "Vá para produção: crie uma chave `corvo_live_` e envie o certificado A1 da empresa pelo painel ou pela API (`POST /v1/companies/:companyId/certificates`)."] },
-      { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_sua_chave'\n\n# 3. Cadastrar a empresa\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Empresa Exemplo Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Emitir a nota (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consultoria\"}}'\n\n# 5. Acompanhar\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $CORVO_API_KEY" },
+      { kind: "text", body: "Do cadastro à primeira nota, no ambiente de teste. Em teste não é preciso certificado; em produção são necessários uma chave `rgnotas_live_` e um certificado A1." },
+      { kind: "list", items: ["Crie a conta grátis em https://www.corvo.tech/login?mode=signup (sem cartão de crédito).", "No painel, gere uma chave de teste. Ela começa com `rgnotas_test_`; notas emitidas com ela não têm valor fiscal.", "Cadastre a empresa emissora com `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` e `municipalityCode` são obrigatórios).", "Emita a nota com `POST /v1/invoices`. A resposta é `202` com status `queued`: a emissão é assíncrona.", "Acompanhe com `GET /v1/invoices/:id` ou receba o webhook `nfse.invoice.authorized` / `nfse.invoice.rejected`.", "Vá para produção: crie uma chave `rgnotas_live_` e envie o certificado A1 da empresa pelo painel ou pela API (`POST /v1/companies/:companyId/certificates`)."] },
+      { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://api.corvo.tech/v1'\nexport RGNOTAS_API_KEY='rgnotas_test_sua_chave'\n\n# 3. Cadastrar a empresa\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Empresa Exemplo Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Emitir a nota (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $RGNOTAS_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consultoria\"}}'\n\n# 5. Acompanhar\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $RGNOTAS_API_KEY" },
       {
         kind: "text",
         body: "Todos os caminhos desta documentação são relativos a `BASE_URL` (`https://api.corvo.tech/v1`).",
@@ -141,7 +141,7 @@ const ptWithRetiredCredits: DocsTree = {
       title: "SDKs",
       description: "Bibliotecas oficiais para Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir e .NET.",
       blocks: [
-        { kind: "text", body: "A Corvo tem SDKs oficiais em nove linguagens. Eles chamam a mesma API descrita nesta documentação, com as mesmas operações, nomes de campo e regras fiscais, então todos os guias daqui valem para todos eles." },
+        { kind: "text", body: "A RGNotas tem SDKs oficiais em nove linguagens. Eles chamam a mesma API descrita nesta documentação, com as mesmas operações, nomes de campo e regras fiscais, então todos os guias daqui valem para todos eles." },
         { kind: "callout", tone: "accent", body: "OpenAPI: `https://corvo.tech/openapi.json` é o contrato completo da API pública (operações, esquemas de requisição e resposta, erros, headers de limite de uso). Cada operação tem um `operationId` estável, como `invoices_create` ou `customers_search`; os métodos dos SDKs seguem esses nomes. Baixe para gerar um cliente ou conferir um escrito à mão." },
         { kind: "heading", level: 2, body: "Instalação" },
         {
@@ -149,21 +149,21 @@ const ptWithRetiredCredits: DocsTree = {
           head: ["Linguagem", "Pacote", "Instalação", "Código"],
           rows: SDKS.map((sdk) => [sdk.name, `\`${sdk.pkg}\` (${sdk.registry})`, `\`${sdk.install}\``, `\`corvo-technology/${sdk.repo}\``]),
         },
-        { kind: "callout", tone: "accent", body: "Comece com uma chave de teste: notas emitidas com uma chave `corvo_test_` não têm valor fiscal." },
+        { kind: "callout", tone: "accent", body: "Comece com uma chave de teste: notas emitidas com uma chave `rgnotas_test_` não têm valor fiscal." },
         { kind: "heading", level: 2, body: "O que todo SDK faz" },
         {
           kind: "list",
           items: [
-          "Autentica com `X-API-Key`. Lê `CORVO_API_KEY`, e `CORVO_BASE_URL` se você usar outra URL da API.",
-          "A chave decide o ambiente: `corvo_test_...` para teste e `corvo_live_...` para produção.",
+          "Autentica com `X-API-Key`. Lê `RGNOTAS_API_KEY`, e `RGNOTAS_BASE_URL` se você usar outra URL da API.",
+          "A chave decide o ambiente: `rgnotas_test_...` para teste e `rgnotas_live_...` para produção.",
           "Os erros voltam como um resultado tipado com `code`, `status`, `requestId`, `details` e `retryAfter`, não como exceção. Os helpers de iteração lançam erro quando uma página falha.",
           "As listas usam paginação por cursor, e todo SDK tem um helper de iteração que percorre todas as páginas.",
           "Emitir uma nota e enviar um email aceitam chave de idempotência, enviada como `Idempotency-Key`.",
-          "Verificação da assinatura do webhook (`X-Corvo-Signature`) em tempo constante.",
+          "Verificação da assinatura do webhook (`X-RGNotas-Signature`) em tempo constante.",
           ],
         },
         { kind: "heading", level: 2, body: "Emitir uma nota" },
-        { kind: "text", body: "A mesma chamada em cada linguagem. Cada exemplo lê a chave de `CORVO_API_KEY` e passa uma chave de idempotência, então repetir a chamada nunca emite a nota duas vezes." },
+        { kind: "text", body: "A mesma chamada em cada linguagem. Cada exemplo lê a chave de `RGNOTAS_API_KEY` e passa uma chave de idempotência, então repetir a chamada nunca emite a nota duas vezes." },
         ...SDKS.map((sdk) => ({ kind: "code" as const, label: sdk.name, language: (sdk.id === "node" ? "js" : "text") as "js" | "text", code: sdk.snippet })),
         { kind: "text", body: "A troca de plano e o portal de cobrança existem só no painel, por isso não estão nos SDKs. O código de cada SDK está em github.com/corvo-technology." },
       ],
@@ -174,7 +174,7 @@ const ptWithRetiredCredits: DocsTree = {
       blocks: [
         {
           kind: "text",
-          body: "Formato das chaves: `corvo_test_` ou `corvo_live_` seguido de 40 caracteres hexadecimais minúsculos.",
+          body: "Formato das chaves: `rgnotas_test_` ou `rgnotas_live_` seguido de 40 caracteres hexadecimais minúsculos.",
         },
         {
           kind: "callout",
@@ -238,7 +238,7 @@ const ptWithRetiredCredits: DocsTree = {
           kind: "code",
           label: "bash",
           language: "bash",
-          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='SUA_CHAVE'\ncurl \"$BASE_URL/companies\" -H \"X-API-Key: $CORVO_API_KEY\"",
+          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport RGNOTAS_API_KEY='SUA_CHAVE'\ncurl \"$BASE_URL/companies\" -H \"X-API-Key: $RGNOTAS_API_KEY\"",
         },
       ],
     },
@@ -376,7 +376,7 @@ const ptWithRetiredCredits: DocsTree = {
             rows: [
               { name: "legalName", type: "string", required: true, description: "Razão social, até 200 caracteres, não vazia após trim." },
               { name: "taxId", type: "string", required: true, description: "CNPJ válido; normalizado antes de verificar duplicidade." },
-              { name: "taxRegime", type: "string", required: true, description: "`MEI` ou `Simples Nacional`. A Corvo atende só esses dois regimes: qualquer outro valor devolve `422` `ERROR_TAX_REGIME_NOT_SUPPORTED`." },
+              { name: "taxRegime", type: "string", required: true, description: "`MEI` ou `Simples Nacional`. A RGNotas atende só esses dois regimes: qualquer outro valor devolve `422` `ERROR_TAX_REGIME_NOT_SUPPORTED`." },
               { name: "tradeName", type: "string", required: false, description: "Até 200 caracteres." },
               { name: "municipalReg", type: "string ou null", required: false, description: "Opcional, e não vazia quando enviada. Fica guardada, mas **não vai na nota** a menos que `sendMunicipalReg` seja `true`. `null` limpa o valor (e desliga `sendMunicipalReg`)." },
               { name: "sendMunicipalReg", type: "boolean", required: false, description: "Padrão `false`. Envia a inscrição municipal na DPS só se o município registrou esta empresa no cadastro nacional e a Receita exigir; senão a nota é rejeitada (E0120)." },
@@ -384,14 +384,14 @@ const ptWithRetiredCredits: DocsTree = {
               { name: "defaultServiceCode", type: "string", required: false, description: "Código nacional (cTribNac) de exatamente 6 dígitos; padrão das novas notas. Sem ele, informe `service.code` na emissão." },
               { name: "simpleNational", type: "boolean", required: false, description: "Se omitido, acompanha o regime (`true` para MEI e Simples Nacional)." },
               { name: "specialRegime", type: "string", required: false, description: "Um valor entre `\"0\"` e `\"6\"` (regEspTrib, RTC v1.01): 0 Nenhum, 1 Ato Cooperado, 2 Estimativa, 3 Microempresa Municipal, 4 Notário ou Registrador, 5 Profissional Autônomo, 6 Sociedade de Profissionais." },
-              { name: "simplesRate", type: "string", required: false, description: "Obrigatório para `Simples Nacional`, ignorado para `MEI`. Alíquota efetiva total (%) do seu DAS, a que aparece no PGDAS-D, por exemplo `\"6.54\"` (0 a 100, no máximo 2 casas decimais). Vai em toda nota (`pTotTribSN`). A Corvo não calcula o DAS." },
+              { name: "simplesRate", type: "string", required: false, description: "Obrigatório para `Simples Nacional`, ignorado para `MEI`. Alíquota efetiva total (%) do seu DAS, a que aparece no PGDAS-D, por exemplo `\"6.54\"` (0 a 100, no máximo 2 casas decimais). Vai em toda nota (`pTotTribSN`). A RGNotas não calcula o DAS." },
               { name: "simplesIssRate", type: "string", required: false, description: "Opcional, só `Simples Nacional`. Alíquota efetiva de ISS (%) da sua faixa (1,80 a 5,00), necessária só quando algum cliente retém ISS. Ignorada para `MEI`." },
               { name: "address", type: "objeto", required: false, description: "`street` (200), `number` (20), `complement` (100), `district` (100), `city` (100), `state` (2) e `zip` (10), todos opcionais. UF válida, normalizada para maiúsculas. CEP com 8 dígitos, armazenado sem pontuação." },
             ],
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/companies" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "legalName": "Empresa Exemplo Ltda",
@@ -413,7 +413,7 @@ const ptWithRetiredCredits: DocsTree = {
             node: `const res = await fetch(\`\${BASE_URL}/companies\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -474,9 +474,9 @@ console.log(body.data.id); // { data: Company }`,
           },
           examples: {
             curl: `curl "$BASE_URL/companies?limit=50&cursor=2026-10-10T12%3A00%3A00.000Z%7C3f1c8a90" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/companies?limit=50\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: Company[], pagination }`,
@@ -514,9 +514,9 @@ console.log(body.data, body.pagination); // { data: Company[], pagination }`,
           summary: "Consulta uma empresa pelo id.",
           examples: {
             curl: `curl "$BASE_URL/companies/$COMPANY_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/companies/\${companyId}\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.status); // { data: Company }`,
@@ -548,13 +548,13 @@ console.log(body.data.status); // { data: Company }`,
           summary: "Atualiza uma empresa. Aceita os campos da criação, todos opcionais, **exceto o CNPJ**: ele não pode ser alterado (enviar o CNPJ atual é aceito e ignorado; outro valor retorna `422`). Para outro CNPJ, cadastre uma nova empresa. Envie `simplesRate` (e `simplesIssRate`, ou `null` para remover) para atualizar a alíquota do Simples, por exemplo todo mês.",
           examples: {
             curl: `curl -X PATCH "$BASE_URL/companies/$COMPANY_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "tradeName": "Novo nome", "municipalReg": "987654" }'`,
             node: `const res = await fetch(\`\${BASE_URL}/companies/\${companyId}\`, {
   method: "PATCH",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({ tradeName: "Novo nome", municipalReg: "987654" }),
@@ -588,10 +588,10 @@ console.log(body.data.tradeName); // { data: Company }`,
           summary: "Exclui uma empresa (exclusão lógica).",
           examples: {
             curl: `curl -X DELETE "$BASE_URL/companies/$COMPANY_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/companies/\${companyId}\`, {
   method: "DELETE",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data); // { data: null }`,
@@ -630,7 +630,7 @@ console.log(body.data); // { data: null }`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/companies/$COMPANY_ID/certificates" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -F 'file=@certificado.pfx' \\
   -F 'password=SENHA_DO_CERTIFICADO'`,
             node: `// FormData com File — suportado em navegadores e Node 18+
@@ -640,7 +640,7 @@ form.append("password", process.env.CERT_PASSWORD);
 const res = await fetch(\`\${BASE_URL}/companies/\${companyId}/certificates\`, {
   method: "POST",
   // sem Content-Type: o navegador/Node define o boundary do multipart
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
   body: form,
 });
 const body = await res.json();
@@ -677,9 +677,9 @@ console.log(body.data.id); // { data: Certificate }`,
           summary: "Lista os certificados de uma empresa.",
           examples: {
             curl: `curl "$BASE_URL/companies/$COMPANY_ID/certificates" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/companies/\${companyId}/certificates\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: Certificate[], pagination }`,
@@ -713,10 +713,10 @@ console.log(body.data, body.pagination); // { data: Certificate[], pagination }`
           summary: "Revoga um certificado e atualiza a prontidão da empresa.",
           examples: {
             curl: `curl -X DELETE "$BASE_URL/companies/$COMPANY_ID/certificates/$CERT_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(
   \`\${BASE_URL}/companies/\${companyId}/certificates/\${certId}\`,
-  { method: "DELETE", headers: { "X-API-Key": process.env.CORVO_API_KEY } },
+  { method: "DELETE", headers: { "X-API-Key": process.env.RGNOTAS_API_KEY } },
 );
 console.log(res.status); // 204`,
           },
@@ -749,7 +749,7 @@ console.log(res.status); // 204`,
               { name: "amount", type: "number", required: true, description: "Valor em reais, positivo, até 9999999999.99 e no máximo 2 casas decimais." },
               { name: "competenceDate", type: "string ISO 8601", required: true, description: "Data de competência válida. Sem `options.type`, não pode ser futura (`422` `ERROR_FUTURE_DATE`). Com `SCHEDULE` ou `RECURRING`, é a data da primeira execução, de amanhã em diante (veja Notas agendadas e recorrentes)." },
               { name: "discount", type: "number", required: false, description: "Desconto incondicional em reais, de 0 até o valor da nota, no máximo 2 casas decimais." },
-              { name: "deduction", type: "number", required: false, description: "Dedução da base do ISS declarada pelo emitente, em reais: maior que 0 e menor que `amount` menos `discount`, no máximo 2 casas decimais (`0` equivale a omitir). Vai na DPS em `vDedRed/vDR` e reduz a base de cálculo do ISS. A nota continua sendo emitida pelo valor total. O emitente responde pelo valor declarado; a Corvo não confere se a dedução é permitida. O IBS/CBS segue calculado sobre o valor sem a dedução. Veja Dedução da base do ISS." },
+              { name: "deduction", type: "number", required: false, description: "Dedução da base do ISS declarada pelo emitente, em reais: maior que 0 e menor que `amount` menos `discount`, no máximo 2 casas decimais (`0` equivale a omitir). Vai na DPS em `vDedRed/vDR` e reduz a base de cálculo do ISS. A nota continua sendo emitida pelo valor total. O emitente responde pelo valor declarado; a RGNotas não confere se a dedução é permitida. O IBS/CBS segue calculado sobre o valor sem a dedução. Veja Dedução da base do ISS." },
               { name: "purchaseOrder", type: "string", required: false, description: "Número do pedido, da ordem de compra ou da ordem de serviço que o cliente pediu para constar na nota, com até 60 caracteres em uma linha. Vai na DPS em `serv/infoCompl/xPed` e sai impresso no PDF. Não muda nenhum tributo." },
               { name: "notes", type: "string", required: false, description: "Texto livre impresso na nota como informação complementar, com até 2.000 caracteres (aceita quebra de linha). Vai na DPS em `serv/infoCompl/xInfComp`. Não muda nenhum tributo. Valor em branco equivale a omitir." },
               { name: "email", type: "boolean", required: false, description: "Solicita notificação; padrão `false`." },
@@ -761,7 +761,7 @@ console.log(res.status); // 204`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Content-Type: application/json' \\
   -H 'Idempotency-Key: pedido_123_emissao' \\
   -d '{
@@ -783,7 +783,7 @@ console.log(res.status); // 204`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
     "Idempotency-Key": "pedido_123_emissao",
   },
@@ -843,7 +843,7 @@ console.log(body.data.id); // { data: Invoice }`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/batches" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Content-Type: application/json' \\
   -d '{
     "invoices": [
@@ -867,7 +867,7 @@ console.log(body.data.id); // { data: Invoice }`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/batches\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -955,7 +955,7 @@ for (const item of data.results) {
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/calculate" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "companyTaxId": "11222333000181",
@@ -966,7 +966,7 @@ for (const item of data.results) {
             node: `const res = await fetch(\`\${BASE_URL}/invoices/calculate\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -1088,7 +1088,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
           ["Mais de 200 agendas ativas na conta", "`422` com `ERROR_SCHEDULE_LIMIT`."],
         ] },
         { kind: "code", label: "Criar uma recorrência mensal", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "companyTaxId": "11222333000181",
@@ -1134,8 +1134,8 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
         { kind: "text", body: "A NF-e (`type: \"nfe\"`) também pode ser agendada e repetida: envie `options.type` `SCHEDULE` ou `RECURRING` (e `options.recurrence`) junto com o corpo da NF-e, e `competenceDate` como o dia da primeira emissão (de amanhã em diante). A NF-e inteira é conferida na hora, igual ao `POST /v1/invoices/validate` (empresa pronta, destinatário com endereço completo, itens, pagamentos, XSD). Por isso uma nota com erro nunca vira agenda. A resposta é `202` com a agenda, que traz `type: \"nfe\"`." },
         { kind: "table", head: ["Situação", "Resultado"], rows: [
           ["A cada execução (09h, dias úteis)", "Emite a NF-e como foi salva, com uma Idempotency-Key feita da agenda e do dia: uma nova tentativa ou um reinício nunca emite a mesma nota duas vezes. O crédito é usado na execução."],
-          ["Itens e preço", "Ficam como foram salvos: a Corvo não controla estoque. Para mudar, use `PATCH /v1/schedules/:id` com `invoice` (cada campo enviado troca o campo guardado por inteiro, então mande a lista `items` completa)."],
-          ["A SEFAZ está fora do ar na execução", "Nada falha: a NF-e fica na fila como sempre e a Corvo envia quando a SEFAZ voltar."],
+          ["Itens e preço", "Ficam como foram salvos: a RGNotas não controla estoque. Para mudar, use `PATCH /v1/schedules/:id` com `invoice` (cada campo enviado troca o campo guardado por inteiro, então mande a lista `items` completa)."],
+          ["A SEFAZ está fora do ar na execução", "Nada falha: a NF-e fica na fila como sempre e a RGNotas envia quando a SEFAZ voltar."],
           ["A NF-e é recusada na execução (dados inválidos, empresa incompleta, `NFE_PRODUCTION_DISABLED`, sem créditos)", "A tentativa falha, é repetida no próximo dia útil e, depois de 3 tentativas seguidas que falharam, a agenda pausa e o workspace recebe um e-mail. Retome depois de resolver a causa."],
           ["`type: \"nfce\"` com `SCHEDULE` ou `RECURRING`", "`422` com `INVOICE_OPERATION_NOT_SUPPORTED`: a NFC-e é venda no balcão e se emite na hora."],
         ] },
@@ -1153,7 +1153,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
           ["Não pode vir junto", "`customer.taxId` e `customer.address` (o endereço brasileiro) retornam `422` com `not_allowed`."],
         ] },
         { kind: "code", label: "Nota para cliente no exterior", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: pedido_981_emissao" \\
   -d '{
@@ -1205,7 +1205,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/$INVOICE_ID/substitute" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: pedido_981_substituicao" \\
   -d '{
@@ -1216,7 +1216,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${process.env.INVOICE_ID}/substitute\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
     "Idempotency-Key": "pedido_981_substituicao",
   },
@@ -1248,9 +1248,9 @@ console.log(res.status, data.status, data.substitutesInvoiceId); // 202 "queued"
 }`,
           },
         },
-        { kind: "callout", tone: "warn", body: "O prazo para substituir e algumas regras (por exemplo, nota sem tomador identificado) são definidos por cada município. A Corvo não conhece esse prazo de antemão: se a Receita recusar, o código do erro vem na nota substituta. Envie `Idempotency-Key` para repetir a chamada sem emitir duas substitutas. No MCP, a ferramenta é `nfse_substitute`." },
+        { kind: "callout", tone: "warn", body: "O prazo para substituir e algumas regras (por exemplo, nota sem tomador identificado) são definidos por cada município. A RGNotas não conhece esse prazo de antemão: se a Receita recusar, o código do erro vem na nota substituta. Envie `Idempotency-Key` para repetir a chamada sem emitir duas substitutas. No MCP, a ferramenta é `nfse_substitute`." },
         { kind: "heading", level: 2, body: "Clientes salvos" },
-        { kind: "text", body: "Depois que uma nota com tomador é aceita, a Corvo guarda o CPF ou CNPJ, o nome e o e-mail desse cliente (uma NF-e aceita guarda também o endereço, o `indIeDest` e a inscrição estadual, para preencher a próxima NF-e). Na nota seguinte para o mesmo documento, basta enviar `customer.taxId`: o `name` vem do cadastro. O que você envia na requisição sempre vale, e a nota já emitida nunca muda." },
+        { kind: "text", body: "Depois que uma nota com tomador é aceita, a RGNotas guarda o CPF ou CNPJ, o nome e o e-mail desse cliente (uma NF-e aceita guarda também o endereço, o `indIeDest` e a inscrição estadual, para preencher a próxima NF-e). Na nota seguinte para o mesmo documento, basta enviar `customer.taxId`: o `name` vem do cadastro. O que você envia na requisição sempre vale, e a nota já emitida nunca muda." },
         { kind: "table", head: ["Regra", "Detalhe"], rows: [
           ["Escopo", "Um cadastro por documento em cada workspace e ambiente. `test` e `live` não se misturam."],
           ["Preenchimento", "Só o `name`, e só quando a requisição não traz nome. O e-mail salvo não é usado para enviar a nota."],
@@ -1275,9 +1275,9 @@ console.log(res.status, data.status, data.substitutesInvoiceId); // 202 "queued"
           },
           examples: {
             curl: `curl "$BASE_URL/customers?search=acme&limit=50" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/customers?search=acme&limit=50\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data } = await res.json();
 console.log(data.map((customer) => customer.name));`,
@@ -1308,9 +1308,9 @@ console.log(data.map((customer) => customer.name));`,
           summary: "Consulta um cliente salvo pelo CPF ou CNPJ, com ou sem pontuação. Responde `404` quando o documento nunca foi salvo.",
           examples: {
             curl: `curl "$BASE_URL/customers/11222333000181" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/customers/11222333000181\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data } = await res.json();
 console.log(res.status, data?.name); // 200 "Acme Ltda"`,
@@ -1347,12 +1347,12 @@ console.log(res.status, data?.name); // 200 "Acme Ltda"`,
           },
           examples: {
             curl: `curl -X PATCH "$BASE_URL/customers/11222333000181" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Content-Type: application/json' \\
   -d '{"name":"Acme S.A."}'`,
             node: `const res = await fetch(\`\${BASE_URL}/customers/11222333000181\`, {
   method: "PATCH",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY, "Content-Type": "application/json" },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY, "Content-Type": "application/json" },
   body: JSON.stringify({ name: "Acme S.A." }),
 });
 const { data } = await res.json();
@@ -1381,10 +1381,10 @@ console.log(data.name); // "Acme S.A."`,
           summary: "Apaga o cliente salvo. As notas já emitidas não mudam, e o nome deixa de ser preenchido.",
           examples: {
             curl: `curl -X DELETE "$BASE_URL/customers/11222333000181" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/customers/11222333000181\`, {
   method: "DELETE",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 console.log(res.status); // 200`,
           },
@@ -1409,7 +1409,7 @@ console.log(res.status); // 200`,
           ["Resposta", "A nota devolve `deduction` quando uma dedução foi declarada."],
         ] },
         { kind: "code", label: "Nota com dedução", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: pedido_123" \\
   -d '{
@@ -1419,7 +1419,7 @@ console.log(res.status); // 200`,
     "deduction": 40,
     "competenceDate": "2026-10-20"
   }'` },
-        { kind: "callout", tone: "warn", body: "O emitente declara o valor e responde por ele: a Corvo emite o que foi informado, não confere se a dedução é permitida para o serviço ou para o município e não substitui o seu contador. A aceitação da dedução pelo município e pelo sistema nacional ainda não foi homologada na Produção Restrita; se a nota for rejeitada, o motivo fica em `lastErrorCode` e `lastErrorMessage`." },
+        { kind: "callout", tone: "warn", body: "O emitente declara o valor e responde por ele: a RGNotas emite o que foi informado, não confere se a dedução é permitida para o serviço ou para o município e não substitui o seu contador. A aceitação da dedução pelo município e pelo sistema nacional ainda não foi homologada na Produção Restrita; se a nota for rejeitada, o motivo fica em `lastErrorCode` e `lastErrorMessage`." },
         { kind: "heading", level: 2, body: "Schema Invoice" },
         { kind: "text", body: "Cada nota tem estes campos:" },
         {
@@ -1483,9 +1483,9 @@ console.log(res.status); // 200`,
           },
           examples: {
             curl: `curl "$BASE_URL/invoices?status=authorized&limit=50" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices?status=authorized&limit=50\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination.nextCursor); // { data: Invoice[], pagination }`,
@@ -1521,9 +1521,9 @@ console.log(body.data, body.pagination.nextCursor); // { data: Invoice[], pagina
           summary: "Acha uma nota pela sua própria referência (o `externalId` enviado na emissão). Mesma resposta de `GET /v1/invoices/:id`, procurando em NFS-e, NF-e e NFC-e; o `type` no corpo diz qual é.",
           examples: {
             curl: `curl "$BASE_URL/invoices/external/pedido_123" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/external/\${encodeURIComponent("pedido_123")}\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.id, body.data.type); // { data: Invoice }`,
@@ -1552,9 +1552,9 @@ console.log(body.data.id, body.data.type); // { data: Invoice }`,
           summary: "Consulta uma nota pelo id.",
           examples: {
             curl: `curl "$BASE_URL/invoices/$INVOICE_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.status); // { data: Invoice }`,
@@ -1584,9 +1584,9 @@ console.log(body.data.status); // { data: Invoice }`,
           summary: "Baixa o XML da nota autorizada.",
           examples: {
             curl: `curl "$BASE_URL/invoices/$INVOICE_ID/xml" \\
-  -H "X-API-Key: $CORVO_API_KEY" --fail --output nfse.xml`,
+  -H "X-API-Key: $RGNOTAS_API_KEY" --fail --output nfse.xml`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}/xml\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const xml = await res.text(); // conteúdo XML bruto
 console.log(xml.slice(0, 100));`,
@@ -1605,9 +1605,9 @@ console.log(xml.slice(0, 100));`,
           summary: "Baixa o PDF da nota autorizada.",
           examples: {
             curl: `curl "$BASE_URL/invoices/$INVOICE_ID/pdf" \\
-  -H "X-API-Key: $CORVO_API_KEY" --fail --output nota.pdf`,
+  -H "X-API-Key: $RGNOTAS_API_KEY" --fail --output nota.pdf`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}/pdf\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const buf = Buffer.from(await res.arrayBuffer()); // bytes PDF
 console.log(buf.length);`,
@@ -1626,11 +1626,11 @@ console.log(buf.length);`,
           summary: "Baixa o pacote do mês para o contador: um ZIP com `xml/`, `pdf/` e `resumo.csv`.",
           examples: {
             curl: `curl "$BASE_URL/companies/$COMPANY_ID/invoice-package?month=2026-10" \\
-  -H "X-API-Key: $CORVO_API_KEY" --fail --output nfse-2026-10.zip`,
+  -H "X-API-Key: $RGNOTAS_API_KEY" --fail --output nfse-2026-10.zip`,
             node: `import { writeFile } from "node:fs/promises";
 
 const res = await fetch(\`\${BASE_URL}/companies/\${process.env.COMPANY_ID}/invoice-package?month=2026-10\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 if (!res.ok) throw new Error(\`Falha ao baixar o pacote: \${res.status}\`);
 await writeFile("nfse-2026-10.zip", Buffer.from(await res.arrayBuffer()));`,
@@ -1651,9 +1651,9 @@ await writeFile("nfse-2026-10.zip", Buffer.from(await res.arrayBuffer()));`,
           summary: "Consulta o histórico de transições de status da nota, do mais antigo ao mais recente. Paginado como qualquer lista (`limit`, `cursor`).",
           examples: {
             curl: `curl "$BASE_URL/invoices/$INVOICE_ID/events" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}/events\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: InvoiceEvent[], pagination }`,
@@ -1696,13 +1696,13 @@ console.log(body.data, body.pagination); // { data: InvoiceEvent[], pagination }
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/$INVOICE_ID/download-url" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "format": "pdf" }'`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}/download-url\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({ format: "pdf" }),
@@ -1735,12 +1735,12 @@ console.log(body.data.downloadUrl); // { data: { downloadUrl, expiresAt, ... } }
           summary: "Solicita o envio de email com os documentos, por padrão para o endereço armazenado em `customerSnapshot.email`. Envie `{ \"email\": \"alguem@example.com\" }` no corpo para usar outro destinatário (por exemplo, reenviar para um endereço corrigido). A nota precisa estar autorizada, com os documentos prontos.",
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/$INVOICE_ID/email" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Idempotency-Key: pedido_123_email'`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${invoiceId}/email\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Idempotency-Key": "pedido_123_email",
   },
 });
@@ -1770,12 +1770,12 @@ console.log(body.data); // { data: { emailId, status } }`,
           summary: "Cancela uma nota. Uma nota `queued` (agendada ou ainda não processada) é cancelada na hora; uma NFS-e `authorized` passa a `cancelling` enquanto o evento 101101 é enviado à Sefin. Uma nota `processing` (em emissão) registra o pedido: `202`, ainda `processing`, com `cancellationRequestedAt` preenchido.",
           examples: {
             curl: `curl -X POST "$BASE_URL/invoices/$INVOICE_ID/cancel" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Content-Type: application/json' \\
   -d '{"reason":"issue_error","description":"Valor do serviço informado incorretamente"}'`,
             node: `const res = await fetch(\`\${BASE_URL}/invoices/\${process.env.INVOICE_ID}/cancel\`, {
   method: "POST",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY, "Content-Type": "application/json" },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY, "Content-Type": "application/json" },
   body: JSON.stringify({ reason: "issue_error", description: "Valor do serviço informado incorretamente" }),
 });
 const body = await res.json();
@@ -1816,9 +1816,9 @@ console.log(res.status, body.data.status); // 202 "cancelling"`,
           success: "200 OK",
           summary: "Lista as configurações de webhook da conta.",
           examples: {
-            curl: `curl "$BASE_URL/webhooks" -H "X-API-Key: $CORVO_API_KEY"`,
+            curl: `curl "$BASE_URL/webhooks" -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: [{ id, url, events, active, ... }], pagination }`,
@@ -1829,7 +1829,7 @@ console.log(body.data, body.pagination); // { data: [{ id, url, events, active, 
   "data": [
     {
       "id": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
-      "url": "https://integracao.example.com/webhooks/corvo",
+      "url": "https://integracao.example.com/webhooks/rgnotas",
       "events": [
         "nfse.invoice.authorized",
         "nfse.invoice.documents_ready"
@@ -1865,10 +1865,10 @@ console.log(body.data, body.pagination); // { data: [{ id, url, events, active, 
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/webhooks" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "url": "https://integracao.example.com/webhooks/corvo",
+    "url": "https://integracao.example.com/webhooks/rgnotas",
     "events": [
       "nfse.invoice.authorized",
       "nfse.invoice.documents_ready",
@@ -1879,11 +1879,11 @@ console.log(body.data, body.pagination); // { data: [{ id, url, events, active, 
             node: `const res = await fetch(\`\${BASE_URL}/webhooks\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    url: "https://integracao.example.com/webhooks/corvo",
+    url: "https://integracao.example.com/webhooks/rgnotas",
     events: [
       "nfse.invoice.authorized",
       "nfse.invoice.documents_ready",
@@ -1900,7 +1900,7 @@ console.log(body.data.secret); // guarde o secret agora`,
             json: `{
   "data": {
     "id": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
-    "url": "https://integracao.example.com/webhooks/corvo",
+    "url": "https://integracao.example.com/webhooks/rgnotas",
     "events": [
       "nfse.invoice.authorized",
       "nfse.invoice.documents_ready",
@@ -1950,10 +1950,10 @@ console.log(body.data.secret); // guarde o secret agora`,
           summary: "Exclui uma configuração de webhook.",
           examples: {
             curl: `curl -X DELETE "$BASE_URL/webhooks/$WEBHOOK_ID" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks/\${webhookId}\`, {
   method: "DELETE",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.deleted); // { data: { deleted: true } }`,
@@ -1979,10 +1979,10 @@ console.log(body.data.deleted); // { data: { deleted: true } }`,
           summary: "Envia o evento `webhook.test` para a URL cadastrada.",
           examples: {
             curl: `curl -X POST "$BASE_URL/webhooks/$WEBHOOK_ID/test" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks/\${webhookId}/test\`, {
   method: "POST",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.sent); // { data: { sent: true } }`,
@@ -2017,9 +2017,9 @@ console.log(body.data.sent); // { data: { sent: true } }`,
           },
           examples: {
             curl: `curl "$BASE_URL/webhooks/deliveries?hours=24&limit=50" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks/deliveries?hours=24&limit=50\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: WebhookDelivery[], pagination }`,
@@ -2032,7 +2032,7 @@ console.log(body.data, body.pagination); // { data: WebhookDelivery[], paginatio
       "id": "d4e5f6a7-8b9c-4d0e-1f2a-3b4c5d6e7f8a",
       "eventType": "nfse.invoice.authorized",
       "environment": "test",
-      "url": "https://integracao.example.com/webhooks/corvo",
+      "url": "https://integracao.example.com/webhooks/rgnotas",
       "statusCode": 200,
       "status": "sent",
       "retryCount": 0,
@@ -2066,9 +2066,9 @@ console.log(body.data, body.pagination); // { data: WebhookDelivery[], paginatio
           },
           examples: {
             curl: `curl "$BASE_URL/webhooks/deliveries/stats?hours=24" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks/deliveries/stats?hours=24\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data); // { data: { total, sent, failed, pending, delayed } }`,
@@ -2098,10 +2098,10 @@ console.log(body.data); // { data: { total, sent, failed, pending, delayed } }`,
           summary: "Agenda nova tentativa de entrega de um webhook.",
           examples: {
             curl: `curl -X POST "$BASE_URL/webhooks/deliveries/$DELIVERY_ID/retry" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/webhooks/deliveries/\${deliveryId}/retry\`, {
   method: "POST",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.retried); // { data: { retried: true } }`,
@@ -2133,9 +2133,9 @@ console.log(body.data.retried); // { data: { retried: true } }`,
           success: "200 OK",
           summary: "Consulta o saldo de créditos da conta.",
           examples: {
-            curl: `curl "$BASE_URL/credits" -H "X-API-Key: $CORVO_API_KEY"`,
+            curl: `curl "$BASE_URL/credits" -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/credits\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.balance); // { data: { balance, planRemaining, avulsoBalance, hardLimit } }`,
@@ -2160,9 +2160,9 @@ console.log(body.data.balance); // { data: { balance, planRemaining, avulsoBalan
           success: "200 OK",
           summary: "Lista os planos disponíveis com seus limites e preços.",
           examples: {
-            curl: `curl "$BASE_URL/credits/plans" -H "X-API-Key: $CORVO_API_KEY"`,
+            curl: `curl "$BASE_URL/credits/plans" -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/credits/plans\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: Plan[], pagination }`,
@@ -2218,9 +2218,9 @@ console.log(body.data, body.pagination); // { data: Plan[], pagination }`,
           },
           examples: {
             curl: `curl "$BASE_URL/credits/history?limit=50" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/credits/history?limit=50\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data, body.pagination); // { data: CreditTransaction[], pagination }`,
@@ -2264,9 +2264,9 @@ console.log(body.data, body.pagination); // { data: CreditTransaction[], paginat
           success: "200 OK",
           summary: "Consulta o plano atual e o consumo do período.",
           examples: {
-            curl: `curl "$BASE_URL/billing/plan" -H "X-API-Key: $CORVO_API_KEY"`,
+            curl: `curl "$BASE_URL/billing/plan" -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/billing/plan\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.usage); // { data: { plan, subscription, usage } }`,
@@ -2319,9 +2319,9 @@ console.log(body.data.usage); // { data: { plan, subscription, usage } }`,
           success: "200 OK",
           summary: "Consulta a disponibilidade de emissão e as cotas do plano.",
           examples: {
-            curl: `curl "$BASE_URL/billing/usage" -H "X-API-Key: $CORVO_API_KEY"`,
+            curl: `curl "$BASE_URL/billing/usage" -H "X-API-Key: $RGNOTAS_API_KEY"`,
             node: `const res = await fetch(\`\${BASE_URL}/billing/usage\`, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const body = await res.json();
 console.log(body.data.canEmit); // { data: QuotaStatus }`,
@@ -2363,13 +2363,13 @@ console.log(body.data.canEmit); // { data: QuotaStatus }`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/billing/upgrade" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "plan_slug": "equipe" }'`,
             node: `const res = await fetch(\`\${BASE_URL}/billing/upgrade\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({ plan_slug: "equipe" }),
@@ -2404,13 +2404,13 @@ console.log(body.data); // { data: { scheduled_plan, effective_at } }`,
           },
           examples: {
             curl: `curl -X POST "$BASE_URL/billing/downgrade" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "plan_slug": "solo" }'`,
             node: `const res = await fetch(\`\${BASE_URL}/billing/downgrade\`, {
   method: "POST",
   headers: {
-    "X-API-Key": process.env.CORVO_API_KEY,
+    "X-API-Key": process.env.RGNOTAS_API_KEY,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({ plan_slug: "solo" }),
@@ -2599,7 +2599,7 @@ console.log(body.data.option.planSlug, body.data.option.totalCents);`,
     const res = await fetch(\`\${BASE_URL}/invoices\`, {
       method: "POST",
       headers: {
-        "X-API-Key": process.env.CORVO_API_KEY,
+        "X-API-Key": process.env.RGNOTAS_API_KEY,
         "Content-Type": "application/json",
         // mesma chave em toda repetição — deduplicação no servidor
         "Idempotency-Key": key,
@@ -2662,7 +2662,7 @@ const invoiceId = await emitirComRetry(pedido, \`pedido_\${pedido.externalId}_em
     if (cursor) url.searchParams.set("cursor", cursor);
 
     const res = await fetch(url, {
-      headers: { "X-API-Key": process.env.CORVO_API_KEY },
+      headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
     });
     const { data, pagination } = await res.json();
     todas.push(...data);
@@ -2685,14 +2685,14 @@ const invoiceId = await emitirComRetry(pedido, \`pedido_\${pedido.externalId}_em
       blocks: [
         {
           kind: "text",
-          body: "A Corvo envia um `POST` JSON para a URL cadastrada. Responda com HTTP `2xx` em até 10 segundos; processamento demorado deve ser enfileirado pelo receptor.",
+          body: "A RGNotas envia um `POST` JSON para a URL cadastrada. Responda com HTTP `2xx` em até 10 segundos; processamento demorado deve ser enfileirado pelo receptor.",
         },
         { kind: "heading", level: 2, body: "Formato da requisição" },
         {
           kind: "list",
           items: [
             "Método: `POST`.",
-            "Headers: `Content-Type: application/json`, `X-Corvo-Signature: sha256=<hex>`.",
+            "Headers: `Content-Type: application/json`, `X-RGNotas-Signature: sha256=<hex>`.",
             "Corpo: envelope JSON com `id`, `type`, `environment`, `createdAt` e `data`.",
           ],
         },
@@ -2735,7 +2735,7 @@ const invoiceId = await emitirComRetry(pedido, \`pedido_\${pedido.externalId}_em
             ["`nfse.invoice.documents_ready`", "`accessKey`, `nfseNumber`, `documentsReadyAt`."],
             ["`nfse.invoice.email_sent`", "`sentAt`."],
             ["`nfse.invoice.email_failed`", "Identificação e estado da nota."],
-            ["`nfse.invoice.fiscal_discrepancy`", "`invoiceId`, `status` e `differences[]` (`field`, `local`, `authorized`, `delta`, `kind`): diferença entre o cálculo da Corvo e a NFS-e autorizada, acima de R$ 0,01 por tributo. O XML autorizado não é alterado."],
+            ["`nfse.invoice.fiscal_discrepancy`", "`invoiceId`, `status` e `differences[]` (`field`, `local`, `authorized`, `delta`, `kind`): diferença entre o cálculo da RGNotas e a NFS-e autorizada, acima de R$ 0,01 por tributo. O XML autorizado não é alterado."],
             ["`nfse.invoice.cancelled`", "A nota foi cancelada; inclui `reason`. Quando o cancelamento foi feito direto no portal nacional, inclui também `source: \"portal\"`."],
             ["`nfse.invoice.cancellation_rejected`", "A Sefin recusou o cancelamento; a nota volta a `authorized`; inclui `errorCode` e `errorMessage`."],
             ["`nfse.invoice.taker_rejected`", "O tomador rejeitou a nota no portal nacional; a nota continua `authorized`; inclui `reason` (pode ser nulo) e `source: \"portal\"`."],
@@ -2822,15 +2822,15 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
       blocks: [
         {
           kind: "text",
-          body: "Conecte a conta da sua plataforma de pagamento à Corvo. Quando um pagamento é confirmado, a Corvo emite a NFS-e pelo mesmo caminho da API: valida a empresa e o certificado, consome um crédito do plano e envia a nota à prefeitura.",
+          body: "Conecte a conta da sua plataforma de pagamento à RGNotas. Quando um pagamento é confirmado, a RGNotas emite a NFS-e pelo mesmo caminho da API: valida a empresa e o certificado, consome um crédito do plano e envia a nota à prefeitura.",
         },
         { kind: "heading", level: 2, body: "Como funciona" },
         {
           kind: "list",
           items: [
-            "No painel da Corvo, abra Integrações, escolha a plataforma e conecte sua conta. Copie o endereço do webhook exibido na configuração.",
-            "Cadastre esse endereço no painel da plataforma de pagamento. A plataforma passa a avisar a Corvo a cada pagamento.",
-            "A Corvo confere a autenticação do aviso, guarda o evento e responde na hora. O processamento acontece em segundo plano.",
+            "No painel da RGNotas, abra Integrações, escolha a plataforma e conecte sua conta. Copie o endereço do webhook exibido na configuração.",
+            "Cadastre esse endereço no painel da plataforma de pagamento. A plataforma passa a avisar a RGNotas a cada pagamento.",
+            "A RGNotas confere a autenticação do aviso, guarda o evento e responde na hora. O processamento acontece em segundo plano.",
             "Se o pagamento está confirmado e existe uma regra de serviço, a nota é emitida. A competência é a data da confirmação (fuso de São Paulo).",
             "O mesmo pagamento nunca gera duas notas, mesmo que a plataforma reenvie o aviso.",
           ],
@@ -2840,22 +2840,22 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Não há credencial para informar. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
+            "Não há credencial para informar. A RGNotas gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
             "Na Woovi, crie um webhook com o `webhookUrl` da conexão e o evento de cobrança paga (`OPENPIX:CHARGE_COMPLETED`). Em Cabeçalhos HTTP, adicione o cabeçalho `Authorization` com o `webhookToken` no campo Valor.",
             "O tomador da nota é o cliente da cobrança, nunca quem pagou o Pix.",
             "Cada cobrança vira uma nota, identificada pelo `correlationID`. A descrição do serviço na nota é o `comment` da cobrança; sem ele, vale o padrão da empresa.",
-            "Reembolso: marque também `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` no webhook. A Corvo liga o reembolso à venda pelo `endToEndId` do Pix. Reembolso parcial é ignorado.",
+            "Reembolso: marque também `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` no webhook. A RGNotas liga o reembolso à venda pelo `endToEndId` do Pix. Reembolso parcial é ignorado.",
           ],
         },
         { kind: "heading", level: 3, body: "AbacatePay" },
         {
           kind: "list",
           items: [
-            "Credencial: `apiKey`, uma chave de API v2 da AbacatePay (Integração > API > + Nova chave) com as permissões `CUSTOMER:READ` e `PRODUCT:READ`. A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
-            "Na AbacatePay, crie um webhook: cole o `webhookUrl` na URL e o segredo exibido ao criar a conexão no campo Secret, e marque `checkout.completed` e `transparent.completed`. A Corvo aceita a assinatura Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`) e o formato antigo (`?webhookSecret=`).",
+            "Credencial: `apiKey`, uma chave de API v2 da AbacatePay (Integração > API > + Nova chave) com as permissões `CUSTOMER:READ` e `PRODUCT:READ`. A RGNotas gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Na AbacatePay, crie um webhook: cole o `webhookUrl` na URL e o segredo exibido ao criar a conexão no campo Secret, e marque `checkout.completed` e `transparent.completed`. A RGNotas aceita a assinatura Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`) e o formato antigo (`?webhookSecret=`).",
             "O `devMode` do evento precisa bater com o ambiente da conexão: eventos de teste não emitem nota em uma conexão `live`, e o inverso também.",
-            "O webhook traz o CPF/CNPJ mascarado, então a Corvo consulta o cliente na AbacatePay com a sua chave e usa o documento completo. Se o cliente não tiver documento, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`.",
-            "O `externalProductId` das regras é o `id` do item do checkout. A descrição do serviço na nota é o nome do produto (a Corvo o consulta pela chave); sem a permissão `PRODUCT:READ`, vale o padrão da empresa.",
+            "O webhook traz o CPF/CNPJ mascarado, então a RGNotas consulta o cliente na AbacatePay com a sua chave e usa o documento completo. Se o cliente não tiver documento, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`.",
+            "O `externalProductId` das regras é o `id` do item do checkout. A descrição do serviço na nota é o nome do produto (a RGNotas o consulta pela chave); sem a permissão `PRODUCT:READ`, vale o padrão da empresa.",
             "Reembolso: marque também `checkout.refunded` e `transparent.refunded` no webhook. Sem o cancelamento automático, o reembolso ou a contestação depois da nota abre a pendência `refund_after_invoice` e a nota não é cancelada.",
           ],
         },
@@ -2863,20 +2863,20 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Não há credencial para informar. A Corvo gera o `webhookSecret` (já dentro do `webhookUrl`) e o `webhookToken`, exibido uma única vez ao criar a conexão. Copie e guarde os dois. A PushinPay não assina os avisos: a autenticação é o segredo no endereço mais o cabeçalho com o token.",
-            "Passe o `webhookUrl` da Corvo como `webhook_url` ao criar cada cobrança no seu sistema (Pix, boleto ou Pix recorrente). No painel da PushinPay, configure o cabeçalho personalizado `x-corvo-token` com o `webhookToken`.",
-            "Tudo chega por webhook: a Corvo não consulta a API da PushinPay. O aviso não traz ambiente, e-mail nem descrição; o ambiente é o da conexão, a descrição do serviço vem da regra ou do padrão da empresa, e a nota não é enviada por e-mail ao cliente automaticamente.",
+            "Não há credencial para informar. A RGNotas gera o `webhookSecret` (já dentro do `webhookUrl`) e o `webhookToken`, exibido uma única vez ao criar a conexão. Copie e guarde os dois. A PushinPay não assina os avisos: a autenticação é o segredo no endereço mais o cabeçalho com o token.",
+            "Passe o `webhookUrl` da RGNotas como `webhook_url` ao criar cada cobrança no seu sistema (Pix, boleto ou Pix recorrente). No painel da PushinPay, configure o cabeçalho personalizado `x-rgnotas-token` com o `webhookToken`.",
+            "Tudo chega por webhook: a RGNotas não consulta a API da PushinPay. O aviso não traz ambiente, e-mail nem descrição; o ambiente é o da conexão, a descrição do serviço vem da regra ou do padrão da empresa, e a nota não é enviada por e-mail ao cliente automaticamente.",
             "Cada cobrança paga (`status: paid`) vira uma nota, identificada pelo `id`. Cada parcela de uma cobrança recorrente tem seu próprio `id` e gera sua própria nota.",
-            "Reembolso: o estorno chega com `status: canceled`. Se a cobrança já estava paga, a Corvo trata como reembolso total (não dá para distinguir reembolso parcial); se nunca foi paga, o aviso é ignorado. Disputas (MED) não têm webhook e não são tratadas.",
+            "Reembolso: o estorno chega com `status: canceled`. Se a cobrança já estava paga, a RGNotas trata como reembolso total (não dá para distinguir reembolso parcial); se nunca foi paga, o aviso é ignorado. Disputas (MED) não têm webhook e não são tratadas.",
           ],
         },
         { kind: "heading", level: 3, body: "Stripe" },
         {
           kind: "list",
           items: [
-            "Credenciais: `apiKey`, uma chave restrita (`rk_...`) só com leitura em Charges, Customers, Checkout Sessions e Invoices, e `webhookSigningSecret`, o `whsec_...` do endpoint. A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
-            "Passo a passo: (1) em Desenvolvedores > Chaves de API, crie a chave restrita só de leitura; (2) em Desenvolvedores > Webhooks, adicione um endpoint com o `webhookUrl` e os eventos `charge.succeeded`, `charge.refunded` e `charge.dispute.created`; (3) copie o `whsec_...` do endpoint e cole na Corvo.",
-            "A Corvo confere a assinatura `Stripe-Signature` (HMAC-SHA256, tolerância de 5 minutos) e o segredo da conexão no endereço.",
+            "Credenciais: `apiKey`, uma chave restrita (`rk_...`) só com leitura em Charges, Customers, Checkout Sessions e Invoices, e `webhookSigningSecret`, o `whsec_...` do endpoint. A RGNotas gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) em Desenvolvedores > Chaves de API, crie a chave restrita só de leitura; (2) em Desenvolvedores > Webhooks, adicione um endpoint com o `webhookUrl` e os eventos `charge.succeeded`, `charge.refunded` e `charge.dispute.created`; (3) copie o `whsec_...` do endpoint e cole na RGNotas.",
+            "A RGNotas confere a assinatura `Stripe-Signature` (HMAC-SHA256, tolerância de 5 minutos) e o segredo da conexão no endereço.",
             "Cada cobrança (Charge) paga vira uma nota, identificada por `stripe_charge:<id>`. Só `charge.succeeded` com `status` `succeeded` e `paid` verdadeiro emite; Pix e boleto ainda pendentes são ignorados. Funciona com Checkout, Payment Links, assinaturas e Pix pelo Stripe.",
             "Só BRL: cobrança em outra moeda fica bloqueada com `unsupported_currency`.",
             "O `livemode` do evento precisa bater com o ambiente da conexão: eventos de teste não emitem nota em uma conexão `live`, e o inverso também.",
@@ -2889,13 +2889,13 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Credenciais: `token`, o token do webhook que você escolhe na Kiwify (use um valor longo e aleatório), e, opcionalmente, `invoiceValue` (`total` ou `mine`). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
-            "Passo a passo: (1) na Kiwify, em Apps > Webhooks, crie um webhook com o `webhookUrl`, escolhendo os produtos; (2) defina um token e cole o mesmo token na Corvo, marcando os gatilhos `compra_aprovada`, `compra_reembolsada` e `chargeback`; (3) use \"Testar Webhook\" para conferir. Não inclua vendas de afiliados nem de coprodução: a nota é só das suas vendas.",
-            "A Corvo confere a assinatura na query `?signature=` (HMAC-SHA1 do corpo cru, chave = `token`, hex minúsculo) e o segredo da conexão no endereço. A Kiwify não manda data na assinatura, então o reenvio é barrado por `order_id` + `webhook_event_type`.",
+            "Credenciais: `token`, o token do webhook que você escolhe na Kiwify (use um valor longo e aleatório), e, opcionalmente, `invoiceValue` (`total` ou `mine`). A RGNotas gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) na Kiwify, em Apps > Webhooks, crie um webhook com o `webhookUrl`, escolhendo os produtos; (2) defina um token e cole o mesmo token na RGNotas, marcando os gatilhos `compra_aprovada`, `compra_reembolsada` e `chargeback`; (3) use \"Testar Webhook\" para conferir. Não inclua vendas de afiliados nem de coprodução: a nota é só das suas vendas.",
+            "A RGNotas confere a assinatura na query `?signature=` (HMAC-SHA1 do corpo cru, chave = `token`, hex minúsculo) e o segredo da conexão no endereço. A Kiwify não manda data na assinatura, então o reenvio é barrado por `order_id` + `webhook_event_type`.",
             "Cada compra aprovada (`order_approved`, `order_status` `paid`) vira uma nota, identificada por `kiwify:<order_id>`. Cada cobrança de assinatura tem um `order_id` novo e gera a sua própria nota; `subscription_renewed`, cancelamentos e período grátis são ignorados.",
             "Só BRL e comprador brasileiro: outra moeda fica bloqueada com `unsupported_currency`; sem CPF/CNPJ, com documento inválido ou comprador de outro país, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`.",
             "Valor da nota: por padrão o total pago pelo comprador (`Commissions.charge_amount`). Com `invoiceValue` = `mine` usa a sua parte (`Commissions.my_commission`); se o aviso não trouxer esse valor, a venda vai para atenção em vez de usar o total.",
-            "A Kiwify não tem modo de teste: o \"Testar Webhook\" manda dados fictícios. Faça esse teste numa conexão de teste da Corvo, nunca numa conexão de produção.",
+            "A Kiwify não tem modo de teste: o \"Testar Webhook\" manda dados fictícios. Faça esse teste numa conexão de teste da RGNotas, nunca numa conexão de produção.",
             "Reembolso e chargeback ligam à venda pelo `order_id`. Com \"cancelar nota no reembolso\" ligado, o reembolso cancela a nota; sem isso (e no chargeback) a venda só é sinalizada (`refund_after_invoice`).",
           ],
         },
@@ -2903,12 +2903,12 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Credenciais: `hottok`, o token do webhook da sua conta Hotmart, e a opção `invoiceValue` (\"Valor da nota\": `total` ou `mine`). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
-            "Passo a passo: (1) em Ferramentas > Webhook, cadastre o `webhookUrl` para todos os produtos, com os eventos de compra aprovada, compra completa, reembolso, chargeback e protesto; (2) copie o `hottok` e cole na Corvo; (3) envie um teste pela Hotmart.",
-            "A Hotmart não assina o webhook: a Corvo confere o cabeçalho `X-HOTMART-HOTTOK` e o segredo da conexão no endereço, os dois em tempo constante. Eventos que a Corvo não trata recebem resposta de sucesso e são ignorados, para a Hotmart não desativar o webhook.",
+            "Credenciais: `hottok`, o token do webhook da sua conta Hotmart, e a opção `invoiceValue` (\"Valor da nota\": `total` ou `mine`). A RGNotas gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) em Ferramentas > Webhook, cadastre o `webhookUrl` para todos os produtos, com os eventos de compra aprovada, compra completa, reembolso, chargeback e protesto; (2) copie o `hottok` e cole na RGNotas; (3) envie um teste pela Hotmart.",
+            "A Hotmart não assina o webhook: a RGNotas confere o cabeçalho `X-HOTMART-HOTTOK` e o segredo da conexão no endereço, os dois em tempo constante. Eventos que a RGNotas não trata recebem resposta de sucesso e são ignorados, para a Hotmart não desativar o webhook.",
             "Cada compra paga vira uma nota, identificada por `hotmart:<transaction>`. `PURCHASE_APPROVED` e `PURCHASE_COMPLETE` são a mesma venda e nunca geram nota dobrada. Em assinatura, cada cobrança tem a sua `transaction` e gera uma nota.",
             "Só emite quando `invoice_by` é `SELLER`. Se a Hotmart emite a nota (`HOTMART` ou `business_model` `R`), a venda fica bloqueada com `seller_not_issuer`. Avisos de afiliado, sem comprador e sem preço, são ignorados.",
-            "Só BRL. Comprador estrangeiro, ou documento que não seja CPF/CNPJ, vai para completar dados (`customer_tax_id_missing`): a Corvo não emite sozinha para estrangeiros. O CPF/CNPJ só chega se o checkout pedir esse dado.",
+            "Só BRL. Comprador estrangeiro, ou documento que não seja CPF/CNPJ, vai para completar dados (`customer_tax_id_missing`): a RGNotas não emite sozinha para estrangeiros. O CPF/CNPJ só chega se o checkout pedir esse dado.",
             "Valor da nota: `total` usa o valor pago (`full_price`); `mine` (\"minha parte\") desconta as comissões de coprodutor e afiliado. Se as comissões não vierem no aviso, a venda vai para atenção e não emite.",
             "Reembolso (`PURCHASE_REFUNDED`) e chargeback (`PURCHASE_CHARGEBACK`) cancelam a nota só se a regra tiver o cancelamento automático ligado; reembolso parcial é ignorado. Protesto (`PURCHASE_PROTEST`) só sinaliza a venda, sem cancelar.",
             "A Hotmart não informa o ambiente no aviso: vale o ambiente escolhido na conexão. Os campos dos avisos ainda precisam ser confirmados com um aviso real.",
@@ -2917,7 +2917,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         { kind: "heading", level: 2, body: "Vendas que precisam de atenção" },
         {
           kind: "text",
-          body: "Quando uma venda não pode virar nota sozinha, consulte a pendência e o motivo na lista de vendas da integração, no painel da Corvo.",
+          body: "Quando uma venda não pode virar nota sozinha, consulte a pendência e o motivo na lista de vendas da integração, no painel da RGNotas.",
         },
         {
           kind: "table",
@@ -2932,19 +2932,19 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             ["`before_active_from`", "O pagamento é anterior à data de início da conexão. Nenhuma nota é emitida."],
             ["`refunded` / `disputed`", "O pagamento foi reembolsado ou contestado antes da nota. Nenhuma nota é emitida."],
             ["`refund_after_invoice`", "Reembolso ou contestação chegou depois da nota e o cancelamento automático está desligado. A nota continua autorizada. Para cancelar, solicite o cancelamento na página da nota; para os próximos reembolsos, ative o cancelamento automático nas configurações da integração (contestação nunca cancela)."],
-            ["`cancel_requested`", "Nada a fazer: a Corvo pediu o cancelamento da nota (motivo \"Cancelado por reembolso\"). Acompanhe o resultado na página da nota."],
+            ["`cancel_requested`", "Nada a fazer: a RGNotas pediu o cancelamento da nota (motivo \"Cancelado por reembolso\"). Acompanhe o resultado na página da nota."],
             ["`cancel_failed`", "Não foi possível pedir o cancelamento (por exemplo, a nota está num estado que não permite). Veja a nota e, se puder cancelar, tente novamente pelo painel."],
           ],
         },
         {
           kind: "callout",
           tone: "warn",
-          body: "Por padrão, reembolso ou contestação não cancela a nota. Para cancelar sozinho no reembolso, ative o cancelamento automático por reembolso nas configurações da integração: a Corvo pede o cancelamento com o motivo \"Cancelado por reembolso\" (o crédito da nota não volta). Contestação nunca cancela. Para cancelar manualmente, solicite o cancelamento na página da nota.",
+          body: "Por padrão, reembolso ou contestação não cancela a nota. Para cancelar sozinho no reembolso, ative o cancelamento automático por reembolso nas configurações da integração: a RGNotas pede o cancelamento com o motivo \"Cancelado por reembolso\" (o crédito da nota não volta). Contestação nunca cancela. Para cancelar manualmente, solicite o cancelamento na página da nota.",
         },
         {
           kind: "callout",
           tone: "accent",
-          body: "O ambiente (`test` ou `live`) é definido na conexão. Se a plataforma informar que o evento é de outro ambiente, a Corvo descarta o evento e não emite nota.",
+          body: "O ambiente (`test` ou `live`) é definido na conexão. Se a plataforma informar que o evento é de outro ambiente, a RGNotas descarta o evento e não emite nota.",
         },
         { kind: "heading", level: 2, body: "Pela API" },
         {
@@ -2983,7 +2983,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           label: "1. Criar a conexão",
           language: "bash",
           code: `curl -X POST "$BASE_URL/v1/integrations/connections" \
-  -H "X-API-Key: $CORVO_API_KEY" \
+  -H "X-API-Key: $RGNOTAS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "provider": "woovi",
@@ -2998,12 +2998,12 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           label: "2. Definir a regra de serviço e ativar",
           language: "bash",
           code: `curl -X PUT "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/rules" \
-  -H "X-API-Key: $CORVO_API_KEY" \
+  -H "X-API-Key: $RGNOTAS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{ "rules": [ { "service": { "code": "010101", "description": "Consultoria" }, "sendEmail": true } ] }'
 
-curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/validate" -H "X-API-Key: $CORVO_API_KEY"
-curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H "X-API-Key: $CORVO_API_KEY"`,
+curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/validate" -H "X-API-Key: $RGNOTAS_API_KEY"
+curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H "X-API-Key: $RGNOTAS_API_KEY"`,
         },
         {
           kind: "text",
@@ -3017,11 +3017,11 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
     },
     "mcp": {
       "title": "Agentes de IA (MCP)",
-      "description": "Conecte Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf à Corvo por OAuth.",
+      "description": "Conecte Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf à RGNotas por OAuth.",
       "blocks": [
         {
           "kind": "text",
-          "body": "O servidor MCP da Corvo deixa agentes de IA (Claude Code, Cursor e outros clientes MCP) emitirem e consultarem NFS-e em nome de um usuário, sem você escrever integração. O agente se conecta por OAuth: abre o navegador, você entra na Corvo, escolhe o workspace e aprova. Nenhuma chave de API é copiada."
+          "body": "O servidor MCP da RGNotas deixa agentes de IA (Claude Code, Cursor e outros clientes MCP) emitirem e consultarem NFS-e em nome de um usuário, sem você escrever integração. O agente se conecta por OAuth: abre o navegador, você entra na RGNotas, escolhe o workspace e aprova. Nenhuma chave de API é copiada."
         },
         {
           "kind": "heading",
@@ -3036,31 +3036,31 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Claude Code",
           "language": "bash",
-          "code": "claude mcp add --transport http corvo https://api.corvo.tech/mcp"
+          "code": "claude mcp add --transport http rgnotas https://api.corvo.tech/mcp"
         },
         {
           "kind": "code",
           "label": "Cursor (.cursor/mcp.json)",
           "language": "json",
-          "code": "{\n  \"mcpServers\": {\n    \"corvo\": {\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "code",
           "label": "VS Code (.vscode/mcp.json)",
           "language": "json",
-          "code": "{\n  \"servers\": {\n    \"corvo\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"servers\": {\n    \"rgnotas\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "code",
           "label": "Codex (~/.codex/config.toml)",
           "language": "text",
-          "code": "[mcp_servers.corvo]\nurl = \"https://api.corvo.tech/mcp\""
+          "code": "[mcp_servers.rgnotas]\nurl = \"https://api.corvo.tech/mcp\""
         },
         {
           "kind": "code",
           "label": "Windsurf (mcp_config.json)",
           "language": "json",
-          "code": "{\n  \"mcpServers\": {\n    \"corvo\": {\n      \"serverUrl\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
+          "code": "{\n  \"mcpServers\": {\n    \"rgnotas\": {\n      \"serverUrl\": \"https://api.corvo.tech/mcp\"\n    }\n  }\n}"
         },
         {
           "kind": "heading",
@@ -3071,7 +3071,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "list",
           "items": [
             "Abra Configurações → Conectores (Connectors).",
-            "Clique em Adicionar conector personalizado, informe um nome (Corvo) e cole a URL do servidor.",
+            "Clique em Adicionar conector personalizado, informe um nome (RGNotas) e cole a URL do servidor.",
             "Clique em Conectar e aprove o acesso no navegador.",
             "URL: `https://api.corvo.tech/mcp`"
           ]
@@ -3079,21 +3079,21 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "callout",
           "tone": "warn",
-          "body": "Ainda não verificado com o OAuth da Corvo: os formatos de VS Code, Codex, Windsurf e Claude Desktop seguem a documentação pública de cada cliente e o painel. Se algum não conectar, use o painel (Agentes de IA) e nos avise."
+          "body": "Ainda não verificado com o OAuth da RGNotas: os formatos de VS Code, Codex, Windsurf e Claude Desktop seguem a documentação pública de cada cliente e o painel. Se algum não conectar, use o painel (Agentes de IA) e nos avise."
         },
         {
           "kind": "code",
           "label": "Prompt de teste",
           "language": "text",
-          "code": "Liste minhas empresas na Corvo e emita uma NFS-e de teste de R$ 100."
+          "code": "Liste minhas empresas na RGNotas e emita uma NFS-e de teste de R$ 100."
         },
         {
           "kind": "list",
           "items": [
             "Adicione o servidor no agente com a URL `https://api.corvo.tech/mcp`.",
-            "O agente abre o navegador na tela de aprovação da Corvo. Se você não estiver logado, entre primeiro; depois volta para a aprovação.",
+            "O agente abre o navegador na tela de aprovação da RGNotas. Se você não estiver logado, entre primeiro; depois volta para a aprovação.",
             "Escolha o workspace e clique em Permitir (ou Negar).",
-            "Volte ao agente. Ele já recebe as ferramentas da Corvo."
+            "Volte ao agente. Ele já recebe as ferramentas da RGNotas."
           ]
         },
         {
@@ -3138,7 +3138,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Os dois escopos opcionais aparecem como caixas separadas na tela de aprovação e vêm desmarcados. Se você permitir, o agente pode enviar o certificado. A Corvo guarda criptografado e nunca devolve a senha. Conexões antigas continuam funcionando; para usar as ferramentas novas, conecte o agente de novo e marque a caixa. Em instalações self-hosted (sem cobrança), a compra de créditos não é oferecida."
+          "body": "Os dois escopos opcionais aparecem como caixas separadas na tela de aprovação e vêm desmarcados. Se você permitir, o agente pode enviar o certificado. A RGNotas guarda criptografado e nunca devolve a senha. Conexões antigas continuam funcionando; para usar as ferramentas novas, conecte o agente de novo e marque a caixa. Em instalações self-hosted (sem cobrança), a compra de créditos não é oferecida."
         },
         {
           "kind": "text",
@@ -3473,7 +3473,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "list",
           "items": [
-            "A senha do certificado fica no cofre do agente. A Corvo guarda criptografado e nunca devolve a senha nem o arquivo.",
+            "A senha do certificado fica no cofre do agente. A RGNotas guarda criptografado e nunca devolve a senha nem o arquivo.",
             "O certificado é validado como no site: um ativo por empresa e ambiente, e o novo substitui o anterior (a resposta avisa).",
             "O pagamento é sempre feito por você, com cartão ou Pix. O agente só mostra o QR Code ou o link; depois consulta `payment_status` até a confirmação.",
             "Antes de cobrar, o agente deve confirmar com você o valor e a quantidade de créditos. Quando faltar crédito, `nfse_issue` sugere `credits_purchase`."
@@ -3486,7 +3486,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Em Configurações → Auditoria (só para o papel admin), a Corvo lista as ações que mudam algo na conta, venham do site, da API ou de um agente: empresas, certificados, notas, cobranças, acessos e envios ao contador. Cada linha mostra quando, quem (pessoa, agente com a pessoa que o autorizou, chave de API ou Sistema), a ação e o item. Consultas e listagens não entram. Senhas e certificados nunca são gravados. Os eventos ficam por 1 ano."
+          "body": "Em Configurações → Auditoria (só para o papel admin), a RGNotas lista as ações que mudam algo na conta, venham do site, da API ou de um agente: empresas, certificados, notas, cobranças, acessos e envios ao contador. Cada linha mostra quando, quem (pessoa, agente com a pessoa que o autorizou, chave de API ou Sistema), a ação e o item. Consultas e listagens não entram. Senhas e certificados nunca são gravados. Os eventos ficam por 1 ano."
         },
         {
           "kind": "heading",
@@ -3506,11 +3506,11 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
     },
     "llms": {
       "title": "Integrar com IA (llms.txt)",
-      "description": "Entregue o llms.txt ao seu agente de código e deixe que ele implemente a integração com a Corvo.",
+      "description": "Entregue o llms.txt ao seu agente de código e deixe que ele implemente a integração com a RGNotas.",
       "blocks": [
         {
           "kind": "text",
-          "body": "A Corvo publica a documentação em um formato feito para agentes de IA que programam. Entregue o endereço ao seu agente (Claude Code, Cursor, Codex, Copilot e outros) e ele lê a API e escreve a integração no seu projeto, seguindo as mesmas regras desta documentação."
+          "body": "A RGNotas publica a documentação em um formato feito para agentes de IA que programam. Entregue o endereço ao seu agente (Claude Code, Cursor, Codex, Copilot e outros) e ele lê a API e escreve a integração no seu projeto, seguindo as mesmas regras desta documentação."
         },
         {
           "kind": "heading",
@@ -3550,7 +3550,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Prompt",
           "language": "text",
-          "code": "Leia https://www.corvo.tech/llms-full.txt (a documentação da API de NFS-e da Corvo) e integre a emissão de notas neste projeto.\n\nMinha stack e onde as notas são criadas: [descreva a linguagem/framework e o ponto do código em que um pedido ou venda vira nota].\n\nSiga estas regras:\n- Use o ambiente de teste. Leia a chave da variável de ambiente CORVO_API_KEY (começa com corvo_test_). Nunca escreva uma chave no código, nos testes ou em commits.\n- Cadastre a empresa uma única vez com POST /v1/companies (taxId, taxRegime, municipalityCode) e guarde o id.\n- Antes de emitir, chame POST /v1/invoices/calculate e mostre os tributos quando fizer sentido.\n- Emita com POST /v1/invoices e envie um Idempotency-Key montado com o id do meu pedido, para que uma nova tentativa nunca crie uma segunda nota.\n- A emissão é assíncrona: salve o id da nota e atualize o status pelos webhooks nfse.invoice.authorized e nfse.invoice.rejected (verifique a assinatura) ou consultando GET /v1/invoices/:id.\n- Trate os erros documentados (validação, 409, 429 com Retry-After) e nunca registre em log documentos de clientes.\n- Escreva testes com HTTP simulado. Não chame o ambiente live.\n\nAo terminar, liste os arquivos que mudou e o que ainda preciso configurar (URL do webhook, variáveis de ambiente)."
+          "code": "Leia https://www.corvo.tech/llms-full.txt (a documentação da API de NFS-e da RGNotas) e integre a emissão de notas neste projeto.\n\nMinha stack e onde as notas são criadas: [descreva a linguagem/framework e o ponto do código em que um pedido ou venda vira nota].\n\nSiga estas regras:\n- Use o ambiente de teste. Leia a chave da variável de ambiente RGNOTAS_API_KEY (começa com rgnotas_test_). Nunca escreva uma chave no código, nos testes ou em commits.\n- Cadastre a empresa uma única vez com POST /v1/companies (taxId, taxRegime, municipalityCode) e guarde o id.\n- Antes de emitir, chame POST /v1/invoices/calculate e mostre os tributos quando fizer sentido.\n- Emita com POST /v1/invoices e envie um Idempotency-Key montado com o id do meu pedido, para que uma nova tentativa nunca crie uma segunda nota.\n- A emissão é assíncrona: salve o id da nota e atualize o status pelos webhooks nfse.invoice.authorized e nfse.invoice.rejected (verifique a assinatura) ou consultando GET /v1/invoices/:id.\n- Trate os erros documentados (validação, 409, 429 com Retry-After) e nunca registre em log documentos de clientes.\n- Escreva testes com HTTP simulado. Não chame o ambiente live.\n\nAo terminar, liste os arquivos que mudou e o que ainda preciso configurar (URL do webhook, variáveis de ambiente)."
         },
         {
           "kind": "heading",
@@ -3568,7 +3568,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "callout",
           "tone": "warn",
-          "body": "Nunca cole uma chave `live` em um prompt ou chat. Mantenha a `corvo_test_...` em uma variável de ambiente, revise o código gerado antes de ir para produção (dados da empresa, código de serviço e regime tributário são você quem confirma) e só então troque a chave."
+          "body": "Nunca cole uma chave `live` em um prompt ou chat. Mantenha a `rgnotas_test_...` em uma variável de ambiente, revise o código gerado antes de ir para produção (dados da empresa, código de serviço e regime tributário são você quem confirma) e só então troque a chave."
         },
         {
           "kind": "heading",

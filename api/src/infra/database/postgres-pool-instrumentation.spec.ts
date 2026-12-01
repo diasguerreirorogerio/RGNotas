@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { PoolClient } from 'pg';
 import {
   instrumentPostgresPool,
-  resolveCorvoRuntimeRole,
+  resolveRGNotasRuntimeRole,
   type InstrumentablePostgresPool,
 } from './postgres-pool-instrumentation';
 
@@ -48,7 +48,7 @@ describe('PostgreSQL pool instrumentation', () => {
       expect.any(Number),
       expect.objectContaining({
         'db.client.connection.pool.name': 'typeorm.main',
-        'corvo.runtime.role': 'worker',
+        'rgnotas.runtime.role': 'worker',
       }),
     );
     expect(observer.useTime).toHaveBeenCalledWith(
@@ -91,8 +91,8 @@ describe('PostgreSQL pool instrumentation', () => {
   });
 
   it('infers runtime roles from production entrypoints', () => {
-    expect(resolveCorvoRuntimeRole('/app/dist/main.worker.js')).toBe('worker');
-    expect(resolveCorvoRuntimeRole('/app/dist/main.js')).toBe('api');
-    expect(resolveCorvoRuntimeRole('/app/dist/main.webhooks.js')).toBe('api');
+    expect(resolveRGNotasRuntimeRole('/app/dist/main.worker.js')).toBe('worker');
+    expect(resolveRGNotasRuntimeRole('/app/dist/main.js')).toBe('api');
+    expect(resolveRGNotasRuntimeRole('/app/dist/main.webhooks.js')).toBe('api');
   });
 });

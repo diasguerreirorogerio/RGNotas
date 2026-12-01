@@ -43,7 +43,7 @@ export async function createSeededE2eApp(
   const dataSource = moduleFixture.get(DataSource);
   if (!dataSource.isInitialized) await dataSource.initialize();
 
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
   await dataSource.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
   await dataSource.query(`CREATE SCHEMA "${schema}"`);
   await dataSource.runMigrations();
@@ -66,8 +66,8 @@ export async function createSeededE2eApp(
 
   // Create API key DIRECTLY in DB (bypasses all guards/CSRF)
   const tokenHex = randomBytes(20).toString('hex');
-  const prefix = `corvo_live_${tokenHex.substring(0, 12)}`;
-  const fullKey = `corvo_live_${tokenHex}`;
+  const prefix = `rgnotas_live_${tokenHex.substring(0, 12)}`;
+  const fullKey = `rgnotas_live_${tokenHex}`;
   const keyHash = await argon2.hash(fullKey);
 
   await dataSource.query(

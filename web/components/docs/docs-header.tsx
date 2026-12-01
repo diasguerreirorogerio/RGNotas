@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 
 export function DocsHeader({
   locale,
@@ -16,7 +16,7 @@ export function DocsHeader({
     <header className="mb-8 flex items-center justify-between border-b border-border pb-4">
       <div className="flex items-center gap-4">
         <Link href={`/${locale}`}>
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <nav aria-label="Breadcrumb" className="font-mono text-xs text-text-4">
           <span>docs</span>

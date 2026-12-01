@@ -87,7 +87,7 @@ function setup(
     new ConfigService({
       auth: { csrfSigningSecret: 's'.repeat(32) },
       app: { apiPrefix: 'v1' },
-      PUBLIC_API_URL: 'https://api.corvo.example',
+      PUBLIC_API_URL: 'https://api.rgnotas.example',
     }),
   );
   const audit = new FakeAccountAudit();
@@ -121,7 +121,7 @@ describe('AccountantPackageService', () => {
     expect(message.text).toContain('Acme Ltda');
     expect(message.text).toContain('11.222.333/0001-81');
     expect(message.text).toMatch(
-      /https:\/\/api\.corvo\.example\/v1\/invoice-package-links\//,
+      /https:\/\/api\.rgnotas\.example\/v1\/invoice-package-links\//,
     );
     expect(message.text).toContain('Notas: 3');
     expect(state.accountantPackageLastSentMonth).toBe('2026-10');

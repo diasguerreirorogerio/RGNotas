@@ -32,7 +32,7 @@ export default async function Page({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": `${SITE_URL}/#software`,
-    name: "Corvo",
+    name: "RGNotas",
     applicationCategory: "DeveloperApplication",
     applicationSubCategory: "NFS-e API",
     operatingSystem: "Web",

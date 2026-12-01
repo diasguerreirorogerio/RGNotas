@@ -7,7 +7,7 @@ import { needsName } from "@/lib/profile-name";
 import { NameForm } from "@/components/profile/name-form";
 import { Button } from "@/components/ui/button";
 
-const skippedKey = (authUserId: string) => `corvo_name_prompt_skipped:${authUserId}`;
+const skippedKey = (authUserId: string) => `rgnotas_name_prompt_skipped:${authUserId}`;
 const wasSkipped = (authUserId: string) => { try { return sessionStorage.getItem(skippedKey(authUserId)) === "1"; } catch { return false; } };
 
 /**

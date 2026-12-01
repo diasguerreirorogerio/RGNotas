@@ -59,7 +59,7 @@ export const REJECTION_HINTS: Record<string, string> = {
   '225':
     'O XML não passou na validação de schema da SEFAZ. Confira textos com caracteres especiais e campos obrigatórios.',
   '539':
-    'Já existe uma NF-e com esse número e outra chave. Consulte a nota antes de tentar de novo; o Corvo não reaproveita o número.',
+    'Já existe uma NF-e com esse número e outra chave. Consulte a nota antes de tentar de novo; o RGNotas não reaproveita o número.',
   '778':
     'O NCM informado não existe na tabela vigente. Confirme o código com o contador.',
   // [verificar no spike]: the meaning of 897 is not in the mirrored table.

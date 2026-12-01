@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { pageMetadata } from "@/lib/seo";
 
 type LegalNamespace = "Terms" | "Privacy" | "Dpa";
@@ -47,7 +47,7 @@ export async function LegalDocument({
     <div className="min-h-screen bg-bg text-text font-sans">
       <nav className="border-b border-border-soft px-6 md:px-10 py-4 flex items-center justify-between">
         <Link href={`/${locale}`} aria-label={legal("backToHome")}>
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link href={`/${locale}`} className="text-sm text-text-3 hover:text-text transition-colors">
           {legal("backToHome")}

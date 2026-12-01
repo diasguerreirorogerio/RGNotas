@@ -10,11 +10,11 @@ import type { PortalHealth } from './reachability.classifier';
 /** Plain Portuguese: what is wrong and what to do, per classification. */
 const EXPLANATION: Record<Exclude<PortalHealth, 'ok'>, string> = {
   gov_unreachable_from_us:
-    'Os servidores da Corvo não alcançam a rede do governo; outros sites funcionam. Provável problema de rede do provedor (Guara).',
+    'Os servidores da RGNotas não alcançam a rede do governo; outros sites funcionam. Provável problema de rede do provedor (Guara).',
   no_internet:
-    'Os servidores da Corvo estão sem acesso à internet, nem o governo nem outros sites respondem. Provável problema de rede do provedor (Guara).',
+    'Os servidores da RGNotas estão sem acesso à internet, nem o governo nem outros sites respondem. Provável problema de rede do provedor (Guara).',
   portal_down:
-    'A rede do governo responde, mas o portal da NFS-e não. O portal está fora do ar; o problema não é da Corvo.',
+    'A rede do governo responde, mas o portal da NFS-e não. O portal está fora do ar; o problema não é da RGNotas.',
   emission_failures:
     'O teste de conexão está normal, mas as notas de verdade estão falhando por falta de resposta do portal. Pode ser instabilidade só em alguns endereços do governo.',
 };
@@ -31,8 +31,8 @@ const ACTION: Record<Exclude<PortalHealth, 'ok'>, string> = {
 };
 
 const TITLE: Record<Exclude<PortalHealth, 'ok'>, string> = {
-  gov_unreachable_from_us: 'Os servidores da Corvo não alcançam o governo',
-  no_internet: 'Os servidores da Corvo estão sem internet',
+  gov_unreachable_from_us: 'Os servidores da RGNotas não alcançam o governo',
+  no_internet: 'Os servidores da RGNotas estão sem internet',
   portal_down: 'O portal da NFS-e do governo está fora do ar',
   emission_failures: 'As notas estão falhando ao falar com o governo',
 };
@@ -85,7 +85,7 @@ export function portalDownEmail(input: PortalDownEmailInput): RenderedEmail {
   if (input.failedProbes.length)
     rows.push(['Não respondem', input.failedProbes.join(', ')]);
   if (input.egressIp) rows.push(['IP de saída dos servidores', input.egressIp]);
-  return emailLayout(`[Corvo] ${TITLE[input.health]}`, [
+  return emailLayout(`[RGNotas] ${TITLE[input.health]}`, [
     paragraph(EXPLANATION[input.health]),
     details(rows),
     paragraph(ACTION[input.health]),
@@ -104,7 +104,7 @@ export interface PortalRecoveredEmailInput {
 export function portalRecoveredEmail(
   input: PortalRecoveredEmailInput,
 ): RenderedEmail {
-  return emailLayout('[Corvo] A conexão com o governo voltou', [
+  return emailLayout('[RGNotas] A conexão com o governo voltou', [
     paragraph(
       `A conexão voltou ao normal. Problema: ${TITLE[input.health].toLowerCase()}.`,
     ),
@@ -142,16 +142,16 @@ export function proxyInUseEmail(
     ],
   ];
   return emailLayout(
-    '[Corvo] Chamadas ao governo passando pelo proxy de reserva',
+    '[RGNotas] Chamadas ao governo passando pelo proxy de reserva',
     [
       paragraph(
         input.works === false
-          ? 'Os servidores da Corvo não alcançam o governo e o proxy de reserva também não respondeu ao teste. As notas ficam na fila.'
-          : 'Os servidores da Corvo não alcançam o governo. A partir de agora as chamadas ao governo (NFS-e, NF-e e NFC-e) passam pelo proxy de reserva, fora da nossa rede.',
+          ? 'Os servidores da RGNotas não alcançam o governo e o proxy de reserva também não respondeu ao teste. As notas ficam na fila.'
+          : 'Os servidores da RGNotas não alcançam o governo. A partir de agora as chamadas ao governo (NFS-e, NF-e e NFC-e) passam pelo proxy de reserva, fora da nossa rede.',
       ),
       details(rows),
       paragraph(
-        'O que fazer: abra o chamado na Guara mesmo assim. A Corvo volta sozinha para a rota direta quando a conexão normal voltar.',
+        'O que fazer: abra o chamado na Guara mesmo assim. A RGNotas volta sozinha para a rota direta quando a conexão normal voltar.',
       ),
     ],
   );
@@ -161,7 +161,7 @@ export function proxyBackToDirectEmail(
   input: ProxyEmailInput & { until: string },
 ): RenderedEmail {
   return emailLayout(
-    '[Corvo] Chamadas ao governo voltaram para a rota direta',
+    '[RGNotas] Chamadas ao governo voltaram para a rota direta',
     [
       paragraph(
         'A conexão normal com o governo voltou. As chamadas deixaram de passar pelo proxy de reserva.',
@@ -177,7 +177,7 @@ export function proxyBackToDirectEmail(
 }
 
 export function proxyBrokenEmail(input: ProxyEmailInput): RenderedEmail {
-  return emailLayout('[Corvo] O proxy de reserva não está respondendo', [
+  return emailLayout('[RGNotas] O proxy de reserva não está respondendo', [
     paragraph(
       'O teste que abre uma conexão com o governo pelo proxy de reserva está falhando. Hoje isso não atrapalha (a rota direta funciona), mas se a nossa rede cair a reserva não vai ajudar.',
     ),
@@ -194,7 +194,7 @@ export function proxyBrokenEmail(input: ProxyEmailInput): RenderedEmail {
 export function proxyRecoveredEmail(
   input: ProxyEmailInput & { until: string },
 ): RenderedEmail {
-  return emailLayout('[Corvo] O proxy de reserva voltou a responder', [
+  return emailLayout('[RGNotas] O proxy de reserva voltou a responder', [
     paragraph('O teste pelo proxy de reserva voltou a funcionar.'),
     details([
       ['Fora desde', when(input.since)],

@@ -17,7 +17,7 @@ import { permissionsForApiKeyScope } from './auth-context.service';
 
 const API_KEY_TOKEN_BYTE_LENGTH = 20;
 const API_KEY_LOOKUP_TOKEN_HEX_LENGTH = 12;
-const API_KEY_FORMAT = /^corvo_(live|test)_([a-f0-9]{40})$/;
+const API_KEY_FORMAT = /^rgnotas_(live|test)_([a-f0-9]{40})$/;
 
 export type CreateApiKeyInput = {
   name: string;
@@ -51,7 +51,7 @@ export class ApiKeyService {
     this.assertScopeWithinCreatorPermissions(authContext, input.scope);
     const random = randomBytes(API_KEY_TOKEN_BYTE_LENGTH).toString('hex');
     const prefix = this.buildPrefix(input.environment, random);
-    const plaintext = `corvo_${input.environment}_${random}`;
+    const plaintext = `rgnotas_${input.environment}_${random}`;
     const keyHash = await argon2.hash(plaintext);
 
     const apiKey: ApiKey = {
@@ -196,7 +196,7 @@ export class ApiKeyService {
   }
 
   private buildPrefix(environment: ApiKeyEnvironment, token: string): string {
-    return `corvo_${environment}_${token.substring(0, API_KEY_LOOKUP_TOKEN_HEX_LENGTH)}`;
+    return `rgnotas_${environment}_${token.substring(0, API_KEY_LOOKUP_TOKEN_HEX_LENGTH)}`;
   }
 
   private prefixFromRawKey(rawKey: string): string | null {

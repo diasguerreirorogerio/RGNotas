@@ -4,7 +4,7 @@ export class BackfillCompanyFiscalNormalization1791700000000 implements Migratio
   async up(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const schema = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     const companies = `${schema}.nfse_companies`;
     const certificates = `${schema}.nfse_certificates`;

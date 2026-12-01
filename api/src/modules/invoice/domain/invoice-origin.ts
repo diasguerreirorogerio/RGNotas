@@ -1,6 +1,6 @@
 /**
  * Where an invoice came from. The invoice stores no origin column: it is read from the
- * idempotency key Corvo itself writes (`integ_`, `schedule:`, `import:`) and from the
+ * idempotency key RGNotas itself writes (`integ_`, `schedule:`, `import:`) and from the
  * `dashboard-` reference the web app sends. Everything else was sent by a client.
  */
 export const INVOICE_ORIGINS = [

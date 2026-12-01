@@ -45,14 +45,14 @@ describe('OTP HTTP controllers', () => {
     );
 
     expect(otp.publicSubjectId).toHaveBeenCalledWith(
-      'corvo',
+      'rgnotas',
       'email',
       'Test@Example.com',
     );
     expect(otp.request).toHaveBeenCalledWith(
       expect.objectContaining({
         audience: 'public',
-        productKey: 'corvo',
+        productKey: 'rgnotas',
         subjectId: 'derived-public-subject',
       }),
     );

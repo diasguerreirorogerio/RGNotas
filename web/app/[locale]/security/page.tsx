@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -65,7 +65,7 @@ export default async function SecurityPage({
     <div className="min-h-screen bg-bg text-text font-sans">
       <nav className="border-b border-border-soft px-10 py-4 flex items-center justify-between">
         <Link href={`/${locale}`} aria-label={t("backToHome")}>
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link
           href={`/${locale}`}

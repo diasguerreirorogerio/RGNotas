@@ -1,5 +1,5 @@
 /**
- * What the connection tests say about the way from the Corvo servers to the government portal.
+ * What the connection tests say about the way from the RGNotas servers to the government portal.
  *
  * - ok: the NFS-e hosts answer.
  * - portal_down: the government network answers but the NFS-e portal does not (the portal is down).
@@ -44,7 +44,7 @@ export function classifyProbes(results: ProbeResults): PortalHealth {
   return results.externalControl ? 'gov_unreachable_from_us' : 'no_internet';
 }
 
-/** The classifications where the problem is on the Corvo side, not the portal's. */
+/** The classifications where the problem is on the RGNotas side, not the portal's. */
 export function isOurSide(health: PortalHealth): boolean {
   return (
     health === 'gov_unreachable_from_us' ||

@@ -1,4 +1,4 @@
-/** A small faceted shard cut from the Corvo mark. It replaces icon tiles and bullets on the landing. */
+/** A small faceted shard cut from the RGNotas mark. It replaces icon tiles and bullets on the landing. */
 export function Facet({ className = "" }: { className?: string }) {
   return (
     <span

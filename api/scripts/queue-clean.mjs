@@ -9,14 +9,14 @@
 //
 // Uses the same windows as the code (read from dist/), so it never removes a job that
 // could still be the idempotency record of a recent emission. Needs REDIS_URL and,
-// if set in the app, REDIS_KEY_PREFIX (default "corvo").
+// if set in the app, REDIS_KEY_PREFIX (default "rgnotas").
 import { Queue } from 'bullmq';
 import { QUEUE_RETENTION } from '../dist/infra/redis/queue-retention.js';
 
 const apply = process.argv.includes('--apply');
 const url = process.env.REDIS_URL;
 if (!url) throw new Error('REDIS_URL is required.');
-const prefix = `${process.env.REDIS_KEY_PREFIX ?? 'corvo'}:queue`;
+const prefix = `${process.env.REDIS_KEY_PREFIX ?? 'rgnotas'}:queue`;
 const BATCH = 1000;
 
 const graceMs = (keep) => (typeof keep === 'object' ? keep.age * 1000 : 0);

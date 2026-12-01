@@ -67,7 +67,7 @@ export class McpoauthServerBaseline1791590400000 implements MigrationInterface {
 
   private schema(queryRunner: QueryRunner): string {
     const options = queryRunner.connection.options;
-    const name = 'schema' in options ? (options.schema ?? 'corvo') : 'corvo';
+    const name = 'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas';
     if (!/^[a-z_][a-z0-9_]*$/i.test(name)) {
       throw new Error('Invalid PostgreSQL schema name');
     }

@@ -99,7 +99,7 @@ export function MeiLimitCard({
   }
 
   const rows = [
-    ["corvo", data.revenue.corvo],
+    ["rgnotas", data.revenue.rgnotas],
     ["portal", data.revenue.portal],
     ["manual", data.revenue.manual],
   ] as const;

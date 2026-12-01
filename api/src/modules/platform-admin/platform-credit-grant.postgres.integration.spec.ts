@@ -208,7 +208,7 @@ describePostgres('PlatformCreditGrantService on PostgreSQL (RLS role)', () => {
     expect(history).not.toContain(reason);
     expect(history).not.toContain(actor.email);
     const [row] = await bonusRows(tenant);
-    expect(row.description).toBe('Notas cedidas pela Corvo');
+    expect(row.description).toBe('Notas cedidas pela RGNotas');
     expect(row.metadata ?? null).toBeNull();
   });
 

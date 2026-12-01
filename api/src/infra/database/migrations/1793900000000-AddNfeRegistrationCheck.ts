@@ -5,7 +5,7 @@ export class AddNfeRegistrationCheck1793900000000 implements MigrationInterface 
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
   }
 

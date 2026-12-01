@@ -1,4 +1,4 @@
-# corvo-nfse API
+# rgnotas-nfse API
 
 > Engineering notes for coding agents working in `api/`. The public documentation for integrators is
 > served by the site as /llms.txt and /llms-full.txt (source: web/lib/llms.ts).
@@ -9,7 +9,7 @@
 - Two processes from one code base: the HTTP API (`src/main.ts`) and the worker (`src/main.worker.ts`).
 - Document types: NFS-e (national standard, production) and NF-e (model 55) / NFC-e (model 65), which share the
   `/v1/invoices` routes through `type: "nfe"` / `type: "nfce"`. NF-e and NFC-e run in test (homologacao) only,
-  production is blocked with 422 NFE_PRODUCTION_DISABLED until NFE_PRODUCTION_ENABLED=true. Corvo does not
+  production is blocked with 422 NFE_PRODUCTION_DISABLED until NFE_PRODUCTION_ENABLED=true. RGNotas does not
   calculate NF-e/NFC-e taxes (CFOP, NCM and CSOSN come in the request).
 - DEPLOYMENT_MODE=cloud (paid service) or self_hosted (no billing, credits or plan limits; the billing routes
   answer 404 BILLING_DISABLED).
@@ -117,10 +117,10 @@ attempts are exhausted). With no calculator configured and
 FISCAL_IBSCBS_UNAVAILABLE_MODE=block (default), mandatory IBS/CBS is rejected
 instead of emitted incomplete. Competence dates from 2027-01-01 in the regular
 regime return TAX_RATE_NOT_FOUND (the official engine has no 2027 rates yet and
-Corvo never estimates rates). The DPS only declares the IBS/CBS classification
+RGNotas never estimates rates). The DPS only declares the IBS/CBS classification
 (CST, cClassTrib); Sefin consolidates the amounts.
 
-After authorization, Corvo reconciles calculated values against the authorized
+After authorization, RGNotas reconciles calculated values against the authorized
 NFS-e without changing the XML. A difference above R$ 0.01 per tax sends the
 webhook nfse.invoice.fiscal_discrepancy (data: invoiceId, companyId,
 environment, status = the invoice fiscal status "authorized", differences[] with
@@ -205,8 +205,8 @@ api/FRONTEND_API.md for requests/responses/errors and prerequisites.
 ## Company creation and fiscal setup
 
 POST /v1/companies requires legalName, taxId (CNPJ), taxRegime (MEI | Simples
-Nacional), municipalityCode (7-digit IBGE) and, for Simples Nacional, simplesRate. Corvo serves only MEI and Simples
-Nacional: any other regime returns 422 ERROR_TAX_REGIME_NOT_SUPPORTED. Corvo does
+Nacional), municipalityCode (7-digit IBGE) and, for Simples Nacional, simplesRate. RGNotas serves only MEI and Simples
+Nacional: any other regime returns 422 ERROR_TAX_REGIME_NOT_SUPPORTED. RGNotas does
 not generate or compute the DAS. The CNPJ of a company cannot be changed
 (PATCH accepts the current taxId and ignores it; another value returns 422).
 municipalReg is optional and is stored but NOT sent in the DPS unless
@@ -253,20 +253,20 @@ defaultServiceCode, then to 100901 (LC 116 10.09); service.description is option
 boolean (or options.email.send). Profile approval in live still needs fiscal
 operational governance; examples use test.
 
-OpenTelemetry uses corvo.* names (service identity greenflow-backend is unchanged).
+OpenTelemetry uses rgnotas.* names (service identity greenflow-backend is unchanged).
 Meters/scopes/attribute keys formerly greenflow.* are migrated only for telemetry;
 Sentry contexts, Redis/cookies, service names and external hosts keep identity.
 Fiscal instruments are centralized in fiscal.metrics.ts:
-corvo.fiscal.pipeline.duration, corvo.fiscal.step.duration,
-corvo.fiscal.step.failed.total, corvo.fiscal.step.skipped.total,
-corvo.fiscal.dps.validation.failed.total, corvo.nfse.authorization.failed.total,
-corvo.fiscal.reconciliation.mismatch.total, corvo.fiscal.calculate.total
-(status=ready|blocked|error), corvo.fiscal.calculate.duration.
-RTC: corvo.rtc.calculation.duration, corvo.rtc.request.duration,
-corvo.rtc.calculation.failed.total, corvo.rtc.version_info.
-Outbox: corvo.outbox.published.total, corvo.outbox.publish.failed.total,
-corvo.outbox.dead.total, corvo.outbox.claim_to_publish.duration,
-corvo.outbox.pending.oldest_age. Durations/age use seconds.
+rgnotas.fiscal.pipeline.duration, rgnotas.fiscal.step.duration,
+rgnotas.fiscal.step.failed.total, rgnotas.fiscal.step.skipped.total,
+rgnotas.fiscal.dps.validation.failed.total, rgnotas.nfse.authorization.failed.total,
+rgnotas.fiscal.reconciliation.mismatch.total, rgnotas.fiscal.calculate.total
+(status=ready|blocked|error), rgnotas.fiscal.calculate.duration.
+RTC: rgnotas.rtc.calculation.duration, rgnotas.rtc.request.duration,
+rgnotas.rtc.calculation.failed.total, rgnotas.rtc.version_info.
+Outbox: rgnotas.outbox.published.total, rgnotas.outbox.publish.failed.total,
+rgnotas.outbox.dead.total, rgnotas.outbox.claim_to_publish.duration,
+rgnotas.outbox.pending.oldest_age. Durations/age use seconds.
 See docs/fiscal/observability.md for mapping, attributes, alerts and safe logging;
 runbooks are under docs/fiscal/runbooks. Do not log PFX, passwords, full XML or
 complete personal documents. Local tests do not mean Sefin homologation.

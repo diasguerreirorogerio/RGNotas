@@ -26,7 +26,7 @@ import { canOpenPath } from "@/lib/route-permissions";
 import { billing } from "@/lib/api";
 import type { BillingPlan } from "@/lib/types";
 import { useBillingEnabled } from "@/lib/deployment-config-context";
-import { CorvoLogo } from "@/components/ui/corvo-logo";
+import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { NotesBalance } from "@/components/dashboard/notes-balance";
 import { SidebarHelp } from "@/components/support/support-contacts";
 
@@ -129,7 +129,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
     >
       <div className="flex items-center justify-between px-2">
         <Link href="/app" onClick={onClose} className="flex items-center gap-2.5 rounded-md py-1">
-          <CorvoLogo size={16} variant="green" />
+          <RGNotasLogo size={16} variant="green" />
           <span className="text-[16px] font-semibold tracking-tight">{t("Common.brand")}</span>
         </Link>
         <button

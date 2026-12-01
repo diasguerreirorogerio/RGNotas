@@ -9,7 +9,7 @@ const SCRIPT = join(
   __dirname,
   '../../../../../scripts/gov-proxy/gov-proxy.mjs',
 );
-const AUTH = `Basic ${Buffer.from('corvo:segredo').toString('base64')}`;
+const AUTH = `Basic ${Buffer.from('rgnotas:segredo').toString('base64')}`;
 
 /** The default list of the stand-alone proxy must be exactly the API allowlist. */
 describe('scripts/gov-proxy/gov-proxy.mjs', () => {
@@ -39,7 +39,7 @@ describe('scripts/gov-proxy/gov-proxy.mjs', () => {
       child = spawn(process.execPath, [SCRIPT], {
         env: {
           ...process.env,
-          PROXY_USER: 'corvo',
+          PROXY_USER: 'rgnotas',
           PROXY_PASS: 'segredo',
           PORT: String(port),
           HOST: '127.0.0.1',
@@ -88,7 +88,7 @@ describe('scripts/gov-proxy/gov-proxy.mjs', () => {
     it('the API probe through it answers false for a refused credential', async () => {
       await expect(
         probeViaProxy(
-          `http://corvo:errada@127.0.0.1:${port}`,
+          `http://rgnotas:errada@127.0.0.1:${port}`,
           'sefin.nfse.gov.br',
           3_000,
         ),
@@ -109,7 +109,7 @@ describe('probeViaProxy with a proxy that accepts', () => {
     const { port } = proxy.address() as AddressInfo;
     await expect(
       probeViaProxy(
-        `http://corvo:segredo@127.0.0.1:${port}`,
+        `http://rgnotas:segredo@127.0.0.1:${port}`,
         'sefin.nfse.gov.br',
       ),
     ).resolves.toBe(true);

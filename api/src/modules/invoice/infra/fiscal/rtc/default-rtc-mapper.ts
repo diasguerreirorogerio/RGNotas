@@ -99,7 +99,7 @@ const taxAmountOf = (
   });
 };
 
-/** Qualquer diferimento (`gDif`) com valor é fora do contrato da Corvo. */
+/** Qualquer diferimento (`gDif`) com valor é fora do contrato da RGNotas. */
 const deferralErrorOf = (
   group: Record<string, unknown>,
   path: string,

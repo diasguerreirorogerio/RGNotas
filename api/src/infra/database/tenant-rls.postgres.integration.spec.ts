@@ -105,7 +105,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       [user, tenantA, tenantB, otherUser],
     );
     await admin.query(
-      `INSERT INTO ${table('auth_oauth_clients')} (id,name,redirect_uris) VALUES ('corvo-mcp','MCP','{}')`,
+      `INSERT INTO ${table('auth_oauth_clients')} (id,name,redirect_uris) VALUES ('rgnotas-mcp','MCP','{}')`,
     );
     await admin.query(
       `INSERT INTO ${table('plans')} (id,name,slug) VALUES ($1,'Free','free')`,
@@ -176,11 +176,11 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       );
       const session = randomUUID();
       await admin.query(
-        `INSERT INTO ${table('auth_sessions')} (id,auth_user_id,client_id,kind,refresh_token_hash,active_tenant_id,expires_at) VALUES ($1,$2,'corvo-mcp','oauth_refresh',$1::uuid::text,$3,now()+interval '1 day')`,
+        `INSERT INTO ${table('auth_sessions')} (id,auth_user_id,client_id,kind,refresh_token_hash,active_tenant_id,expires_at) VALUES ($1,$2,'rgnotas-mcp','oauth_refresh',$1::uuid::text,$3,now()+interval '1 day')`,
         [session, user, tenant],
       );
       await admin.query(
-        `INSERT INTO ${table('mcp_connections')} (id,auth_user_id,tenant_id,client_id,session_id,scopes) VALUES ($1,$2,$3,'corvo-mcp',$4,'{nfse:read}')`,
+        `INSERT INTO ${table('mcp_connections')} (id,auth_user_id,tenant_id,client_id,session_id,scopes) VALUES ($1,$2,$3,'rgnotas-mcp',$4,'{nfse:read}')`,
         [connection, user, tenant, session],
       );
     }
@@ -370,7 +370,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     const verifier = 'repository-contract-verifier';
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const code = await mcp.createAuthorizationCode({
-      clientId: 'corvo-mcp',
+      clientId: 'rgnotas-mcp',
       userId: account.id,
       tenantId: account.id,
       redirectUri: 'https://example.invalid/callback',
@@ -383,7 +383,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         mcp.exchangeCode({
           code,
           codeVerifier: verifier,
-          clientId: 'corvo-mcp',
+          clientId: 'rgnotas-mcp',
           redirectUri: 'https://example.invalid/callback',
         }),
       ),
@@ -429,7 +429,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     );
     const verifier = 'session-independence-verifier';
     const code = await mcp.createAuthorizationCode({
-      clientId: 'corvo-mcp',
+      clientId: 'rgnotas-mcp',
       userId: account.id,
       tenantId: account.id,
       redirectUri: 'https://example.invalid/callback',
@@ -440,7 +440,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     const tokens = await mcp.exchangeCode({
       code,
       codeVerifier: verifier,
-      clientId: 'corvo-mcp',
+      clientId: 'rgnotas-mcp',
       redirectUri: 'https://example.invalid/callback',
     });
     const now = new Date();
@@ -448,7 +448,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       sessions.save({
         id: randomUUID(),
         authUserId: account.id,
-        clientId: 'corvo-web',
+        clientId: 'rgnotas-web',
         refreshTokenHash: null,
         kind: 'web',
         sessionTokenHash: randomBytes(16).toString('hex'),

@@ -98,7 +98,7 @@ describePostgres('download links (RLS integration)', () => {
     const secretsEncryptionKey = randomBytes(32).toString('base64');
     const config = {
       get: (key: string) =>
-        key === 'PUBLIC_API_URL' ? 'https://api.corvo.test' : undefined,
+        key === 'PUBLIC_API_URL' ? 'https://api.rgnotas.test' : undefined,
       getOrThrow: () => ({ secretsEncryptionKey }),
     } as unknown as ConfigService;
     service = new DownloadLinkService(

@@ -22,7 +22,7 @@ import {
  * DataSource uses the application's own TypeORM options. Needs:
  *   MIGRATION_TEST_DATABASE_URL  direct, owner/superuser, local `_test` database
  *   PGBOUNCER_TEST_URL           same database through PgBouncer (pool_mode=transaction)
- *                                as user corvo_pgb_runtime / password pgb
+ *                                as user rgnotas_pgb_runtime / password pgb
  * CI runs edoburu/pgbouncer as a service; locally see api/TENANT_ISOLATION.md.
  */
 const adminUrl = process.env.MIGRATION_TEST_DATABASE_URL;

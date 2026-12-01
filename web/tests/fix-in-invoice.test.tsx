@@ -60,7 +60,7 @@ describe("new invoice: fix without leaving", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
     fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(Object.keys(sessionStorage).some((key) => key.startsWith("corvo:invoice-draft:"))).toBe(false));
+    await waitFor(() => expect(Object.keys(sessionStorage).some((key) => key.startsWith("rgnotas:invoice-draft:"))).toBe(false));
   });
 
   it("uploads the certificate in a modal and enables the submit button", async () => {

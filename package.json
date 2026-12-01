@@ -1,9 +1,9 @@
 {
-  "name": "corvo-nfse",
+  "name": "rgnotas-nfse",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Corvo NFS-e platform monorepo: web, API, and worker.",
+  "description": "RGNotas NFS-e platform monorepo: web, API, and worker.",
   "packageManager": "yarn@1.22.22",
   "engines": {
     "node": ">=24 <26",
@@ -44,7 +44,7 @@
     "local:down": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml down",
     "local:logs": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml logs -f",
     "local:config": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml config --quiet",
-    "docker:build:api": "docker build -f deploy/Dockerfile.api -t corvo-api:local .",
-    "docker:build:web": "docker build -f deploy/Dockerfile.web -t corvo-web:local ."
+    "docker:build:api": "docker build -f deploy/Dockerfile.api -t rgnotas-api:local .",
+    "docker:build:web": "docker build -f deploy/Dockerfile.web -t rgnotas-web:local ."
   }
 }

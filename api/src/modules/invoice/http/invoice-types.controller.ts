@@ -211,7 +211,7 @@ export class InvoiceTypesController {
       id,
       req,
       'nfe.documents.manage',
-      'Consulting by key exists only for NF-e: an NFS-e is reconciled by Corvo itself',
+      'Consulting by key exists only for NF-e: an NFS-e is reconciled by RGNotas itself',
       (routes, call) => routes.sync(id, call),
     );
   }

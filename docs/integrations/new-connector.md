@@ -1,6 +1,6 @@
 # How to build a connector
 
-A connector teaches Corvo to talk to one sales or payment platform (Woovi, Stripe, Hotmart and so on). It does four things and nothing else: it checks that a webhook really comes from the platform and belongs to the connection, tells Corvo what kind of event it is, turns the event into Corvo's common sale model, and checks the customer's credentials when they connect. Everything after that (rules, tax data, issuing, cancelling, retries) is shared code that never changes per platform. Connectors are reviewed code in this repository: there is no plugin system.
+A connector teaches RGNotas to talk to one sales or payment platform (Woovi, Stripe, Hotmart and so on). It does four things and nothing else: it checks that a webhook really comes from the platform and belongs to the connection, tells RGNotas what kind of event it is, turns the event into RGNotas's common sale model, and checks the customer's credentials when they connect. Everything after that (rules, tax data, issuing, cancelling, retries) is shared code that never changes per platform. Connectors are reviewed code in this repository: there is no plugin system.
 
 This guide is for contributors. For the design behind it, see [architecture.md](architecture.md) (in Portuguese).
 
@@ -58,9 +58,9 @@ To see all of this in one diff, open a recent connector PR (for example `git dif
 The manifest describes the connection form and the instructions the customer sees. Fields that matter:
 
 - `id`, `name`, `version: '1'`.
-- `credentialFields`: one entry per value the customer (or Corvo) provides.
+- `credentialFields`: one entry per value the customer (or RGNotas) provides.
   - `secret: true`: stored encrypted, never returned by the API.
-  - `generate: true`: Corvo creates the value when the connection is created (use it for a shared token, so the customer does not invent a weak one).
+  - `generate: true`: RGNotas creates the value when the connection is created (use it for a shared token, so the customer does not invent a weak one).
   - `inWebhookUrl: true`: the value is appended to the webhook URL as a query parameter named after `key` (see `webhookSecret` in `pushinpay`, `stripe`, `kiwify`).
   - `revealOnce: true`: shown to the customer once, to paste into the platform (not part of the URL).
   - `optional: true`: the customer may leave it empty.
@@ -103,7 +103,7 @@ The manifest describes the connection form and the instructions the customer see
 Refunds and disputes are not special cases in the shared code: they are the same operation with a different `commercialState`.
 
 - If the event names the sale (a refund webhook that carries the order), use the same `operationKey` with `commercialState: 'refunded'` (or `'disputed'` for a chargeback or dispute).
-- If the event only names the original payment, set `refersTo: { ref, value }` and Corvo finds the sale whose `externalRefs[ref]` equals `value`. If there is no such sale, the event is ignored with `refund_sale_not_found` (see `pushinpay` and `woovi`).
+- If the event only names the original payment, set `refersTo: { ref, value }` and RGNotas finds the sale whose `externalRefs[ref]` equals `value`. If there is no such sale, the event is ignored with `refund_sale_not_found` (see `pushinpay` and `woovi`).
 - What happens next is decided by the customer's rule: with "cancel invoice on refund" on (`cancelOnRefund`), a refund cancels the issued invoice; without it, and always for a dispute, the sale is only flagged (`refund_after_invoice`) for a person to decide. The connector never cancels anything itself.
 - Partial refunds: only treat one as a refund if you can tell it apart from a full one. If you cannot, say so in the fixtures README.
 
@@ -123,7 +123,7 @@ Copy `pushinpay.module.ts`: it imports `IntegrationsModule` and registers the co
 
 - Never log a token, secret, signature, webhook body or any personal data (name, e-mail, CPF/CNPJ). Errors you throw must not contain them either; use codes.
 - Constant-time compare for every secret. Verify signatures over `rawBody`.
-- When the platform supports a shared token or secret, let Corvo generate it (`generate: true`); do not ask the customer to invent one.
+- When the platform supports a shared token or secret, let RGNotas generate it (`generate: true`); do not ask the customer to invent one.
 - Ask for the least access: a read-only restricted key, never a full-access one, and refuse the wrong kind in `checkCredentials`.
 - A valid signature from the platform proves the sender, not that the event belongs to this connection. If every customer's events are signed with the same key, also require the per-connection secret or token.
 - A connector never calls the platform to charge, refund or change anything.
@@ -159,12 +159,12 @@ yarn install --frozen-lockfile
 yarn jest src/modules/integrations/connectors/<id>
 ```
 
-For the flow spec you need Postgres. The `api/docker-compose.yml` file starts one (port 5434) with a `corvo_test` database already created by `api/docker/init-db.sh`:
+For the flow spec you need Postgres. The `api/docker-compose.yml` file starts one (port 5434) with a `rgnotas_test` database already created by `api/docker/init-db.sh`:
 
 ```bash
 cd api
 docker compose up -d postgres redis
-MIGRATION_TEST_DATABASE_URL=postgresql://corvo:changeme@localhost:5434/corvo_test \
+MIGRATION_TEST_DATABASE_URL=postgresql://rgnotas:changeme@localhost:5434/rgnotas_test \
   NODE_ENV=test \
   yarn jest --runInBand src/modules/integrations/connectors/<id>
 ```

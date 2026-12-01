@@ -23,8 +23,8 @@ export class AuthOauthModule implements OnModuleInit {
       .filter((u) => u.length > 0);
     await this.clientRepo.upsert(
       {
-        id: 'corvo-mcp',
-        name: 'Corvo AI Integration',
+        id: 'rgnotas-mcp',
+        name: 'RGNotas AI Integration',
         redirectUris,
         scopes: ['nfse:read', 'nfse:write'],
         isFirstParty: true,
@@ -34,6 +34,6 @@ export class AuthOauthModule implements OnModuleInit {
       },
       { conflictPaths: ['id'] },
     );
-    this.logger.log('OAuth client corvo-mcp seeded');
+    this.logger.log('OAuth client rgnotas-mcp seeded');
   }
 }

@@ -7,13 +7,13 @@ import { parseEnvConfig } from './env.schema';
 
 describe('email environment configuration', () => {
   it('loads email credentials from an env file through Nest validation', async () => {
-    const directory = mkdtempSync(join(tmpdir(), 'corvo-email-env-'));
+    const directory = mkdtempSync(join(tmpdir(), 'rgnotas-email-env-'));
     const envFile = join(directory, '.env');
     const originalEnvironment = { ...process.env };
     const expected = {
       RESEND_API_KEY: 'ms_test_env_fixture',
       RESEND_BASE_URL: 'https://api.millionsend.com',
-      EMAIL_FROM: 'Corvo <noreply@example.com>',
+      EMAIL_FROM: 'RGNotas <noreply@example.com>',
     };
     writeFileSync(
       envFile,

@@ -107,7 +107,7 @@ export class MagicLinkService {
     if (isNew) await this.sendWelcome(user.email, user.name);
     const context = await this.authContextService.buildForAuthUser(
       user.id,
-      'corvo',
+      'rgnotas',
     );
 
     const authConfig = this.config.getOrThrow<AuthConfig>('auth');
@@ -147,10 +147,10 @@ export class MagicLinkService {
     const target = normalizeEmail(email);
     return {
       audience: 'public' as const,
-      productKey: 'corvo',
+      productKey: 'rgnotas',
       channel: 'email' as const,
       purpose: 'magic_link_login' as const,
-      subjectId: this.otp.publicSubjectId('corvo', 'email', target),
+      subjectId: this.otp.publicSubjectId('rgnotas', 'email', target),
       target,
     };
   }

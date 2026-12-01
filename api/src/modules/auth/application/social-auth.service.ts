@@ -192,7 +192,7 @@ export class SocialAuthService {
     // Build auth context
     const context = await this.authContextService.buildForAuthUser(
       user.id,
-      'corvo',
+      'rgnotas',
     );
 
     // Create session

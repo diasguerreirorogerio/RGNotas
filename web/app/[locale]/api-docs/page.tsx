@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { setRequestLocale } from "next-intl/server";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { API_DOCS_COPY, API_DOCS_PATH, apiReference } from "@/lib/api-reference";
 import { SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
@@ -55,8 +55,8 @@ export default async function ApiDocsPage({ params }: Props) {
     <div className="min-h-screen bg-bg text-text font-sans">
       <JsonLd data={[structured, breadcrumb]} />
       <nav className="border-b border-border-soft px-6 sm:px-10 py-4 flex items-center justify-between">
-        <Link href={`/${locale}`} aria-label="Corvo">
-          <CorvoWordmark size={16} variant="green" />
+        <Link href={`/${locale}`} aria-label="RGNotas">
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link href={`/${locale}/docs`} className="text-sm text-text-3 hover:text-text transition-colors">
           Docs

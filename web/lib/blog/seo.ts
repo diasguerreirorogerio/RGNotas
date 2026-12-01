@@ -42,7 +42,7 @@ export function postStructuredData(post: BlogPost) {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Corvo", item: pageUrl(BLOG_LOCALE) },
+        { "@type": "ListItem", position: 1, name: "RGNotas", item: pageUrl(BLOG_LOCALE) },
         { "@type": "ListItem", position: 2, name: "Blog", item: blogUrl() },
         { "@type": "ListItem", position: 3, name: post.title, item: url },
       ],
@@ -63,7 +63,7 @@ export function postStructuredData(post: BlogPost) {
   ];
 }
 
-export const BLOG_TITLE = "Blog da Corvo: como emitir nota fiscal de serviço (NFS-e)";
+export const BLOG_TITLE = "Blog da RGNotas: como emitir nota fiscal de serviço (NFS-e)";
 export const BLOG_DESCRIPTION =
   "Guias simples para MEI e empresas do Simples Nacional emitirem a nota fiscal de serviço (NFS-e): regras, certificado digital, planilha, agenda e IA.";
 
@@ -74,7 +74,7 @@ export function indexStructuredData() {
       "@context": "https://schema.org",
       "@type": "Blog",
       "@id": blogId(),
-      name: "Blog da Corvo",
+      name: "Blog da RGNotas",
       description: BLOG_DESCRIPTION,
       url: blogUrl(),
       inLanguage: "pt-BR",
@@ -102,7 +102,7 @@ export function indexStructuredData() {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Corvo", item: pageUrl(BLOG_LOCALE) },
+        { "@type": "ListItem", position: 1, name: "RGNotas", item: pageUrl(BLOG_LOCALE) },
         { "@type": "ListItem", position: 2, name: "Blog", item: blogUrl() },
       ],
     },
@@ -128,7 +128,7 @@ export function buildFeed(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Blog da Corvo</title>
+    <title>Blog da RGNotas</title>
     <link>${blogUrl()}</link>
     <description>${escapeXml(BLOG_DESCRIPTION)}</description>
     <language>pt-BR</language>

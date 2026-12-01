@@ -6,7 +6,7 @@
   "dbDate": "2026-11-09",
   "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
  },
- "description": "From 2027-01-01 the engine requires nominal rates (not yet defined in its database). Corvo never sends estimated rates, so this is a blocking, non-retryable TAX_RATE_NOT_FOUND.",
+ "description": "From 2027-01-01 the engine requires nominal rates (not yet defined in its database). RGNotas never sends estimated rates, so this is a blocking, non-retryable TAX_RATE_NOT_FOUND.",
  "input": {
   "competenceDate": "2027-03-10",
   "grossAmount": "1000.00",
@@ -30,7 +30,7 @@
    "method": "POST",
    "path": "/calculadora/regime-geral",
    "request": {
-    "id": "corvo-teste-1",
+    "id": "rgnotas-teste-1",
     "versao": "1.0.0",
     "dhFatoGerador": "2027-03-10T12:00:00Z",
     "municipio": 3550308,

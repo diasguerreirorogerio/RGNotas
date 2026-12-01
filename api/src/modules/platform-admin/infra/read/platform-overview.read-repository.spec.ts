@@ -55,7 +55,7 @@ describe('PlatformOverviewReadRepository', () => {
     const run = jest.fn((work: (qq: typeof q) => Promise<unknown>) => work(q));
     const repo = new PlatformOverviewReadRepository(
       { run } as unknown as PlatformReadSession,
-      { options: { schema: 'corvo' } } as unknown as DataSource,
+      { options: { schema: 'rgnotas' } } as unknown as DataSource,
     );
     const out = await repo.snapshot(new Date('2026-11-23T15:00:00Z'));
     expect(run).toHaveBeenCalledTimes(1);

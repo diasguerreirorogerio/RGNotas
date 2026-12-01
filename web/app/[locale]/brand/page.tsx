@@ -4,11 +4,11 @@ import { pageMetadata, seoLocale } from "@/lib/seo";
 const BRAND_COPY = {
   pt: {
     title: "Identidade visual",
-    description: "Marca, cores e tipografia da Corvo: veja as versões do símbolo e como usar a identidade visual em materiais e parcerias.",
+    description: "Marca, cores e tipografia da RGNotas: veja as versões do símbolo e como usar a identidade visual em materiais e parcerias.",
   },
   en: {
     title: "Brand guidelines",
-    description: "The Corvo mark, colors and typography: see the versions of the symbol and how to use the brand in materials and partnerships.",
+    description: "The RGNotas mark, colors and typography: see the versions of the symbol and how to use the brand in materials and partnerships.",
   },
 } as const;
 
@@ -119,7 +119,7 @@ function MarkInHeader({
   return (
     <div className="flex items-center gap-3">
       <MarkComponent size={20} />
-      <span className="text-base font-semibold tracking-tight">Corvo</span>
+      <span className="text-base font-semibold tracking-tight">RGNotas</span>
     </div>
   );
 }
@@ -129,7 +129,7 @@ export default function BrandPage() {
     <div className="min-h-screen bg-bg text-text font-sans p-11 flex flex-col gap-8.5">
       <div className="flex flex-col gap-1.75">
         <span className="font-mono text-[11px] text-accent tracking-[0.12em]">
-          CORVO · BRAND MARK
+          RGNOTAS · BRAND MARK
         </span>
         <h1 className="m-0 text-[28px] font-semibold tracking-[-0.028em]">
           Three crow mark explorations
@@ -161,7 +161,7 @@ export default function BrandPage() {
             <div className="flex items-center gap-2.5">
               <MarkA size={22} />
               <span className="text-base font-semibold tracking-tight">
-                Corvo
+                RGNotas
               </span>
             </div>
             <div className="flex items-center gap-2.5 ml-auto">
@@ -228,7 +228,7 @@ export default function BrandPage() {
             <div className="flex items-center gap-2.5">
               <MarkB size={22} />
               <span className="text-base font-semibold tracking-tight">
-                Corvo
+                RGNotas
               </span>
             </div>
             <div className="flex items-center gap-2.5 ml-auto">
@@ -291,7 +291,7 @@ export default function BrandPage() {
             <div className="flex items-center gap-2.5">
               <MarkC size={22} />
               <span className="text-base font-semibold tracking-tight">
-                Corvo
+                RGNotas
               </span>
             </div>
             <div className="flex items-center gap-2.5 ml-auto">

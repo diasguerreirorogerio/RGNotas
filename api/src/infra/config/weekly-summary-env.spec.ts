@@ -21,7 +21,7 @@ const env = (extra: Record<string, string> = {}) =>
   parseEnvConfig({
     ...base,
     SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
-    DATABASE_URL: 'postgresql://runtime:pw@postgres:5432/corvo_dev',
+    DATABASE_URL: 'postgresql://runtime:pw@postgres:5432/rgnotas_dev',
     REDIS_URL: 'redis://redis:6379',
     ...extra,
   });
@@ -30,7 +30,7 @@ describe('weekly summary environment', () => {
   it('sends as Pedro from the news domain, replies go to pedro@corvo.tech, flag on', () => {
     const config = env();
     expect(config.WEEKLY_SUMMARY_FROM).toBe(
-      'Pedro da Corvo <pedro@news.corvo.tech>',
+      'Pedro da RGNotas <pedro@news.corvo.tech>',
     );
     expect(config.WEEKLY_SUMMARY_REPLY_TO).toBe('pedro@corvo.tech');
     expect(config.LIFECYCLE_EMAIL_WEEKLY_SUMMARY).toBe(true);

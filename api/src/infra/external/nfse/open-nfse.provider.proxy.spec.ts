@@ -11,7 +11,7 @@ jest.mock('undici', () => ({
   })),
 }));
 
-const PROXY = 'http://corvo:s3cret@proxy.example.com:3128';
+const PROXY = 'http://rgnotas:s3cret@proxy.example.com:3128';
 const payload = (pfx = 'pfx', environment: 'live' | 'test' = 'live') => ({
   environment,
   pfxBuffer: Buffer.from(pfx),
@@ -115,7 +115,7 @@ describe('OpenNfseProvider: backup route for government calls', () => {
     await clientOptions();
     const logged = lines.join('\n');
     expect(logged).toContain('proxy.example.com:3128');
-    expect(logged).not.toMatch(/corvo:|s3cret/);
+    expect(logged).not.toMatch(/rgnotas:|s3cret/);
   });
 
   it('is optional in the constructor (no selector = always direct)', async () => {

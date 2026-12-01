@@ -31,7 +31,7 @@ describe("readSupportContacts", () => {
 
   it("uses the default message", () => {
     const c = readSupportContacts({ SUPPORT_WHATSAPP_NUMBER: "5551999999999" });
-    expect(c.whatsappUrl).toBe(`https://wa.me/5551999999999?text=${encodeURIComponent("Olá! Preciso de ajuda com a Corvo.")}`);
+    expect(c.whatsappUrl).toBe(`https://wa.me/5551999999999?text=${encodeURIComponent("Olá! Preciso de ajuda com a RGNotas.")}`);
   });
 
   it("ignores invalid values and warns", () => {

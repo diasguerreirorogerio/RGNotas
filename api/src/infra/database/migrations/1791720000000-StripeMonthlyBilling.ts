@@ -4,7 +4,7 @@ export class StripeMonthlyBilling1791720000000 implements MigrationInterface {
   async up(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const s = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     await runner.query(`ALTER TABLE ${s}.tenant_billing
       ADD COLUMN stripe_customer_id varchar UNIQUE,
@@ -37,7 +37,7 @@ export class StripeMonthlyBilling1791720000000 implements MigrationInterface {
   async down(runner: QueryRunner): Promise<void> {
     const options = runner.connection.options;
     const s = runner.connection.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
     await runner.query(
       `UPDATE ${s}.credit_transactions SET period_id=NULL WHERE period_id IN (SELECT id FROM ${s}.billing_usage_periods)`,

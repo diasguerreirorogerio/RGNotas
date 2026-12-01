@@ -27,7 +27,7 @@ const full: WeeklySummaryEmailInput = {
 describe('weeklySummaryEmail', () => {
   it('full version: subject, greeting, numbers, delta, tables, CTA, signature, footer', () => {
     const mail = weeklySummaryEmail(full);
-    expect(mail.subject).toBe('Sua semana na Corvo: 47 notas, R$ 38.420');
+    expect(mail.subject).toBe('Sua semana na RGNotas: 47 notas, R$ 38.420');
     expect(mail.html).toContain('RESUMO DA SEMANA');
     expect(mail.html).toContain('21/11 – 27/11');
     expect(mail.html).toContain('Maria, sua semana:');
@@ -118,7 +118,7 @@ describe('weeklySummaryEmail', () => {
   it('short version: no stats, no tables, still attention, CTA and signature', () => {
     const mail = weeklySummaryEmail({ ...full, stats: undefined });
     expect(mail.subject).toBe(
-      'Sua semana na Corvo: alguns pontos pedem atenção',
+      'Sua semana na RGNotas: alguns pontos pedem atenção',
     );
     expect(mail.html).toContain('Maria, semana parada por aqui.');
     expect(mail.html).toContain(
@@ -137,7 +137,7 @@ describe('weeklySummaryEmail', () => {
       stats: undefined,
       attention: [],
     });
-    expect(mail.subject).toBe('Sua semana na Corvo: semana tranquila');
+    expect(mail.subject).toBe('Sua semana na RGNotas: semana tranquila');
     expect(mail.html).not.toContain('Pede atenção');
   });
 
@@ -166,7 +166,7 @@ describe('big numbers and long text', () => {
     });
     expect(mail.html).toContain('.big-long { font-size:26px');
     expect(mail.subject).toBe(
-      'Sua semana na Corvo: 12.345 notas, R$ 12.345.678',
+      'Sua semana na RGNotas: 12.345 notas, R$ 12.345.678',
     );
   });
 

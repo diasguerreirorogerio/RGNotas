@@ -70,7 +70,7 @@ describe(ApiKeyService.name, () => {
         tenantId: 'tenant-id',
         name: 'CI',
         environment: 'test',
-        keyPrefix: 'corvo_test_abcdef012345',
+        keyPrefix: 'rgnotas_test_abcdef012345',
         keyHash: 'argon2-secret-hash',
         scope: 'invoices_issue',
         createdAt: new Date(),
@@ -88,7 +88,7 @@ describe(ApiKeyService.name, () => {
       expect(audit.events[0]).toMatchObject({
         environment: 'test',
         target: { type: 'api_key', id: 'key-1', label: 'CI' },
-        metadata: { key_prefix: 'corvo_test_abcdef012345' },
+        metadata: { key_prefix: 'rgnotas_test_abcdef012345' },
       });
       expect(JSON.stringify(audit.events)).not.toContain('argon2-secret-hash');
     });
@@ -183,19 +183,19 @@ describe(ApiKeyService.name, () => {
       { name: 'Production', environment: 'live', scope: 'full_access' },
     );
 
-    expect(result.apiKey.keyPrefix).toMatch(/^corvo_live_[a-f0-9]{12}$/);
+    expect(result.apiKey.keyPrefix).toMatch(/^rgnotas_live_[a-f0-9]{12}$/);
     expect(result.plaintext.startsWith(result.apiKey.keyPrefix)).toBe(true);
-    expect(result.apiKey.keyPrefix).toHaveLength(23);
+    expect(result.apiKey.keyPrefix).toHaveLength(25);
   });
 
   it('uses the complete generated lookup prefix when validating a key', async () => {
-    const plaintext = `corvo_live_abcdef012345${'f'.repeat(28)}`;
+    const plaintext = `rgnotas_live_abcdef012345${'f'.repeat(28)}`;
     const key: ApiKey = {
       id: 'key-id',
       tenantId: 'tenant-id',
       name: 'Production',
       environment: 'live',
-      keyPrefix: 'corvo_live_abcdef012345',
+      keyPrefix: 'rgnotas_live_abcdef012345',
       keyHash: 'hash',
       scope: 'full_access',
       createdAt: new Date(),
@@ -209,7 +209,7 @@ describe(ApiKeyService.name, () => {
   });
 
   it('rejects malformed API keys without querying the repository', async () => {
-    await expect(service.validate('corvo_live_invalid')).rejects.toBeInstanceOf(
+    await expect(service.validate('rgnotas_live_invalid')).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
     expect(repository.findByKeyPrefix).not.toHaveBeenCalled();
@@ -231,13 +231,13 @@ describe(ApiKeyService.name, () => {
     });
 
     it('keeps a deleted key deleted and authentication failing', async () => {
-      const plaintext = `corvo_live_abcdef012345${'f'.repeat(28)}`;
+      const plaintext = `rgnotas_live_abcdef012345${'f'.repeat(28)}`;
       const key: ApiKey = {
         id: 'key-id',
         tenantId: 'tenant-id',
         name: 'Production',
         environment: 'live',
-        keyPrefix: 'corvo_live_abcdef012345',
+        keyPrefix: 'rgnotas_live_abcdef012345',
         keyHash: 'hash',
         scope: 'full_access',
         createdAt: new Date(),

@@ -2,19 +2,19 @@
 # Traefik already owns 80/443 and the panel owns 3000). Keep in sync with docker-compose.yml.
 # Routing: add the domains in the Dokploy "Domains" tab (service + port 3000); Dokploy adds the
 # Traefik labels. Only api and web join dokploy-network; everything else stays private.
-name: corvo-nfse
+name: rgnotas-nfse
 
 x-backend: &backend
-  image: corvo-api:local
-  env_file: ${CORVO_ENV_FILE:-.env}
+  image: rgnotas-api:local
+  env_file: ${RGNOTAS_ENV_FILE:-.env}
   environment: &backend-environment
     NODE_ENV: ${NODE_ENV:-production}
     PORT: 3000
     WORKER_PORT: 3002
     API_PREFIX: v1
-    DATABASE_URL: postgresql://corvo_backend_runtime:${POSTGRES_RUNTIME_PASSWORD:?Execute node scripts/setup-env.mjs}@postgres:5432/corvo_dev
+    DATABASE_URL: postgresql://rgnotas_backend_runtime:${POSTGRES_RUNTIME_PASSWORD:?Execute node scripts/setup-env.mjs}@postgres:5432/rgnotas_dev
     REDIS_URL: redis://redis:6379
-    DB_SCHEMA: corvo
+    DB_SCHEMA: rgnotas
     DB_POOL_MIN: 0
     DB_POOL_MAX: 10
     DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
@@ -45,16 +45,16 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: corvo
+      POSTGRES_USER: rgnotas
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute node scripts/setup-env.mjs}
-      POSTGRES_DB: corvo_dev
+      POSTGRES_DB: rgnotas_dev
     # Sized for a 2 vCPU / 8 GB host shared with api, worker, web and the RTC calculator.
     command: ['postgres', '-c', 'shared_buffers=1GB', '-c', 'effective_cache_size=3GB', '-c', 'max_connections=60', '-c', 'work_mem=8MB']
     mem_limit: 2g
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U corvo -d corvo_dev']
+      test: ['CMD-SHELL', 'pg_isready -U rgnotas -d rgnotas_dev']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -75,12 +75,12 @@ services:
 
   migrations:
     # Reuses the image built by the `api` service (built once, not three times).
-    image: corvo-api:local
+    image: rgnotas-api:local
     pull_policy: never
     environment:
       NODE_ENV: ${NODE_ENV:-production}
-      DB_SCHEMA: corvo
-      MIGRATION_DATABASE_URL: postgresql://corvo:${POSTGRES_PASSWORD:?Execute node scripts/setup-env.mjs}@postgres:5432/corvo_dev
+      DB_SCHEMA: rgnotas
+      MIGRATION_DATABASE_URL: postgresql://rgnotas:${POSTGRES_PASSWORD:?Execute node scripts/setup-env.mjs}@postgres:5432/rgnotas_dev
       POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?Execute node scripts/setup-env.mjs}
     command: ['node', 'scripts/deploy-migrate.mjs']
     depends_on:
@@ -89,7 +89,7 @@ services:
     restart: 'no'
 
   rtc-calculator:
-    image: ${RTC_IMAGE:-corvo-rtc:local}
+    image: ${RTC_IMAGE:-rgnotas-rtc:local}
     build:
       context: ../
       dockerfile: deploy/Dockerfile.rtc
@@ -114,12 +114,12 @@ services:
       dokploy-network:
         # Other apps share dokploy-network and may also have a service called `api`.
         # The web reaches this API by this unique name, never by the bare `api`.
-        aliases: [corvo-nfse-api]
+        aliases: [rgnotas-nfse-api]
 
   worker:
     <<: *backend
-    # Same image as the API; CORVO_RUNTIME_ROLE picks the worker process.
-    image: corvo-api:local
+    # Same image as the API; RGNOTAS_RUNTIME_ROLE picks the worker process.
+    image: rgnotas-api:local
     pull_policy: never
     healthcheck:
       test: ['CMD-SHELL', 'curl -f http://127.0.0.1:$${WORKER_PORT:-3002}/v1/health/live || exit 1']
@@ -129,12 +129,12 @@ services:
       start_period: 20s
     environment:
       <<: *backend-environment
-      CORVO_RUNTIME_ROLE: worker
-      DB_APPLICATION_NAME: corvo-worker
+      RGNOTAS_RUNTIME_ROLE: worker
+      DB_APPLICATION_NAME: rgnotas-worker
     # Worker health is reachable on port 3002 within the Compose network.
 
   web:
-    image: corvo-web:local
+    image: rgnotas-web:local
     build:
       context: ../
       dockerfile: deploy/Dockerfile.web
@@ -143,7 +143,7 @@ services:
         NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
         NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
     environment:
-      API_BASE_URL: http://corvo-nfse-api:3000
+      API_BASE_URL: http://rgnotas-nfse-api:3000
       APP_ORIGIN: ${APP_ORIGIN:?Configure APP_ORIGIN}
       SITE_ACCESS_MODE: open
       NFE_PRODUCTION_ENABLED: ${NFE_PRODUCTION_ENABLED:-false}

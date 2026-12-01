@@ -10,7 +10,7 @@ function build(overrides: { findById?: jest.Mock; certs?: unknown[] } = {}) {
     id: ID,
     toSnapshot: () => ({
       id: ID,
-      legalName: 'Corvo',
+      legalName: 'RGNotas',
       taxId: '11222333000181',
       municipalityCode: '3550308',
       status: 'ready',
@@ -30,7 +30,7 @@ function build(overrides: { findById?: jest.Mock; certs?: unknown[] } = {}) {
         overrides.certs ?? [
           {
             id: 'c1',
-            subject: 'CN=Corvo',
+            subject: 'CN=RGNotas',
             validFrom: new Date('2024-01-01'),
             validUntil: new Date('2099-01-01'),
             status: 'active',
@@ -76,7 +76,7 @@ describe('company_fiscal_status tool', () => {
       certs: [
         {
           id: 'c1',
-          subject: 'CN=Corvo',
+          subject: 'CN=RGNotas',
           validFrom: new Date('2020-01-01'),
           validUntil: new Date('2021-01-01'),
           status: 'active',

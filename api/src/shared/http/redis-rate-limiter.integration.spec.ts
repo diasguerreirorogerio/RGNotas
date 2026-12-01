@@ -19,7 +19,7 @@ describeRedis('shared rate limits on real Redis', () => {
     second = new RedisRateLimiter(service);
   });
   afterAll(async () => {
-    const keys = await client.keys(`corvo:ratelimit:${key}:*`);
+    const keys = await client.keys(`rgnotas:ratelimit:${key}:*`);
     if (keys.length) await client.del(...keys);
     await client.quit();
   });
@@ -31,7 +31,7 @@ describeRedis('shared rate limits on real Redis', () => {
     );
     expect(results.filter((result) => result.allowed)).toHaveLength(10);
     expect(results.filter((result) => !result.allowed)).toHaveLength(10);
-    const keys = await client.keys(`corvo:ratelimit:${key}:*`);
+    const keys = await client.keys(`rgnotas:ratelimit:${key}:*`);
     expect(keys).toHaveLength(1);
     expect(await client.pttl(keys[0])).toBeGreaterThan(0);
   });

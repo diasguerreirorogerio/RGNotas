@@ -43,7 +43,7 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 ## 3. Pendências, em ordem de prioridade
 
 ### P1. Teste real na Produção Restrita da Sefin — **bloqueia o lançamento**
-- **Problema:** só existem testes unitários e de integração com fakes. Nada provou que a Sefin aceita a DPS gerada pela Corvo para MEI e Simples.
+- **Problema:** só existem testes unitários e de integração com fakes. Nada provou que a Sefin aceita a DPS gerada pela RGNotas para MEI e Simples.
 - **Falta:** certificado A1 de teste (ou de empresa real em homologação) e acesso à Produção Restrita.
 - **Proposta:** roteiro com o CNPJ do dono como piloto: MEI e ME/EPP; tomador PF, PJ e sem tomador; pelo menos 2 ou 3 municípios; registrar o resultado em `docs/fiscal/homologation.md`.
 - **Dependência:** é pessoa, não código. Sem isso nada pode ser chamado de "homologado".
@@ -67,7 +67,7 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 - **Consequência para o plano 3:** a parte "declarar o grupo IBSCBS na DPS + validar a classificação" deixa de ser opcional para o MVP. A parte de **calcular valores** e a **conciliação** continuam opcionais.
 
 ### P3. Adesão do município ao Emissor Nacional
-- **Problema (verificado):** a Corvo não consulta a adesão do município. O `open-nfse` tem essa consulta (`aderenteEmissorNacional`, `aderenteAmbienteNacional`, `tipoConvenio`), mas nenhum código da Corvo a usa. Em cidade fora do padrão, o cliente receberia erro confuso ou rejeição.
+- **Problema (verificado):** a RGNotas não consulta a adesão do município. O `open-nfse` tem essa consulta (`aderenteEmissorNacional`, `aderenteAmbienteNacional`, `tipoConvenio`), mas nenhum código da RGNotas a usa. Em cidade fora do padrão, o cliente receberia erro confuso ou rejeição.
 - **Números (fonte secundária, com datas diferentes — não comparáveis entre si):**
 
 | Medida | Número | Data |
@@ -98,20 +98,20 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 - **Proposta:** guardar o regime de apuração no perfil fiscal (campo que eu tinha cortado do modelo como "especulativo") e usar na DPS. Padrão continua `1`.
 
 ### P5. Pontos a validar com um contador
-- **Totais aproximados de tributos:** resolvido — a empresa do Simples informa a alíquota efetiva (`simplesRate`) no cadastro e a Corvo envia `pTotTribSN` em toda nota; o MEI não informa nada. Para atualizar a alíquota, edite a empresa (`PATCH /v1/companies/:id`).
+- **Totais aproximados de tributos:** resolvido — a empresa do Simples informa a alíquota efetiva (`simplesRate`) no cadastro e a RGNotas envia `pTotTribSN` em toda nota; o MEI não informa nada. Para atualizar a alíquota, edite a empresa (`PATCH /v1/companies/:id`).
 - **Retenção de ISS pelo tomador (Simples):** resolvido — `simplesIssRate` na empresa (opcional, só Simples) carrega a alíquota efetiva de ISS da faixa (LC 123/2006, art. 21, §4º, I) e o `DpsBuilder` preenche `pAliq` quando `tpRetISSQN` indica retenção; sem a alíquota informada a emissão com retenção é bloqueada (`MISSING_CONFIGURATION`).
-- **Serviços permitidos ao MEI:** a Sefin rejeita atividades que o MEI não pode prestar; a Corvo hoje só repassa a mensagem.
-- **MEI sem tomador:** quando a nota é obrigatória (tomador PJ, ou PF que solicite) e como a Corvo deve tratar o caso sem tomador.
+- **Serviços permitidos ao MEI:** a Sefin rejeita atividades que o MEI não pode prestar; a RGNotas hoje só repassa a mensagem.
+- **MEI sem tomador:** quando a nota é obrigatória (tomador PJ, ou PF que solicite) e como a RGNotas deve tratar o caso sem tomador.
 
 ### P6. Municípios com sistema próprio — decisão de produto
-- **Contexto:** a Corvo fala só com o sistema nacional. Intermediários como a NFE.io têm integrações separadas com cada prefeitura que mantém protocolo próprio (não consegui confirmar o detalhe da cobertura deles).
+- **Contexto:** a RGNotas fala só com o sistema nacional. Intermediários como a NFE.io têm integrações separadas com cada prefeitura que mantém protocolo próprio (não consegui confirmar o detalhe da cobertura deles).
 - **Open source (fonte secundária):** o ACBr (biblioteca `ACBrLib`) trata o padrão nacional como mais um provedor e cobre muitos sistemas municipais. Um relato antigo fala em ~59% das cidades (3.303 de 5.571); pode estar desatualizado. Não encontrei open source que garanta emissão correta em todas as cidades.
 - **Opções:** (a) MVP só no nacional e erro claro fora dele; (b) integrar ACBr para as cidades fora do padrão; (c) parceria com um intermediário.
 - **Recomendação provisória:** (a), medindo de onde vêm os clientes antes de decidir (b) ou (c).
 
 ### P7. Calculadora RTC — o que ficou decidido e o que não
 - **Verificado em 2026-10-15** (app `1.6.0`, dados `V0059`; detalhes em `docs/fiscal/rtc/`): programa oficial distribuído como zip com jar Java 21 e banco SQLite; roda offline na porta 8080; partida ~4 min; ~714 MiB; 25–440 ms por cálculo; Simples é um campo do pedido, não outro componente.
-- **Competências de 2027 em diante:** o motor exige alíquotas nominais que a base dele ainda não tem. Sem elas ⇒ erro 422; com alíquotas informadas ⇒ calcula, mas marca `calculoSimulado: true`. A Corvo não pode estimar alíquotas, então 2027+ fica bloqueado para **cálculo de valores** até o governo publicar as alíquotas. Isso é separado de P2 (declarar o grupo não exige calcular).
+- **Competências de 2027 em diante:** o motor exige alíquotas nominais que a base dele ainda não tem. Sem elas ⇒ erro 422; com alíquotas informadas ⇒ calcula, mas marca `calculoSimulado: true`. A RGNotas não pode estimar alíquotas, então 2027+ fica bloqueado para **cálculo de valores** até o governo publicar as alíquotas. Isso é separado de P2 (declarar o grupo não exige calcular).
 - **Uso:** para o MVP de MEI/Simples a Calculadora serve sobretudo para **validar/descobrir a classificação** (CST, cClassTrib, cIndOp). O cálculo de valores só funciona de verdade em 2026.
 - **Em aberto:** licença de uso em produção (o pacote não traz arquivo de licença; o governo descreve a ferramenta como gratuita e de código aberto), quem opera a atualização de versão, e se vale hospedar a Calculadora já no MVP.
 

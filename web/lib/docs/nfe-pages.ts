@@ -91,12 +91,12 @@ function overview(locale: DocsLocale): DocSection {
     ),
     blocks: [
       text(l(
-        "NF-e is the invoice for goods (products), different from the NFS-e, which is the invoice for services. In Corvo it lives in the same routes as the NFS-e: `/v1/invoices`. What changes the document is the `type`: send `type: \"nfe\"` to create one, or `?type=nfe` to list. A request without `type` is an NFS-e, exactly as before.",
-        "A NF-e é a nota fiscal de produto (mercadoria), diferente da NFS-e, que é a nota de serviço. Na Corvo ela vive nas mesmas rotas da NFS-e: `/v1/invoices`. O que muda o documento é o `type`: mande `type: \"nfe\"` para criar uma, ou `?type=nfe` para listar. Uma chamada sem `type` é NFS-e, como sempre foi.",
+        "NF-e is the invoice for goods (products), different from the NFS-e, which is the invoice for services. In RGNotas it lives in the same routes as the NFS-e: `/v1/invoices`. What changes the document is the `type`: send `type: \"nfe\"` to create one, or `?type=nfe` to list. A request without `type` is an NFS-e, exactly as before.",
+        "A NF-e é a nota fiscal de produto (mercadoria), diferente da NFS-e, que é a nota de serviço. Na RGNotas ela vive nas mesmas rotas da NFS-e: `/v1/invoices`. O que muda o documento é o `type`: mande `type: \"nfe\"` para criar uma, ou `?type=nfe` para listar. Uma chamada sem `type` é NFS-e, como sempre foi.",
       )),
       callout("warn", l(
-        "**Phase 1 limits.** Test mode only (homologação): notes issued now have no tax value and the SEFAZ production environment is closed. Only Simples Nacional and MEI companies (CRT 1 or 4), with CSOSN 102, 101, 400 or 500. Every state, through its own SEFAZ (SP, for example) or the SVRS. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item, as your accountant told you.",
-        "**Limites da Fase 1.** Só teste (homologação): as notas emitidas agora não têm valor fiscal e a produção da SEFAZ está fechada. Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Todos os estados, pela SEFAZ de cada um (SP, por exemplo) ou pela SVRS. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa, como seu contador orientou.",
+        "**Phase 1 limits.** Test mode only (homologação): notes issued now have no tax value and the SEFAZ production environment is closed. Only Simples Nacional and MEI companies (CRT 1 or 4), with CSOSN 102, 101, 400 or 500. Every state, through its own SEFAZ (SP, for example) or the SVRS. **RGNotas calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item, as your accountant told you.",
+        "**Limites da Fase 1.** Só teste (homologação): as notas emitidas agora não têm valor fiscal e a produção da SEFAZ está fechada. Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Todos os estados, pela SEFAZ de cada um (SP, por exemplo) ou pela SVRS. **A RGNotas calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa, como seu contador orientou.",
       )),
       callout("accent", l(
         "Selling to a consumer at the counter? That is the **NFC-e** (model 65), with its own page: same routes, `type: \"nfce\"`.",
@@ -104,8 +104,8 @@ function overview(locale: DocsLocale): DocSection {
       )),
       heading(l("Availability", "Disponibilidade")),
       text(l(
-        "NF-e is open to every account, with nothing to ask for: use a test key (or the TEST environment in the dashboard) and issue. In production (live) the answer is `422 NFE_PRODUCTION_DISABLED` until Corvo turns production on; the dashboard says so and keeps the emit button off. On a self-hosted instance, the operator turns production on with `NFE_PRODUCTION_ENABLED=true` (see the runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
-        "A NF-e está aberta para todas as contas, sem pedir nada: use uma chave de teste (ou o ambiente TESTE no painel) e emita. Em produção a resposta é `422 NFE_PRODUCTION_DISABLED` até a Corvo ligar a produção; o painel avisa e deixa o botão de emitir desligado. Numa instalação self-hosted, quem opera liga a produção com `NFE_PRODUCTION_ENABLED=true` (veja o runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
+        "NF-e is open to every account, with nothing to ask for: use a test key (or the TEST environment in the dashboard) and issue. In production (live) the answer is `422 NFE_PRODUCTION_DISABLED` until RGNotas turns production on; the dashboard says so and keeps the emit button off. On a self-hosted instance, the operator turns production on with `NFE_PRODUCTION_ENABLED=true` (see the runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
+        "A NF-e está aberta para todas as contas, sem pedir nada: use uma chave de teste (ou o ambiente TESTE no painel) e emita. Em produção a resposta é `422 NFE_PRODUCTION_DISABLED` até a RGNotas ligar a produção; o painel avisa e deixa o botão de emitir desligado. Numa instalação self-hosted, quem opera liga a produção com `NFE_PRODUCTION_ENABLED=true` (veja o runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
       )),
       heading(l("The routes", "As rotas")),
       {
@@ -157,7 +157,7 @@ function company(locale: DocsLocale): DocSection {
       )),
       heading(l("Set the NF-e data", "Informar os dados de NF-e")),
       { kind: "code", language: "bash", label: "PUT /v1/companies/:id/nfe-settings", code: `curl -X PUT https://api.corvo.tech/v1/companies/$COMPANY_ID/nfe-settings \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "stateRegistration": "110042490114", "defaultSeries": 1 }'` },
       { kind: "code", language: "json", label: l("Response", "Resposta"), code: SETTINGS },
@@ -165,7 +165,7 @@ function company(locale: DocsLocale): DocSection {
         kind: "table",
         head: [l("Field", "Campo"), l("What it is", "O que é")],
         rows: [
-          ["`stateRegistration`", l("IE of the company, digits only. Corvo checks it is valid for the company's state. `ISENTO` is not valid for an issuer.", "IE da empresa, só números. A Corvo confere se vale para o estado da empresa. `ISENTO` não vale para quem emite.")],
+          ["`stateRegistration`", l("IE of the company, digits only. RGNotas checks it is valid for the company's state. `ISENTO` is not valid for an issuer.", "IE da empresa, só números. A RGNotas confere se vale para o estado da empresa. `ISENTO` não vale para quem emite.")],
           ["`crt`", l("Optional. It follows the tax regime of the company (`1` Simples Nacional, `4` MEI); send it only to override. Other regimes are not accepted yet.", "Opcional. Segue o regime tributário da empresa (`1` Simples Nacional, `4` MEI); só envie para forçar outro valor. Outros regimes ainda não são aceitos.")],
           ["`defaultSeries`", l("Series of the new notes (0 to 999, default 1).", "Série das notas novas (0 a 999, padrão 1).")],
           ["`defaultNatOp`", l("Nature of the operation when the note does not send one (default `Venda de mercadoria`).", "Natureza da operação quando a nota não manda uma (padrão `Venda de mercadoria`).")],
@@ -208,7 +208,7 @@ function issue(locale: DocsLocale): DocSection {
       { kind: "code", language: "json", label: l("Answer 422", "Resposta 422"), code: ISSUES },
       heading(l("2. Issue", "2. Emitir")),
       { kind: "code", language: "bash", label: "POST /v1/invoices", code: `curl -X POST https://api.corvo.tech/v1/invoices \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H "Idempotency-Key: pedido-1042" \\
   -H "Content-Type: application/json" \\
   -d @nfe.json` },
@@ -217,8 +217,8 @@ function issue(locale: DocsLocale): DocSection {
         l("`Idempotency-Key` (1 to 200 characters) is required. Repeating the same key with the same body returns the same note (`200`, `replayed: true`); the same key with another body answers `409` `IDEMPOTENCY_KEY_REUSED`. A retry never issues two notes.", "`Idempotency-Key` (de 1 a 200 caracteres) é obrigatório. Repetir a mesma chave com o mesmo corpo devolve a mesma nota (`200`, `replayed: true`); a mesma chave com outro corpo responde `409` `IDEMPOTENCY_KEY_REUSED`. Um reenvio nunca emite duas notas."),
         l("`recipient.indIeDest`: `9` non-taxpayer (most people), `1` taxpayer (needs `stateRegistration`), `2` exempt.", "`recipient.indIeDest`: `9` não contribuinte (a maioria das pessoas), `1` contribuinte (exige `stateRegistration`), `2` isento."),
         l("`items[].cfop`: `5xxx` inside the state, `6xxx` for another state. `items[].ncm`: 8 digits. `items[].tax.csosn`: `102`, `101`, `400` or `500`; left out, the company default applies.", "`items[].cfop`: `5xxx` dentro do estado, `6xxx` para outro estado. `items[].ncm`: 8 dígitos. `items[].tax.csosn`: `102`, `101`, `400` ou `500`; sem ele vale o padrão da empresa."),
-        l("`payments` minus `change` must equal the total of the note. Totals are computed by Corvo from the items (each item rounded to cents).", "`payments` menos `change` precisa dar o total da nota. Os totais são calculados pela Corvo a partir dos itens (cada item arredondado em centavos)."),
-        l("`payments[].card` is optional. The SEFAZ requires the card group for `tPag` 03 (credit), 04 (debit) and 17 (Pix); if you leave it out, Corvo sends `tpIntegra` 2 (not integrated). Send `card` {`tpIntegra`, `cnpj`, `tBand`, `cAut`} only for an integrated payment.", "`payments[].card` é opcional. A SEFAZ exige o grupo de cartão para `tPag` 03 (crédito), 04 (débito) e 17 (Pix); se você não mandar, a Corvo envia `tpIntegra` 2 (não integrado). Mande `card` {`tpIntegra`, `cnpj`, `tBand`, `cAut`} só para pagamento integrado."),
+        l("`payments` minus `change` must equal the total of the note. Totals are computed by RGNotas from the items (each item rounded to cents).", "`payments` menos `change` precisa dar o total da nota. Os totais são calculados pela RGNotas a partir dos itens (cada item arredondado em centavos)."),
+        l("`payments[].card` is optional. The SEFAZ requires the card group for `tPag` 03 (credit), 04 (debit) and 17 (Pix); if you leave it out, RGNotas sends `tpIntegra` 2 (not integrated). Send `card` {`tpIntegra`, `cnpj`, `tBand`, `cAut`} only for an integrated payment.", "`payments[].card` é opcional. A SEFAZ exige o grupo de cartão para `tPag` 03 (crédito), 04 (débito) e 17 (Pix); se você não mandar, a RGNotas envia `tpIntegra` 2 (não integrado). Mande `card` {`tpIntegra`, `cnpj`, `tBand`, `cAut`} só para pagamento integrado."),
         l("`sendEmail` (default `true`): when the recipient has an e-mail, the XML and the DANFE are sent after the authorization.", "`sendEmail` (padrão `true`): quando o destinatário tem e-mail, o XML e o DANFE são enviados depois da autorização."),
         l("Text fields accept letters, digits and common punctuation. Emoji and line breaks are refused with the field named, before the SEFAZ.", "Os campos de texto aceitam letras, números e pontuação comum. Emoji e quebra de linha são recusados, com o campo indicado, antes da SEFAZ."),
       ]),
@@ -228,8 +228,8 @@ function issue(locale: DocsLocale): DocSection {
         "Para não digitar os mesmos itens de novo, salve-os como produtos da empresa. Eles ficam nos mesmos favoritos dos serviços: `GET /v1/companies/:companyId/service-favorites?kind=product` lista, `POST` com `kind: \"product\"` salva um e `DELETE /v1/companies/:companyId/service-favorites/:favoriteId` remove (`nfe.documents.view` ou `nfe.documents.issue`). Sem `kind`, as rotas continuam como antes, para serviços. O produto tem `description`, `ncm` e `unitPrice`, e, se quiser, `code`, `gtin`, `cest`, `cfop`, `unit`, `csosn` e `origin`. Salvar a mesma `description` de novo atualiza o produto. Até 500 por empresa. No MCP, `service_favorite_list`, `service_favorite_create` e `service_favorite_delete` aceitam `kind: \"product\"`. No painel, busque os produtos em cada item, use \"Salvar como produto\" e veja a lista em Produtos.",
       )),
       text(l(
-        "When an NF-e is accepted, Corvo also saves the recipient in the saved customers (`GET /v1/customers/:taxId`), now with the address (with the IBGE city code), the `indIeDest` and the state registration. The NF-e form fills the recipient from it, and you can correct it with `PATCH /v1/customers/:taxId` (`address`, `indIeDest`, `stateRegistration`) or on the Customers page.",
-        "Quando uma NF-e é aceita, a Corvo também salva o destinatário nos clientes salvos (`GET /v1/customers/:taxId`), agora com o endereço (com o código IBGE da cidade), o `indIeDest` e a inscrição estadual. O formulário da NF-e preenche o destinatário a partir dele, e você corrige com `PATCH /v1/customers/:taxId` (`address`, `indIeDest`, `stateRegistration`) ou na página Clientes.",
+        "When an NF-e is accepted, RGNotas also saves the recipient in the saved customers (`GET /v1/customers/:taxId`), now with the address (with the IBGE city code), the `indIeDest` and the state registration. The NF-e form fills the recipient from it, and you can correct it with `PATCH /v1/customers/:taxId` (`address`, `indIeDest`, `stateRegistration`) or on the Customers page.",
+        "Quando uma NF-e é aceita, a RGNotas também salva o destinatário nos clientes salvos (`GET /v1/customers/:taxId`), agora com o endereço (com o código IBGE da cidade), o `indIeDest` e a inscrição estadual. O formulário da NF-e preenche o destinatário a partir dele, e você corrige com `PATCH /v1/customers/:taxId` (`address`, `indIeDest`, `stateRegistration`) ou na página Clientes.",
       )),
       heading(l("3. Follow", "3. Acompanhar")),
       text(l(
@@ -244,16 +244,16 @@ function issue(locale: DocsLocale): DocSection {
           ["`authorized`", l("The SEFAZ authorized it. `protocol`, `authorizedAt` and, a moment later, `documentsReady` appear.", "A SEFAZ autorizou. Aparecem `protocol`, `authorizedAt` e, pouco depois, `documentsReady`.")],
           ["`rejected`", l("The SEFAZ refused it. See `lastError`. The number is kept: fix it and send again (`PUT`) or discard it.", "A SEFAZ recusou. Veja `lastError`. O número fica guardado: corrija e reenvie (`PUT`) ou descarte.")],
           ["`denied`", l("The SEFAZ denied it (final).", "A SEFAZ denegou (final).")],
-          ["`retry_pending`", l("The SEFAZ was unavailable. Corvo tries again by itself.", "A SEFAZ estava fora do ar. A Corvo tenta de novo sozinha.")],
-          ["`reconciliation_required`", l("No answer from the SEFAZ. Corvo checks by the access key, without issuing again.", "Sem resposta da SEFAZ. A Corvo confere pela chave de acesso, sem emitir de novo.")],
+          ["`retry_pending`", l("The SEFAZ was unavailable. RGNotas tries again by itself.", "A SEFAZ estava fora do ar. A RGNotas tenta de novo sozinha.")],
+          ["`reconciliation_required`", l("No answer from the SEFAZ. RGNotas checks by the access key, without issuing again.", "Sem resposta da SEFAZ. A RGNotas confere pela chave de acesso, sem emitir de novo.")],
           ["`manual_review`", l("The check could not confirm. Ask again with `POST /v1/invoices/:id/sync`.", "A conferência não conseguiu confirmar. Pergunte de novo com `POST /v1/invoices/:id/sync`.")],
           ["`cancelling`, `cancelled`", l("Cancellation requested, then registered.", "Cancelamento pedido, depois registrado.")],
           ["`discarded`", l("A rejected note that was given up (final). Its number needs an inutilization.", "Uma nota rejeitada de que se desistiu (final). O número dela precisa ser inutilizado.")],
         ],
       },
       callout("accent", l(
-        "A worker that dies after sending never makes a second note: the number, the key and the signed XML are saved before the sending, and Corvo asks the SEFAZ for the same key.",
-        "Se o processo cair depois do envio, nunca nasce uma segunda nota: o número, a chave e o XML assinado são gravados antes do envio, e a Corvo pergunta à SEFAZ pela mesma chave.",
+        "A worker that dies after sending never makes a second note: the number, the key and the signed XML are saved before the sending, and RGNotas asks the SEFAZ for the same key.",
+        "Se o processo cair depois do envio, nunca nasce uma segunda nota: o número, a chave e o XML assinado são gravados antes do envio, e a RGNotas pergunta à SEFAZ pela mesma chave.",
       )),
     ],
   };
@@ -278,12 +278,12 @@ function errors(locale: DocsLocale): DocSection {
         rows: [
           ["`validation`", l("You", "Você"), l("Fix the fields in `details` (or, for a rejected note, what the SEFAZ refused) and send again.", "Corrija os campos de `details` (ou, numa nota rejeitada, o que a SEFAZ recusou) e envie de novo.")],
           ["`configuration`", l("You", "Você"), l("Complete the company (IE, CRT, address) or use a test key while production is off.", "Complete a empresa (IE, CRT, endereço) ou use uma chave de teste enquanto a produção está desligada.")],
-          ["`communication`", l("Nobody", "Ninguém"), l("The SEFAZ did not answer. Corvo checks again by itself, without issuing twice.", "A SEFAZ não respondeu. A Corvo confere de novo sozinha, sem emitir duas vezes.")],
+          ["`communication`", l("Nobody", "Ninguém"), l("The SEFAZ did not answer. RGNotas checks again by itself, without issuing twice.", "A SEFAZ não respondeu. A RGNotas confere de novo sozinha, sem emitir duas vezes.")],
         ],
       },
       text(l(
-        "A rejection by the SEFAZ comes with its `cStat` and `xMotivo`, plus a `hint` in plain words when Corvo knows how to fix it.",
-        "Uma rejeição da SEFAZ vem com `cStat` e `xMotivo`, e com uma `hint` em palavras simples quando a Corvo sabe como resolver.",
+        "A rejection by the SEFAZ comes with its `cStat` and `xMotivo`, plus a `hint` in plain words when RGNotas knows how to fix it.",
+        "Uma rejeição da SEFAZ vem com `cStat` e `xMotivo`, e com uma `hint` em palavras simples quando a RGNotas sabe como resolver.",
       )),
       {
         kind: "table",
@@ -292,7 +292,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`NFE_VALIDATION_FAILED`", l("Fields with problems; see `details` (path, code and message of each).", "Campos com problema; veja `details` (caminho, código e mensagem de cada um).")],
           ["`COMPANY_NFE_INCOMPLETE`", l("The company lacks address, IE or CRT; `details` lists them.", "Falta endereço, IE ou CRT na empresa; `details` lista o que falta.")],
           ["`STATE_REGISTRATION_INVALID`", l("The IE is not valid for the state of the company.", "A IE não vale para o estado da empresa.")],
-          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in Corvo yet (today only SP). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na Corvo (hoje só SP). A NF-e não tem esse limite.")],
+          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in RGNotas yet (today only SP). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na RGNotas (hoje só SP). A NF-e não tem esse limite.")],
           ["`NFE_PRODUCTION_DISABLED`", l("A live company asked for NF-e: production is not turned on yet. Use a test key.", "Uma empresa de produção pediu NF-e: a produção ainda não foi ligada. Use uma chave de teste.")],
           ["`CERTIFICATE_UNUSABLE`", l("The A1 certificate is expired or invalid.", "O certificado A1 está vencido ou inválido.")],
           ["`IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`, `IDEMPOTENCY_KEY_REUSED`", l("Missing header, wrong size, or one key used with two bodies.", "Cabeçalho ausente, tamanho errado ou uma chave usada com dois corpos.")],
@@ -300,7 +300,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`NFE_INVALID_STATE`", l("The action does not apply to the current state of the note.", "A ação não vale para a situação atual da nota.")],
           ["`COMPANY_MISMATCH`", l("The company of a rejected note cannot be changed on resubmission.", "Não dá para trocar a empresa de uma nota rejeitada ao reenviar.")],
           ["`TAX_ID_INVALID`, `RECIPIENT_IE_INVALID`, `NCM_INVALID`, `CFOP_DESTINATION_MISMATCH`, `CSOSN_NOT_SUPPORTED`, `PAYMENTS_TOTAL_MISMATCH`, `TEXT_CHARSET_INVALID`, `OUT_OF_PHASE1_SCOPE`", l("Issues of `details`, each on its field.", "Itens de `details`, cada um no seu campo.")],
-          ["`SEFAZ_NO_ANSWER` · `SEFAZ_UNAVAILABLE`", l("Communication: Corvo checks or sends again by itself.", "Comunicação: a Corvo confere ou envia de novo sozinha.")],
+          ["`SEFAZ_NO_ANSWER` · `SEFAZ_UNAVAILABLE`", l("Communication: RGNotas checks or sends again by itself.", "Comunicação: a RGNotas confere ou envia de novo sozinha.")],
         ],
       },
       text(l(
@@ -322,7 +322,7 @@ function events(locale: DocsLocale): DocSection {
     blocks: [
       heading(l("Cancel", "Cancelar")),
       { kind: "code", language: "bash", label: "POST /v1/invoices/:id/cancel", code: `curl -X POST https://api.corvo.tech/v1/invoices/$ID/cancel \\
-  -H "X-API-Key: $CORVO_API_KEY" -H "Content-Type: application/json" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \\
   -d '{ "justification": "Pedido cancelado pelo cliente antes da entrega" }'` },
       text(l(
         "The justification has 15 to 255 characters (`JUSTIFICATION_LENGTH`). The answer is `202` with `cancelling`; when the SEFAZ registers the event the note becomes `cancelled` and the webhook `nfe.document.cancelled` is sent. The SEFAZ has a deadline for cancelling: past it, you see its refusal as it comes. Credit is not given back for a note that was already authorized.",
@@ -330,7 +330,7 @@ function events(locale: DocsLocale): DocSection {
       )),
       heading(l("Correction letter (CC-e)", "Carta de correção (CC-e)")),
       { kind: "code", language: "bash", label: "POST /v1/invoices/:id/corrections", code: `curl -X POST https://api.corvo.tech/v1/invoices/$ID/corrections \\
-  -H "X-API-Key: $CORVO_API_KEY" -H "Content-Type: application/json" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" -H "Content-Type: application/json" \\
   -d '{ "correction": "Corrigir o endereço de entrega para Rua das Flores, 20" }'` },
       list([
         l("15 to 1000 characters (`CORRECTION_LENGTH`). Up to 20 letters per note (`CORRECTION_LIMIT_REACHED`); each one has a `sequence`.", "De 15 a 1000 caracteres (`CORRECTION_LENGTH`). Até 20 cartas por nota (`CORRECTION_LIMIT_REACHED`); cada uma tem uma `sequence`."),
@@ -339,11 +339,11 @@ function events(locale: DocsLocale): DocSection {
       ]),
       heading(l("Inutilize numbers and skipped numbers", "Inutilizar números e números pulados")),
       text(l(
-        "NF-e numbers must follow in sequence. When a number will never be used (for example the one of a discarded note), tell the SEFAZ with an inutilization. `GET /v1/invoices/number-gaps?type=nfe` lists the gaps per company and series; Corvo also checks it every day.",
-        "Os números da NF-e precisam seguir em sequência. Quando um número nunca será usado (por exemplo o de uma nota descartada), avise a SEFAZ com uma inutilização. `GET /v1/invoices/number-gaps?type=nfe` lista as lacunas por empresa e série; a Corvo também confere todo dia.",
+        "NF-e numbers must follow in sequence. When a number will never be used (for example the one of a discarded note), tell the SEFAZ with an inutilization. `GET /v1/invoices/number-gaps?type=nfe` lists the gaps per company and series; RGNotas also checks it every day.",
+        "Os números da NF-e precisam seguir em sequência. Quando um número nunca será usado (por exemplo o de uma nota descartada), avise a SEFAZ com uma inutilização. `GET /v1/invoices/number-gaps?type=nfe` lista as lacunas por empresa e série; a RGNotas também confere todo dia.",
       )),
       { kind: "code", language: "bash", label: "POST /v1/invoices/inutilizations", code: `curl -X POST https://api.corvo.tech/v1/invoices/inutilizations \\
-  -H "X-API-Key: $CORVO_API_KEY" -H "Idempotency-Key: inut-2026-11-001" -H "Content-Type: application/json" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" -H "Idempotency-Key: inut-2026-11-001" -H "Content-Type: application/json" \\
   -d '{ "type": "nfe", "companyId": "'$COMPANY_ID'", "series": 1, "start": 10, "end": 12,
         "justification": "Numeração pulada por falha do sistema emissor" }'` },
       list([
@@ -371,8 +371,8 @@ function files(locale: DocsLocale): DocSection {
     blocks: [
       heading(l("Files", "Arquivos")),
       text(l(
-        "After the authorization, Corvo builds the authorized XML (`nfeProc`) and the DANFE (the printable PDF) and sets `documentsReady: true` on the note. Before that, asking for a file answers `409` `DOCUMENTS_NOT_READY`.",
-        "Depois da autorização, a Corvo monta o XML autorizado (`nfeProc`) e o DANFE (o PDF para imprimir) e marca `documentsReady: true` na nota. Antes disso, pedir um arquivo responde `409` `DOCUMENTS_NOT_READY`.",
+        "After the authorization, RGNotas builds the authorized XML (`nfeProc`) and the DANFE (the printable PDF) and sets `documentsReady: true` on the note. Before that, asking for a file answers `409` `DOCUMENTS_NOT_READY`.",
+        "Depois da autorização, a RGNotas monta o XML autorizado (`nfeProc`) e o DANFE (o PDF para imprimir) e marca `documentsReady: true` na nota. Antes disso, pedir um arquivo responde `409` `DOCUMENTS_NOT_READY`.",
       )),
       list([
         l("`GET /v1/invoices/:id/xml` and `GET /v1/invoices/:id/pdf` answer the file itself.", "`GET /v1/invoices/:id/xml` e `GET /v1/invoices/:id/pdf` respondem o próprio arquivo."),
@@ -380,8 +380,8 @@ function files(locale: DocsLocale): DocSection {
         l("The monthly package for the accountant (`GET /v1/companies/:id/invoice-package`) also carries the NF-e and the NFC-e of the month (folders `nfe/` and `nfce/`, with `nfe-resumo.csv`).", "O pacote mensal do contador (`GET /v1/companies/:id/invoice-package`) também leva as NF-e e NFC-e do mês (pastas `nfe/` e `nfce/`, com o `nfe-resumo.csv`)."),
       ]),
       callout("accent", l(
-        "The XML has the personal data of the recipient. Corvo never writes a whole XML in its logs and never hands one out without your key.",
-        "O XML tem dados pessoais do destinatário. A Corvo nunca escreve um XML inteiro nos logs e nunca entrega um sem a sua chave.",
+        "The XML has the personal data of the recipient. RGNotas never writes a whole XML in its logs and never hands one out without your key.",
+        "O XML tem dados pessoais do destinatário. A RGNotas nunca escreve um XML inteiro nos logs e nunca entrega um sem a sua chave.",
       )),
       heading(l("Send the e-mail again", "Reenviar o e-mail")),
       text(l(
@@ -416,13 +416,13 @@ function files(locale: DocsLocale): DocSection {
       },
       heading(l("When the SEFAZ of the state is down (SVC)", "Quando a SEFAZ do estado está fora do ar (SVC)")),
       text(l(
-        "If the SEFAZ of the state of the company stops answering while the rest of the government still does, Corvo sends the NF-e through the **SEFAZ Virtual de Contingência** (SVC-AN or SVC-RS, depending on the state). It is automatic: you do nothing and the request does not change.",
-        "Se a SEFAZ do estado da empresa parar de responder enquanto o resto do governo continua no ar, a Corvo envia a NF-e pela **SEFAZ Virtual de Contingência** (SVC-AN ou SVC-RS, conforme o estado). É automático: você não faz nada e o pedido não muda.",
+        "If the SEFAZ of the state of the company stops answering while the rest of the government still does, RGNotas sends the NF-e through the **SEFAZ Virtual de Contingência** (SVC-AN or SVC-RS, depending on the state). It is automatic: you do nothing and the request does not change.",
+        "Se a SEFAZ do estado da empresa parar de responder enquanto o resto do governo continua no ar, a RGNotas envia a NF-e pela **SEFAZ Virtual de Contingência** (SVC-AN ou SVC-RS, conforme o estado). É automático: você não faz nada e o pedido não muda.",
       )),
       list([
-        l("Only a note that **was never sent** changes: it gets a new key (`tpEmis` 6 or 7) with the same number and series. A note that may already have reached its SEFAZ keeps its key and waits for it; Corvo checks it by key and never numbers it again.", "Só muda a nota que **nunca foi enviada**: ela ganha chave nova (`tpEmis` 6 ou 7) com o mesmo número e série. Uma nota que pode já ter chegado na SEFAZ dela mantém a chave e espera por ela; a Corvo confere pela chave e nunca numera de novo."),
+        l("Only a note that **was never sent** changes: it gets a new key (`tpEmis` 6 or 7) with the same number and series. A note that may already have reached its SEFAZ keeps its key and waits for it; RGNotas checks it by key and never numbers it again.", "Só muda a nota que **nunca foi enviada**: ela ganha chave nova (`tpEmis` 6 ou 7) com o mesmo número e série. Uma nota que pode já ter chegado na SEFAZ dela mantém a chave e espera por ela; a RGNotas confere pela chave e nunca numera de novo."),
         l("The note is valid. The response shows `emissionType` 6 (SVC-AN) or 7 (SVC-RS), `contingencyAt` and `contingencyReason`; the DANFE says \"EMITIDA EM CONTINGÊNCIA SVC\".", "A nota é válida. A resposta mostra `emissionType` 6 (SVC-AN) ou 7 (SVC-RS), `contingencyAt` e `contingencyReason`; o DANFE diz \"EMITIDA EM CONTINGÊNCIA SVC\"."),
-        l("If it is Corvo's own network that cannot reach the government, the SVC does not help (it is a government host too) and the note waits as usual.", "Se quem não alcança o governo é a rede da própria Corvo, a SVC não ajuda (ela também é um endereço do governo) e a nota espera como de costume."),
+        l("If it is RGNotas's own network that cannot reach the government, the SVC does not help (it is a government host too) and the note waits as usual.", "Se quem não alcança o governo é a rede da própria RGNotas, a SVC não ajuda (ela também é um endereço do governo) e a nota espera como de costume."),
         l("The NFS-e and the NFC-e do not use the SVC. Inutilization is only made at the SEFAZ of the state.", "A NFS-e e a NFC-e não usam a SVC. A inutilização só é feita na SEFAZ do estado."),
       ]),
     ],
@@ -490,14 +490,14 @@ function nfce(locale: DocsLocale): DocSection {
         "A NFC-e é a nota da venda no balcão, para um consumidor que muitas vezes não dá nem o nome. Ela vive nas mesmas rotas da NF-e e da NFS-e: `/v1/invoices`. Mande `type: \"nfce\"` para criar ou validar, e `?type=nfce` para listar. Uma chamada sem `type` continua sendo NFS-e. A NFS-e e a NF-e não mudam.",
       )),
       callout("warn", l(
-        "**Test mode first.** The NFC-e only runs in homologação for now: notes issued here have no tax value and the production of the SEFAZ is closed. Corvo starts with **SP**; another state only enters after its own homologation. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
-        "**Primeiro em teste.** A NFC-e só roda em homologação por enquanto: as notas emitidas aqui não têm valor fiscal e a produção da SEFAZ está fechada. A Corvo começa por **SP**; outro estado só entra depois da homologação dele. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
+        "**Test mode first.** The NFC-e only runs in homologação for now: notes issued here have no tax value and the production of the SEFAZ is closed. RGNotas starts with **SP**; another state only enters after its own homologation. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **RGNotas calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
+        "**Primeiro em teste.** A NFC-e só roda em homologação por enquanto: as notas emitidas aqui não têm valor fiscal e a produção da SEFAZ está fechada. A RGNotas começa por **SP**; outro estado só entra depois da homologação dele. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A RGNotas calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
       )),
       heading(l("Availability and accreditation", "Disponibilidade e credenciamento")),
       list([
         l("**Open to everyone.** The NFC-e needs no release: every account issues it in test. In production (live) the answer is `422 NFE_PRODUCTION_DISABLED` until production is turned on (on a self-hosted instance, `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`).", "**Aberta para todos.** A NFC-e não pede liberação: toda conta emite em teste. Em produção a resposta é `422 NFE_PRODUCTION_DISABLED` até a produção ser ligada (numa instalação self-hosted, `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`)."),
         l("**Accreditation at the SEFAZ.** The state registration (IE) of the company must be accredited to issue NFC-e at its state. It is done once, on the SEFAZ site, by the company or its accountant. Without it the SEFAZ refuses the notes.", "**Credenciamento na SEFAZ.** A inscrição estadual (IE) da empresa precisa estar credenciada para emitir NFC-e no estado dela. Faz-se uma vez, no site da SEFAZ, pela empresa ou pelo contador. Sem isso a SEFAZ recusa as notas."),
-        l("**No CSC needed.** Corvo uses the QR Code v3 (online), which does not take the CSC (the security code that older QR Codes asked for) nor its id. You have nothing to register or keep.", "**Sem CSC.** A Corvo usa o QR Code v3 (online), que não usa o CSC (o código de segurança que os QR Codes antigos pediam) nem o id dele. Você não tem nada para cadastrar ou guardar."),
+        l("**No CSC needed.** RGNotas uses the QR Code v3 (online), which does not take the CSC (the security code that older QR Codes asked for) nor its id. You have nothing to register or keep.", "**Sem CSC.** A RGNotas usa o QR Code v3 (online), que não usa o CSC (o código de segurança que os QR Codes antigos pediam) nem o id dele. Você não tem nada para cadastrar ou guardar."),
         l("**Series.** The NFC-e has its own series (`nfceDefaultSeries` in `PUT /v1/companies/:id/nfe-settings`, default 1) and its own numbering.", "**Série.** A NFC-e tem série própria (`nfceDefaultSeries` em `PUT /v1/companies/:id/nfe-settings`, padrão 1) e numeração própria."),
       ]),
       heading(l("Issue", "Emitir")),
@@ -533,15 +533,15 @@ function nfce(locale: DocsLocale): DocSection {
       ]),
       heading(l("Off-line NFC-e (contingency)", "NFC-e off-line (contingência)")),
       text(l(
-        "When the SEFAZ cannot be reached, the sale at the counter cannot wait. In **off-line contingency** (`tpEmis` 9) Corvo numbers, signs and answers at once; the note is sent to the SEFAZ later, within **24 hours**.",
-        "Quando a SEFAZ não responde, a venda no balcão não pode esperar. Na **contingência off-line** (`tpEmis` 9) a Corvo numera, assina e responde na hora; a nota é enviada à SEFAZ depois, em até **24 horas**.",
+        "When the SEFAZ cannot be reached, the sale at the counter cannot wait. In **off-line contingency** (`tpEmis` 9) RGNotas numbers, signs and answers at once; the note is sent to the SEFAZ later, within **24 hours**.",
+        "Quando a SEFAZ não responde, a venda no balcão não pode esperar. Na **contingência off-line** (`tpEmis` 9) a RGNotas numera, assina e responde na hora; a nota é enviada à SEFAZ depois, em até **24 horas**.",
       )),
       list([
         l("**Ask for it** with `contingency: \"offline\"` in `POST /v1/invoices` (`type: \"nfce\"`). The answer is `201` (not `202`) with `{ type, id, status: \"contingency_pending\", accessKey, qrCode, xmlUrl, pdfUrl }`: the XML and the DANFCE (with the notice \"EMITIDA EM CONTINGÊNCIA\") are ready to hand over.", "**Peça** com `contingency: \"offline\"` em `POST /v1/invoices` (`type: \"nfce\"`). A resposta é `201` (e não `202`) com `{ type, id, status: \"contingency_pending\", accessKey, qrCode, xmlUrl, pdfUrl }`: o XML e o DANFCE (com o aviso \"EMITIDA EM CONTINGÊNCIA\") já podem ser entregues."),
-        l("**Or let Corvo decide.** It is always on: when the SEFAZ cannot be reached, a request without `contingency` goes off-line by itself. There is nothing to turn on. The old `nfceAutoOffline` field of `PUT /v1/companies/:id/nfe-settings` is deprecated and ignored.", "**Ou deixe a Corvo decidir.** Isso é sempre automático: com a SEFAZ fora do alcance, um pedido sem `contingency` sai off-line sozinho. Não há nada para ligar. O antigo campo `nfceAutoOffline` de `PUT /v1/companies/:id/nfe-settings` está obsoleto e é ignorado."),
-        l("**Transmission.** Corvo sends the very same signed XML as soon as the SEFAZ answers. After **20 hours** without success you get the webhook `nfce.contingency.deadline_near` (and an e-mail to the account owner, in production). After 24 hours it is still sent and the SEFAZ shows `cStat` 150 (authorized after the deadline).", "**Transmissão.** A Corvo envia o mesmo XML assinado assim que a SEFAZ responder. Depois de **20 horas** sem sucesso você recebe o webhook `nfce.contingency.deadline_near` (e um e-mail ao dono da conta, em produção). Depois de 24 horas ela ainda é enviada e a SEFAZ mostra o `cStat` 150 (autorizada fora do prazo)."),
+        l("**Or let RGNotas decide.** It is always on: when the SEFAZ cannot be reached, a request without `contingency` goes off-line by itself. There is nothing to turn on. The old `nfceAutoOffline` field of `PUT /v1/companies/:id/nfe-settings` is deprecated and ignored.", "**Ou deixe a RGNotas decidir.** Isso é sempre automático: com a SEFAZ fora do alcance, um pedido sem `contingency` sai off-line sozinho. Não há nada para ligar. O antigo campo `nfceAutoOffline` de `PUT /v1/companies/:id/nfe-settings` está obsoleto e é ignorado."),
+        l("**Transmission.** RGNotas sends the very same signed XML as soon as the SEFAZ answers. After **20 hours** without success you get the webhook `nfce.contingency.deadline_near` (and an e-mail to the account owner, in production). After 24 hours it is still sent and the SEFAZ shows `cStat` 150 (authorized after the deadline).", "**Transmissão.** A RGNotas envia o mesmo XML assinado assim que a SEFAZ responder. Depois de **20 horas** sem sucesso você recebe o webhook `nfce.contingency.deadline_near` (e um e-mail ao dono da conta, em produção). Depois de 24 horas ela ainda é enviada e a SEFAZ mostra o `cStat` 150 (autorizada fora do prazo)."),
         l("**Rejected afterwards.** The note is with the consumer already, so it keeps its number, series and key. `PUT /v1/invoices/:id` accepts only the description, barcode, NCM, CEST, unit and `additionalInfo`; any other change answers `422` `NFCE_CONTINGENCY_FIELD_LOCKED` with the paths in `details.fields`. If it cannot be fixed that way, talk to your accountant.", "**Rejeitada depois.** A nota já está com o consumidor, então mantém número, série e chave. `PUT /v1/invoices/:id` aceita só a descrição, o código de barras, o NCM, o CEST, a unidade e `additionalInfo`; qualquer outra mudança responde `422` `NFCE_CONTINGENCY_FIELD_LOCKED` com os caminhos em `details.fields`. Se não der para corrigir assim, fale com o seu contador."),
-        l("Only states with a QR Code address in Corvo have it (`422` `NFCE_OFFLINE_NOT_AVAILABLE` otherwise). The QR Code of an off-line note carries the signature of the issuer (RSA SHA-1 with the A1).", "Só os estados com endereço de QR Code na Corvo têm essa opção (`422` `NFCE_OFFLINE_NOT_AVAILABLE` nos outros). O QR Code da nota off-line leva a assinatura do emitente (RSA SHA-1 com o A1)."),
+        l("Only states with a QR Code address in RGNotas have it (`422` `NFCE_OFFLINE_NOT_AVAILABLE` otherwise). The QR Code of an off-line note carries the signature of the issuer (RSA SHA-1 with the A1).", "Só os estados com endereço de QR Code na RGNotas têm essa opção (`422` `NFCE_OFFLINE_NOT_AVAILABLE` nos outros). O QR Code da nota off-line leva a assinatura do emitente (RSA SHA-1 com o A1)."),
       ]),
       heading(l("Errors of the NFC-e", "Erros da NFC-e")),
       {

@@ -47,7 +47,7 @@ describe('MeiLimitNoticeService', () => {
         year: 2026,
         annualLimit: 81000,
         openingDate: null,
-        revenue: { corvo: cents(total), portal: 0, manual: 0 },
+        revenue: { rgnotas: cents(total), portal: 0, manual: 0 },
       }),
     });
 
@@ -148,7 +148,7 @@ describe('MeiLimitNoticeService', () => {
         year: 2026,
         annualLimit: 81000,
         openingDate: null,
-        revenue: { corvo: cents(90000), portal: 0, manual: 0 },
+        revenue: { rgnotas: cents(90000), portal: 0, manual: 0 },
       }),
     });
     await expect(build().run(now)).resolves.toEqual({ tenants: 1, sent: 0 });

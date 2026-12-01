@@ -32,7 +32,7 @@ const nfse = {
 };
 
 describe('email templates', () => {
-  it('wraps every email with the Corvo logo', () => {
+  it('wraps every email with the RGNotas logo', () => {
     expect(otpEmail({ code: '123456', expiresInMinutes: 10 }).html).toContain(
       'https://www.corvo.tech/icon-192.png',
     );
@@ -211,7 +211,7 @@ describe('email templates', () => {
     ).not.toContain('[TESTE]');
   });
 
-  it('writes the invoice email as the issuing company, not as Corvo', () => {
+  it('writes the invoice email as the issuing company, not as RGNotas', () => {
     const email = nfseDocumentsReadyEmail({
       ...nfse,
       companyName: 'Greenflow',
@@ -227,7 +227,7 @@ describe('email templates', () => {
     expect(email.text).toContain('Data de emissão: 07/11/2026');
     expect(email.text).toContain('Consultoria: R$ 1.500,00');
     expect(email.text).toContain(
-      'Este e-mail foi enviado pelo sistema de emissão de nota fiscal Corvo. Em caso de dúvidas, fale direto com Greenflow.',
+      'Este e-mail foi enviado pelo sistema de emissão de nota fiscal RGNotas. Em caso de dúvidas, fale direto com Greenflow.',
     );
     expect(email.html).not.toContain('icon-192.png');
     expect(email.html).not.toContain('#2f7a55');
@@ -287,7 +287,7 @@ describe('email templates', () => {
       '"Acme Ltda." <noreply@corvo.tech>',
     );
     expect(formatFromHeader('', 'noreply@corvo.tech')).toBe(
-      'Corvo <noreply@corvo.tech>',
+      'RGNotas <noreply@corvo.tech>',
     );
     expect(senderDisplayName('x'.repeat(100))).toHaveLength(64);
   });

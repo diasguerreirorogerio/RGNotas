@@ -2,7 +2,7 @@
  * The new-invoice form draft, kept in sessionStorage (this tab only) so leaving the page and
  * coming back loses nothing. One draft per company; the last company used is remembered.
  */
-const PREFIX = "corvo:invoice-draft:";
+const PREFIX = "rgnotas:invoice-draft:";
 const LAST = `${PREFIX}last`;
 
 export interface InvoiceDraft { companyId: string; form: Record<string, string>; sendEmail: boolean }

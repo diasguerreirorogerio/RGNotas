@@ -103,7 +103,7 @@ const pipeOptions = {
   exceptionFactory: validationExceptionFactory,
 };
 
-class CorvoValidationPipe extends ValidationPipe {
+class RGNotasValidationPipe extends ValidationPipe {
   private readonly lenient = new ValidationPipe({
     ...pipeOptions,
     forbidNonWhitelisted: false,
@@ -131,5 +131,5 @@ class CorvoValidationPipe extends ValidationPipe {
 }
 
 export function createValidationPipe(): ValidationPipe {
-  return new CorvoValidationPipe();
+  return new RGNotasValidationPipe();
 }

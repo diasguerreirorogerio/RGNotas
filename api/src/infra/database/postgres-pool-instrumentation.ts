@@ -41,22 +41,22 @@ type InstrumentedPool = {
   pool: InstrumentablePostgresPool;
 };
 
-const meter = metrics.getMeter('corvo.postgres.pool');
+const meter = metrics.getMeter('rgnotas.postgres.pool');
 const connectionGauge = meter.createObservableGauge(
-  'corvo.postgres.pool.connections',
+  'rgnotas.postgres.pool.connections',
   {
     description: 'PostgreSQL application pool connections',
     unit: '{connection}',
   },
 );
 const waitingGauge = meter.createObservableGauge(
-  'corvo.postgres.pool.waiting',
+  'rgnotas.postgres.pool.waiting',
   {
     description: 'Requests currently waiting for a PostgreSQL pool connection',
     unit: '{request}',
   },
 );
-const maxGauge = meter.createObservableGauge('corvo.postgres.pool.max', {
+const maxGauge = meter.createObservableGauge('rgnotas.postgres.pool.max', {
   description: 'Maximum number of open connections allowed for the pool',
   unit: '{connection}',
 });
@@ -109,7 +109,7 @@ export function instrumentPostgresPool(
 
   const attributes: Attributes = {
     'db.client.connection.pool.name': options.poolName,
-    'corvo.runtime.role': options.runtimeRole ?? resolveCorvoRuntimeRole(),
+    'rgnotas.runtime.role': options.runtimeRole ?? resolveRGNotasRuntimeRole(),
   };
   const max = normalizePoolMax(options.max ?? pool.options?.max);
   const acquiredAt = new WeakMap<object, number>();
@@ -186,9 +186,9 @@ export function readPoolSnapshot(pool: {
   };
 }
 
-export function resolveCorvoRuntimeRole(
+export function resolveRGNotasRuntimeRole(
   argvEntry = process.argv[1] ?? '',
-  configured = process.env.CORVO_RUNTIME_ROLE,
+  configured = process.env.RGNOTAS_RUNTIME_ROLE,
 ): string {
   if (configured?.trim()) return configured.trim();
   if (argvEntry.includes('main.worker')) return 'worker';

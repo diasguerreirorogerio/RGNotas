@@ -35,7 +35,7 @@ export function sdkSourceCode(locale: SeoLocale): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: locale === "pt" ? "SDKs oficiais da Corvo" : "Official Corvo SDKs",
+    name: locale === "pt" ? "SDKs oficiais da RGNotas" : "Official RGNotas SDKs",
     itemListElement: SDKS.map((sdk, index) => ({
       "@type": "ListItem",
       position: index + 1,

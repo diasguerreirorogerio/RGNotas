@@ -4,8 +4,8 @@ const IDENTIFIER = /^[a-z_][a-z0-9_]*$/i;
 
 /**
  * Raw SQL has no search_path on pooled connections, so every table is
- * qualified: `t('auth_users')` -> `"corvo"."auth_users"`. The schema comes from
- * the DataSource options (default `corvo`) and is validated as an identifier.
+ * qualified: `t('auth_users')` -> `"rgnotas"."auth_users"`. The schema comes from
+ * the DataSource options (default `rgnotas`) and is validated as an identifier.
  */
 export function schemaQualifier(
   dataSource: DataSource,
@@ -14,7 +14,7 @@ export function schemaQualifier(
   const schema =
     ('schema' in options && typeof options.schema === 'string'
       ? options.schema
-      : undefined) ?? 'corvo';
+      : undefined) ?? 'rgnotas';
   if (!IDENTIFIER.test(schema))
     throw new Error('Invalid PostgreSQL schema name');
   return (table) => {

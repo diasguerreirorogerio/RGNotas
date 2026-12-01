@@ -156,7 +156,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .set('Cookie', cookie)
       .set('Origin', 'http://localhost:4000')
       .set('X-CSRF-Token', csrf);
-    return environment ? call.set('X-Corvo-Environment', environment) : call;
+    return environment ? call.set('X-RGNotas-Environment', environment) : call;
   };
 
   beforeAll(async () => {
@@ -520,13 +520,13 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
 
   it('creates the same CNPJ independently; keys ignore even invalid environment headers', async () => {
     const first = await api('post', '/companies')
-      .set('X-Corvo-Environment', 'production')
+      .set('X-RGNotas-Environment', 'production')
       .send(companyBody)
       .expect(201);
     testCompany = first.body.data.id;
     expect(first.body.data.environment).toBe('test');
     const second = await api('post', '/companies', liveKey)
-      .set('X-Corvo-Environment', 'test')
+      .set('X-RGNotas-Environment', 'test')
       .send(companyBody)
       .expect(201);
     liveCompany = second.body.data.id;
@@ -617,7 +617,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     expect(emails[0].attachments).toBeUndefined();
     expect(emails[0].html).toContain('Baixar PDF');
     expect(emails[0].text).toMatch(
-      /Baixar PDF: https:\/\/api\.corvo\.test\/d\/[A-Za-z0-9_-]{43}\/pdf/,
+      /Baixar PDF: https:\/\/api\.rgnotas\.test\/d\/[A-Za-z0-9_-]{43}\/pdf/,
     );
     expect(emails[0].text).not.toContain('Ver a nota');
     expect(
@@ -909,7 +909,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     // so the simulated outage below is the only failure it has seen.
     await worker.get(FiscalPortalBreaker).recordSuccess('live');
     const issued = await api('post', '/invoices', liveKey)
-      .set('X-Corvo-Environment', 'test')
+      .set('X-RGNotas-Environment', 'test')
       .set('Idempotency-Key', 'live-retry')
       .send(invoiceBody(liveCompany))
       .expect(202);

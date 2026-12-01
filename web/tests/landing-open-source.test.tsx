@@ -33,8 +33,8 @@ describe("open source on the landing", () => {
   });
 
   it.each([
-    ["en", "Corvo Cloud", "Start on Cloud", "From R\\$ 59\\.90/month", "Free: you only pay for your server"],
-    ["pt", "Corvo Cloud", "Começar na Cloud", "A partir de R\\$ 59,90/mês", "Grátis: você paga só o seu servidor"],
+    ["en", "RGNotas Cloud", "Start on Cloud", "From R\\$ 59\\.90/month", "Free: you only pay for your server"],
+    ["pt", "RGNotas Cloud", "Começar na Cloud", "A partir de R\\$ 59,90/mês", "Grátis: você paga só o seu servidor"],
   ] as const)("shows Cloud and self-hosted side by side, with the Solo price from the catalog, in %s", (locale, cloud, cta, price, free) => {
     wrap(locale, <OpenSourceSection />);
     expect(screen.getByRole("heading", { name: cloud })).toBeTruthy();

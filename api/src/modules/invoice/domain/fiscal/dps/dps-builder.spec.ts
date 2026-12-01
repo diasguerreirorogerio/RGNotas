@@ -128,15 +128,15 @@ function throwawayCertificate() {
   cert.serialNumber = '01';
   cert.validity.notBefore = new Date('2026-01-01T00:00:00Z');
   cert.validity.notAfter = new Date('2027-01-01T00:00:00Z');
-  cert.setSubject([{ name: 'commonName', value: 'Corvo Teste' }]);
-  cert.setIssuer([{ name: 'commonName', value: 'Corvo Teste' }]);
+  cert.setSubject([{ name: 'commonName', value: 'RGNotas Teste' }]);
+  cert.setIssuer([{ name: 'commonName', value: 'RGNotas Teste' }]);
   cert.sign(keys.privateKey, forge.md.sha256.create());
   return {
     keyPem: forge.pki.privateKeyToPem(keys.privateKey) as string,
     certPem: forge.pki.certificateToPem(cert) as string,
     issuedOn: new Date('2026-01-01T00:00:00Z'),
     expiresOn: new Date('2027-01-01T00:00:00Z'),
-    subject: 'CN=Corvo Teste',
+    subject: 'CN=RGNotas Teste',
   };
 }
 /* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
@@ -217,7 +217,7 @@ describe('DpsBuilder', () => {
       vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 },
     });
     expect(dps.infDPS.tpAmb).toBe(TipoAmbienteDps.Homologacao);
-    expect(dps.infDPS.verAplic).toBe('Corvo-test');
+    expect(dps.infDPS.verAplic).toBe('RGNotas-test');
   });
 
   describe('tpAmb follows where the DPS is received (Receita E0006)', () => {

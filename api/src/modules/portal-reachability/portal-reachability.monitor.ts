@@ -58,7 +58,7 @@ export function opsAlertEmails(raw: string | undefined): string[] {
 }
 
 /**
- * Every minute, checks that the Corvo servers can open a connection to the government NFS-e hosts
+ * Every minute, checks that the RGNotas servers can open a connection to the government NFS-e hosts
  * (TCP + TLS only: no certificate, no request) and tells the platform operator, not the customers,
  * when they cannot. The tests are compared with a government control and an outside control to tell
  * "the portal is down" from "our network cannot reach the government".
@@ -260,7 +260,7 @@ export class PortalReachabilityMonitor {
       if (!answered) failedProbes.push(authority);
     this.logger.error(
       { event: 'portal_unreachable', health, since: event.since, waitingNotes },
-      'The Corvo servers cannot reach the government portal',
+      'The RGNotas servers cannot reach the government portal',
     );
     this.report(`portal ${health}`, 'error', health, {
       since: event.since,
@@ -298,7 +298,7 @@ export class PortalReachabilityMonitor {
     });
     this.logger.log(
       { event: 'portal_reachable_again', health, since: event.since },
-      'The Corvo servers reach the government portal again',
+      'The RGNotas servers reach the government portal again',
     );
     this.report('portal recovered', 'info', health, {
       since: event.since,

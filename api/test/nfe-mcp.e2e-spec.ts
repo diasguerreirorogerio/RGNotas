@@ -76,7 +76,7 @@ describe('MCP tools for NF-e (e2e)', () => {
   let db: DataSource;
   let token: MintedToken;
   const companyId = randomUUID();
-  const schema = process.env.DB_SCHEMA ?? 'corvo';
+  const schema = process.env.DB_SCHEMA ?? 'rgnotas';
 
   const rpc = (accessToken: string, body: Record<string, unknown>) =>
     request(app.getHttpServer())

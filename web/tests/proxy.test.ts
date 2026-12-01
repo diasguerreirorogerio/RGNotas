@@ -144,16 +144,16 @@ it("forwards the browser IP only with the shared secret, preferring the last x-f
   const headers = { Origin: "http://localhost:4000", "x-forwarded-for": "203.0.113.1, 198.51.100.7", "cf-connecting-ip": "203.0.113.99" };
   await POST(new NextRequest("http://localhost:4000/api/proxy/v1/auth/magic-link/request", { method: "POST", headers }), context("auth/magic-link/request"));
   const sent = new Headers(fetchMock.mock.calls[0][1]?.headers);
-  expect(sent.get("x-corvo-client-ip")).toBe("198.51.100.7"); expect(sent.get("x-corvo-proxy-secret")).toBe("s".repeat(32));
+  expect(sent.get("x-rgnotas-client-ip")).toBe("198.51.100.7"); expect(sent.get("x-rgnotas-proxy-secret")).toBe("s".repeat(32));
   vi.stubEnv("TRUST_CF_CONNECTING_IP", "true"); fetchMock.mockClear();
   await POST(new NextRequest("http://localhost:4000/api/proxy/v1/auth/magic-link/request", { method: "POST", headers }), context("auth/magic-link/request"));
-  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("x-corvo-client-ip")).toBe("203.0.113.99");
+  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("x-rgnotas-client-ip")).toBe("203.0.113.99");
 });
 it("does not send IP headers when no shared secret is configured", async () => {
   fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
   await POST(new NextRequest("http://localhost:4000/api/proxy/v1/auth/magic-link/request", { method: "POST", headers: { Origin: "http://localhost:4000", "x-forwarded-for": "198.51.100.7" } }), context("auth/magic-link/request"));
   const sent = new Headers(fetchMock.mock.calls[0][1]?.headers);
-  expect(sent.has("x-corvo-client-ip")).toBe(false); expect(sent.has("x-corvo-proxy-secret")).toBe(false);
+  expect(sent.has("x-rgnotas-client-ip")).toBe(false); expect(sent.has("x-rgnotas-proxy-secret")).toBe(false);
 });
 it("forwards the spreadsheet import routes with their methods, and allows a 10 MB upload only there", async () => {
   fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 200 })));

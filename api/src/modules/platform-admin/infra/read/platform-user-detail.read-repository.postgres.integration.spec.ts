@@ -22,7 +22,7 @@ const role = `${schema}_runtime`;
 const owner = randomUUID(); // user with an own workspace (tenant id = user id)
 const guest = randomUUID(); // user invited to someone else's workspace only
 const otherOwner = randomUUID();
-const FULL_KEY = 'corvo_live_SECRETSECRETSECRETSECRET';
+const FULL_KEY = 'rgnotas_live_SECRETSECRETSECRETSECRET';
 
 describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
   let admin: DataSource;
@@ -92,7 +92,7 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
         [company, owner, String(i), i === 0 ? 'E123' : null],
       );
     await admin.query(
-      `INSERT INTO ${table('api_keys')} (tenant_id,name,environment,key_prefix,key_hash,scope) VALUES ($1,'Prod','live','corvo_live_abcd',$2,'full_access')`,
+      `INSERT INTO ${table('api_keys')} (tenant_id,name,environment,key_prefix,key_hash,scope) VALUES ($1,'Prod','live','rgnotas_live_abcd',$2,'full_access')`,
       [owner, `hash-of-${FULL_KEY}`],
     );
     await admin.query(
@@ -100,15 +100,15 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
       [randomUUID(), owner],
     );
     await admin.query(
-      `INSERT INTO ${table('auth_oauth_clients')} (id,name,redirect_uris) VALUES ('corvo-mcp','Claude','{}')`,
+      `INSERT INTO ${table('auth_oauth_clients')} (id,name,redirect_uris) VALUES ('rgnotas-mcp','Claude','{}')`,
     );
     const session = randomUUID();
     await admin.query(
-      `INSERT INTO ${table('auth_sessions')} (id,auth_user_id,client_id,kind,refresh_token_hash,active_tenant_id,expires_at) VALUES ($1,$2,'corvo-mcp','oauth_refresh','session-token-secret',$3,now()+interval '1 day')`,
+      `INSERT INTO ${table('auth_sessions')} (id,auth_user_id,client_id,kind,refresh_token_hash,active_tenant_id,expires_at) VALUES ($1,$2,'rgnotas-mcp','oauth_refresh','session-token-secret',$3,now()+interval '1 day')`,
       [session, owner, owner],
     );
     await admin.query(
-      `INSERT INTO ${table('mcp_connections')} (auth_user_id,tenant_id,client_id,session_id,scopes) VALUES ($1,$2,'corvo-mcp',$3,'{nfse:read}')`,
+      `INSERT INTO ${table('mcp_connections')} (auth_user_id,tenant_id,client_id,session_id,scopes) VALUES ($1,$2,'rgnotas-mcp',$3,'{nfse:read}')`,
       [owner, owner, session],
     );
 
@@ -173,7 +173,7 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
   it('o JSON do detalhe não contém key_hash, checkout, encrypted_ nem a chave inteira (só keyPrefix)', async () => {
     const detail = await repository.find(owner);
     const json = JSON.stringify(detail);
-    expect(json).toContain('corvo_live_abcd');
+    expect(json).toContain('rgnotas_live_abcd');
     for (const forbidden of [
       'key_hash',
       'keyHash',
@@ -191,7 +191,7 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
     expect(detail!.workspaces[0].apiKeys[0]).toEqual({
       id: expect.any(String),
       name: 'Prod',
-      keyPrefix: 'corvo_live_abcd',
+      keyPrefix: 'rgnotas_live_abcd',
       environment: 'live',
       lastUsedAt: null,
     });

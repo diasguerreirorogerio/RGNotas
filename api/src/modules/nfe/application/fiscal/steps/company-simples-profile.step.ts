@@ -7,7 +7,7 @@ import {
 /**
  * First step: the product engine only knows the Simples Nacional (CRT 1) and the MEI (CRT 4). A
  * company whose CRT is not known yet (a preview made before the NF-e settings) goes on as Simples,
- * which is the only regime the NF-e of Corvo issues.
+ * which is the only regime the NF-e of RGNotas issues.
  */
 export class CompanySimplesProfileStep implements ProductFiscalStep {
   readonly name = 'company-simples-profile';

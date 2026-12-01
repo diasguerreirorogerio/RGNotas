@@ -19,11 +19,11 @@ export interface PortalNoteInput {
 /** Year revenue by source and the small tables the MEI limit owns. Everything is scoped by workspace. */
 export abstract class IMeiLimitRepository {
   /**
-   * A. Notes Corvo issued: authorized (a cancelled one is not), live, emitted in the calendar year
+   * A. Notes RGNotas issued: authorized (a cancelled one is not), live, emitted in the calendar year
    *    (America/Sao_Paulo). NFS-e by its service value, NF-e and NFC-e by `vNF`.
-   * B. NFS-e the portal feed shows the company issued, that are not Corvo's (by access key) and that
+   * B. NFS-e the portal feed shows the company issued, that are not RGNotas's (by access key) and that
    *    the portal did not cancel later (`cancelEventTypes`).
-   * C. What the MEI typed as billed outside Corvo.
+   * C. What the MEI typed as billed outside RGNotas.
    */
   abstract revenue(
     tenantId: string,

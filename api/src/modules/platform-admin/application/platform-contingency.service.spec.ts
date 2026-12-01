@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PlatformContingencyService } from './platform-contingency.service';
 
-const actor = { authUserId: 'u1', email: 'admin@corvo.test', ipHash: 'h' };
+const actor = { authUserId: 'u1', email: 'admin@rgnotas.test', ipHash: 'h' };
 
 function setup(mode: 'none' | 'svc', exitWins = true) {
   const states = {
@@ -59,7 +59,7 @@ describe('PlatformContingencyService', () => {
     expect(switcher.forceExit).toHaveBeenCalledWith(
       'SP',
       2,
-      'admin@corvo.test',
+      'admin@rgnotas.test',
     );
   });
 

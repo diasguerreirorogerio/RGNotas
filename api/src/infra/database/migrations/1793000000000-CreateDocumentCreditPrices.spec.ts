@@ -5,7 +5,7 @@ function fakeRunner() {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn((sql: string) => {
@@ -21,7 +21,7 @@ describe('CreateDocumentCreditPrices', () => {
     const { runner, queries } = fakeRunner();
     await new CreateDocumentCreditPrices1793000000000().up(runner);
     const sql = queries.join('\n');
-    expect(sql).toMatch(/CREATE TABLE "corvo"\.document_credit_prices/);
+    expect(sql).toMatch(/CREATE TABLE "rgnotas"\.document_credit_prices/);
     expect(sql).toMatch(/CHECK \(document_type IN \('nfse','nfe','nfce'\)\)/);
     expect(sql).toMatch(/CHECK \(credits > 0\)/);
     expect(sql).toMatch(/\('nfse', 1\), \('nfe', 1\), \('nfce', 1\)/);
@@ -36,6 +36,6 @@ describe('CreateDocumentCreditPrices', () => {
     await new CreateDocumentCreditPrices1793000000000().down(runner);
     const sql = queries.join('\n');
     expect(sql).toMatch(/DROP COLUMN reserved_document_type/);
-    expect(sql).toMatch(/DROP TABLE "corvo"\.document_credit_prices/);
+    expect(sql).toMatch(/DROP TABLE "rgnotas"\.document_credit_prices/);
   });
 });

@@ -42,7 +42,7 @@ describe('WebhookDispatcherAdapter', () => {
       req.on('end', () => {
         seen = {
           method: req.method,
-          sig: String(req.headers['x-corvo-signature']),
+          sig: String(req.headers['x-rgnotas-signature']),
           body,
         };
         respond(res);

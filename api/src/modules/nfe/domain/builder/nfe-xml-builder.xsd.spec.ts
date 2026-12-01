@@ -19,10 +19,10 @@ const builderOf = (input: Parameters<typeof buildDraft>[0]) =>
     .withNumber(1, 10)
     .withCnf('12345678')
     .withIssuedAt('2026-11-26T10:00:00-03:00')
-    .withVerProc('Corvo 0.0.1')
+    .withVerProc('RGNotas 0.0.1')
     .withRespTec({
       cnpj: '11222333000181',
-      contact: 'Corvo Suporte',
+      contact: 'RGNotas Suporte',
       email: 'suporte@corvo.tech',
       phone: '1133334444',
     });

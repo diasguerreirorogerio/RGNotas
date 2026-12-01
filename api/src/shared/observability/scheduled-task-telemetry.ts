@@ -6,9 +6,9 @@ import {
 } from './duration-histogram';
 
 const duration = metrics
-  .getMeter('corvo.scheduled-task')
+  .getMeter('rgnotas.scheduled-task')
   .createHistogram(
-    'corvo.scheduled_task.duration',
+    'rgnotas.scheduled_task.duration',
     durationHistogramOptions(
       'Duration of scheduled application tasks',
       AGENT_RUNTIME_DURATION_BOUNDARIES_SECONDS,
@@ -19,13 +19,13 @@ export function observeScheduledTask<T>(
   jobName: string,
   operation: () => T | Promise<T>,
 ): Promise<T> {
-  return trace.getTracer('corvo.scheduled-task').startActiveSpan(
+  return trace.getTracer('rgnotas.scheduled-task').startActiveSpan(
     `cron ${jobName}`,
     {
       kind: SpanKind.INTERNAL,
       attributes: {
-        'corvo.job.name': jobName,
-        'corvo.workload.kind': 'cron',
+        'rgnotas.job.name': jobName,
+        'rgnotas.workload.kind': 'cron',
       },
     },
     async (span) => {
@@ -46,7 +46,7 @@ export function observeScheduledTask<T>(
         throw error;
       } finally {
         duration.record(Math.max(performance.now() - startedAt, 0) / 1000, {
-          'corvo.job.name': jobName,
+          'rgnotas.job.name': jobName,
           status,
         });
         span.end();

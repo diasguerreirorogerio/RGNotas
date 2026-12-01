@@ -11,8 +11,8 @@ function configuration() {
     secretKey: 'sk_test_fixture',
     platformWebhookSecret: secret,
     portalConfigurationId: 'bpc_fixture',
-    checkoutSuccessUrl: 'https://corvo.test/app/billing/success',
-    checkoutCancelUrl: 'https://corvo.test/app/billing/cancel',
+    checkoutSuccessUrl: 'https://rgnotas.test/app/billing/success',
+    checkoutCancelUrl: 'https://rgnotas.test/app/billing/cancel',
   };
 }
 
@@ -190,7 +190,7 @@ describe('Stripe billing adapter', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         customer: 'cus_1',
-        return_url: 'https://corvo.test/app/billing',
+        return_url: 'https://rgnotas.test/app/billing',
       }),
     );
   });
@@ -208,7 +208,7 @@ describe('Stripe billing adapter', () => {
     );
     await expect(
       adapter.createPaymentCheckout('cus_fixture', 'tenant', {
-        name: 'Corvo: 10 notas avulsas',
+        name: 'RGNotas: 10 notas avulsas',
         amountCents: 990,
         intentId: 'intent-1',
       }),
@@ -228,12 +228,12 @@ describe('Stripe billing adapter', () => {
             price_data: {
               currency: 'brl',
               unit_amount: 990,
-              product_data: { name: 'Corvo: 10 notas avulsas' },
+              product_data: { name: 'RGNotas: 10 notas avulsas' },
             },
           },
         ],
       }),
-      { idempotencyKey: 'corvo:pay:intent-1' },
+      { idempotencyKey: 'rgnotas:pay:intent-1' },
     );
   });
   it('only offers promotion codes on a payment checkout when asked (annual)', async () => {
@@ -277,7 +277,7 @@ describe('Stripe billing adapter', () => {
       data: [
         {
           id: 'price_base',
-          lookup_key: 'corvo_solo_monthly',
+          lookup_key: 'rgnotas_solo_monthly',
           currency: 'brl',
           unit_amount: 5990,
           recurring: { interval: 'month', usage_type: 'licensed' },
@@ -304,16 +304,16 @@ describe('Stripe billing adapter', () => {
         ui_mode: 'hosted_page',
         allowed_payment_method_types: ['card'],
         branding_settings: expect.objectContaining({
-          display_name: 'Corvo',
+          display_name: 'RGNotas',
           background_color: '#0a0a0a',
           button_color: '#3fd6a8',
           logo: expect.objectContaining({ type: 'url' }) as unknown,
         }) as unknown,
         line_items: [{ price: 'price_base', quantity: 1 }],
         success_url:
-          'https://corvo.test/app/billing/success?session_id={CHECKOUT_SESSION_ID}',
+          'https://rgnotas.test/app/billing/success?session_id={CHECKOUT_SESSION_ID}',
       }),
-      { idempotencyKey: 'corvo:checkout:intent' },
+      { idempotencyKey: 'rgnotas:checkout:intent' },
     );
     expect(create).toHaveBeenNthCalledWith(
       1,

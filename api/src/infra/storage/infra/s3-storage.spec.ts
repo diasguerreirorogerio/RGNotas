@@ -43,7 +43,7 @@ describe('S3DocumentStorage', () => {
     const mockConfigService = {
       get: jest.fn((key: string) => {
         const config: Record<string, string | boolean> = {
-          'storage.s3Bucket': 'corvo-nfse',
+          'storage.s3Bucket': 'rgnotas-nfse',
           'storage.s3Endpoint': 'https://s3.example.com',
           'storage.s3Region': 'us-east-1',
           'storage.s3ForcePathStyle': true,
@@ -65,7 +65,7 @@ describe('S3DocumentStorage', () => {
       expect(call.args.Key).toBe(
         `${tenantId}/invoices/${invoiceId}/invoice.xml`,
       );
-      expect(call.args.Bucket).toBe('corvo-nfse');
+      expect(call.args.Bucket).toBe('rgnotas-nfse');
       expect(call.args.ContentType).toBe('application/xml');
     });
   });

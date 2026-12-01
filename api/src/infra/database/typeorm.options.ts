@@ -22,7 +22,7 @@ export type TypeOrmDatabaseConfig = {
   applicationName?: string;
 };
 
-const DEFAULT_APPLICATION_SCHEMA = 'corvo';
+const DEFAULT_APPLICATION_SCHEMA = 'rgnotas';
 
 export type DatabaseSsl = { rejectUnauthorized: boolean; ca?: string } | false;
 

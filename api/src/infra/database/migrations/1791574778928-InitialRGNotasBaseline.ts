@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class InitialCorvoBaseline1791574778928 implements MigrationInterface {
-  name = 'InitialCorvoBaseline1791574778928';
+export class InitialRGNotasBaseline1791574778928 implements MigrationInterface {
+  name = 'InitialRGNotasBaseline1791574778928';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     const schema = this.schema(queryRunner);
@@ -61,7 +61,7 @@ export class InitialCorvoBaseline1791574778928 implements MigrationInterface {
       `CREATE UNIQUE INDEX "idx_auth_users_email" ON ${schema}."auth_users" ("email") `,
     );
     await queryRunner.query(
-      `CREATE TABLE ${schema}."auth_sessions" ("id" uuid NOT NULL, "auth_user_id" uuid NOT NULL, "client_id" text NOT NULL DEFAULT 'corvo-web', "kind" text NOT NULL DEFAULT 'oauth_refresh', "refresh_token_hash" text, "session_token_hash" text, "active_tenant_id" uuid, "revoked_at" TIMESTAMP WITH TIME ZONE, "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "chk_auth_sessions_secret_kind" CHECK (("kind" = 'oauth_refresh' AND "refresh_token_hash" IS NOT NULL AND "session_token_hash" IS NULL) OR ("kind" = 'web' AND "session_token_hash" IS NOT NULL AND "refresh_token_hash" IS NULL)), CONSTRAINT "chk_auth_sessions_kind" CHECK ("kind" IN ('oauth_refresh', 'web')), CONSTRAINT "PK_641507381f32580e8479efc36cd" PRIMARY KEY ("id"))`,
+      `CREATE TABLE ${schema}."auth_sessions" ("id" uuid NOT NULL, "auth_user_id" uuid NOT NULL, "client_id" text NOT NULL DEFAULT 'rgnotas-web', "kind" text NOT NULL DEFAULT 'oauth_refresh', "refresh_token_hash" text, "session_token_hash" text, "active_tenant_id" uuid, "revoked_at" TIMESTAMP WITH TIME ZONE, "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "chk_auth_sessions_secret_kind" CHECK (("kind" = 'oauth_refresh' AND "refresh_token_hash" IS NOT NULL AND "session_token_hash" IS NULL) OR ("kind" = 'web' AND "session_token_hash" IS NOT NULL AND "refresh_token_hash" IS NULL)), CONSTRAINT "chk_auth_sessions_kind" CHECK ("kind" IN ('oauth_refresh', 'web')), CONSTRAINT "PK_641507381f32580e8479efc36cd" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE INDEX "idx_auth_sessions_active_user_kind" ON ${schema}."auth_sessions" ("auth_user_id", "kind", "expires_at") WHERE "revoked_at" IS NULL`,
@@ -272,7 +272,7 @@ export class InitialCorvoBaseline1791574778928 implements MigrationInterface {
           INSERT INTO ${schema}."auth_oauth_clients"
             (id, name, redirect_uris, scopes, is_first_party, is_active)
           VALUES
-            ('corvo-web', 'Corvo Web', ARRAY['http://localhost:5173/auth/callback', 'http://localhost:3000/auth/callback'], ARRAY['openid', 'profile', 'email'], true, true),
+            ('rgnotas-web', 'RGNotas Web', ARRAY['http://localhost:5173/auth/callback', 'http://localhost:3000/auth/callback'], ARRAY['openid', 'profile', 'email'], true, true),
             ('github-client', 'GitHub OAuth', ARRAY['http://localhost:3000/auth/callback/github'], ARRAY['read:user', 'user:email'], true, true),
             ('google-client', 'Google OAuth', ARRAY['http://localhost:3000/auth/callback/google'], ARRAY['openid', 'email', 'profile'], true, true)
         `);
@@ -488,7 +488,7 @@ export class InitialCorvoBaseline1791574778928 implements MigrationInterface {
 
   private schema(queryRunner: QueryRunner): string {
     const options = queryRunner.connection.options;
-    const name = 'schema' in options ? (options.schema ?? 'corvo') : 'corvo';
+    const name = 'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas';
     if (!/^[a-z_][a-z0-9_]*$/i.test(name)) {
       throw new Error('Invalid PostgreSQL schema name');
     }

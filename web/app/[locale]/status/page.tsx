@@ -1,7 +1,7 @@
 import { use } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { pageMetadata, seoLocale } from "@/lib/seo";
 
 /**
@@ -32,11 +32,11 @@ const incidents = [
 const STATUS_COPY = {
   pt: {
     title: "Status do serviço",
-    description: "Veja o estado da API, dos webhooks e do painel da Corvo, e o histórico de incidentes já resolvidos.",
+    description: "Veja o estado da API, dos webhooks e do painel da RGNotas, e o histórico de incidentes já resolvidos.",
   },
   en: {
     title: "Service status",
-    description: "See the state of the Corvo API, webhooks and dashboard, and the history of incidents that were already resolved.",
+    description: "See the state of the RGNotas API, webhooks and dashboard, and the history of incidents that were already resolved.",
   },
 } as const;
 
@@ -51,7 +51,7 @@ export default function StatusPage({ params }: { params?: Promise<{ locale: stri
     <div className="min-h-screen bg-bg text-text font-sans">
       <nav className="border-b border-border-soft px-10 py-4 flex items-center justify-between">
         <Link href={home}>
-          <CorvoWordmark size={16} variant="green" />
+          <RGNotasWordmark size={16} variant="green" />
         </Link>
         <Link
           href={home}
@@ -66,7 +66,7 @@ export default function StatusPage({ params }: { params?: Promise<{ locale: stri
           Status
         </h1>
         <p className="text-[15px] text-text-3 mb-10">
-          Corvo services and infrastructure components. This page does not show live metrics.
+          RGNotas services and infrastructure components. This page does not show live metrics.
         </p>
 
         {/* Services */}

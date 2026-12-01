@@ -71,7 +71,7 @@ export class SessionController {
     const session = await requireSession(req, this.cookies, this.sessions);
     const context = await this.contexts.buildForAuthUser(
       session.authUserId,
-      'corvo',
+      'rgnotas',
       session.activeTenantId ?? undefined,
     );
     return data({
@@ -110,7 +110,7 @@ export class SessionController {
     const session = await requireSession(req, this.cookies, this.sessions);
     const context = await this.contexts.buildForAuthUser(
       session.authUserId,
-      'corvo',
+      'rgnotas',
       body.tenantId,
     );
     const updated = await this.sessions.switchTenant(session, body.tenantId);

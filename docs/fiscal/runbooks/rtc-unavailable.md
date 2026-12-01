@@ -2,15 +2,15 @@
 
 **Sintoma.** Notas de empresas do regime regular (com IBS/CBS obrigatório) ficam em `queued` e não avançam; no banco, mensagens `invoice.calculate-taxes` da outbox aparecem `pending` com `attempts` crescendo e `last_error` contendo `TAX_CALCULATION_UNAVAILABLE`. MEI e Simples não são afetados (não chamam a Calculadora).
 
-**Como a Corvo reage (por desenho).**
+**Como a RGNotas reage (por desenho).**
 - Rede, timeout, 5xx, 429, circuito aberto ou serviço ainda em partida ⇒ erro **retryable**: a invoice **não** é rejeitada; a outbox reentrega com backoff até `OUTBOX_MAX_ATTEMPTS` (padrão 10).
 - Esgotadas as tentativas ⇒ a invoice é rejeitada com `TAX_CALCULATION_UNAVAILABLE`.
 - Nenhuma DPS fiscalmente incompleta é emitida e nenhum valor é presumido.
 
 **Métricas e logs.**
-- `corvo.rtc.calculation.failed.total{reason}` com `reason` = `timeout | network | upstream_5xx | rate_limited | circuit_open`.
-- `corvo.rtc.calculation.duration`, `corvo.rtc.request.duration`; gauge `corvo.rtc.version_info`.
-- Mensagens `dead` na outbox: `corvo.outbox` (`corvo.outbox.dead.total`).
+- `rgnotas.rtc.calculation.failed.total{reason}` com `reason` = `timeout | network | upstream_5xx | rate_limited | circuit_open`.
+- `rgnotas.rtc.calculation.duration`, `rgnotas.rtc.request.duration`; gauge `rgnotas.rtc.version_info`.
+- Mensagens `dead` na outbox: `rgnotas.outbox` (`rgnotas.outbox.dead.total`).
 
 **Diagnóstico.**
 1. Estado do serviço: `docker compose ps rtc-calculator` (healthcheck usa `GET /api/calculadora/dados-abertos/versao`).
@@ -24,10 +24,10 @@
   ```sql
   -- executar como role de manutenção; revisar o SELECT antes do UPDATE
   SELECT o.id, o.aggregate_id, o.attempts, o.last_error
-    FROM corvo.outbox_messages o
-    JOIN corvo.nfse_invoices i ON i.id = o.aggregate_id
+    FROM rgnotas.outbox_messages o
+    JOIN rgnotas.nfse_invoices i ON i.id = o.aggregate_id
    WHERE o.type = 'invoice.calculate-taxes' AND o.status = 'dead' AND i.status = 'queued';
-  UPDATE corvo.outbox_messages SET status = 'pending', attempts = 0, available_at = now(), lease_until = NULL
+  UPDATE rgnotas.outbox_messages SET status = 'pending', attempts = 0, available_at = now(), lease_until = NULL
    WHERE id = ANY(ARRAY['<ids revisados>']::uuid[]);
   ```
 - Queda prolongada e clientes impactados: avisar. O motor fiscal está sempre ligado (não há flag para desligá-lo); empresas MEI/Simples continuam emitindo normalmente porque não dependem da Calculadora.

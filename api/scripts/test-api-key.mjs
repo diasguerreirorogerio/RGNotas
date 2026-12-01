@@ -20,25 +20,25 @@ if (process.argv.includes('--help')) {
 Configuração: .env.api-smoke.local (veja scripts/api-key-smoke.env.example).
 Um novo comando emite uma nova nota; --resume mantém a nota/idempotência.
 PDF, XML, requisições e resumo ficam em tmp/api-key-smoke/<execucao>.
-Sem --no-email, envia um email real de teste para CORVO_CUSTOMER_EMAIL.`);
+Sem --no-email, envia um email real de teste para RGNOTAS_CUSTOMER_EMAIL.`);
   process.exit(0);
 }
 
-const apiKey = process.env.CORVO_API_KEY?.trim();
-const password = process.env.CORVO_CERTIFICATE_PASSWORD;
+const apiKey = process.env.RGNOTAS_API_KEY?.trim();
+const password = process.env.RGNOTAS_CERTIFICATE_PASSWORD;
 const baseUrl = new URL(
-  process.env.CORVO_API_BASE_URL ?? 'http://localhost:3000/v1',
+  process.env.RGNOTAS_API_BASE_URL ?? 'http://localhost:3000/v1',
 );
 baseUrl.pathname = `${baseUrl.pathname.replace(/\/+$/, '')}/`;
 const certificatePath = resolve(
   (
-    process.env.CORVO_CERTIFICATE_PATH ??
+    process.env.RGNOTAS_CERTIFICATE_PATH ??
     '~/Downloads/certificado_empresa_teste.p12'
   ).replace(/^~(?=\/)/, homedir()),
 );
-const email = process.env.CORVO_CUSTOMER_EMAIL ?? 'maria99@example.com';
+const email = process.env.RGNOTAS_CUSTOMER_EMAIL ?? 'maria99@example.com';
 const sendEmail = !process.argv.includes('--no-email');
-const timeoutMs = Number(process.env.CORVO_SMOKE_TIMEOUT_SECONDS ?? 300) * 1000;
+const timeoutMs = Number(process.env.RGNOTAS_SMOKE_TIMEOUT_SECONDS ?? 300) * 1000;
 const resume = process.argv
   .find((arg) => arg.startsWith('--resume='))
   ?.slice(9);
@@ -57,7 +57,7 @@ function redact(value) {
   let text = String(value);
   for (const secret of [apiKey, password])
     if (secret) text = text.replaceAll(secret, '[REDACTED]');
-  return text.replace(/corvo_(?:live|test)_[a-f0-9]{40}/g, '[REDACTED]');
+  return text.replace(/rgnotas_(?:live|test)_[a-f0-9]{40}/g, '[REDACTED]');
 }
 
 function save(name, value) {
@@ -218,11 +218,11 @@ function validateDocument(format, bytes, type) {
 }
 
 async function run() {
-  if (!/^corvo_test_[a-f0-9]{40}$/.test(apiKey ?? ''))
+  if (!/^rgnotas_test_[a-f0-9]{40}$/.test(apiKey ?? ''))
     throw new Error(
-      'Configure uma API key corvo_test_ válida em CORVO_API_KEY.',
+      'Configure uma API key rgnotas_test_ válida em RGNOTAS_API_KEY.',
     );
-  if (!password) throw new Error('Configure CORVO_CERTIFICATE_PASSWORD.');
+  if (!password) throw new Error('Configure RGNOTAS_CERTIFICATE_PASSWORD.');
   if (
     !['http:', 'https:'].includes(baseUrl.protocol) ||
     baseUrl.username ||
@@ -230,9 +230,9 @@ async function run() {
     baseUrl.search ||
     baseUrl.hash
   )
-    throw new Error('CORVO_API_BASE_URL inválida.');
+    throw new Error('RGNOTAS_API_BASE_URL inválida.');
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1000)
-    throw new Error('CORVO_SMOKE_TIMEOUT_SECONDS deve ser positivo.');
+    throw new Error('RGNOTAS_SMOKE_TIMEOUT_SECONDS deve ser positivo.');
   if (resume && !existsSync(statePath))
     throw new Error(
       '--resume deve apontar para uma execução existente com state.json.',
@@ -413,7 +413,7 @@ async function run() {
     },
     service: {
       description:
-        'Serviço fictício de desenvolvimento de software — teste de integração Corvo',
+        'Serviço fictício de desenvolvimento de software — teste de integração RGNotas',
     },
     amount: 150.5,
     competenceDate: new Date().toISOString().slice(0, 10),

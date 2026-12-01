@@ -34,11 +34,11 @@ export class MeiLimitRepository extends IMeiLimitRepository {
   }
 
   /**
-   * A. Notes Corvo issued: authorized (a cancelled one is not), live, emitted in the year
+   * A. Notes RGNotas issued: authorized (a cancelled one is not), live, emitted in the year
    *    (America/Sao_Paulo). NFS-e by its service value, NF-e and NFC-e by `vNF`.
-   * B. NFS-e the portal feed shows the company issued, that are not Corvo's (by access key) and that
+   * B. NFS-e the portal feed shows the company issued, that are not RGNotas's (by access key) and that
    *    the portal did not cancel later.
-   * C. What the MEI typed as billed outside Corvo.
+   * C. What the MEI typed as billed outside RGNotas.
    */
   revenue(
     tenantId: string,
@@ -57,7 +57,7 @@ export class MeiLimitRepository extends IMeiLimitRepository {
       const end = `${year + 1}-01-01`;
       const [row] = await this.db
         .manager()
-        .query<Array<{ corvo: string; portal: string; manual: string }>>(
+        .query<Array<{ rgnotas: string; portal: string; manual: string }>>(
           `SELECT
            (SELECT COALESCE(SUM(i.amount), 0) FROM ${invoices} i
              WHERE i.tenant_id = $1 AND i.company_id = $2 AND i.environment = 'live' AND i.status = 'authorized'
@@ -67,7 +67,7 @@ export class MeiLimitRepository extends IMeiLimitRepository {
              WHERE d.tenant_id = $1 AND d.company_id = $2 AND d.environment = 'live' AND d.status = 'authorized'
                AND COALESCE(d.issued_at, d.authorized_at) >= ($3::timestamp AT TIME ZONE '${TIME_ZONE}')
                AND COALESCE(d.issued_at, d.authorized_at) < ($4::timestamp AT TIME ZONE '${TIME_ZONE}'))
-           AS corvo,
+           AS rgnotas,
            (SELECT COALESCE(SUM(n.amount), 0) FROM ${notes} n
              WHERE n.tenant_id = $1 AND n.company_id = $2 AND n.environment = 'live'
                AND n.issued_at >= ($3::timestamp AT TIME ZONE '${TIME_ZONE}')
@@ -84,7 +84,7 @@ export class MeiLimitRepository extends IMeiLimitRepository {
           [tenantId, companyId, start, end, [...cancelEventTypes], year],
         );
       return {
-        corvo: toCents(Number(row.corvo)),
+        rgnotas: toCents(Number(row.rgnotas)),
         portal: toCents(Number(row.portal)),
         manual: toCents(Number(row.manual)),
       };

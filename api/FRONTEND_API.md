@@ -1,6 +1,6 @@
 > Contrato público da API: [`docs/openapi`](../docs/openapi) (`openapi.json` e tabela de rotas). Este documento é o inventário das rotas que o painel usa; em caso de diferença, vale o OpenAPI.
 
-# API para o frontend Corvo
+# API para o frontend RGNotas
 
 Inventário dos controllers registrados na API. No ambiente local atual, a base é
 `http://localhost:3000/v1`. O prefixo `v1` é global: não repetir nas rotas.
@@ -32,8 +32,8 @@ mostrar **Teste** e **Produção**, enviando `test` e `live` respectivamente.
 
 | Autenticação                | Seleção de ambiente fiscal                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Dashboard, cookie de sessão | Header `X-Corvo-Environment: test` ou `live`; ausência significa `test`                                                 |
-| Integração, `x-api-key`     | Exclusivamente o ambiente persistido da chave `corvo_test_...` ou `corvo_live_...`; o header é ignorado, mesmo inválido |
+| Dashboard, cookie de sessão | Header `X-RGNotas-Environment: test` ou `live`; ausência significa `test`                                                 |
+| Integração, `x-api-key`     | Exclusivamente o ambiente persistido da chave `rgnotas_test_...` ou `rgnotas_live_...`; o header é ignorado, mesmo inválido |
 
 Essa seleção vale para **todas** as rotas de empresas, certificados e notas,
 incluindo listagem, criação, alteração, exclusão, eventos, downloads e e-mails.
@@ -71,12 +71,12 @@ Exemplo de dashboard, preservando cookie e CSRF do cliente abaixo:
 type FiscalEnvironment = 'test' | 'live';
 let fiscalEnvironment: FiscalEnvironment = 'test';
 const companies = await api('/companies', {
-  headers: { 'X-Corvo-Environment': fiscalEnvironment },
+  headers: { 'X-RGNotas-Environment': fiscalEnvironment },
 });
 const issued = await api('/invoices', {
   method: 'POST',
   headers: {
-    'X-Corvo-Environment': fiscalEnvironment,
+    'X-RGNotas-Environment': fiscalEnvironment,
     'Idempotency-Key': crypto.randomUUID(),
   },
   body: JSON.stringify(payload),
@@ -260,7 +260,7 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 
 ## Integrações de pagamento
 
-Conectam Woovi, AbacatePay ou Stripe à Corvo para emitir a NFS-e a cada
+Conectam Woovi, AbacatePay ou Stripe à RGNotas para emitir a NFS-e a cada
 pagamento confirmado. Detalhes e exemplos na página "Integrações de pagamento"
 da documentação. Caminhos relativos a `/v1`; `S/K` = sessão ou chave de API.
 
@@ -624,7 +624,7 @@ editar e aprovar).
 - `address.state`: UF válida. `address.zip`: 8 dígitos (normalizado).
   No PATCH, `address: null` limpa o endereço.
 - Não enviar `""` em campo opcional: omitir.
-- `environment` é imutável e vem do header `X-Corvo-Environment`, não do body.
+- `environment` é imutável e vem do header `X-RGNotas-Environment`, não do body.
 
 ### `status` e `setupGaps`
 
@@ -698,19 +698,19 @@ dessas ações.
 >   campos é tolerada até 31/12/2026, segundo a orientação da CGNFS-e de 07/08/2026;
 >   é referência, não prazo previsto em ato legal).
 > - Regime regular: o IBS/CBS é calculado pela Calculadora de Tributos oficial
->   (rede privada da Corvo) com a **data da competência**. Com a Calculadora
+>   (rede privada da RGNotas) com a **data da competência**. Com a Calculadora
 >   fora do ar a nota **não** é rejeitada de imediato: o processamento é
 >   reentregue com backoff (`TAX_CALCULATION_UNAVAILABLE` só aparece depois de
 >   esgotadas as tentativas). Sem Calculadora configurada e com
 >   `FISCAL_IBSCBS_UNAVAILABLE_MODE=block` (padrão), IBS/CBS obrigatório é
 >   recusado em vez de emitido incompleto.
 > - Competências a partir de **2027-01-01** no regime regular retornam
->   `TAX_RATE_NOT_FOUND`: o motor oficial ainda não tem as alíquotas e a Corvo
+>   `TAX_RATE_NOT_FOUND`: o motor oficial ainda não tem as alíquotas e a RGNotas
 >   não usa alíquotas estimadas.
 > - A DPS declara só a **classificação** de IBS/CBS (CST e cClassTrib); os
 >   valores são consolidados pela Sefin na nota autorizada.
 
-**Conciliação fiscal.** Depois de `authorized`, a Corvo compara os valores
+**Conciliação fiscal.** Depois de `authorized`, a RGNotas compara os valores
 calculados com os da NFS-e autorizada, sem alterar o XML. Se a diferença
 passar da tolerância (R$ 0,01 por tributo) é enviado `nfse.invoice.fiscal_discrepancy`
 com `data`: `invoiceId`, `companyId`, `environment`, `status` (estado fiscal da
@@ -723,7 +723,7 @@ XML nem documentos completos.
 `POST /v1/invoices/calculate` executa o mesmo motor fiscal do worker, de forma
 síncrona, sem criar nota ou agendamento. Está **sempre disponível** para API
 key/sessão autenticada com a permissão existente `nfse.invoices.issue`.
-O ambiente vem da API key (ou `X-Corvo-Environment` da sessão).
+O ambiente vem da API key (ou `X-RGNotas-Environment` da sessão).
 
 O request é o mesmo de `CreateInvoiceDto`. Competência futura é aceita **sem**
 `options.type`; continua valendo o horizonte `OUTBOX_SCHEDULE_MAX_DAYS`, 15 dias
@@ -732,7 +732,7 @@ selecionados os perfis vigentes na competência, inclusive quando futura.
 
 ```sh
 curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \
-  --header "x-api-key: $CORVO_API_KEY" \
+  --header "x-api-key: $RGNOTAS_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{"companyId":"11111111-1111-4111-8111-111111111111","service":{"code":"060101","description":"Corte de cabelo","municipalityCode":"3550308"},"amount":50,"competenceDate":"2026-10-13"}'
 ```
@@ -955,12 +955,12 @@ ou `response.text()`, não `response.json()`.
 Teste HTTP de login com schema isolado:
 
 ```sh
-MIGRATION_TEST_DATABASE_URL=postgresql://corvo:changeme@localhost:5434/corvo_test \
+MIGRATION_TEST_DATABASE_URL=postgresql://rgnotas:changeme@localhost:5434/rgnotas_test \
 AUTH_TEST_REDIS_URL=redis://localhost:6381 \
 yarn test --runInBand --runTestsByPath src/modules/auth/http/passwordless.postgres.integration.spec.ts
 ```
 
-Teste fiscal com API e worker reais, PostgreSQL local (banco `corvo_test`),
+Teste fiscal com API e worker reais, PostgreSQL local (banco `rgnotas_test`),
 Redis e S3 compatível local na porta 4566:
 
 ```sh

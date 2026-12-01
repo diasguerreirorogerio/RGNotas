@@ -20,7 +20,7 @@ export const COMPANY_CREATE_TOOL = {
         type: 'string',
         enum: ['mei', 'simple_national'],
         description:
-          'Corvo serves MEI (mei) and Simples Nacional (simple_national) only.',
+          'RGNotas serves MEI (mei) and Simples Nacional (simple_national) only.',
       },
       municipality_code: {
         type: 'string',

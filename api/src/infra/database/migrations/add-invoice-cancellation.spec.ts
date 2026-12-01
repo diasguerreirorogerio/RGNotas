@@ -5,7 +5,7 @@ function fakeRunner(total: number) {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn(async (sql: string) => {

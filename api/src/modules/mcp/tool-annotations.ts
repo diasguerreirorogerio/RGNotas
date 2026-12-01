@@ -72,7 +72,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   // writes that can be changed back
   company_create: write('Create a company'),
   company_update: write('Update a company', { idempotent: true }),
-  mei_limit_set_manual_revenue: write('Set revenue billed outside Corvo', {
+  mei_limit_set_manual_revenue: write('Set revenue billed outside RGNotas', {
     idempotent: true,
   }),
   customer_update: write('Update a customer', { idempotent: true }),

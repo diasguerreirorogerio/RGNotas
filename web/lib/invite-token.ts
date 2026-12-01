@@ -3,8 +3,8 @@
  * sends to a server. It is kept in sessionStorage (and removed from the address bar) so it survives the
  * sign-in round trip without sitting in the URL, history or a referrer.
  */
-const TOKEN_KEY = "corvo_invite_token";
-const NUDGED_KEY = "corvo_invite_nudged";
+const TOKEN_KEY = "rgnotas_invite_token";
+const NUDGED_KEY = "rgnotas_invite_nudged";
 
 /** Moves a token found in the address bar into sessionStorage; returns the stored one. */
 export function takeInviteToken(): string | null {

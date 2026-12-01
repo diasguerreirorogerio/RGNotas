@@ -15,9 +15,9 @@ function fakeDataSource(matched: number) {
 }
 
 describe('noticeRetentionRules', () => {
-  const rules = noticeRetentionRules('"corvo"', now);
+  const rules = noticeRetentionRules('"rgnotas"', now);
   const byTable = (table: string) =>
-    rules.filter((rule) => rule.table === `"corvo".${table}`);
+    rules.filter((rule) => rule.table === `"rgnotas".${table}`);
 
   it('cuts at 30 days for sent deliveries and 90 for failed ones, counted from now', () => {
     const [sent, failed] = byTable('webhook_deliveries');
@@ -88,7 +88,7 @@ describe('noticeRetentionRules', () => {
 });
 
 describe('runRetentionRule with an erasing rule', () => {
-  const [sent] = noticeRetentionRules('"corvo"', now);
+  const [sent] = noticeRetentionRules('"rgnotas"', now);
 
   it('dry run only counts: no UPDATE, no DELETE', async () => {
     const { query, dataSource } = fakeDataSource(7);
@@ -103,14 +103,14 @@ describe('runRetentionRule with an erasing rule', () => {
     expect(out).toMatchObject({ dryRun: false, matched: 1, deleted: 1 });
     const sql = query.mock.calls.map((call) => call[0]);
     expect(sql[1]).toMatch(
-      /^UPDATE "corvo"\.webhook_deliveries SET payload = NULL/,
+      /^UPDATE "rgnotas"\.webhook_deliveries SET payload = NULL/,
     );
     expect(sql.some((text) => text.startsWith('DELETE'))).toBe(false);
   });
 
   it('enabled runs a DELETE for a rule without erase', async () => {
     const { query, dataSource } = fakeDataSource(1);
-    const failed = noticeRetentionRules('"corvo"', now)[1];
+    const failed = noticeRetentionRules('"rgnotas"', now)[1];
     await runRetentionRule(dataSource, failed, true, () => {});
     expect(query.mock.calls[1][0]).toMatch(/^DELETE FROM/);
   });

@@ -6,7 +6,7 @@ if [ "$#" -gt 0 ]; then
   exec "$@"
 fi
 
-case "${CORVO_RUNTIME_ROLE:-api}" in
+case "${RGNOTAS_RUNTIME_ROLE:-api}" in
   api)
     # Applies pending migrations before the API accepts traffic. Only runs when
     # MIGRATION_DATABASE_URL is set (a user allowed to change the schema); the
@@ -20,7 +20,7 @@ case "${CORVO_RUNTIME_ROLE:-api}" in
     exec node dist/main.worker.js
     ;;
   *)
-    echo "CORVO_RUNTIME_ROLE must be api or worker; received: ${CORVO_RUNTIME_ROLE:-<empty>}" >&2
+    echo "RGNOTAS_RUNTIME_ROLE must be api or worker; received: ${RGNOTAS_RUNTIME_ROLE:-<empty>}" >&2
     exit 64
     ;;
 esac

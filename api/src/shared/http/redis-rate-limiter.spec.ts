@@ -28,7 +28,7 @@ describe('atomic rate limiter with bounded local fallback', () => {
     expect(evalCommand).toHaveBeenCalledWith(
       expect.stringContaining('PEXPIRE'),
       1,
-      'corvo:ratelimit:test:60000',
+      'rgnotas:ratelimit:test:60000',
       60000,
     );
   });

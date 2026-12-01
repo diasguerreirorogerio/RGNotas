@@ -70,8 +70,8 @@ export class KiwifyConnector implements Connector {
       },
     ],
     webhookInstructions: {
-      pt: 'Na Kiwify, passo 1: abra Apps > Webhooks e crie um webhook com o endereço acima, escolhendo os produtos. Não inclua vendas de afiliados nem de coprodução: a nota é só das suas vendas. Passo 2: escolha um token (longo e aleatório), cole o mesmo token aqui na Corvo e marque os eventos Compra aprovada, Compra reembolsada e Chargeback. Passo 3: use "Testar Webhook" para conferir. A Kiwify não tem modo de teste: o teste manda dados fictícios, então faça-o numa conexão de teste da Corvo.',
-      en: 'In Kiwify, step 1: open Apps > Webhooks and create a webhook with the address above, choosing the products. Do not include affiliate or co-production sales: the invoice covers your own sales only. Step 2: pick a token (long and random), paste the same token in Corvo and tick the events Approved purchase, Refunded purchase and Chargeback. Step 3: use "Test Webhook" to check. Kiwify has no test mode: the test sends fake data, so run it on a Corvo test connection.',
+      pt: 'Na Kiwify, passo 1: abra Apps > Webhooks e crie um webhook com o endereço acima, escolhendo os produtos. Não inclua vendas de afiliados nem de coprodução: a nota é só das suas vendas. Passo 2: escolha um token (longo e aleatório), cole o mesmo token aqui na RGNotas e marque os eventos Compra aprovada, Compra reembolsada e Chargeback. Passo 3: use "Testar Webhook" para conferir. A Kiwify não tem modo de teste: o teste manda dados fictícios, então faça-o numa conexão de teste da RGNotas.',
+      en: 'In Kiwify, step 1: open Apps > Webhooks and create a webhook with the address above, choosing the products. Do not include affiliate or co-production sales: the invoice covers your own sales only. Step 2: pick a token (long and random), paste the same token in RGNotas and tick the events Approved purchase, Refunded purchase and Chargeback. Step 3: use "Test Webhook" to check. Kiwify has no test mode: the test sends fake data, so run it on a RGNotas test connection.',
     },
     supportedFlows: ['order'],
   };

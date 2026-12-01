@@ -5,7 +5,7 @@ function fakeRunner() {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn((sql: string) => {
@@ -21,9 +21,9 @@ describe('CreatePlatformAdminAuditEvents', () => {
     const { runner, queries } = fakeRunner();
     await new CreatePlatformAdminAuditEvents1792930000000().up(runner);
     const sql = queries.join('\n');
-    expect(sql).toMatch(/CREATE TABLE "corvo"\.platform_admin_audit_events/);
+    expect(sql).toMatch(/CREATE TABLE "rgnotas"\.platform_admin_audit_events/);
     expect(sql).toMatch(
-      /CREATE UNIQUE INDEX uq_platform_admin_audit_grant_key ON "corvo"\.platform_admin_audit_events \(idempotency_key\) WHERE action = 'credit_grant' AND success/,
+      /CREATE UNIQUE INDEX uq_platform_admin_audit_grant_key ON "rgnotas"\.platform_admin_audit_events \(idempotency_key\) WHERE action = 'credit_grant' AND success/,
     );
     expect(sql).toMatch(
       /idx_platform_admin_audit_created .*\(created_at DESC, id DESC\)/,
@@ -36,7 +36,7 @@ describe('CreatePlatformAdminAuditEvents', () => {
     const { runner, queries } = fakeRunner();
     await new CreatePlatformAdminAuditEvents1792930000000().down(runner);
     expect(queries[0]).toMatch(
-      /DROP TABLE IF EXISTS "corvo"\.platform_admin_audit_events/,
+      /DROP TABLE IF EXISTS "rgnotas"\.platform_admin_audit_events/,
     );
   });
 });

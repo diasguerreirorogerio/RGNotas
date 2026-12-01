@@ -10,7 +10,7 @@ import {
 
 /**
  * An NFS-e the company issued (it is the provider) read from the national portal feed: its value and
- * emission date, taken from the stored XML. Notes Corvo issued are here too; the limit leaves them
+ * emission date, taken from the stored XML. Notes RGNotas issued are here too; the limit leaves them
  * out by their access key.
  */
 @Entity('portal_issued_notes')

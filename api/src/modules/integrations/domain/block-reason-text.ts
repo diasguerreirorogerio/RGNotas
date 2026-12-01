@@ -31,7 +31,7 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
   },
   unsupported_currency: {
     title: 'A venda não foi feita em reais.',
-    action: 'O Corvo só emite nota para vendas em reais (BRL).',
+    action: 'O RGNotas só emite nota para vendas em reais (BRL).',
   },
   invalid_amount: {
     title: 'O valor da venda é inválido.',

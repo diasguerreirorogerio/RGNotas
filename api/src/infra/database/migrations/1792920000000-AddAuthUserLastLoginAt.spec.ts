@@ -5,7 +5,7 @@ function fakeRunner() {
   const queries: string[] = [];
   const runner = {
     connection: {
-      options: { schema: 'corvo' },
+      options: { schema: 'rgnotas' },
       driver: { escape: (v: string) => `"${v}"` },
     },
     query: jest.fn((sql: string) => {
@@ -22,7 +22,7 @@ describe('AddAuthUserLastLoginAt', () => {
     await new AddAuthUserLastLoginAt1792920000000().up(runner);
     expect(queries).toHaveLength(1);
     expect(queries[0]).toMatch(
-      /"corvo"\.auth_users\s+ADD COLUMN last_login_at timestamptz/,
+      /"rgnotas"\.auth_users\s+ADD COLUMN last_login_at timestamptz/,
     );
     expect(queries[0]).not.toMatch(/NOT NULL/i);
   });
@@ -32,7 +32,7 @@ describe('AddAuthUserLastLoginAt', () => {
     await new AddAuthUserLastLoginAt1792920000000().down(runner);
     expect(queries).toHaveLength(1);
     expect(queries[0]).toMatch(
-      /"corvo"\.auth_users\s+DROP COLUMN last_login_at/,
+      /"rgnotas"\.auth_users\s+DROP COLUMN last_login_at/,
     );
   });
 });

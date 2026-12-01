@@ -1,7 +1,7 @@
 import { parseEventoXml, TipoEvento } from 'open-nfse';
 import type { PortalFlag } from '@/modules/invoice/domain/portal-flag';
 
-/** What a portal event does to an invoice Corvo issued. */
+/** What a portal event does to an invoice RGNotas issued. */
 export type PortalEventEffect =
   | { kind: 'cancel' }
   /** Badge on the invoice, and a notice to the workspace. */
@@ -30,7 +30,7 @@ export const CANCEL_EVENT_TYPES: readonly string[] = Object.entries(EFFECTS)
   .filter(([, effect]) => effect?.kind === 'cancel')
   .map(([type]) => type);
 
-/** The effect of a portal event type; any type Corvo does not act on is only stored. */
+/** The effect of a portal event type; any type RGNotas does not act on is only stored. */
 export function effectOf(eventType: string): PortalEventEffect {
   return EFFECTS[eventType as TipoEvento] ?? { kind: 'ignore' };
 }

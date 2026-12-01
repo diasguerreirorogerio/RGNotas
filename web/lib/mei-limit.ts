@@ -10,7 +10,7 @@ export type MeiLimit =
       toleranceLimit: number;
       proportional: boolean;
       openingDate: string | null;
-      revenue: { total: number; corvo: number; portal: number; manual: number };
+      revenue: { total: number; rgnotas: number; portal: number; manual: number };
       remaining: number;
       percentUsed: number;
       status: MeiLimitStatus;

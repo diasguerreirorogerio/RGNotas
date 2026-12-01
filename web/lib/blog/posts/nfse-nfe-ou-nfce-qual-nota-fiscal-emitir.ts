@@ -22,7 +22,7 @@ export const post: BlogPost = {
   blocks: [
     {
       kind: "p",
-      text: "Três siglas parecidas, três notas diferentes. A pergunta que decide tudo é simples: **o que você vende e para quem?** Este texto ajuda você a chegar na resposta e mostra o que a Corvo emite de cada uma.",
+      text: "Três siglas parecidas, três notas diferentes. A pergunta que decide tudo é simples: **o que você vende e para quem?** Este texto ajuda você a chegar na resposta e mostra o que a RGNotas emite de cada uma.",
     },
     { kind: "h2", text: "A resposta rápida" },
     {
@@ -44,18 +44,18 @@ export const post: BlogPost = {
         ["Quem autoriza", "A prefeitura ou o ambiente nacional da NFS-e", "A SEFAZ do estado", "A SEFAZ do estado"],
         ["Documento", "Nota de serviço em PDF", "DANFE (A4)", "Cupom com QR Code (80 mm ou A4)"],
         ["Carta de correção", "Não", "Sim, em casos limitados", "Não: cancela e emite de novo"],
-        ["Na Corvo hoje", "Emissão de verdade", "Só em teste (homologação)", "Só em teste (homologação), começa por SP"],
+        ["Na RGNotas hoje", "Emissão de verdade", "Só em teste (homologação)", "Só em teste (homologação), começa por SP"],
       ],
     },
     {
       kind: "callout",
       tone: "warn",
-      text: "A NF-e e a NFC-e da Corvo estão em **teste (homologação)**: as notas emitidas nesse ambiente **não têm valor fiscal**. A produção chega em breve. A NFS-e já emite de verdade.",
+      text: "A NF-e e a NFC-e da RGNotas estão em **teste (homologação)**: as notas emitidas nesse ambiente **não têm valor fiscal**. A produção chega em breve. A NFS-e já emite de verdade.",
     },
     { kind: "h2", text: "NFS-e: nota de serviço" },
     {
       kind: "p",
-      text: "É a nota de quem **presta serviço**. Hoje a emissão acontece no ambiente nacional ou na prefeitura, e a Corvo emite para MEI e Simples Nacional. Se este é o seu caso, comece pelo [guia de como emitir nota fiscal de serviço](/pt/blog/como-emitir-nota-fiscal-de-servico-nfse).",
+      text: "É a nota de quem **presta serviço**. Hoje a emissão acontece no ambiente nacional ou na prefeitura, e a RGNotas emite para MEI e Simples Nacional. Se este é o seu caso, comece pelo [guia de como emitir nota fiscal de serviço](/pt/blog/como-emitir-nota-fiscal-de-servico-nfse).",
     },
     { kind: "h2", text: "NF-e: nota de produto" },
     {
@@ -74,13 +74,13 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Na Corvo, as três notas usam a **mesma chave de API** e o **mesmo crédito**. Você escolhe o tipo com o campo `type`: sem ele, a nota é NFS-e. Ver a [documentação da API](/pt/docs).",
+      text: "Na RGNotas, as três notas usam a **mesma chave de API** e o **mesmo crédito**. Você escolhe o tipo com o campo `type`: sem ele, a nota é NFS-e. Ver a [documentação da API](/pt/docs).",
     },
-    { kind: "h2", text: "O que a Corvo não faz" },
+    { kind: "h2", text: "O que a RGNotas não faz" },
     {
       kind: "ul",
       items: [
-        "**O CFOP, o NCM e o CSOSN você informa.** Na NF-e e na NFC-e, a Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos; o código de cada item é seu, como o contador orientar.",
+        "**O CFOP, o NCM e o CSOSN você informa.** Na NF-e e na NFC-e, a RGNotas calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos; o código de cada item é seu, como o contador orientar.",
         "**Só atende MEI e Simples Nacional.** Outros regimes ainda não são aceitos.",
         "**Não decide por você qual nota emitir.** Essa decisão fiscal é do contador.",
       ],
@@ -104,7 +104,7 @@ export const post: BlogPost = {
       a: "Tecnicamente a NF-e aceita pessoas como destinatárias, mas no varejo o comum é a NFC-e. Qual usar depende da operação e do estado. Pergunte ao seu contador.",
     },
     {
-      q: "A Corvo emite as três notas?",
+      q: "A RGNotas emite as três notas?",
       a: "Sim, com uma diferença: a NFS-e emite de verdade, e a NF-e e a NFC-e estão em teste (homologação), sem valor fiscal. A produção dessas duas chega em breve.",
     },
     {

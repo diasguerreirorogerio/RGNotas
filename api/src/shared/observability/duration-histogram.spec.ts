@@ -51,9 +51,9 @@ describe('duration histogram configuration', () => {
       ],
     });
     const histogram = provider
-      .getMeter('corvo.test')
+      .getMeter('rgnotas.test')
       .createHistogram(
-        'corvo.test.duration',
+        'rgnotas.test.duration',
         durationHistogramOptions(
           'Test duration',
           TYPEORM_OPERATION_DURATION_BOUNDARIES_SECONDS,
@@ -68,7 +68,7 @@ describe('duration histogram configuration', () => {
       .getMetrics()
       .flatMap((resource) => resource.scopeMetrics)
       .flatMap((scope) => scope.metrics)
-      .find((candidate) => candidate.descriptor.name === 'corvo.test.duration');
+      .find((candidate) => candidate.descriptor.name === 'rgnotas.test.duration');
 
     expect(metric?.descriptor.unit).toBe('s');
     if (!metric || metric.dataPointType !== DataPointType.HISTOGRAM) {

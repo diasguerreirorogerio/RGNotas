@@ -165,7 +165,7 @@ describe('PortalEventProcessor', () => {
       );
     });
 
-    it('only records it on the timeline when Corvo already cancelled the invoice', async () => {
+    it('only records it on the timeline when RGNotas already cancelled the invoice', async () => {
       const { processor, lifecycle, timeline, webhooks, eventBus } = setup(
         invoice('cancelled'),
       );
@@ -178,7 +178,7 @@ describe('PortalEventProcessor', () => {
       expect(timeline.savePortalEntry).toHaveBeenCalledTimes(1);
     });
 
-    it('loses the race gracefully when Corvo starts cancelling at the same moment', async () => {
+    it('loses the race gracefully when RGNotas starts cancelling at the same moment', async () => {
       const { processor, lifecycle, invoices, timeline, webhooks, eventBus } =
         setup();
       lifecycle.transition.mockRejectedValue(
@@ -391,7 +391,7 @@ describe('PortalEventProcessor', () => {
   });
 
   describe('what it leaves alone', () => {
-    it('drops an event for a key Corvo does not know', async () => {
+    it('drops an event for a key RGNotas does not know', async () => {
       const { processor, lifecycle, timeline, invoices } = setup(null);
 
       await processor.process(document('CANCELAMENTO', CANCELLATION_XML), live);

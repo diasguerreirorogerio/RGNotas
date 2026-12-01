@@ -222,17 +222,17 @@ describe('NfeSvcSwitchService', () => {
   describe('forceExit', () => {
     it('leaves even though the origin still looks down, and says who did it', async () => {
       const t = setup({ mode: 'svc', situations: { 'nfe-sp-2': DOWN } });
-      expect(await t.service.forceExit('SP', 2, 'ops@corvo.test', NOW)).toBe(
+      expect(await t.service.forceExit('SP', 2, 'ops@rgnotas.test', NOW)).toBe(
         true,
       );
       expect(t.announcer.exited).toHaveBeenCalledWith(
-        expect.objectContaining({ by: 'ops@corvo.test' }),
+        expect.objectContaining({ by: 'ops@rgnotas.test' }),
       );
     });
 
     it('returns false when the UF is not in the SVC', async () => {
       const t = setup({ wins: false });
-      expect(await t.service.forceExit('SP', 2, 'ops@corvo.test', NOW)).toBe(
+      expect(await t.service.forceExit('SP', 2, 'ops@rgnotas.test', NOW)).toBe(
         false,
       );
       expect(t.announcer.exited).not.toHaveBeenCalled();

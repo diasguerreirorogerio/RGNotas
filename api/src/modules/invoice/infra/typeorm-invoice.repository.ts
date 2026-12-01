@@ -565,8 +565,8 @@ export function applyOrigin(
     qb.andWhere(keyStartsWith(ORIGIN_KEY_PREFIX[origin]));
     return;
   }
-  const corvoKeys = Object.values(ORIGIN_KEY_PREFIX).map(keyStartsWith);
-  qb.andWhere(`NOT (${corvoKeys.join(' OR ')})`);
+  const rgnotasKeys = Object.values(ORIGIN_KEY_PREFIX).map(keyStartsWith);
+  qb.andWhere(`NOT (${rgnotasKeys.join(' OR ')})`);
   const dashboard = `COALESCE(invoice.external_id, '') LIKE 'dashboard-%'`;
   qb.andWhere(origin === 'dashboard' ? dashboard : `NOT (${dashboard})`);
 }

@@ -25,7 +25,7 @@ function setup(role: 'admin' | 'developer') {
   };
   const clients = {
     findById: jest.fn().mockResolvedValue({
-      id: 'corvo-mcp',
+      id: 'rgnotas-mcp',
       name: 'Claude',
       isActive: true,
       redirectUris: [REDIRECT],
@@ -45,7 +45,7 @@ function setup(role: 'admin' | 'developer') {
     },
   } as unknown as RequestWithAuthContext;
   const base = {
-    client_id: 'corvo-mcp',
+    client_id: 'rgnotas-mcp',
     redirect_uri: REDIRECT,
     state: 'st',
     code_challenge: 'cc',

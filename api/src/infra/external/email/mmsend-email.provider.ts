@@ -14,7 +14,7 @@ export type SendEmailInput = {
     contentType: string;
   }>;
   idempotencyKey?: string;
-  /** Sender name shown to the reader (the issuing company); the address stays Corvo's. */
+  /** Sender name shown to the reader (the issuing company); the address stays RGNotas's. */
   fromName?: string;
   /** Where the reader's reply goes. */
   replyTo?: string;
@@ -45,7 +45,7 @@ export class MillionSendEmailProvider {
     );
     const from = this.config.get<string>(
       'EMAIL_FROM',
-      'Corvo <noreply@corvo.tech>',
+      'RGNotas <noreply@corvo.tech>',
     );
 
     if (!apiKey && this.config.get<string>('NODE_ENV') === 'production') {

@@ -157,7 +157,7 @@ export class TypeOrmImportRepository extends ImportRepository {
   private schema(): string {
     const options = this.dataSource.options;
     return this.dataSource.driver.escape(
-      'schema' in options ? (options.schema ?? 'corvo') : 'corvo',
+      'schema' in options ? (options.schema ?? 'rgnotas') : 'rgnotas',
     );
   }
 

@@ -1,5 +1,5 @@
 # Local test override. Use together with the main Compose file.
-name: corvo-nfse-local
+name: rgnotas-nfse-local
 
 services:
   api:
@@ -30,7 +30,7 @@ services:
       default:
         aliases: [s3.localhost.localstack.cloud]
     healthcheck:
-      test: ['CMD', 'awslocal', 's3api', 'head-bucket', '--bucket', 'corvo-nfse']
+      test: ['CMD', 'awslocal', 's3api', 'head-bucket', '--bucket', 'rgnotas-nfse']
       interval: 5s
       timeout: 10s
       retries: 30

@@ -376,7 +376,7 @@ describePostgres('POST /v1/invoices/calculate with PostgreSQL RLS', () => {
           req.authContext = {
             principalType: 'api_key',
             authUserId: '',
-            productKey: 'corvo',
+            productKey: 'rgnotas',
             userId: '',
             tenantId,
             activeTenantId: tenantId,

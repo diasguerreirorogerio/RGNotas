@@ -3,7 +3,7 @@ import { AuthorizeQueryDto } from './authorize-query.dto';
 
 const query = {
   response_type: 'code',
-  client_id: 'corvo-mcp-4lR111-7pZGM_a-4qCKDC',
+  client_id: 'rgnotas-mcp-4lR111-7pZGM_a-4qCKDC',
   code_challenge: 'ja4MYa-xsYMgjBwy5y1IDQP-RVvMYFNwI4LJwh73utQ',
   code_challenge_method: 'S256',
   redirect_uri: 'http://localhost:59446/callback',

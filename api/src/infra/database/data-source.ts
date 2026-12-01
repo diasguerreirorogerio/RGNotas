@@ -45,14 +45,14 @@ async function ensureMigrationSchema(input: {
 const databaseUrl =
   process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
 const nodeEnv = process.env.NODE_ENV ?? 'development';
-const schema = process.env.DB_SCHEMA ?? 'corvo';
+const schema = process.env.DB_SCHEMA ?? 'rgnotas';
 
 if (!databaseUrl && nodeEnv === 'production') {
   throw new Error('DATABASE_URL is required to run TypeORM migrations');
 }
 
 const migrationOptions = createTypeOrmOptions({
-  url: databaseUrl ?? 'postgresql://corvo:changeme@localhost:5434/corvo_dev',
+  url: databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
   schema,
   ...tls,
   logging: booleanFromEnv(process.env.DB_LOGGING),
@@ -64,7 +64,7 @@ const initialize = dataSource.initialize.bind(dataSource);
 
 dataSource.initialize = async function initializeWithMigrationSchema() {
   await ensureMigrationSchema({
-    url: databaseUrl ?? 'postgresql://corvo:changeme@localhost:5434/corvo_dev',
+    url: databaseUrl ?? 'postgresql://rgnotas:changeme@localhost:5434/rgnotas_dev',
     schema,
   });
 

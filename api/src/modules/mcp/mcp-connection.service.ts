@@ -14,8 +14,8 @@ import {
   type McpConnectionRepository,
 } from './domain/mcp-connection.repository';
 
-/** Product key used by every Corvo web flow (see AuthContextService). */
-const PRODUCT_KEY = 'corvo';
+/** Product key used by every RGNotas web flow (see AuthContextService). */
+const PRODUCT_KEY = 'rgnotas';
 
 export interface ConnectionListItem {
   id: string;

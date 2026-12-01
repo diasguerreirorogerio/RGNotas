@@ -8,7 +8,7 @@ const COPY = {
   pt: {
     title: "Municípios no padrão nacional",
     description: "Lista oficial dos municípios brasileiros no ambiente nacional da NFS-e, com busca por nome, estado ou código IBGE.",
-    intro: "A Corvo emite a NFS-e pelo ambiente nacional da Receita Federal, então importa saber como o município da sua empresa está no padrão nacional. A lista abaixo vem da tabela oficial do Portal da NFS-e e já traz o código IBGE de 7 dígitos que a API pede em `municipalityCode`.",
+    intro: "A RGNotas emite a NFS-e pelo ambiente nacional da Receita Federal, então importa saber como o município da sua empresa está no padrão nacional. A lista abaixo vem da tabela oficial do Portal da NFS-e e já traz o código IBGE de 7 dígitos que a API pede em `municipalityCode`.",
     readTitle: "Como ler a situação",
     statusHead: ["Situação", "O que significa", "Municípios"],
     statusRows: [
@@ -43,7 +43,7 @@ const COPY = {
   en: {
     title: "Municipalities on the national standard",
     description: "Official list of Brazilian municipalities on the national NFS-e environment, searchable by name, state or IBGE code.",
-    intro: "Corvo issues the NFS-e through the Receita Federal's national environment, so it matters how your company's municipality is on the national standard. The list below comes from the official table of the NFS-e Portal and already carries the 7-digit IBGE code the API asks for in `municipalityCode`.",
+    intro: "RGNotas issues the NFS-e through the Receita Federal's national environment, so it matters how your company's municipality is on the national standard. The list below comes from the official table of the NFS-e Portal and already carries the 7-digit IBGE code the API asks for in `municipalityCode`.",
     readTitle: "How to read the status",
     statusHead: ["Status", "What it means", "Municipalities"],
     statusRows: [

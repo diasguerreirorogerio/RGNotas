@@ -18,7 +18,7 @@ import { invalidInput } from './tool-input-errors';
 
 export const WEBHOOK_DELIVERIES_LIST_TOOL = {
   name: 'webhook_deliveries_list',
-  description: `List the notices (webhooks) Corvo sent to the customer's system, newest first. Use it to answer "did my system get the notice for this invoice?". Each item has the event, the invoice, the status (${WEBHOOK_DELIVERY_STATUS_FILTERS.join(', ')}), the HTTP code the customer's system answered, how many attempts were made, the next attempt and a short error. "failed" means every attempt failed and Corvo stopped; offer webhook_delivery_retry. Never shows the secret, the signature or the event body.`,
+  description: `List the notices (webhooks) RGNotas sent to the customer's system, newest first. Use it to answer "did my system get the notice for this invoice?". Each item has the event, the invoice, the status (${WEBHOOK_DELIVERY_STATUS_FILTERS.join(', ')}), the HTTP code the customer's system answered, how many attempts were made, the next attempt and a short error. "failed" means every attempt failed and RGNotas stopped; offer webhook_delivery_retry. Never shows the secret, the signature or the event body.`,
   inputSchema: {
     type: 'object',
     properties: {

@@ -67,7 +67,7 @@ export function statusOf(
 }
 
 export interface RevenueCents {
-  corvo: number;
+  rgnotas: number;
   portal: number;
   manual: number;
 }
@@ -78,7 +78,7 @@ export interface MeiLimitFigures {
   toleranceLimit: number;
   proportional: boolean;
   openingDate: string | null;
-  revenue: { total: number; corvo: number; portal: number; manual: number };
+  revenue: { total: number; rgnotas: number; portal: number; manual: number };
   remaining: number;
   percentUsed: number;
   status: MeiLimitStatus;
@@ -91,8 +91,8 @@ export function figures(input: {
   revenue: RevenueCents;
 }): MeiLimitFigures {
   const limit = yearLimit(input.annualLimit, input.openingDate, input.year);
-  const { corvo, portal, manual } = input.revenue;
-  const total = corvo + portal + manual;
+  const { rgnotas, portal, manual } = input.revenue;
+  const total = rgnotas + portal + manual;
   return {
     year: input.year,
     limit: fromCents(limit.limitCents),
@@ -101,7 +101,7 @@ export function figures(input: {
     openingDate: input.openingDate,
     revenue: {
       total: fromCents(total),
-      corvo: fromCents(corvo),
+      rgnotas: fromCents(rgnotas),
       portal: fromCents(portal),
       manual: fromCents(manual),
     },
@@ -158,7 +158,7 @@ export function warningForNote(input: {
 
 /** The sentence that goes with the figures: what is not counted and why. */
 export const MEI_LIMIT_NOTE =
-  'NF-e and NFC-e issued outside Corvo are only counted if you type them in as revenue billed outside Corvo: the SEFAZ has no way to list the notes a company issued elsewhere.';
+  'NF-e and NFC-e issued outside RGNotas are only counted if you type them in as revenue billed outside RGNotas: the SEFAZ has no way to list the notes a company issued elsewhere.';
 
 /** `now` as the calendar year the limit is counted in (America/Sao_Paulo). */
 export function currentYear(now: Date = new Date()): number {

@@ -17,7 +17,7 @@ describe('EmailOtpDeliveryAdapter', () => {
     expect(adapter.channel).toBe('email');
   });
 
-  it('enqueues with correct params for corvo', async () => {
+  it('enqueues with correct params for rgnotas', async () => {
     const expiresAt = Date.now() + 300_000; // 5 minutes
 
     await adapter.send({
@@ -28,7 +28,7 @@ describe('EmailOtpDeliveryAdapter', () => {
     });
 
     expect(emailService.enqueueOtp).toHaveBeenCalledWith({
-      productKey: 'corvo',
+      productKey: 'rgnotas',
       to: 'user@example.com',
       code: '654321',
       expiresInMinutes: 5,

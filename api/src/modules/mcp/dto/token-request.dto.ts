@@ -28,7 +28,7 @@ export class TokenRequestDto {
 
   /**
    * Optional per RFC 6749 (public clients commonly send it). Defaults to
-   * 'corvo-mcp' when absent — we only ever issue tokens for that client.
+   * 'rgnotas-mcp' when absent — we only ever issue tokens for that client.
    */
   @IsOptional()
   @IsString()

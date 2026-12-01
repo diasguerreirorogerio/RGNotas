@@ -65,7 +65,7 @@ describe('mei_limit tools', () => {
     await expect(handler({}, ctx)).rejects.toThrow();
   });
 
-  it('mei_limit_set_manual_revenue sets what was billed outside Corvo', async () => {
+  it('mei_limit_set_manual_revenue sets what was billed outside RGNotas', async () => {
     await createMeiLimitGetHandler(companies, { status })(
       { company_id: COMPANY_ID },
       ctx,

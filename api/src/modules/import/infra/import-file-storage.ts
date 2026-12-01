@@ -28,7 +28,7 @@ export class ImportFileStorage {
   ) {}
 
   private get bucket(): string {
-    return this.config.get<string>('storage.s3Bucket') || 'corvo-nfse';
+    return this.config.get<string>('storage.s3Bucket') || 'rgnotas-nfse';
   }
 
   private key(

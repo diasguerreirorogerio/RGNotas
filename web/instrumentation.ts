@@ -7,7 +7,7 @@ const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
 export const posthogConfigured = Boolean(posthogKey && posthogHost);
 
 export const loggerProvider = new LoggerProvider({
-  resource: resourceFromAttributes({ "service.name": "corvo-web" }),
+  resource: resourceFromAttributes({ "service.name": "rgnotas-web" }),
   processors: posthogConfigured
     ? [
         new BatchLogRecordProcessor({
@@ -23,6 +23,6 @@ export const loggerProvider = new LoggerProvider({
     : [],
 });
 
-export const posthogLog = loggerProvider.getLogger("corvo-web.posthog");
+export const posthogLog = loggerProvider.getLogger("rgnotas-web.posthog");
 
 export function register() {}

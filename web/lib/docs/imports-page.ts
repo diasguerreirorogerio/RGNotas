@@ -73,14 +73,14 @@ function endpoints(locale: DocsLocale): EndpointBlock[] {
       },
       examples: {
         curl: `curl -X POST "$BASE_URL/imports" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -F "file=@notas-novembro.csv" \\
   -F "companyId=5b0e7c5a-5d0b-4f45-8d6c-3a2a1e9d7f20"`,
         node: `const form = new FormData();
 form.append("file", new Blob([csv], { type: "text/csv" }), "notas-novembro.csv");
 const res = await fetch(BASE_URL + "/imports", {
   method: "POST",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
   body: form,
 });
 const { data } = await res.json(); // data.id, data.status, data.duplicate_of`,
@@ -106,9 +106,9 @@ const { data } = await res.json(); // data.id, data.status, data.duplicate_of`,
       params: { title: "Query", rows: [{ name: "limit", type: "integer", required: false, description: t("1 to 20, default `10`.", "De 1 a 20, padrão `10`.") }] },
       examples: {
         curl: `curl "$BASE_URL/imports?limit=10" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
         node: `const res = await fetch(BASE_URL + "/imports?limit=10", {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data } = await res.json();`,
       },
@@ -126,9 +126,9 @@ const { data } = await res.json();`,
       ),
       examples: {
         curl: `curl "$BASE_URL/imports/576905ae-1707-4848-9ed6-5a6e51800b74" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
         node: `const res = await fetch(BASE_URL + "/imports/" + id, {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data } = await res.json(); // data.status, data.counters`,
       },
@@ -154,9 +154,9 @@ const { data } = await res.json(); // data.status, data.counters`,
       },
       examples: {
         curl: `curl "$BASE_URL/imports/576905ae-1707-4848-9ed6-5a6e51800b74/rows?status=invalid&limit=50" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
         node: `const res = await fetch(BASE_URL + "/imports/" + id + "/rows?status=invalid&limit=50", {
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data, pagination } = await res.json();`,
       },
@@ -175,12 +175,12 @@ const { data, pagination } = await res.json();`,
       params: { rows: [{ name: "item", type: "object", required: true, description: t("Invoice fields to change: `amount`, `competenceDate`, `customer { name, taxId, email }`, `service { description, code }`.", "Campos da nota a alterar: `amount`, `competenceDate`, `customer { name, taxId, email }`, `service { description, code }`.") }] },
       examples: {
         curl: `curl -X PATCH "$BASE_URL/imports/576905ae-1707-4848-9ed6-5a6e51800b74/rows/42" \\
-  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "X-API-Key: $RGNOTAS_API_KEY" \\
   -H 'Content-Type: application/json' \\
   -d '{ "item": { "amount": 1500.5 } }'`,
         node: `const res = await fetch(BASE_URL + "/imports/" + id + "/rows/42", {
   method: "PATCH",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY, "Content-Type": "application/json" },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY, "Content-Type": "application/json" },
   body: JSON.stringify({ item: { amount: 1500.5 } }),
 });`,
       },
@@ -198,10 +198,10 @@ const { data, pagination } = await res.json();`,
       ),
       examples: {
         curl: `curl -X POST "$BASE_URL/imports/576905ae-1707-4848-9ed6-5a6e51800b74/emit" \\
-  -H "X-API-Key: $CORVO_API_KEY"`,
+  -H "X-API-Key: $RGNOTAS_API_KEY"`,
         node: `const res = await fetch(BASE_URL + "/imports/" + id + "/emit", {
   method: "POST",
-  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+  headers: { "X-API-Key": process.env.RGNOTAS_API_KEY },
 });
 const { data } = await res.json(); // data.status === "emitting"`,
       },
@@ -214,8 +214,8 @@ export function importsPage(locale: DocsLocale): DocSection {
   const t = <T>(en: T, pt: T) => loc(locale, en, pt);
   const blocks: DocBlock[] = [
     { kind: "text", body: t(
-      "Issue hundreds of invoices from one spreadsheet. You upload a `.csv` or `.xlsx`, Corvo reads and checks every row in the background, you review the problems if you want, and then you issue everything. The same flow is available in the dashboard (Invoices, Import spreadsheet) and to assistants through MCP.",
-      "Emita centenas de notas a partir de uma planilha. Você envia um `.csv` ou `.xlsx`, a Corvo lê e confere cada linha em segundo plano, você revê os problemas se quiser, e então emite tudo. O mesmo fluxo existe no painel (Notas, Importar planilha) e para assistentes por MCP.",
+      "Issue hundreds of invoices from one spreadsheet. You upload a `.csv` or `.xlsx`, RGNotas reads and checks every row in the background, you review the problems if you want, and then you issue everything. The same flow is available in the dashboard (Invoices, Import spreadsheet) and to assistants through MCP.",
+      "Emita centenas de notas a partir de uma planilha. Você envia um `.csv` ou `.xlsx`, a RGNotas lê e confere cada linha em segundo plano, você revê os problemas se quiser, e então emite tudo. O mesmo fluxo existe no painel (Notas, Importar planilha) e para assistentes por MCP.",
     ) },
     { kind: "heading", level: 2, body: t("How it works", "Como funciona") },
     { kind: "list", items: [

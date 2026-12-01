@@ -75,7 +75,7 @@ export class AuthSessionOrmEntity {
   @Column({ name: 'auth_user_id', type: 'uuid' })
   authUserId!: string;
 
-  @Column({ name: 'client_id', type: 'text', default: 'corvo-web' })
+  @Column({ name: 'client_id', type: 'text', default: 'rgnotas-web' })
   clientId!: string;
 
   @Column({ type: 'text', default: 'oauth_refresh' })
