@@ -130,7 +130,7 @@ export async function bootPlatformAdminApp(
     [
       randomUUID(),
       adminTenantId,
-      apiKey.slice(0, 23),
+      apiKey.slice(0, 25),
       await argon2.hash(apiKey),
     ],
   );
