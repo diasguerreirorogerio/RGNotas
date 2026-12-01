@@ -18,8 +18,10 @@ export type RenderedEmail = {
   headers?: Record<string, string>;
 };
 
-const LOGO_URL = 'https://www.corvo.tech/icon-192.png';
-const GREEN = '#2f7a55';
+/** RGConnect brand blue on light backgrounds. */
+const BLUE = '#1f6feb';
+/** Type-only RGNotas wordmark (RGConnect family): "RG" in the text color, "Notas" in blue. */
+export const WORDMARK_HTML = `RG<span style="color:${BLUE}">Notas</span>`;
 const FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
 
 const ESCAPES: Record<string, string> = {
@@ -53,12 +55,12 @@ export const note = (value: string): Block => ({
 });
 
 export const code = (value: string): Block => ({
-  html: `<p style="margin:0 0 16px;padding:16px;text-align:center;font-size:36px;font-weight:700;letter-spacing:0.3em;color:${GREEN};background:#eaf6ee;border:1px solid #c9e6d3;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(value)}</p>`,
+  html: `<p style="margin:0 0 16px;padding:16px;text-align:center;font-size:36px;font-weight:700;letter-spacing:0.3em;color:${BLUE};background:#eaf1fe;border:1px solid #c8dafc;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(value)}</p>`,
   text: value,
 });
 
 export const button = (url: string, label: string): Block => ({
-  html: `<p style="margin:0 0 16px"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;background:${GREEN};border-radius:10px;text-decoration:none">${escapeHtml(label)}</a></p>`,
+  html: `<p style="margin:0 0 16px"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;background:${BLUE};border-radius:10px;text-decoration:none">${escapeHtml(label)}</a></p>`,
   text: `${label}: ${url}`,
 });
 
@@ -87,7 +89,7 @@ export function emailLayout(
 <table role="presentation" width="100%" style="max-width:480px">
 ${
   logo
-    ? `<tr><td style="padding:0 0 16px"><img src="${LOGO_URL}" width="32" height="32" alt="RGNotas" style="vertical-align:middle;border-radius:8px"> <span style="vertical-align:middle;margin-left:8px;font-size:18px;font-weight:700;color:#18181b">RGNotas</span></td></tr>`
+    ? `<tr><td style="padding:0 0 16px;font-size:20px;font-weight:700;letter-spacing:0.01em;color:#18181b">${WORDMARK_HTML}</td></tr>`
     : ''
 }
 <tr><td style="padding:28px;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px">${blocks.map((b) => b.html).join('')}</td></tr>
@@ -241,7 +243,7 @@ export type DownloadLinksInput = { pdf: string; xml: string };
 /** "Baixar PDF" and "Baixar XML" buttons; each one downloads the file straight away. */
 function downloadButtonsHtml(
   links: DownloadLinksInput,
-  color: string = GREEN,
+  color: string = BLUE,
 ): string {
   const style = (primary: boolean) =>
     `display:inline-block;padding:12px 22px;margin:0 8px 8px 0;font-size:15px;font-weight:600;border-radius:10px;text-decoration:none;${primary ? `color:#ffffff;background:${color}` : `color:${color};background:#ffffff;border:1px solid ${color}`}`;

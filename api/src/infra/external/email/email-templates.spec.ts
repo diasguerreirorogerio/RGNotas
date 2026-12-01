@@ -16,6 +16,7 @@ import {
   senderDisplayName,
   toTitleCase,
   welcomeEmail,
+  WORDMARK_HTML,
 } from './email-templates';
 
 const nfse = {
@@ -34,7 +35,7 @@ const nfse = {
 describe('email templates', () => {
   it('wraps every email with the RGNotas logo', () => {
     expect(otpEmail({ code: '123456', expiresInMinutes: 10 }).html).toContain(
-      'https://www.corvo.tech/icon-192.png',
+      WORDMARK_HTML,
     );
   });
 
@@ -229,8 +230,8 @@ describe('email templates', () => {
     expect(email.text).toContain(
       'Este e-mail foi enviado pelo sistema de emissão de nota fiscal RGNotas. Em caso de dúvidas, fale direto com Greenflow.',
     );
-    expect(email.html).not.toContain('icon-192.png');
-    expect(email.html).not.toContain('#2f7a55');
+    expect(email.html).not.toContain(WORDMARK_HTML);
+    expect(email.html).not.toContain('#1f6feb');
     expect(email.text).not.toContain('!');
     expect(email.text).not.toContain('Chave de acesso');
     expect(email.text).not.toContain('Protocolo');
@@ -329,7 +330,7 @@ describe('email templates', () => {
     expect(live.text).toContain('Baixar PDF: https://api.corvo.tech/d/tok/pdf');
     expect(live.text).toContain('Baixar XML: https://api.corvo.tech/d/tok/xml');
     expect(live.text).not.toContain('Ver a nota');
-    expect(live.html).not.toContain('icon-192.png');
+    expect(live.html).not.toContain(WORDMARK_HTML);
     expect(live.text).not.toContain('homologação');
     const test = nfeAuthorizedEmail({ ...nfe, isTest: true });
     expect(test.subject).toBe(

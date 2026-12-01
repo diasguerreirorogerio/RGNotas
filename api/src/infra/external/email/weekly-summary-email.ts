@@ -1,4 +1,8 @@
-import { escapeHtml, type RenderedEmail } from './email-templates';
+import {
+  escapeHtml,
+  type RenderedEmail,
+  WORDMARK_HTML,
+} from './email-templates';
 
 /**
  * The weekly summary: a personal note from the founder, in RGNotas's look (dark header with the
@@ -6,13 +10,12 @@ import { escapeHtml, type RenderedEmail } from './email-templates';
  * 600px, text/plain twin, and a dark-mode override for the clients that honor it.
  */
 
-const LOGO_URL = 'https://www.corvo.tech/icon-192.png';
 const INK = '#0d0d0c';
 const INK_2 = '#4a4944';
 const MUTED = '#77756d';
 const PAPER = '#e9e7df';
 const LINE = '#ecebe4';
-const MINT = '#4ddba7';
+const MINT = '#4c8dff'; // RGConnect brand blue on dark backgrounds
 const GREEN_TEXT = '#1d7a52';
 const RED_TEXT = '#b4532e';
 const WARN_BG = '#fbf6e6';
@@ -265,7 +268,7 @@ ${change ? `<tr><td style="padding:10px 32px 0;font-family:${FONT};font-size:14p
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${PAPER}">${escapeHtml(preheader)}${'&nbsp;&zwnj;'.repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="page" style="background:${PAPER}"><tr><td align="center" style="padding:28px 12px 40px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-<tr><td style="padding:0 4px 16px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:middle"><img src="${LOGO_URL}" width="36" height="36" alt="RGNotas" style="display:block;border:0;border-radius:9px"></td><td style="vertical-align:middle;padding-left:10px;font-family:${FONT};font-size:19px;font-weight:700;letter-spacing:-0.01em;color:${INK}" class="ink">RGNotas</td></tr></table></td></tr>
+<tr><td style="padding:0 4px 16px;font-family:${FONT};font-size:21px;font-weight:700;letter-spacing:0.01em;color:${INK}" class="ink">${WORDMARK_HTML}</td></tr>
 <tr><td class="card" style="background:#ffffff;border:1px solid #dcdad0;border-radius:16px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td bgcolor="#0a0a0a" style="background:#0a0a0a;padding:14px 32px;font-family:${FONT};font-size:12px;line-height:16px;letter-spacing:0.1em;font-weight:700;color:${MINT}">RESUMO DA SEMANA &nbsp;&middot;&nbsp; ${escapeHtml(input.weekLabel)}</td></tr>

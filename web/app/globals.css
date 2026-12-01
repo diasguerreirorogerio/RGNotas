@@ -12,9 +12,9 @@
   --text-3: #8f8f8f;
   --text-4: #7d7d7d;
   --text-5: #6b6b6b;
-  --accent: oklch(0.82 0.14 165);
-  --accent-surface: #0e1512;
-  --accent-border: #2f3d38;
+  --accent: #4c8dff;
+  --accent-surface: #0e1420;
+  --accent-border: #2a3a55;
   --warn: #c9b96e;
   --danger: #c98a6e;
   --info: #9ec9ff;

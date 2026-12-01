@@ -306,8 +306,7 @@ describe('Stripe billing adapter', () => {
         branding_settings: expect.objectContaining({
           display_name: 'RGNotas',
           background_color: '#0a0a0a',
-          button_color: '#3fd6a8',
-          logo: expect.objectContaining({ type: 'url' }) as unknown,
+          button_color: '#4c8dff',
         }) as unknown,
         line_items: [{ price: 'price_base', quantity: 1 }],
         success_url:

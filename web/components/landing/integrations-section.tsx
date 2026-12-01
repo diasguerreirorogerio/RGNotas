@@ -57,7 +57,7 @@ function FlowVisual() {
         </svg>
       </div>
 
-      <div aria-hidden className="grid h-[76px] w-[76px] shrink-0 place-items-center self-center rounded-[22px] border border-accent-border bg-accent-surface shadow-[0_0_60px_-14px_rgba(89,224,173,0.45)] xl:mt-[62px] xl:self-start">
+      <div aria-hidden className="grid h-[76px] w-[76px] shrink-0 place-items-center self-center rounded-[22px] border border-accent-border bg-accent-surface shadow-[0_0_60px_-14px_rgba(76,141,255,0.45)] xl:mt-[62px] xl:self-start">
         <RGNotasLogo size={40} />
       </div>
 
