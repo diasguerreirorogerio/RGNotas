@@ -1,6 +1,7 @@
 # Dependencies and generated artifacts, at any service depth.
 node_modules/
 dist/
+!vendor/open-nfse/dist/
 build/
 .next/
 out/

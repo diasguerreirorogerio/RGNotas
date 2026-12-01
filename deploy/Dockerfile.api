@@ -5,6 +5,7 @@ WORKDIR /app
 # The deployment platform builds from the repository root. Keep all sources
 # explicitly scoped to the API workspace instead of requiring `api/` as its
 # configured root directory.
+COPY vendor/open-nfse /vendor/open-nfse
 COPY api/package.json api/yarn.lock ./
 # The yarn cache lives in a BuildKit cache mount: it speeds up the next builds and stays out of the image layers.
 RUN --mount=type=cache,target=/usr/local/share/.cache/yarn,sharing=locked \
@@ -51,6 +52,7 @@ RUN apk add --no-cache curl
 
 RUN addgroup -S nodejs && adduser -S nestjs -G nodejs
 
+COPY vendor/open-nfse /vendor/open-nfse
 COPY api/package.json api/yarn.lock ./
 RUN --mount=type=cache,target=/usr/local/share/.cache/yarn,sharing=locked \
   yarn install --frozen-lockfile --production=true --ignore-scripts
