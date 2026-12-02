@@ -11,8 +11,12 @@ const required = [
   'APP_ORIGIN', 'PUBLIC_API_URL',
   'STORAGE_S3_BUCKET', 'STORAGE_S3_ENDPOINT', 'STORAGE_S3_REGION',
   'STORAGE_S3_ACCESS_KEY_ID', 'STORAGE_S3_SECRET_ACCESS_KEY',
-  'RESEND_API_KEY', 'PROXY_SHARED_SECRET',
+  'PROXY_SHARED_SECRET',
 ];
+// E-mail: SMTP_HOST with EMAIL_TRANSPORT=smtp, RESEND_API_KEY with resend (the default).
+const emailTransport = config.EMAIL_TRANSPORT || 'resend';
+if (!['resend', 'smtp'].includes(emailTransport)) errors.push('EMAIL_TRANSPORT must be resend or smtp.');
+required.push(emailTransport === 'smtp' ? 'SMTP_HOST' : 'RESEND_API_KEY');
 // Stripe is only needed where billing is on (cloud, the default).
 if (config.DEPLOYMENT_MODE !== 'self_hosted') required.push('STRIPE_SECRET_KEY', 'STRIPE_PLATFORM_WEBHOOK_SECRET');
 if (proxy) required.push('WEB_DOMAIN', 'API_DOMAIN');

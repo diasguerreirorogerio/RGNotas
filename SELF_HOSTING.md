@@ -73,7 +73,9 @@ Edit `deploy/.env` using [the production example](deploy/.env.example).
 | `STORAGE_S3_ENDPOINT` | External HTTPS endpoint for your S3 service. |
 | `STORAGE_S3_REGION` | Region expected by your S3 service. |
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | Credentials that can access the bucket. |
-| `RESEND_API_KEY` / `RESEND_BASE_URL` | Email provider credentials and API endpoint. |
+| `EMAIL_TRANSPORT` | `resend` (default): a Resend-compatible HTTP API. `smtp`: any SMTP server. |
+| `RESEND_API_KEY` / `RESEND_BASE_URL` | With `resend`: email provider credentials and API endpoint. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_IGNORE_TLS` / `SMTP_USER` / `SMTP_PASS` | With `smtp`: server, port (default 25), TLS from the first byte (port 465), skip STARTTLS (trusted local relay only) and optional credentials. SMTP has no idempotency key, so a retried job can deliver the same message twice. |
 | `EMAIL_FROM` | Sender authorized by the email provider. |
 | `DEPLOYMENT_MODE` | `self_hosted` (written by setup) turns billing, credits and plan limits off, so `STRIPE_*` is not needed. `cloud` is the paid service; going back to `cloud` is not supported. |
 | `PLATFORM_ADMIN_EMAILS` | Comma-separated, lowercase e-mails that become platform admins; empty = nobody. The e-mail must be verified. In self-hosted mode the credit grant does not exist. |

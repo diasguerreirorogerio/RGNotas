@@ -8,6 +8,7 @@ import { fetchDeploymentConfig } from "@/lib/deployment-config";
 import { SupportContactsProvider } from "@/lib/support-contacts-context";
 import { readSupportContacts } from "@/lib/support-contacts";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
+import { dashboardLocale } from "@/lib/dashboard-locale";
 import "../globals.css";
 
 export const metadata = rootMetadata;
@@ -15,7 +16,8 @@ export const viewport = rootViewport;
 
 /**
  * Root layout for the dashboard, login and agent consent screens. These pages
- * have no locale in the URL, so the language comes from the NEXT_LOCALE cookie.
+ * have no locale in the URL, so the language comes from the NEXT_LOCALE cookie
+ * (without it, the site default: pt).
  * Marketing pages and docs live under app/[locale] with their own static root layout.
  */
 export default async function DashboardRootLayout({
@@ -24,7 +26,7 @@ export default async function DashboardRootLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
-  const locale = cookieStore.get("NEXT_LOCALE")?.value === "pt" ? "pt" : "en";
+  const locale = dashboardLocale(cookieStore.get("NEXT_LOCALE")?.value);
   const config = await fetchDeploymentConfig();
   // Read on every request so the owner can change the contacts without a rebuild.
   const support = readSupportContacts();

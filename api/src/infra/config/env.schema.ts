@@ -55,6 +55,16 @@ export const envSchema = z
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
+    /** How e-mail leaves: `resend` (Resend-compatible HTTP API, the default) or `smtp` (any SMTP server). */
+    EMAIL_TRANSPORT: z.enum(['resend', 'smtp']).default('resend'),
+    SMTP_HOST: z.string().trim().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(25),
+    /** true = TLS from the first byte (port 465); false = plain connection upgraded with STARTTLS when offered. */
+    SMTP_SECURE: booleanFromEnv.default(false),
+    /** true = never upgrade with STARTTLS (a local relay on a trusted network). */
+    SMTP_IGNORE_TLS: booleanFromEnv.default(false),
+    SMTP_USER: z.string().trim().optional(),
+    SMTP_PASS: z.string().optional(),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('RGNotas <noreply@rgconnect.tech>'),
@@ -743,7 +753,6 @@ export const envSchema = z
         'PUBLIC_API_URL',
         'OTP_HMAC_SECRET',
         'NFSE_MASTER_KEY',
-        'RESEND_API_KEY',
       ] as const) {
         if (!env[key]) {
           ctx.addIssue({
@@ -752,6 +761,15 @@ export const envSchema = z
             message: `${key} is required in production`,
           });
         }
+      }
+      const mailKey =
+        env.EMAIL_TRANSPORT === 'smtp' ? 'SMTP_HOST' : 'RESEND_API_KEY';
+      if (!env[mailKey]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [mailKey],
+          message: `${mailKey} is required in production when EMAIL_TRANSPORT=${env.EMAIL_TRANSPORT}`,
+        });
       }
     }
   })
