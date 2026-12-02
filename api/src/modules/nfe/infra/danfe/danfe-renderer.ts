@@ -353,16 +353,6 @@ function drawItem(doc: Doc, item: DanfeItem, y: number, h: number): void {
   }
 }
 
-function drawFooter(doc: Doc, y: number): void {
-  doc.fillColor('#8a9096').font('regular').fontSize(5.5);
-  doc.text(
-    'DANFE gerado por RGNotas - documento auxiliar da NF-e',
-    cm(LEFT),
-    cm(y),
-    { width: cm(WIDTH), align: 'center', lineBreak: false },
-  );
-}
-
 function drawMarks(doc: Doc, marks: string[]): void {
   doc.save();
   doc.rotate(-45, { origin: [cm(PAGE_W / 2), cm(PAGE_H / 2)] });
@@ -527,7 +517,6 @@ function stamp(doc: Doc, headerTop: number, marks: string[]): void {
         align: 'right',
         lineBreak: false,
       });
-    drawFooter(doc, PAGE_H - 0.55);
     if (marks.length > 0) drawMarks(doc, marks);
   }
 }
@@ -542,8 +531,6 @@ export async function renderDanfe(
     bufferPages: true,
     info: {
       Title: `DANFE NF-e ${view.number}`,
-      Author: 'RGNotas',
-      Producer: 'RGNotas NF-e',
     },
   });
   doc.registerFont('regular', FONT_REGULAR);

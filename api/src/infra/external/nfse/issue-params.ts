@@ -1,3 +1,4 @@
+import { EMITTER_APP_VERSION } from '@/shared/fiscal/emitter-app-version';
 import {
   OpcaoSimplesNacional,
   RegimeApuracaoSimplesNacional,
@@ -54,6 +55,6 @@ export function issueParams(
     dCompet: new Date(
       `${(payload.competenceDate ?? new Date()).toISOString().slice(0, 10)}T12:00:00Z`,
     ),
-    verAplic: payload.environment === 'test' ? 'RGNotas-test' : 'RGNotas',
+    verAplic: EMITTER_APP_VERSION,
   };
 }
