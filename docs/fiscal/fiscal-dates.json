@@ -37,7 +37,7 @@
     "title": "IBS/CBS do Simples na NF-e e na NFC-e (NT 2026.005)",
     "what": "O IBS/CBS do Simples Nacional passa a valer (art. 348 da LC 214/25). O RGNotas já monta cAtivSN, IBSCBS/gTribSN e IBSCBSTot com o interruptor da empresa, mas só em homologação (NFE_IBS_CBS_SIMPLES_IN_PRODUCTION = false). A regra UB12-10 ainda é 'implementação futura' em produção para o Simples.",
     "who": "Empresas do Simples Nacional (CRT 1) que emitem NF-e ou NFC-e.",
-    "check": "Ver se a SEFAZ aceitou na homologação a nota com gIBSCBS zerado (sem ele dá 1022), se a regra UB56-20 (pCBS igual à alíquota vigente) vale para o Simples, se saiu data de produção da UB12-10 para CRT 1 e quais alíquotas efetivas o contador passou. Então ligar NFE_IBS_CBS_SIMPLES_IN_PRODUCTION.",
+    "check": "Preencher GIBSCBS_RATES_BY_YEAR (ibs-cbs-simples.group.ts) com as alíquotas de 2027 (IBS UF 0,05%, IBS municipal 0,05%, CBS de referência publicada): sem isso a nota do Simples com o interruptor ligado é recusada na montagem. Ver também se saiu data de produção da UB12-10 para CRT 1 e quais alíquotas efetivas o contador passou. Então ligar NFE_IBS_CBS_SIMPLES_IN_PRODUCTION.",
     "sources": [
       "api/src/modules/nfe/domain/builder/ibs-cbs-simples.group.ts",
       "docs/fiscal/limitations.md"

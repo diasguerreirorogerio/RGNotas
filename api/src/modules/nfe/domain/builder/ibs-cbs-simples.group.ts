@@ -8,8 +8,10 @@ import type { BuildContext, XmlNode } from './context';
  * `cAtivSN` on each item, the `IBSCBS` group with `gTribSN` and the `gTribSN` totals.
  * The NT table says "não informar gIBSCBS", but its footnote says to inform it when the CST requires it,
  * and CST 000 does (ind_gIBSCBS = 1): the SEFAZ-GO homologação answered 1022 ("Grupo gIBSCBS não
- * informado") without it. So `gIBSCBS` goes with the base and zero rates (the tax of the Simples is
- * the one in `gTribSN`, paid in the DAS), like the CRT 2 row of the same table ("alíquota zerada").
+ * informado") without it. With zero rates it answered 1026 ("Alíquota do IBS da UF inválida"): the
+ * rules UB18-10, UB37-10 and UB56-10 require the rates of the test phase in `gIBSCBS`, with no
+ * exception for the Simples. So `gIBSCBS` carries the item base and those rates; the tax of the
+ * Simples itself is the one in `gTribSN`, paid in the DAS.
  * The SEFAZ only checks these groups when they are present; in production no rule requires them yet
  * (UB12-10 is "implementação futura"), so the switch stays off in production for now.
  */
@@ -55,14 +57,66 @@ export function simplesItemValues(
 
 const ZERO = '0.00';
 
-/** `gIBSCBS` required by CST 000: the item base with zero IBS and CBS rates. */
-function zeroRatedGroup(item: NfeDraftItem): XmlNode {
+export interface TestPhaseRates {
+  pIBSUF: string;
+  pIBSMun: string;
+  pCBS: string;
+}
+
+/**
+ * Rates the SEFAZ requires in `gIBSCBS` by year of `dhEmi` (UB18-10, UB37-10, UB56-10; arts. 343 to
+ * 346 of LC 214/25). The CBS of 2027 on is the reference rate still to be published.
+ * [verificar: docs/fiscal/fiscal-dates.json]
+ */
+export const GIBSCBS_RATES_BY_YEAR: Record<string, TestPhaseRates> = {
+  '2026': { pIBSUF: '0.10', pIBSMun: '0.00', pCBS: '0.90' },
+};
+
+export class NfeIbsCbsRatesUnknownError extends Error {
+  constructor(year: string) {
+    super(`The IBS/CBS rates of ${year} for gIBSCBS are not known yet`);
+    this.name = 'NfeIbsCbsRatesUnknownError';
+  }
+}
+
+/** Rates of the year of `dhEmi` (its first 4 characters, civil time of the issuer). */
+export function gIbsCbsRatesFor(dhEmi: string): TestPhaseRates {
+  const year = dhEmi.slice(0, 4);
+  const rates = GIBSCBS_RATES_BY_YEAR[year];
+  if (!rates) throw new NfeIbsCbsRatesUnknownError(year);
+  return rates;
+}
+
+export interface GIbsCbsItemValues {
+  vBC: number;
+  vIBSUF: number;
+  vIBSMun: number;
+  vCBS: number;
+}
+
+/** Base and `gIBSCBS` values of the item, in cents, rounded half up. */
+export function gIbsCbsItemValues(
+  item: NfeDraftItem,
+  rates: TestPhaseRates,
+): GIbsCbsItemValues {
+  const vBC = simplesBaseCents(item);
   return {
-    vBC: centsToString(simplesBaseCents(item)),
-    gIBSUF: { pIBSUF: ZERO, vIBSUF: ZERO },
-    gIBSMun: { pIBSMun: ZERO, vIBSMun: ZERO },
-    vIBS: ZERO,
-    gCBS: { pCBS: ZERO, vCBS: ZERO },
+    vBC,
+    vIBSUF: valueCents(vBC, rates.pIBSUF),
+    vIBSMun: valueCents(vBC, rates.pIBSMun),
+    vCBS: valueCents(vBC, rates.pCBS),
+  };
+}
+
+/** `gIBSCBS` required by CST 000: the item base with the rates of the year. */
+function gIbsCbsGroup(item: NfeDraftItem, rates: TestPhaseRates): XmlNode {
+  const v = gIbsCbsItemValues(item, rates);
+  return {
+    vBC: centsToString(v.vBC),
+    gIBSUF: { pIBSUF: rates.pIBSUF, vIBSUF: centsToString(v.vIBSUF) },
+    gIBSMun: { pIBSMun: rates.pIBSMun, vIBSMun: centsToString(v.vIBSMun) },
+    vIBS: centsToString(v.vIBSUF + v.vIBSMun),
+    gCBS: { pCBS: rates.pCBS, vCBS: centsToString(v.vCBS) },
   };
 }
 
@@ -70,12 +124,13 @@ function zeroRatedGroup(item: NfeDraftItem): XmlNode {
 export function simplesItemGroup(
   item: NfeDraftItem,
   config: NfeIbsCbsSimples,
+  rates: TestPhaseRates,
 ): XmlNode {
   const values = simplesItemValues(item, config);
   return {
     CST: SIMPLES_IBS_CBS_CST,
     cClassTrib: SIMPLES_IBS_CBS_CCLASSTRIB,
-    gIBSCBS: zeroRatedGroup(item),
+    gIBSCBS: gIbsCbsGroup(item, rates),
     gTribSN: {
       gIBSSN: {
         pIBSSN: config.pIBSSN,
@@ -90,36 +145,43 @@ export function simplesItemGroup(
 }
 
 /**
- * `total/IBSCBSTot`: `vBCIBSCBS` is the sum of the item bases (rejection 1076), the IBS and CBS
- * totals are zero like the items, and `gTribSN` is the sum of the items (rejections 1275, 1277
- * and 1284).
+ * `total/IBSCBSTot`: every value is the sum of the items: `vBCIBSCBS` (1076), IBS UF, IBS Municipal,
+ * IBS and CBS (1080, 1084, 1085 and the CBS ones) and `gTribSN` (1275, 1277 and 1284).
  */
 export function simplesTotalGroup(
   items: NfeDraftItem[],
   config: NfeIbsCbsSimples,
+  rates: TestPhaseRates,
 ): XmlNode {
-  let vBC = 0;
-  let vIBSSN = 0;
-  let vCBSSN = 0;
+  const sum = { vBC: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vIBSSN: 0, vCBSSN: 0 };
   for (const item of items) {
-    const values = simplesItemValues(item, config);
-    vBC += simplesBaseCents(item);
-    vIBSSN += values.vIBSSN;
-    vCBSSN += values.vCBSSN;
+    const sn = simplesItemValues(item, config);
+    const g = gIbsCbsItemValues(item, rates);
+    sum.vBC += g.vBC;
+    sum.vIBSUF += g.vIBSUF;
+    sum.vIBSMun += g.vIBSMun;
+    sum.vCBS += g.vCBS;
+    sum.vIBSSN += sn.vIBSSN;
+    sum.vCBSSN += sn.vCBSSN;
   }
+  const { vIBSSN, vCBSSN } = sum;
   return {
-    vBCIBSCBS: centsToString(vBC),
+    vBCIBSCBS: centsToString(sum.vBC),
     gIBS: {
-      gIBSUF: { vDif: ZERO, vDevTrib: ZERO, vIBSUF: ZERO },
-      gIBSMun: { vDif: ZERO, vDevTrib: ZERO, vIBSMun: ZERO },
-      vIBS: ZERO,
+      gIBSUF: { vDif: ZERO, vDevTrib: ZERO, vIBSUF: centsToString(sum.vIBSUF) },
+      gIBSMun: {
+        vDif: ZERO,
+        vDevTrib: ZERO,
+        vIBSMun: centsToString(sum.vIBSMun),
+      },
+      vIBS: centsToString(sum.vIBSUF + sum.vIBSMun),
       vCredPres: ZERO,
       vCredPresCondSus: ZERO,
     },
     gCBS: {
       vDif: ZERO,
       vDevTrib: ZERO,
-      vCBS: ZERO,
+      vCBS: centsToString(sum.vCBS),
       vCredPres: ZERO,
       vCredPresCondSus: ZERO,
     },
