@@ -9,6 +9,7 @@ import {
   inputFixture,
   issuerFixture,
 } from '../../testing/draft-fixture';
+import { NfeIbsCbsRatesUnknownError } from './ibs-cbs-simples.group';
 import { NfeXmlBuilder } from './nfe-xml-builder';
 
 /** NT 2026.005 item 2.3, "Simples Nacional sem Regime Regular do IBS/CBS" (CRT 1). */
@@ -33,11 +34,12 @@ const build = (
   issuer: Partial<NfeIssuer>,
   tpAmb: 1 | 2 = 2,
   input: NfeInput = INPUT,
+  issuedAt = '2026-12-02T10:00:00-03:00',
 ) =>
   NfeXmlBuilder.for(buildDraft(input, issuerFixture(issuer), SETTINGS, 'test'))
     .withNumber(1, 10)
     .withCnf('12345678')
-    .withIssuedAt('2026-12-02T10:00:00-03:00')
+    .withIssuedAt(issuedAt)
     .withVerProc('RGNotas 0.0.1')
     .withTpAmb(tpAmb)
     .build();
@@ -72,16 +74,17 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
     const { det, total } = parse(built.xml).NFe.infNFe;
     expect(det.map((d) => d.prod.cAtivSN)).toEqual(['01', '01']);
     // Item 1: 20.00 - 1.00 + 0.50 = 19.50 -> IBS 0.0195 (0.02), CBS 0.1755 (0.18).
-    // CST 000 requires gIBSCBS (SEFAZ 1022): the item base with zero rates.
+    // CST 000 requires gIBSCBS (SEFAZ 1022) with the 2026 rates (SEFAZ 1026: IBS UF 0.1%,
+    // IBS Municipal 0%, CBS 0.9%): 19.50 -> IBS UF 0.0195 (0.02), CBS 0.1755 (0.18).
     expect(det[0].imposto.IBSCBS).toEqual({
       CST: '000',
       cClassTrib: '000001',
       gIBSCBS: {
         vBC: '19.50',
-        gIBSUF: { pIBSUF: '0.00', vIBSUF: '0.00' },
+        gIBSUF: { pIBSUF: '0.10', vIBSUF: '0.02' },
         gIBSMun: { pIBSMun: '0.00', vIBSMun: '0.00' },
-        vIBS: '0.00',
-        gCBS: { pCBS: '0.00', vCBS: '0.00' },
+        vIBS: '0.02',
+        gCBS: { pCBS: '0.90', vCBS: '0.18' },
       },
       gTribSN: {
         gIBSSN: { pIBSSN: '0.1000', vIBSSN: '0.02' },
@@ -95,23 +98,23 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
         gCBSSN: { vCBSSN: '0.90' },
       },
     });
-    // The totals are the sums of the items (rejections 1076, 1277 and 1284).
-    const zeroTotals = {
-      vDif: '0.00',
-      vDevTrib: '0.00',
-      vCredPres: '0.00',
-      vCredPresCondSus: '0.00',
-    };
+    // The totals are the sums of the items (rejections 1076, 1080, 1085, 1277 and 1284).
     expect(total.IBSCBSTot).toEqual({
       vBCIBSCBS: '119.49',
       gIBS: {
-        gIBSUF: { vDif: '0.00', vDevTrib: '0.00', vIBSUF: '0.00' },
+        gIBSUF: { vDif: '0.00', vDevTrib: '0.00', vIBSUF: '0.12' },
         gIBSMun: { vDif: '0.00', vDevTrib: '0.00', vIBSMun: '0.00' },
-        vIBS: '0.00',
+        vIBS: '0.12',
         vCredPres: '0.00',
         vCredPresCondSus: '0.00',
       },
-      gCBS: { ...zeroTotals, vCBS: '0.00' },
+      gCBS: {
+        vDif: '0.00',
+        vDevTrib: '0.00',
+        vCBS: '1.08',
+        vCredPres: '0.00',
+        vCredPresCondSus: '0.00',
+      },
       gTribSN: { vIBSSN: '0.12', vCBSSN: '1.08' },
     });
     expect(built.xml).not.toContain('tpRegimeIBSCBS');
@@ -164,6 +167,17 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
     const built = build({ crt: 1, ibsCbsSimples: SIMPLES }, 1);
     expect(built.xml).not.toContain('IBSCBS');
     expect(built.xml).not.toContain('cAtivSN');
+  });
+
+  it('refuses a year whose gIBSCBS rates are not known yet, instead of a SEFAZ rejection', () => {
+    expect(() =>
+      build(
+        { crt: 1, ibsCbsSimples: SIMPLES },
+        2,
+        INPUT,
+        '2027-01-04T10:00:00-03:00',
+      ),
+    ).toThrow(NfeIbsCbsRatesUnknownError);
   });
 
   it('uses the activity code of the company', () => {

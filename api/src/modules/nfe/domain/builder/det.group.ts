@@ -1,6 +1,11 @@
 import { centsToString } from '../totals';
 import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
-import { ibsCbsSimplesOf, simplesItemGroup } from './ibs-cbs-simples.group';
+import {
+  gIbsCbsRatesFor,
+  ibsCbsSimplesOf,
+  simplesItemGroup,
+  type TestPhaseRates,
+} from './ibs-cbs-simples.group';
 import {
   NFCE_HOMOLOGATION_ITEM_DESCRIPTION,
   type BuildContext,
@@ -88,6 +93,7 @@ function icms(item: NfeDraftItem): XmlNode {
 function imposto(
   item: NfeDraftItem,
   simples: NfeIbsCbsSimples | null,
+  rates: TestPhaseRates | null,
 ): XmlNode {
   return {
     vTotTrib: item.calc?.vTotTrib ?? undefined,
@@ -108,7 +114,8 @@ function imposto(
         vCOFINS: '0.00',
       },
     },
-    IBSCBS: simples ? simplesItemGroup(item, simples) : undefined,
+    IBSCBS:
+      simples && rates ? simplesItemGroup(item, simples, rates) : undefined,
   };
 }
 
@@ -119,6 +126,7 @@ function imposto(
 export function detGroup(ctx: BuildContext): XmlNode[] {
   const fixedText = ctx.draft.model === 65 && ctx.tpAmb === 2;
   const simples = ibsCbsSimplesOf(ctx);
+  const rates = simples ? gIbsCbsRatesFor(ctx.dhEmi) : null;
   return ctx.draft.items.map((item) => ({
     '@_nItem': String(item.nItem),
     prod: prod(
@@ -128,6 +136,6 @@ export function detGroup(ctx: BuildContext): XmlNode[] {
         : item.description,
       simples,
     ),
-    imposto: imposto(item, simples),
+    imposto: imposto(item, simples, rates),
   }));
 }

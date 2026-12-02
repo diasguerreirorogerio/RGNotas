@@ -1,7 +1,11 @@
 import { centsToString } from '../totals';
 import { approximateTaxesTotals } from '../fiscal/approximate-taxes-text';
 import type { BuildContext, XmlNode } from './context';
-import { ibsCbsSimplesOf, simplesTotalGroup } from './ibs-cbs-simples.group';
+import {
+  gIbsCbsRatesFor,
+  ibsCbsSimplesOf,
+  simplesTotalGroup,
+} from './ibs-cbs-simples.group';
 
 const ZERO = '0.00';
 
@@ -36,7 +40,7 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vTotTrib: approximateTaxesTotals(ctx.draft.items)?.vTotTrib,
     },
     IBSCBSTot: simples
-      ? simplesTotalGroup(ctx.draft.items, simples)
+      ? simplesTotalGroup(ctx.draft.items, simples, gIbsCbsRatesFor(ctx.dhEmi))
       : undefined,
   };
 }
