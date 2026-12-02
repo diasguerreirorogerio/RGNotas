@@ -34,18 +34,38 @@ describe('NFC-e URLs per UF', () => {
       expect(() => nfceUrlsFor(uf, tpAmb)).not.toThrow();
   });
 
-  it('urlChave fits the XSD (21 to 85) and every host is a .gov.br https', () => {
+  it('urlChave fits the XSD (21 to 85); hosts are .gov.br; the QR Code is https', () => {
     for (const byEnv of Object.values(NFCE_URLS))
       for (const urls of Object.values(byEnv)) {
         expect(urls.urlChave.length).toBeGreaterThanOrEqual(21);
         expect(urls.urlChave.length).toBeLessThanOrEqual(85);
-        for (const text of [urls.qrCode, urls.urlChave]) {
-          const url = new URL(text);
-          expect(url.protocol).toBe('https:');
+        const qr = new URL(urls.qrCode);
+        expect(qr.protocol).toBe('https:');
+        // urlChave is written as the UF publishes it: some UFs (GO) list it without a scheme.
+        const chave = new URL(
+          /^https?:\/\//.test(urls.urlChave)
+            ? urls.urlChave
+            : `https://${urls.urlChave}`,
+        );
+        expect(chave.protocol).not.toBe('http:');
+        for (const url of [qr, chave]) {
           expect(url.hostname.endsWith('.gov.br')).toBe(true);
-          expect(text.includes('?')).toBe(false);
+          expect(url.search).toBe('');
         }
       }
+  });
+
+  it('GO authorizes its own NFC-e and has the IT 2025.003 QR Code hosts', () => {
+    expect(UF_TABLE.GO.authorizer65).toBe('GO');
+    expect(nfceUrlsFor('GO', 2)).toEqual({
+      qrCode:
+        'https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.nfce.go.gov.br/post/ver/214413/consulta-nfc-e-homologacao',
+    });
+    expect(nfceUrlsFor('GO', 1)).toEqual({
+      qrCode: 'https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.sefaz.go.gov.br/nfce/consulta',
+    });
   });
 
   it('a UF without a line fails', () => {

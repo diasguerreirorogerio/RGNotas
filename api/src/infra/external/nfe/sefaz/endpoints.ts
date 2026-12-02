@@ -295,6 +295,22 @@ export const ENDPOINTS_65: EndpointRow[] = [
   row65('SP', 1, 'NfeConsultaProtocolo', 'https://nfce.fazenda.sp.gov.br/ws/NFeConsultaProtocolo4.asmx', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
   row65('SP', 1, 'NfeInutilizacao', 'https://nfce.fazenda.sp.gov.br/ws/NFeInutilizacao4.asmx', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
   row65('SP', 1, 'RecepcaoEvento', 'https://nfce.fazenda.sp.gov.br/ws/NFeRecepcaoEvento4.asmx', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // GO: SEFAZ-GO authorizes its own NFC-e on the same hosts as the NF-e (Portal da NFC-e/SVRS,
+  // "Relação de Serviços Web", read on 2026-12-02; matches nfephp-org/sped-nfe wsnfe_4.00_mod65.xml).
+  // GO homologação
+  row65('GO', 2, 'NfeStatusServico', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('GO', 2, 'NfeAutorizacao', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('GO', 2, 'NfeRetAutorizacao', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('GO', 2, 'NfeConsultaProtocolo', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('GO', 2, 'NfeInutilizacao', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('GO', 2, 'RecepcaoEvento', 'https://homolog.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // GO produção
+  row65('GO', 1, 'NfeStatusServico', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('GO', 1, 'NfeAutorizacao', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('GO', 1, 'NfeRetAutorizacao', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('GO', 1, 'NfeConsultaProtocolo', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('GO', 1, 'NfeInutilizacao', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('GO', 1, 'RecepcaoEvento', 'https://nfe.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
 ];
 
 /**

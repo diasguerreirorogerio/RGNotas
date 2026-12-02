@@ -292,7 +292,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`NFE_VALIDATION_FAILED`", l("Fields with problems; see `details` (path, code and message of each).", "Campos com problema; veja `details` (caminho, código e mensagem de cada um).")],
           ["`COMPANY_NFE_INCOMPLETE`", l("The company lacks address, IE or CRT; `details` lists them.", "Falta endereço, IE ou CRT na empresa; `details` lista o que falta.")],
           ["`STATE_REGISTRATION_INVALID`", l("The IE is not valid for the state of the company.", "A IE não vale para o estado da empresa.")],
-          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in RGNotas yet (today only SP). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na RGNotas (hoje só SP). A NF-e não tem esse limite.")],
+          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in RGNotas yet (today SP and GO). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na RGNotas (hoje SP e GO). A NF-e não tem esse limite.")],
           ["`NFE_PRODUCTION_DISABLED`", l("A live company asked for NF-e: production is not turned on yet. Use a test key.", "Uma empresa de produção pediu NF-e: a produção ainda não foi ligada. Use uma chave de teste.")],
           ["`CERTIFICATE_UNUSABLE`", l("The A1 certificate is expired or invalid.", "O certificado A1 está vencido ou inválido.")],
           ["`IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`, `IDEMPOTENCY_KEY_REUSED`", l("Missing header, wrong size, or one key used with two bodies.", "Cabeçalho ausente, tamanho errado ou uma chave usada com dois corpos.")],
