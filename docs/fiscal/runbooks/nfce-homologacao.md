@@ -32,16 +32,33 @@ passo da empresa (ou do contador), feito uma vez, no site da SEFAZ. Sem ele a SE
    desenvolvedor do sistema emissor **[não verificado]**; se valer onde você for ligar, a RGNotas pode precisar se
    cadastrar como desenvolvedor do emissor naquele estado.
 
+### Goiás (GO)
+
+- A SEFAZ-GO autoriza a própria NFC-e, nos mesmos endereços da NF-e (`homolog.sefaz.go.gov.br` e
+  `nfe.sefaz.go.gov.br`); fonte: Portal da NFC-e/SVRS, "Relação de Serviços Web", lida em 02/12/2026.
+- QR Code (Informe Técnico 2025.003): `https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe`
+  (homologação) e `https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe` (produção). O endereço antigo
+  (`nfe.sefaz.go.gov.br/nfeweb/...`) é recusado com a Rejeição 395.
+- Consulta por chave (`urlChave`), como a lista da ENCAT publica (sem `https://`):
+  `www.nfce.go.gov.br/post/ver/214413/consulta-nfc-e-homologacao` (homologação) e
+  `www.sefaz.go.gov.br/nfce/consulta` (produção) **[fonte secundária: nfephp-org/sped-nfe]**. Se a SEFAZ-GO
+  recusar por divergência da consulta por chave, ajuste em `api/src/infra/external/nfe/sefaz/nfce-urls.ts`.
+- **Versão do QR Code em produção [não verificado]:** a RGNotas só gera o QR Code v3 (sem CSC). Referências
+  marcam a produção de GO ainda com v2 (com CSC). Antes de ligar `NFE_PRODUCTION_ENABLED`, confirme se a
+  SEFAZ-GO aceita o v3 em produção; em homologação usa-se o v3.
+- Credenciamento da IE para NFC-e: pelo portal da SEFAZ-GO (Secretaria da Economia), feito pela empresa ou pelo
+  contador, em homologação e depois em produção.
+
 ## Quem pode emitir
 
-Toda conta, em homologação, para empresas de SP. Não há tela, rota de admin nem SQL de liberação.
+Toda conta, em homologação, para empresas de SP e de GO. Não há tela, rota de admin nem SQL de liberação.
 
 A empresa `test` precisa de endereço completo, IE (credenciada), CRT e certificado A1, como na NF-e, e da
 série da NFC-e se não for a 1.
 
-A **segunda UF** (as que a SVRS atende no modelo 65) **fica sem endereço** até haver fonte oficial da tabela de
-UFs e das URLs do QR Code dela: a lista de quem tem ambiente próprio em NFC-e (SP, PR, MG, GO, MT, MS e AM)
-veio de fonte secundária. Não invente.
+As **demais UFs** ficam sem endereço até haver fonte oficial do autorizador e das URLs do QR Code delas.
+O Portal da NFC-e/SVRS lista como autorizadores próprios AM, GO, MS, MT, PR, RS e SP; as outras usam a SVRS.
+Não invente.
 
 ## Roteiro de homologação (SP)
 

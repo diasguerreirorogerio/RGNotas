@@ -11,8 +11,9 @@ export interface UfInfo {
   /** Authority that serves model 55 for this UF. */
   authorizer55: AuthorityId;
   /**
-   * Authority that serves model 65 (NFC-e) for this UF. Only SP is verified (its own NFC-e
-   * services, https://portal.fazenda.sp.gov.br/servicos/nfce/Paginas/WebServices.aspx). The other
+   * Authority that serves model 65 (NFC-e) for this UF. Verified: SP (its own NFC-e services,
+   * https://portal.fazenda.sp.gov.br/servicos/nfce/Paginas/WebServices.aspx) and GO (its own
+   * services, Portal da NFC-e/SVRS "Relação de Serviços Web", read on 2026-12-02). The other
    * UFs say SVRS **[não verificado]**; no SVRS model 65 endpoint exists yet, so they fail with
    * `AuthorityNotConfiguredError` until a UF is added with its own homologation.
    */
@@ -90,7 +91,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   GO: {
     cUF: '52',
     authorizer55: 'GO',
-    authorizer65: 'SVRS',
+    authorizer65: 'GO',
     utcOffset: '-03:00',
     svc: 'SVCRS',
   },

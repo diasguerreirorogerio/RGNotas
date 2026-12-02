@@ -200,9 +200,10 @@ describe('PortalReachabilityMonitor', () => {
         'nfe-svcan-2': true,
         'nfe-svcrs-2': true,
       });
-      // Every UF has its NF-e authority; only the UFs with NFC-e addresses (SP) have a NFC-e one.
+      // Every UF has its NF-e authority; only the UFs with NFC-e addresses (GO, SP) have a NFC-e one.
       const names = Object.keys(results.authorities ?? {});
-      expect(names.filter((name) => name.startsWith('nfce-'))).toEqual([
+      expect(names.filter((name) => name.startsWith('nfce-')).sort()).toEqual([
+        'nfce-go-2',
         'nfce-sp-2',
       ]);
       expect(names.some((name) => name.endsWith('-1'))).toBe(false);

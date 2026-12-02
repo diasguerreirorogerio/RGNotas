@@ -92,13 +92,16 @@ describe('ENDPOINTS', () => {
 });
 
 describe('ENDPOINTS_65', () => {
-  it('has the six services for SP in both environments, all model 65, on .gov.br hosts', () => {
-    for (const tpAmb of [1, 2])
-      expect(
-        ENDPOINTS_65.filter((e) => e.tpAmb === tpAmb && e.authority === 'SP')
-          .map((e) => e.service)
-          .sort(),
-      ).toEqual([...SERVICES].sort());
+  it('has the six services for SP and GO in both environments, all model 65, on .gov.br hosts', () => {
+    for (const authority of ['SP', 'GO'])
+      for (const tpAmb of [1, 2])
+        expect(
+          ENDPOINTS_65.filter(
+            (e) => e.tpAmb === tpAmb && e.authority === authority,
+          )
+            .map((e) => e.service)
+            .sort(),
+        ).toEqual([...SERVICES].sort());
     for (const e of ENDPOINTS_65) {
       expect(e.model).toBe(65);
       expect(new URL(e.url).hostname.endsWith('.gov.br')).toBe(true);
@@ -243,6 +246,31 @@ describe('TableAuthorityEndpointResolver', () => {
     expect(r.soapAction).toBe(
       'http://www.portalfiscal.inf.br/nfe/wsdl/NFeStatusServico4/nfeStatusServicoNF',
     );
+  });
+
+  it('resolves a GO NFC-e (also off-line) to the SEFAZ-GO model 65 rows', () => {
+    for (const tpEmis of [1, 9] as const) {
+      const r = resolver.resolve({
+        tpAmb: 2,
+        model: 65,
+        tpEmis,
+        uf: 'GO',
+        service: 'NfeAutorizacao',
+      });
+      expect(r.authority).toBe('GO');
+      expect(r.url).toBe(
+        'https://homolog.sefaz.go.gov.br/nfe/services/NFeAutorizacao4',
+      );
+    }
+    expect(
+      resolver.resolve({
+        tpAmb: 1,
+        model: 65,
+        tpEmis: 1,
+        uf: 'GO',
+        service: 'RecepcaoEvento',
+      }).url,
+    ).toBe('https://nfe.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4');
   });
 
   it('resolves RJ to SVRS', () => {
