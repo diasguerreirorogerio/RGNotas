@@ -111,6 +111,7 @@ Registre o resultado de cada um (e corrija o código se a SEFAZ discordar):
    chave (`urlChave`) da tabela por UF abrem a nota.
 5. **`idDest`.** Na NFC-e vale sempre `1` (operação interna). Confirme.
 6. **Cancelamento.** O cStat de "fora do prazo" (501) e a mensagem exata, para a dica ficar certa.
+   **Conferido em GO (02/12/2026):** 501, "Rejeição: Prazo de cancelamento superior ao previsto na Legislação".
 7. **Cartão e Pix.** Os `tPag` aceitos e o que a SEFAZ exige em `card` (integrado ou não) para Pix e cartão.
 8. **`indPres` 4.** A SEFAZ exige o destinatário completo (rejeição 787) e, a partir de agosto de 2026, o
    endereço em toda venda não presencial **[não verificado]**: confira com uma venda de entrega.
@@ -152,9 +153,12 @@ Empresa Supermercado Delmondes (CRT 1, IE habilitada), pelo MCP, com o IBS/CBS d
 | Carta de correção na NF-e | Registrada (cStat 135, protocolo 152260028068183) |
 | Carta de correção na NFC-e | Recusada antes do envio (`INVOICE_OPERATION_NOT_SUPPORTED`) |
 | IBS/CBS do Simples | 1022 sem `gIBSCBS` (corrigido no #34), 1026 com alíquota zero (corrigido no #35), depois autorizada |
+| Cancelamento da NFC-e dentro de 30 minutos (nº 6) | Cancelada (cStat 135) |
+| Cancelamento da NFC-e fora do prazo (nº 5) | Recusado: **501**, "Prazo de cancelamento superior ao previsto na Legislação"; a nota volta a `authorized` com a dica de 30 minutos |
+| Cancelamento da NF-e (nº 2) | Cancelada (cStat 135) |
+| Inutilização da NFC-e, série 1, nº 3 a 4 | Homologada, depois de descartar as duas notas rejeitadas; a lacuna sumiu de `number-gaps` |
 
-Ainda a fazer: cancelamento dentro e fora dos 30 minutos, inutilização (números 3 e 4 da série 1 da NFC-e
-foram rejeitados), leitura do QR Code no celular e conferência dos DANFE/DANFCE.
+Ainda a fazer pelo dono: ler o QR Code do DANFCE no celular e conferir os PDFs (DANFCE e DANFE).
 
 **Autorização assíncrona:** a NT 2023.002 v1.02 elimina a autorização assíncrona em 05/04/2027. A RGNotas já
 envia síncrono (`indSinc` 1) e só consulta o recibo se a SEFAZ responder 103/105, então nada muda.
@@ -167,8 +171,9 @@ confirmar, registre aqui a decisão e a data.
 
 **Atualização de 02/12/2026:** a NT 2023.002 v1.02 (27/10/2026) desativou o serviço de inutilização da NF-e e
 da NFC-e no Acre, na Bahia e em São Paulo em 11/11/2026, nos termos desses Ajustes: o pedido volta com a
-rejeição 998 ("Serviço Desativado") ou HTTP 404. Goiás e os demais estados continuam com o serviço. Falta
-a RGNotas deixar de sugerir a inutilização para empresas de AC, BA e SP.
+rejeição 998 ("Serviço Desativado") ou HTTP 404. Goiás e os demais estados continuam com o serviço. A RGNotas
+recusa o pedido de empresas desses três estados antes de assinar, com `422 INUTILIZATION_NOT_AVAILABLE_IN_UF`
+(`INUTILIZATION_DISABLED_UFS` em `nfe-errors.ts`).
 
 ## Produção por estado
 
