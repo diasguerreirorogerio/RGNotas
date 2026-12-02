@@ -43,9 +43,13 @@ passo da empresa (ou do contador), feito uma vez, no site da SEFAZ. Sem ele a SE
   `www.nfce.go.gov.br/post/ver/214413/consulta-nfc-e-homologacao` (homologação) e
   `www.sefaz.go.gov.br/nfce/consulta` (produção) **[fonte secundária: nfephp-org/sped-nfe]**. Se a SEFAZ-GO
   recusar por divergência da consulta por chave, ajuste em `api/src/infra/external/nfe/sefaz/nfce-urls.ts`.
-- **Versão do QR Code em produção [não verificado]:** a RGNotas só gera o QR Code v3 (sem CSC). Referências
-  marcam a produção de GO ainda com v2 (com CSC). Antes de ligar `NFE_PRODUCTION_ENABLED`, confirme se a
-  SEFAZ-GO aceita o v3 em produção; em homologação usa-se o v3.
+- **Versão do QR Code em produção (conferido em 02/12/2026):** a RGNotas só gera o QR Code v3 (sem CSC), e isso
+  basta em GO. A NT 2025.001 (v1.03, Portal da NF-e) marca a implantação do QR Code v3 em produção "até
+  01/09/2025" e, na v1.01, removeu a regra ZX02-220 (rejeição 407, "UF não aceita esta versão") "considerando
+  que todas as UF irão disponibilizar o layout do qrCode v3". A SEFAZ-GO autorizou em homologação as NFC-e
+  com QR Code v3 (nº 5 e 6 da série 1 em 02/12/2026). O CSC só é exigido pelo QR Code v1 e v2 (ZX02-300).
+  Se a primeira nota de produção voltar com a rejeição 407, pare (`NFE_PRODUCTION_ENABLED=false`) e avise:
+  seria preciso implementar o v2 com CSC.
 - Credenciamento da IE para NFC-e: pelo portal da SEFAZ-GO (Secretaria da Economia), feito pela empresa ou pelo
   contador, em homologação e depois em produção.
 
@@ -135,11 +139,36 @@ Antes de liberar em produção, na homologação de SP:
 Quem decide ligar a opção automática é a empresa (painel, "Emitir em contingência off-line automaticamente"):
 a nota já está com o consumidor e pode ser rejeitada depois.
 
+## Aceite em GO (homologação, 02/12/2026)
+
+Empresa Supermercado Delmondes (CRT 1, IE habilitada), pelo MCP, com o IBS/CBS do Simples ligado
+(IBS 0,10%, CBS 0,90%):
+
+| Passo | Resultado |
+|---|---|
+| NFC-e sem consumidor, Pix/dinheiro | Autorizada (nº 5, cStat 100, protocolo 152260028068180) |
+| NFC-e com CPF e cartão (`tPag` 03, `tBand` 01) | Autorizada (nº 6, cStat 100, protocolo 152260028068182) |
+| NF-e para consumidor com CPF | Autorizada (nº 2, cStat 100, protocolo 152260028068155) |
+| Carta de correção na NF-e | Registrada (cStat 135, protocolo 152260028068183) |
+| Carta de correção na NFC-e | Recusada antes do envio (`INVOICE_OPERATION_NOT_SUPPORTED`) |
+| IBS/CBS do Simples | 1022 sem `gIBSCBS` (corrigido no #34), 1026 com alíquota zero (corrigido no #35), depois autorizada |
+
+Ainda a fazer: cancelamento dentro e fora dos 30 minutos, inutilização (números 3 e 4 da série 1 da NFC-e
+foram rejeitados), leitura do QR Code no celular e conferência dos DANFE/DANFCE.
+
+**Autorização assíncrona:** a NT 2023.002 v1.02 elimina a autorização assíncrona em 05/04/2027. A RGNotas já
+envia síncrono (`indSinc` 1) e só consulta o recibo se a SEFAZ responder 103/105, então nada muda.
+
 ## Inutilização em SP: pendência
 
 A inutilização continua **sendo sugerida** (lacunas e número perdido) até o contador confirmar os Ajustes
 SINIEF 38/2026 e 40/2026, que podem mudar a regra em SP. Nenhum código muda por isso. Quando o contador
 confirmar, registre aqui a decisão e a data.
+
+**Atualização de 02/12/2026:** a NT 2023.002 v1.02 (27/10/2026) desativou o serviço de inutilização da NF-e e
+da NFC-e no Acre, na Bahia e em São Paulo em 11/11/2026, nos termos desses Ajustes: o pedido volta com a
+rejeição 998 ("Serviço Desativado") ou HTTP 404. Goiás e os demais estados continuam com o serviço. Falta
+a RGNotas deixar de sugerir a inutilização para empresas de AC, BA e SP.
 
 ## Produção por estado
 
