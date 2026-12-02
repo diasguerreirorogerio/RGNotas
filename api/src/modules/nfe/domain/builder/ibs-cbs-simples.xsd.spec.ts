@@ -72,9 +72,17 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
     const { det, total } = parse(built.xml).NFe.infNFe;
     expect(det.map((d) => d.prod.cAtivSN)).toEqual(['01', '01']);
     // Item 1: 20.00 - 1.00 + 0.50 = 19.50 -> IBS 0.0195 (0.02), CBS 0.1755 (0.18).
+    // CST 000 requires gIBSCBS (SEFAZ 1022): the item base with zero rates.
     expect(det[0].imposto.IBSCBS).toEqual({
       CST: '000',
       cClassTrib: '000001',
+      gIBSCBS: {
+        vBC: '19.50',
+        gIBSUF: { pIBSUF: '0.00', vIBSUF: '0.00' },
+        gIBSMun: { pIBSMun: '0.00', vIBSMun: '0.00' },
+        vIBS: '0.00',
+        gCBS: { pCBS: '0.00', vCBS: '0.00' },
+      },
       gTribSN: {
         gIBSSN: { pIBSSN: '0.1000', vIBSSN: '0.02' },
         gCBSSN: { pCBSSN: '0.9000', vCBSSN: '0.18' },
@@ -87,12 +95,25 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
         gCBSSN: { vCBSSN: '0.90' },
       },
     });
-    // The total is the sum of the items (rejections 1277 and 1284), with no gIBSCBS base.
+    // The totals are the sums of the items (rejections 1076, 1277 and 1284).
+    const zeroTotals = {
+      vDif: '0.00',
+      vDevTrib: '0.00',
+      vCredPres: '0.00',
+      vCredPresCondSus: '0.00',
+    };
     expect(total.IBSCBSTot).toEqual({
-      vBCIBSCBS: '0.00',
+      vBCIBSCBS: '119.49',
+      gIBS: {
+        gIBSUF: { vDif: '0.00', vDevTrib: '0.00', vIBSUF: '0.00' },
+        gIBSMun: { vDif: '0.00', vDevTrib: '0.00', vIBSMun: '0.00' },
+        vIBS: '0.00',
+        vCredPres: '0.00',
+        vCredPresCondSus: '0.00',
+      },
+      gCBS: { ...zeroTotals, vCBS: '0.00' },
       gTribSN: { vIBSSN: '0.12', vCBSSN: '1.08' },
     });
-    expect(built.xml).not.toContain('gIBSCBS');
     expect(built.xml).not.toContain('tpRegimeIBSCBS');
     await passesXsd(built);
   });
