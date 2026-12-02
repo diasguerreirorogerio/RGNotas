@@ -32,7 +32,7 @@ Data: 2026-11-23. Escopo: mapear o impacto e preparar a virada. Este documento n
 
 ## 4. Como a RGNotas está hoje
 
-- **Onde o layout é escolhido:** `FISCAL_DPS_LAYOUT` (`rtc-v1.01` padrão, `nt009-r1` ou `auto`) em `api/src/infra/config/env.schema.ts:318`. A regra está em `api/src/modules/invoice/domain/fiscal/dps/dps-layout.ts` (`resolveDpsLayout`; corte padrão `2026-12-01T00:00:00-03:00` via `FISCAL_NT009_CUTOVER_AT`; decidido pelo `dhEmi` de cada nota). O mesmo resolvedor roda no montador (`dps-builder.ts:210-270`) e no cliente da lib (`api/src/infra/external/nfse/open-nfse.provider.ts:159-168`).
+- **Onde o layout é escolhido:** `FISCAL_DPS_LAYOUT` (`rtc-v1.01` padrão, `nt009-r1` ou `auto`) em `api/src/infra/config/env.schema.ts:318`. A regra está em `api/src/modules/invoice/domain/fiscal/dps/dps-layout.ts` (`resolveDpsLayout`; corte padrão `2026-12-07T00:00:00-03:00` via `FISCAL_NT009_CUTOVER_AT`; decidido pelo `dhEmi` de cada nota). O mesmo resolvedor roda no montador (`dps-builder.ts:210-270`) e no cliente da lib (`api/src/infra/external/nfse/open-nfse.provider.ts:159-168`).
 - **Trava de segurança:** `nt009-r1` explícito só sobe com `NFSE_SEFIN_ENVIRONMENT=restricted` (`env.schema.ts:490-502`). O layout está registrado como `restricted_and_scheduled`, e não `in_production` (`dps-layout.ts:20`).
 - **Lib `open-nfse`:** cópia em `vendor/open-nfse` (fork `corvo-technology/open-nfse`, commit `e3c2ee2`), usada pela API via `file:../vendor/open-nfse`. No npm, a última versão é `0.11.1` (`next` = `0.12.0-rc.1`, de 03/11/2026); **nenhuma das duas tem a NT 009**. O fork vem de `Fm-s/open-nfse`; não achamos issue nem PR de NT 009 abertos no fork. O fork traz o XSD `schemas/1.01-prodrest-20261020` e o tipo de layout `'v1.01' | 'nt009-r1'`.
 - **O que a lib faz no `nt009-r1`** (`src/nfse/build-xml.ts` e `parse-xml.ts` do fork): `finNFSe` sobe para `infDPS`; `CST` e `cClassTrib` ficam direto em `IBSCBS/valores/trib`; `vDedRed` vira `vAjusteBC`; ao ler uma NFS-e, aceita os nomes novos e antigos (`vCalcAjusteBCISSQN` entra como `vCalcDR`). **O que ela recusa:** grupo `imovel` reestruturado, `gReeRepRes` e dedução por documentos.
@@ -99,3 +99,20 @@ Legenda: esforço S (até 1 dia), M (2 a 4 dias), L (mais de 4 dias). "Dia 1" = 
 ## 8. Decisão de 25/11/2026
 
 O dono decidiu **manter o layout `rtc-v1.01`** (o atual) em 01/12/2026. A troca para `nt009-r1` só acontece depois que o XSD oficial de produção for publicado e testado na Produção Restrita. A tolerância vai até 31/12/2026. Os lembretes ficam em [`fiscal-dates.json`](fiscal-dates.json).
+
+## 9. Atualização de 02/12/2026
+
+Respostas às perguntas da seção 7, conforme o portal oficial da NFS-e:
+
+- **Pergunta 1 (layout antigo):** a produção continua na **NT 004 + NT 007** até as releases da NT 009 entrarem em produção. O CGNFS-e recomenda manter as emissões na NT 004 até lá. Não achamos data de fim de aceitação do layout antigo. Fonte: <https://www.gov.br/nfse/pt-br/noticias/nfs-e-nacional-confira-oas-rientacoes-sobre-leiaute-em-producao-regras-de-preenchimento-de-ibs-cbs-e-status-da-nota-tecnica-009>
+- **Pergunta 7 (cronograma):** a data mudou. Pela notícia de 27/11/2026, as **releases 1, 2 e 3 entram em produção em 07/12/2026** e a **release 4 (Simples Nacional, item 2.4) em 24/12/2026**. Fonte: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-disponibilizado-no-ambiente-de-testes-o-release-2-das-evolucoes-da-nota-tecnica-009>
+- **Pergunta 2 (XSD):** o pacote vigente da Produção Restrita é o de **20261124** (cobre a release 2: `indDest`/`dest` em `infDPS` etc.). O vendor `open-nfse` já valida o layout `nt009-r1` contra ele (`vendor/open-nfse/schemas/1.01-prodrest-20261124`, idêntico ao pacote oficial baixado em 02/12/2026). Não há XSD de produção separado publicado.
+- **Pergunta 3 (anexo):** a página RTC lista agora o Anexo VI **v1.04.01** e o Anexo VII **v1.03.00**, os dois como NT 009 v1.01. Não há mais divergência.
+- **Pergunta 9 (tolerância IBS/CBS):** o ADN **não rejeita** a falta do grupo IBS/CBS; se o grupo for informado, todos os campos ficam obrigatórios. O Ato Conjunto RFB/CGIBS nº 7/2026 (DOU de 13/11/2026) adiou a obrigatoriedade na NFS-e de 01/12/2026 para **01/01/2027** e **01/03/2027**, conforme o serviço. Fonte: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs>
+
+Mudanças feitas:
+
+- O corte padrão de `FISCAL_NT009_CUTOVER_AT` passou de `2026-12-01T00:00:00-03:00` para **`2026-12-07T00:00:00-03:00`**. Só vale com `FISCAL_DPS_LAYOUT=auto`; o padrão continua `rtc-v1.01`.
+- A decisão da seção 8 continua: trocar o layout só depois de testar `nt009-r1` na Produção Restrita.
+
+Ainda em aberto: os grupos da release 3 (condomínios, representantes, série na chave) e da release 4 (Simples Nacional) não estão no montador, e partes do `nt009-r1` ainda recusam a montagem (`comExt`, `imovel`, dedução por documentos, `gReeRepRes`; ver `vendor/open-nfse/src/nfse/build-xml.ts`).

@@ -1,12 +1,22 @@
 [
   {
-    "date": "2026-12-01",
-    "title": "Virada do layout da NT 009 (DPS)",
-    "what": "A NT 009 passa a valer em produção. Com FISCAL_DPS_LAYOUT=auto a API ligaria o layout nt009-r1 à 00:00 de 01/12. Decisão do dono em 25/11/2026: manter rtc-v1.01 (layout atual) até o XSD oficial de produção sair e ser testado na homologação. A tolerância vai até 31/12/2026.",
+    "date": "2026-12-07",
+    "title": "Virada do layout da NT 009 (DPS), releases 1 a 3",
+    "what": "Pelo cronograma do CGNFS-e (27/11/2026), as releases 1 a 3 da NT 009 entram em produção em 07/12/2026; até lá a produção segue NT 004 + NT 007. Com FISCAL_DPS_LAYOUT=auto a API liga o layout nt009-r1 à 00:00 de 07/12 (FISCAL_NT009_CUTOVER_AT). Decisão do dono: manter rtc-v1.01 até testar nt009-r1 na Produção Restrita. O ADN não rejeita a falta do grupo IBS/CBS.",
     "who": "Todas as empresas que emitem NFS-e pela RGNotas.",
-    "check": "Ver se o XSD oficial de produção da NT 009 foi publicado. Testar o layout nt009-r1 na produção restrita antes de trocar FISCAL_DPS_LAYOUT.",
+    "check": "Testar nt009-r1 na Produção Restrita (XSD 20261124). Ver se saiu um XSD de produção diferente do de 20261124. Só então trocar FISCAL_DPS_LAYOUT para auto ou nt009-r1.",
     "sources": [
       "api/src/modules/invoice/domain/fiscal/dps/dps-layout.ts",
+      "docs/fiscal/nt-009-prontidao.md"
+    ]
+  },
+  {
+    "date": "2026-12-24",
+    "title": "NT 009 release 4 (Simples Nacional) em produção",
+    "what": "A release 4 da NT 009 (item 2.4, grupos do Simples Nacional na DPS) entra em produção. A RGNotas ainda não monta esses grupos.",
+    "who": "Empresas do Simples Nacional e MEI que emitem NFS-e.",
+    "check": "Conferir o XSD da release 4 e se os grupos do Simples são obrigatórios a partir dela ou só a partir de 2027.",
+    "sources": [
       "docs/fiscal/nt-009-prontidao.md"
     ]
   },

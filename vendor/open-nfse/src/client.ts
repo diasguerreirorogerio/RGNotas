@@ -167,8 +167,8 @@ export interface NfseClientConfig {
   readonly retryPolicy?: RetryPolicy;
   /**
    * Leiaute de DPS padrão deste cliente (emissão, lote e substituição). Default
-   * `'v1.01'` (produção até 30/11/2026). Use `'nt009-r1'` para a NT 009 release 1
-   * (Produção Restrita; Produção em 01/12/2026). Pode ser sobrescrito por chamada
+   * `'v1.01'` (produção até 06/12/2026). Use `'nt009-r1'` para a NT 009 release 1
+   * (Produção Restrita; Produção em 07/12/2026). Pode ser sobrescrito por chamada
    * em `EmitOptions.layout`.
    */
   readonly dpsLayout?: DpsLayout;

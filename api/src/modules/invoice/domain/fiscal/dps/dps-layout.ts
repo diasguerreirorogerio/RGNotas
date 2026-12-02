@@ -18,11 +18,12 @@ export const XML_LAYOUT: Record<DpsLayout['id'], 'v1.01' | 'nt009-r1'> = {
  */
 export const ACTIVE_LAYOUTS: Record<string, DpsLayout> = {
   'rtc-v1.01': { id: 'rtc-v1.01', status: 'in_production' },
-  // Restricted XSD available; production XSD pending, rollout scheduled via auto.
+  // Restricted XSD 20261124 available; releases 1-3 go to production on 2026-12-07
+  // (CGNFS-e schedule of 2026-11-27), rollout scheduled via auto.
   'nt009-r1': { id: 'nt009-r1', status: 'restricted_and_scheduled' },
 };
 
-export const DEFAULT_NT009_CUTOVER_AT = '2026-12-01T00:00:00-03:00';
+export const DEFAULT_NT009_CUTOVER_AT = '2026-12-07T00:00:00-03:00';
 export type ConfiguredDpsLayout = DpsLayout['id'] | 'auto';
 export interface DpsLayoutPolicy {
   readonly cutoverAt?: string;
