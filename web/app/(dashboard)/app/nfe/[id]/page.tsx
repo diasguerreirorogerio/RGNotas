@@ -102,7 +102,7 @@ export default function NfeDetailPage() {
   return (
     <div className="flex max-w-[900px] flex-col gap-6">
       <PageHeader
-        title={nfe.number ? `${consumerNote ? "NFC-e" : t("title")} ${nfe.number}` : consumerNote ? "NFC-e" : t("title")}
+        title={nfe.number ? `${consumerNote ? "NFC-e" : "NF-e"} ${nfe.number}` : consumerNote ? "NFC-e" : "NF-e"}
         subtitle={`${nfe.id} · ${tn(`status.${nfe.status}`)}`}
         actions={
           <>
