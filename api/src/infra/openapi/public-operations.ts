@@ -128,6 +128,8 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'POST /invoices/{id}/discard',
   'POST /invoices/{id}/sync',
   'PUT /companies/{id}/nfe-settings',
+  'GET /companies/{id}/nfe-sequences',
+  'PUT /companies/{id}/nfe-sequences/{model}/{series}',
   'PUT /invoices/{id}',
 ]);
 
@@ -488,6 +490,25 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'Sets the NF-e settings of the company. The state registration is validated for the state of the company (422 `STATE_REGISTRATION_INVALID`); left out, the IE the SEFAZ has for the CNPJ is used when there is exactly one enabled (else 422 `STATE_REGISTRATION_REQUIRED`). The saved IE is checked at the SEFAZ cadastro: a refusal comes as `registrationWarning`, never as an error. Fields left out take their defaults.\n\nPermission: `nfe.documents.manage`.',
     ok: { 200: data(ref('NfeSettings')) },
+    errors: [422],
+  },
+  'GET /companies/{id}/nfe-sequences': {
+    id: 'companies_listNfeSequences',
+    tag: 'NF-e',
+    description:
+      'The NF-e (model 55) and NFC-e (model 65) numbering of the company, per series: the last number used and the number the next note takes. The default series of each model is always listed (next number 1 while unused).\n\nPermission: `nfe.documents.view`.',
+    ok: { 200: list(ref('NfeSequence')) },
+  },
+  'PUT /companies/{id}/nfe-sequences/{model}/{series}': {
+    id: 'companies_setNfeNextNumber',
+    tag: 'NF-e',
+    description:
+      'Sets the number the next note of an NF-e (`model` 55) or NFC-e (`model` 65) series takes, for a company that already issued notes in another system, so the SEFAZ does not see a repeated number (rejection 539). It only moves forward: a number already emitted, reserved by an attempt or inutilized in the series answers 422 `NFE_NUMBER_BELOW_CURRENT`, with the minimum accepted in `details[0].minimum`. The check and the change are one atomic step, safe against notes being issued at the same time. Each change goes to the account audit trail (`company.updated`, with the series and the old and new next number).\n\nPermission: `nfe.documents.manage`.',
+    paramDescriptions: {
+      model: '55 (NF-e) or 65 (NFC-e).',
+      series: 'The series, from 0 to 999.',
+    },
+    ok: { 200: data(ref('NfeSequence')) },
     errors: [422],
   },
   'POST /invoices/validate': {

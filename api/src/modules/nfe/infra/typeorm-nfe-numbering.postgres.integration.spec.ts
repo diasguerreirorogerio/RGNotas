@@ -207,4 +207,75 @@ describePostgres('NF-e numbering with real PostgreSQL', () => {
       inTransaction(() => numbering.reserveNext(scope(6))),
     ).rejects.toBeInstanceOf(NfeNumberingExhaustedError);
   });
+
+  it('setNext moves an empty series so the next note takes that number', async () => {
+    expect(
+      await inTransaction(() => numbering.setNext(scope(40), 1201)),
+    ).toEqual({ applied: true, previousLast: 0 });
+    expect(await inTransaction(() => numbering.reserveNext(scope(40)))).toEqual(
+      {
+        series: 40,
+        number: 1201,
+      },
+    );
+  });
+
+  it('setNext refuses a number already used and accepts the first free one', async () => {
+    await inTransaction(() => numbering.reserveNext(scope(41)));
+    await inTransaction(() => numbering.reserveNext(scope(41)));
+    for (const used of [1, 2])
+      expect(
+        await inTransaction(() => numbering.setNext(scope(41), used)),
+      ).toEqual({ applied: false, currentLast: 2 });
+    // 3 is already the next one: accepted without moving anything.
+    expect(await inTransaction(() => numbering.setNext(scope(41), 3))).toEqual({
+      applied: true,
+      previousLast: 2,
+    });
+    expect(await inTransaction(() => numbering.reserveNext(scope(41)))).toEqual(
+      {
+        series: 41,
+        number: 3,
+      },
+    );
+  });
+
+  it('setNext respects an inutilized range (raiseTo) and keeps the NFC-e apart', async () => {
+    await inTransaction(() => numbering.raiseTo(scope(42, 65), 30));
+    expect(
+      await inTransaction(() => numbering.setNext(scope(42, 65), 25)),
+    ).toEqual({ applied: false, currentLast: 30 });
+    expect(
+      await inTransaction(() => numbering.setNext(scope(42, 55), 25)),
+    ).toEqual({ applied: true, previousLast: 0 });
+  });
+
+  it('never repeats a number when emissions and changes of the next number race', async () => {
+    const work = Array.from({ length: 30 }, (_, i) =>
+      i % 3 === 0
+        ? inTransaction(() => numbering.setNext(scope(43), 10 + i)).then(
+            () => null,
+          )
+        : inTransaction(() => numbering.reserveNext(scope(43))).then(
+            (r) => r.number,
+          ),
+    );
+    const numbers = (await Promise.all(work)).filter(
+      (n): n is number => n !== null,
+    );
+    expect(new Set(numbers).size).toBe(numbers.length);
+    const next = await inTransaction(() => numbering.peekNext(scope(43)));
+    expect(next.number).toBeGreaterThan(Math.max(...numbers));
+  });
+
+  it('listForCompany returns each series with its last number', async () => {
+    await inTransaction(() => numbering.setNext(scope(44, 65), 7));
+    const rows = await numbering.listForCompany(tenant, company);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { model: 65, series: 44, lastNumber: 6 },
+        { model: 55, series: 40, lastNumber: 1201 },
+      ]),
+    );
+  });
 });

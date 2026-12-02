@@ -135,6 +135,11 @@ export const listNumberGaps = async (companyId?: string, signal?: AbortSignal) =
 /** With `check`, the SEFAZ cadastro is asked now and `readiness` is the live answer. */
 export const getNfeSettings = async (companyId: string, signal?: AbortSignal, check = false) => unwrap(await request<Envelope<NfeSettings>>(`/companies/${idPath(companyId)}/nfe-settings${check ? "?check=sefaz" : ""}`, { signal }));
 export const updateNfeSettings = async (companyId: string, input: NfeSettingsInput) => unwrap(await request<Envelope<NfeSettings>>(`/companies/${idPath(companyId)}/nfe-settings`, body(input, "PUT")));
+/** The numbering of one NF-e (55) or NFC-e (65) series of a company. */
+export interface NfeSequence { model: 55 | 65; type: "nfe" | "nfce"; series: number; /** Last number used: emitted, reserved by an attempt or inutilized (0 = none). */ lastNumber: number; nextNumber: number; isDefault: boolean }
+export const listNfeSequences = async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfeSequence[]>>(`/companies/${idPath(companyId)}/nfe-sequences`, { signal }));
+/** Moves the next number of a series forward; a number already used answers 422 NFE_NUMBER_BELOW_CURRENT (`details[0].minimum`). */
+export const setNfeNextNumber = async (companyId: string, model: 55 | 65, series: number, nextNumber: number) => unwrap(await request<Envelope<NfeSequence>>(`/companies/${idPath(companyId)}/nfe-sequences/${model}/${series}`, body({ nextNumber }, "PUT")));
 
 /** Waiting for the SEFAZ or for RGNotas: the detail page keeps looking while the note is in one of these. */
 export const NFE_PENDING: readonly NfeStatus[] = ["queued", "contingency_pending", "processing", "retry_pending", "reconciliation_required", "cancelling"];

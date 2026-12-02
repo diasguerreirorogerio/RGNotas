@@ -12,7 +12,7 @@ type Envelope<T> = { data: T };
 type ListBody<T> = { data: T[]; pagination?: { limit?: number; hasMore?: boolean; nextCursor?: string | null } };
 export interface PageParams { limit?: number; cursor?: string }
 export interface Page<T> { items: T[]; hasMore: boolean; nextCursor: string | null }
-export interface ApiErrorDetail { field: string; code: string; message: string }
+export interface ApiErrorDetail { field: string; code: string; message: string; /** Lowest value accepted, when the API says it (NFE_NUMBER_BELOW_CURRENT). */ minimum?: number }
 export function unwrap<T>(body: { data: T } | null): T {
   if (body && typeof body === "object" && "data" in body && (body as { data?: T }).data !== undefined) return (body as { data: T }).data;
   throw new ApiError(502, "Invalid response payload.");
