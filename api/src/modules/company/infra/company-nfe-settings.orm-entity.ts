@@ -107,6 +107,31 @@ export class CompanyNfeSettingsOrmEntity {
   })
   pCredSn!: string | null;
 
+  /** IBS/CBS of the Simples Nacional in the XML (NT 2026.005); off by default. */
+  @Column({ name: 'ibs_cbs_simples', type: 'boolean', default: false })
+  ibsCbsSimples!: boolean;
+
+  @Column({ name: 'c_ativ_sn', type: 'varchar', length: 2, default: '01' })
+  cAtivSn!: string;
+
+  @Column({
+    name: 'p_ibs_sn',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pIbsSn!: string | null;
+
+  @Column({
+    name: 'p_cbs_sn',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pCbsSn!: string | null;
+
   @Column({ name: 'nfce_csc_id', type: 'varchar', length: 6, nullable: true })
   nfceCscId!: string | null;
 

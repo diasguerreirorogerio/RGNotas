@@ -12492,6 +12492,15 @@ components:
       type: object
     NfeSettings:
       properties:
+        cAtivSN:
+          description: Simples Nacional activity code of the items.
+          enum:
+            - '01'
+            - '02'
+            - '03'
+            - '04'
+            - '90'
+          type: string
         companyId:
           format: uuid
           type: string
@@ -12531,6 +12540,11 @@ components:
           format: date-time
           nullable: true
           type: string
+        ibsCbsSimples:
+          description: >-
+            IBS/CBS of the Simples Nacional in the XML (NT 2026.005); off by default, CRT 1 only,
+            homologação only for now.
+          type: boolean
         missing:
           items:
             enum:
@@ -12555,8 +12569,20 @@ components:
           maximum: 999
           minimum: 0
           type: integer
+        pCBSSN:
+          description: Effective CBS rate of the Simples Nacional (percent).
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
         pCredSN:
           description: Credit rate of the Simples Nacional (percent); required to issue with CSOSN 101.
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
+        pIBSSN:
+          description: Effective IBS rate of the Simples Nacional (percent).
           maximum: 100
           minimum: 0
           nullable: true
@@ -12591,6 +12617,10 @@ components:
         - defaultNatOp
         - defaultCsosn
         - pCredSN
+        - ibsCbsSimples
+        - cAtivSN
+        - pIBSSN
+        - pCBSSN
         - defaultOrigin
         - defaultPisCst
         - defaultCofinsCst
@@ -14012,6 +14042,20 @@ components:
       type: object
     UpdateCompanyNfeSettings:
       properties:
+        cAtivSN:
+          default: '01'
+          description: >-
+            Simples Nacional activity code of the items (`cAtivSN`): 01 resale or sale of goods made
+            by the company (Anexo I), 02 other goods without ICMS (Anexo I), 03 and 04 the same with
+            incentive in the Zona Franca de Manaus (Anexo II), 90 not taxable. Left out, the saved
+            value stays.
+          enum:
+            - '01'
+            - '02'
+            - '03'
+            - '04'
+            - '90'
+          type: string
         crt:
           description: >-
             Tax regime code (CRT). Leave it out: it follows the tax regime of the company (Simples
@@ -14063,6 +14107,15 @@ components:
           maximum: 999
           minimum: 0
           type: number
+        ibsCbsSimples:
+          default: false
+          description: >-
+            Put the IBS/CBS of the Simples Nacional in the NF-e and NFC-e XML (NT 2026.005):
+            `cAtivSN` on each item, the `IBSCBS` group with CST 000, cClassTrib 000001 and
+            `gTribSN`, and the `IBSCBSTot` totals. Only for CRT 1 (the MEI never informs it) and,
+            for now, only in homologação. Turning it on needs `pIBSSN` and `pCBSSN` (else 422
+            `NFE_IBS_CBS_SIMPLES_INCOMPLETE`). Left out, the saved value stays.
+          type: boolean
         nfceAutoOffline:
           default: false
           deprecated: true
@@ -14077,6 +14130,15 @@ components:
           maximum: 999
           minimum: 0
           type: number
+        pCBSSN:
+          description: >-
+            Effective CBS rate of the Simples Nacional (`pCBSSN`), in percent, up to 4 decimals, as
+            the accountant informs. Left out, the saved value stays; `null` clears it.
+          example: 0.9
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
         pCredSN:
           description: >-
             Rate of the credit allowed by the Simples Nacional (`pCredSN`), in percent, up to 4
@@ -14084,6 +14146,17 @@ components:
             the value of the item times this rate). Left out, the saved value stays; `null` clears
             it.
           example: 1.25
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
+        pIBSSN:
+          description: >-
+            Effective IBS rate of the Simples Nacional (`pIBSSN`), in percent, up to 4 decimals, as
+            the accountant informs. `vIBSSN` is the value of the item (goods less discount plus
+            freight, insurance and other costs) times this rate. Left out, the saved value stays;
+            `null` clears it.
+          example: 0.1
           maximum: 100
           minimum: 0
           nullable: true

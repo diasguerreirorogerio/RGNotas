@@ -365,6 +365,28 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
           'Credit rate of the Simples Nacional (percent); required to issue with CSOSN 101.',
       }),
     ),
+    ibsCbsSimples: bool({
+      description:
+        'IBS/CBS of the Simples Nacional in the XML (NT 2026.005); off by default, CRT 1 only, homologação only for now.',
+    }),
+    cAtivSN: str({
+      enum: ['01', '02', '03', '04', '90'],
+      description: 'Simples Nacional activity code of the items.',
+    }),
+    pIBSSN: nullable(
+      num({
+        minimum: 0,
+        maximum: 100,
+        description: 'Effective IBS rate of the Simples Nacional (percent).',
+      }),
+    ),
+    pCBSSN: nullable(
+      num({
+        minimum: 0,
+        maximum: 100,
+        description: 'Effective CBS rate of the Simples Nacional (percent).',
+      }),
+    ),
     defaultOrigin: int({ minimum: 0, maximum: 8 }),
     defaultPisCst: str({ example: '49' }),
     defaultCofinsCst: str({ example: '49' }),

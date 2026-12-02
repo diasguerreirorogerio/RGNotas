@@ -1,4 +1,7 @@
-import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
+import type {
+  NfeCAtivSN,
+  NfeSettings,
+} from '@/modules/company/domain/nfe-settings';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
@@ -13,6 +16,16 @@ import {
   type NfeTotals,
 } from './totals';
 
+/**
+ * IBS/CBS of the Simples Nacional (NT 2026.005) the company turned on: the activity code of the items
+ * and the effective rates (percent, 4-place text) the accountant informs.
+ */
+export interface NfeIbsCbsSimples {
+  cAtivSN: NfeCAtivSN;
+  pIBSSN: string;
+  pCBSSN: string;
+}
+
 /** The issuer as the XML needs it (company data plus its NF-e settings). */
 export interface NfeIssuer {
   cnpj: string;
@@ -24,6 +37,8 @@ export interface NfeIssuer {
   stateRegistration: string;
   crt: number | null;
   address: NfeAddress;
+  /** Null (or absent) while the switch is off, the CRT is not 1 or a rate is missing. */
+  ibsCbsSimples?: NfeIbsCbsSimples | null;
 }
 
 export interface NfeDraftItem {

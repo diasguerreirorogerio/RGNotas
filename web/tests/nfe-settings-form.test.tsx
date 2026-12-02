@@ -250,4 +250,56 @@ describe("NfeSettingsForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("c1", expect.objectContaining({ defaultCsosn: "102", pCredSN: 1.8 })));
   });
+
+  describe("IBS and CBS of the Simples Nacional (NT 2026.005)", () => {
+    const simples = (overrides = {}) => settings({ stateRegistration: "110042490114", crt: 1, taxRegime: "Simples Nacional", missing: [], ...overrides });
+
+    it("is only offered to a Simples Nacional company, off by default", async () => {
+      mocks.get.mockResolvedValue(simples());
+      const first = renderForm();
+      await screen.findByText("All set: the company can issue NF-e.");
+      const box = screen.getByLabelText("Inform the Simples IBS and CBS in the XML (homologação)") as HTMLInputElement;
+      expect(box.checked).toBe(false);
+      expect(screen.queryByLabelText(/Effective IBS rate/)).toBeNull();
+      first.unmount();
+      mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 4, taxRegime: "MEI", missing: [] }));
+      renderForm();
+      await screen.findByText("All set: the company can issue NF-e.");
+      expect(screen.queryByTestId("simples-ibs-cbs")).toBeNull();
+    });
+
+    it("turned on, asks for both rates before saving and sends them with the activity", async () => {
+      mocks.get.mockResolvedValue(simples());
+      mocks.update.mockResolvedValue(simples({ ibsCbsSimples: true, cAtivSN: "02", pIBSSN: 0.1, pCBSSN: 0.9 }));
+      renderForm();
+      await screen.findByText("All set: the company can issue NF-e.");
+      fireEvent.click(screen.getByLabelText("Inform the Simples IBS and CBS in the XML (homologação)"));
+      fireEvent.change(screen.getByLabelText(/Simples activity/), { target: { value: "02" } });
+      fireEvent.change(screen.getByLabelText(/Effective IBS rate/), { target: { value: "0,1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+      await screen.findByText("Inform both rates, between 0 and 100, to turn it on.");
+      expect(mocks.update).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText(/Effective CBS rate/), { target: { value: "0,9" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("c1", expect.objectContaining({ ibsCbsSimples: true, cAtivSN: "02", pIBSSN: 0.1, pCBSSN: 0.9 })));
+    });
+
+    it("shows what was saved", async () => {
+      mocks.get.mockResolvedValue(simples({ ibsCbsSimples: true, cAtivSN: "90", pIBSSN: 0.1, pCBSSN: 0.9 }));
+      renderForm();
+      expect(((await screen.findByLabelText(/Effective IBS rate/)) as HTMLInputElement).value).toBe("0,1");
+      expect((screen.getByLabelText(/Effective CBS rate/) as HTMLInputElement).value).toBe("0,9");
+      expect((screen.getByLabelText(/Simples activity/) as HTMLSelectElement).value).toBe("90");
+    });
+
+    it("never sends the IBS/CBS fields for a company outside the Simples Nacional", async () => {
+      mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 4, taxRegime: "MEI", missing: [] }));
+      mocks.update.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 4, taxRegime: "MEI", missing: [] }));
+      renderForm();
+      await screen.findByText("All set: the company can issue NF-e.");
+      fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+      await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+      expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("ibsCbsSimples");
+    });
+  });
 });

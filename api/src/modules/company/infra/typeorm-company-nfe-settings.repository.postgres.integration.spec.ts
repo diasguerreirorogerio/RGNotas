@@ -37,6 +37,10 @@ const input = (
   defaultPisCst: '49',
   defaultCofinsCst: '49',
   pCredSN: null,
+  ibsCbsSimples: false,
+  cAtivSN: '01',
+  pIBSSN: null,
+  pCBSSN: null,
   ...overrides,
 });
 
@@ -168,6 +172,41 @@ describePostgres(
         repo.upsert(companyA, tenantA, input({ pCredSN: '100.5000' })),
       ).rejects.toThrow();
       await repo.upsert(companyA, tenantA, input());
+    });
+
+    it('keeps the IBS/CBS of the Simples Nacional and refuses an unknown cAtivSN', async () => {
+      const saved = await repo.upsert(
+        companyA,
+        tenantA,
+        input({
+          ibsCbsSimples: true,
+          cAtivSN: '02',
+          pIBSSN: '0.1000',
+          pCBSSN: '0.9000',
+        }),
+      );
+      expect(saved).toMatchObject({
+        ibsCbsSimples: true,
+        cAtivSN: '02',
+        pIBSSN: '0.1000',
+        pCBSSN: '0.9000',
+      });
+      await expect(
+        repo.upsert(
+          companyA,
+          tenantA,
+          input({ cAtivSN: '05' as unknown as '01' }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        repo.upsert(companyA, tenantA, input({ pCBSSN: '101.0000' })),
+      ).rejects.toThrow();
+      expect(await repo.upsert(companyA, tenantA, input())).toMatchObject({
+        ibsCbsSimples: false,
+        cAtivSN: '01',
+        pIBSSN: null,
+        pCBSSN: null,
+      });
     });
 
     it('does not touch the reserved columns on update', async () => {

@@ -9,6 +9,7 @@ import { fieldIssues, errorCodeKey } from "@/lib/api-errors";
 import { NFE_CSOSNS, getNfeSettings, updateNfeSettings, type NfeReadiness, type NfeSettings } from "@/lib/nfe";
 import { NfeFields, NFE_FIELD_DEFAULTS, type NfeFieldValues } from "@/components/companies/nfe-fields";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { SimplesIbsCbsFields, parseRate, simplesIbsCbsValid, simplesIbsCbsValuesOf, type SimplesIbsCbsValues } from "@/components/companies/simples-ibs-cbs-fields";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -41,6 +42,8 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   const [checkFailed, setCheckFailed] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
   const [pCredError, setPCredError] = useState<string | null>(null);
+  const [ibsCbs, setIbsCbs] = useState<SimplesIbsCbsValues>({ on: false, cAtivSN: "01", pIBSSN: "", pCBSSN: "" });
+  const [ibsCbsError, setIbsCbsError] = useState<string | null>(null);
 
   /** Asks the SEFAZ cadastro. With `prefill`, an IE the SEFAZ found is put in the field (never saved by itself). */
   async function check(signal?: AbortSignal, prefill = false) {
@@ -62,6 +65,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   function fill(value: NfeSettings) {
     setSettings(value);
     setValues({ stateRegistration: value.stateRegistration ?? "", series: String(value.defaultSeries), nfceSeries: String(value.nfceDefaultSeries ?? 1), natOp: value.defaultNatOp, csosn: NFE_CSOSNS.find((csosn) => csosn === value.defaultCsosn) ?? "102", pCredSN: value.pCredSN == null ? "" : String(value.pCredSN).replace(".", ",") });
+    setIbsCbs(simplesIbsCbsValuesOf(value));
     onSettings?.(value);
   }
 
@@ -81,9 +85,14 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
     const hasRate = values.pCredSN.trim() !== "";
     if ((values.csosn === "101" || hasRate) && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
     setPCredError(null);
+    // The IBS/CBS of the Simples is only sent for a Simples Nacional company (CRT 1).
+    const simples = settings?.taxRegime === "Simples Nacional";
+    if (simples && !simplesIbsCbsValid(ibsCbs)) { setIbsCbsError(t("ibsCbs.ratesRequired")); return; }
+    setIbsCbsError(null);
+    const ibsCbsInput = simples ? { ibsCbsSimples: ibsCbs.on, cAtivSN: ibsCbs.cAtivSN, pIBSSN: parseRate(ibsCbs.pIBSSN), pCBSSN: parseRate(ibsCbs.pCBSSN) } : {};
     setSaving(true); setSaved(false); setError(null); setIeError(null); setWarning(null);
     try {
-      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null });
+      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null, ...ibsCbsInput });
       fill(result);
       setWarning(result.registrationWarning ?? null);
       setSaved(true);
@@ -123,6 +132,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
             <p className="field-hint">{t("crtFollows")} <Link href={`/app/companies/${companyId}#fiscal`} className="underline">{t("crtEdit")}</Link></p>
           </div>
         } />
+        {regime === "simples" && <SimplesIbsCbsFields values={ibsCbs} onChange={(patch) => setIbsCbs((current) => ({ ...current, ...patch }))} disabled={!canManage} error={ibsCbsError ?? undefined} />}
         <div className="flex flex-col justify-end gap-2 sm:col-span-2">
           {error && <p role="alert" className="banner banner-danger">{error}</p>}
           {saved && <p role="status" className="banner banner-ok">{t("saved")}</p>}

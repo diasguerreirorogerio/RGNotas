@@ -11,6 +11,7 @@ import type {
 import {
   crtForRegime,
   type Crt,
+  type NfeCAtivSN,
   type NfeCsosn,
   type NfeSettings,
   type NfeSettingsToSave,
@@ -66,6 +67,10 @@ export class TypeOrmCompanyNfeSettingsRepository implements ICompanyNfeSettingsR
           defaultPisCst: input.defaultPisCst,
           defaultCofinsCst: input.defaultCofinsCst,
           pCredSn: input.pCredSN,
+          ibsCbsSimples: input.ibsCbsSimples,
+          cAtivSn: input.cAtivSN,
+          pIbsSn: input.pIBSSN,
+          pCbsSn: input.pCBSSN,
         },
         ['companyId'],
       );
@@ -116,6 +121,10 @@ function toDomain(row: CompanyNfeSettingsOrmEntity): NfeSettings {
     defaultPisCst: row.defaultPisCst,
     defaultCofinsCst: row.defaultCofinsCst,
     pCredSN: row.pCredSn,
+    ibsCbsSimples: row.ibsCbsSimples,
+    cAtivSN: row.cAtivSn as NfeCAtivSN,
+    pIBSSN: row.pIbsSn,
+    pCBSSN: row.pCbsSn,
     enabledAt: row.enabledAt,
   };
 }

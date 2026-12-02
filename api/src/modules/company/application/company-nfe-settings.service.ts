@@ -22,6 +22,7 @@ import {
 } from '../domain/nfe-registration';
 import type { Company } from '../domain/company';
 import {
+  crtForRegime,
   NFE_SETTINGS_DEFAULTS,
   type NfeSettings,
   type NfeSettingsInput,
@@ -31,6 +32,7 @@ import {
   normalizeStateRegistration,
   validateStateRegistration,
 } from '../domain/state-registration';
+import { regimeKindFromLegacy } from '../domain/fiscal-profile';
 import { CompanyService } from './company.service';
 
 export interface NfeSettingsView {
@@ -50,6 +52,11 @@ export interface NfeSettingsView {
   defaultCofinsCst: string;
   /** Credit rate of the Simples Nacional (percent), or null while it was not informed. */
   pCredSN: number | null;
+  /** IBS/CBS of the Simples Nacional in the XML (NT 2026.005): off by default, homologação only for now. */
+  ibsCbsSimples: boolean;
+  cAtivSN: string;
+  pIBSSN: number | null;
+  pCBSSN: number | null;
   enabledAt: Date | null;
   /** What the company still lacks to issue an NF-e. */
   missing: NfeMissingField[];
@@ -292,6 +299,40 @@ export class CompanyNfeSettingsService {
         message: `The state registration is not valid for ${uf}`,
       });
     const ie = normalizeStateRegistration(stateRegistration);
+    const previous = await this.settings.find(companyId, tenantId);
+    // A field that is not sent keeps the stored value; null clears a rate.
+    const rate = (
+      sent: number | null | undefined,
+      stored: string | null | undefined,
+    ): string | null =>
+      sent === undefined
+        ? (stored ?? null)
+        : sent === null
+          ? null
+          : new Decimal(sent).toFixed(4);
+    const ibsCbsSimples =
+      input.ibsCbsSimples ??
+      previous?.ibsCbsSimples ??
+      NFE_SETTINGS_DEFAULTS.ibsCbsSimples;
+    const pIBSSN = rate(input.pIBSSN, previous?.pIBSSN);
+    const pCBSSN = rate(input.pCBSSN, previous?.pCBSSN);
+    if (ibsCbsSimples) {
+      const regime = await this.companies.currentRegime(companyId, tenantId);
+      const crt =
+        input.crt ??
+        crtForRegime(
+          regime.taxRegime ? regimeKindFromLegacy(regime.taxRegime) : null,
+        );
+      if (crt !== 1 || pIBSSN === null || pCBSSN === null)
+        throw new UnprocessableEntityException({
+          code: 'NFE_IBS_CBS_SIMPLES_INCOMPLETE',
+          message:
+            crt !== 1
+              ? 'The IBS/CBS of the Simples Nacional is only for CRT 1 (Simples Nacional); the MEI does not inform it'
+              : 'Inform the effective IBS and CBS rates of the Simples Nacional (pIBSSN and pCBSSN) to turn it on',
+          details: { crt },
+        });
+    }
     const saved = await this.settings.upsert(companyId, tenantId, {
       stateRegistration: ie,
       crt: input.crt ?? null,
@@ -301,7 +342,7 @@ export class CompanyNfeSettingsService {
       // Deprecated (the offline contingency is always on): a field that is not sent keeps the stored value.
       nfceAutoOffline:
         input.nfceAutoOffline ??
-        (await this.settings.find(companyId, tenantId))?.nfceAutoOffline ??
+        previous?.nfceAutoOffline ??
         NFE_SETTINGS_DEFAULTS.nfceAutoOffline,
       defaultNatOp: input.defaultNatOp ?? NFE_SETTINGS_DEFAULTS.defaultNatOp,
       defaultCsosn: input.defaultCsosn ?? NFE_SETTINGS_DEFAULTS.defaultCsosn,
@@ -310,12 +351,12 @@ export class CompanyNfeSettingsService {
       defaultCofinsCst:
         input.defaultCofinsCst ?? NFE_SETTINGS_DEFAULTS.defaultCofinsCst,
       // Like the deprecated flag above: a field that is not sent keeps the stored value; null clears it.
-      pCredSN:
-        input.pCredSN === undefined
-          ? ((await this.settings.find(companyId, tenantId))?.pCredSN ?? null)
-          : input.pCredSN === null
-            ? null
-            : new Decimal(input.pCredSN).toFixed(4),
+      pCredSN: rate(input.pCredSN, previous?.pCredSN),
+      ibsCbsSimples,
+      cAtivSN:
+        input.cAtivSN ?? previous?.cAtivSN ?? NFE_SETTINGS_DEFAULTS.cAtivSN,
+      pIBSSN,
+      pCBSSN,
     });
     // The IE just saved against the SEFAZ cadastro: a warning when it will be refused, never a block.
     const checked = await this.assess(company, tenantId, environment, ie);
@@ -440,6 +481,10 @@ function view(
     defaultCofinsCst:
       stored?.defaultCofinsCst ?? NFE_SETTINGS_DEFAULTS.defaultCofinsCst,
     pCredSN: stored?.pCredSN ? Number(stored.pCredSN) : null,
+    ibsCbsSimples: stored?.ibsCbsSimples ?? NFE_SETTINGS_DEFAULTS.ibsCbsSimples,
+    cAtivSN: stored?.cAtivSN ?? NFE_SETTINGS_DEFAULTS.cAtivSN,
+    pIBSSN: stored?.pIBSSN != null ? Number(stored.pIBSSN) : null,
+    pCBSSN: stored?.pCBSSN != null ? Number(stored.pCBSSN) : null,
     enabledAt: stored?.enabledAt ?? null,
     missing,
     registrationWarning,

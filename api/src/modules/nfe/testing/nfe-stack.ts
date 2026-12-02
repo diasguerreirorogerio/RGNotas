@@ -221,6 +221,10 @@ export function createNfeStack(
     defaultPisCst: '49',
     defaultCofinsCst: '49',
     pCredSN: null,
+    ibsCbsSimples: false,
+    cAtivSN: '01',
+    pIBSSN: null,
+    pCBSSN: null,
     enabledAt: null,
     ...options.settings,
   };

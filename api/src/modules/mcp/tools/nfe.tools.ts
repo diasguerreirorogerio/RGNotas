@@ -201,6 +201,20 @@ class NfeSettingsUpdateInput extends CompanyInput {
   default_nat_op?: string;
   @IsOptional() @IsIn(['102', '400']) default_csosn?: '102' | '400';
   @IsOptional() @IsInt() @Min(0) @Max(8) default_origin?: number;
+  @IsOptional() @IsBoolean() ibs_cbs_simples?: boolean;
+  @IsOptional()
+  @IsIn(['01', '02', '03', '04', '90'])
+  c_ativ_sn?: '01' | '02' | '03' | '04' | '90';
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_ibs_sn?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_cbs_sn?: number | null;
 }
 
 // --- NF-e side of the shared tools (type "nfe") ------------------------------------------------
@@ -716,6 +730,31 @@ export const NFE_SETTINGS_UPDATE_TOOL = {
       default_nat_op: { type: 'string', maxLength: 60 },
       default_csosn: { type: 'string', enum: ['102', '400'] },
       default_origin: { type: 'number', minimum: 0, maximum: 8 },
+      ibs_cbs_simples: {
+        type: 'boolean',
+        description:
+          'Put the IBS/CBS of the Simples Nacional in the XML (NT 2026.005). CRT 1 only, homologação only for now; needs p_ibs_sn and p_cbs_sn.',
+      },
+      c_ativ_sn: {
+        type: 'string',
+        enum: ['01', '02', '03', '04', '90'],
+        description:
+          'Simples Nacional activity code of the items (01 resale or own industrialization, Anexo I; default).',
+      },
+      p_ibs_sn: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'Effective IBS rate of the Simples Nacional (percent), from the accountant. null clears it.',
+      },
+      p_cbs_sn: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'Effective CBS rate of the Simples Nacional (percent), from the accountant. null clears it.',
+      },
     },
     required: ['company_id'],
   },
@@ -954,6 +993,10 @@ export function createNfeSettingsUpdateHandler(nfe: McpNfe): Handler {
             defaultNatOp: params.default_nat_op,
             defaultCsosn: params.default_csosn,
             defaultOrigin: params.default_origin,
+            ibsCbsSimples: params.ibs_cbs_simples,
+            cAtivSN: params.c_ativ_sn,
+            pIBSSN: params.p_ibs_sn,
+            pCBSSN: params.p_cbs_sn,
           },
         ),
       )

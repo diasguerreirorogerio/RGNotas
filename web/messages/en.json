@@ -2280,6 +2280,7 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "nfe_ibs_cbs_simples_incomplete": "To turn on the Simples IBS and CBS, the company must be in the Simples Nacional (CRT 1) and have both effective rates informed. The MEI does not inform these fields.",
     "unsubscribe_link_invalid": "This link is not valid. You can turn the weekly summary off in Settings.",
     "proxy_route_unavailable": "This action is not available right now. Please tell RGNotas support.",
     "invoice_note_environment_mismatch": "This note cannot be cancelled or replaced: the stored file is from a different environment (test or production) than the note. Contact support.",
@@ -4172,6 +4173,22 @@
       "optional": "optional",
       "pCredSN": "Simples ICMS credit rate (%)",
       "pCredSNHint": "Used when the note has an item with CSOSN 101. Ask your accountant (it is in the PGDAS).",
+      "ibsCbs": {
+        "title": "IBS and CBS of the Simples Nacional (tax reform)",
+        "intro": "Puts the Simples fields of NT 2026.005 in the NF-e and NFC-e XML: the activity code of each item and the IBS/CBS group (CST 000, cClassTrib 000001) with the effective Simples rates. For now it only applies in homologação: production notes still go without these fields.",
+        "toggle": "Inform the Simples IBS and CBS in the XML (homologação)",
+        "cAtivSN": "Simples activity (cAtivSN)",
+        "cAtivSNHint": "Goes on every item of the note.",
+        "cAtivSN01": "01 - Resale or sale of goods made by the company (Anexo I)",
+        "cAtivSN02": "02 - Other goods, without ICMS (Anexo I)",
+        "cAtivSN03": "03 - Goods made with incentive in the Zona Franca de Manaus (Anexo II)",
+        "cAtivSN04": "04 - Other goods with incentive in the Zona Franca de Manaus, without ICMS (Anexo II)",
+        "cAtivSN90": "90 - Not taxable operations",
+        "pIBSSN": "Effective IBS rate in the Simples (%)",
+        "pCBSSN": "Effective CBS rate in the Simples (%)",
+        "ratesHint": "Ask your accountant. The value of each item is the goods value, less discount, plus freight, insurance and other costs, times the rate.",
+        "ratesRequired": "Inform both rates, between 0 and 100, to turn it on."
+      },
       "pCredRequired": "Enter the credit rate (above 0 and up to 100) to use CSOSN 101.",
       "save": "Save NF-e data",
       "saved": "NF-e data saved.",

@@ -52,6 +52,10 @@ function build(
     defaultPisCst: '49',
     defaultCofinsCst: '49',
     pCredSN: null,
+    ibsCbsSimples: false,
+    cAtivSN: '01',
+    pIBSSN: null,
+    pCBSSN: null,
     enabledAt: null,
   };
   const repo = {
@@ -91,6 +95,10 @@ const settingsRow = (companyId: string): NfeSettings => ({
   defaultPisCst: '49',
   defaultCofinsCst: '49',
   pCredSN: null,
+  ibsCbsSimples: false,
+  cAtivSN: '01',
+  pIBSSN: null,
+  pCBSSN: null,
   enabledAt: null,
 });
 
@@ -185,6 +193,94 @@ describe('CompanyNfeSettingsService', () => {
       tenantId,
       expect.objectContaining({ pCredSN: '2.0000' }),
     );
+  });
+
+  describe('IBS/CBS of the Simples Nacional (NT 2026.005)', () => {
+    const ie = { stateRegistration: '110042490114' };
+
+    it('is off with activity 01 by default', async () => {
+      const { service } = build(company('SP'));
+      expect(await service.get('c', tenantId, 'test')).toMatchObject({
+        ibsCbsSimples: false,
+        cAtivSN: '01',
+        pIBSSN: null,
+        pCBSSN: null,
+      });
+    });
+
+    it('turns on for CRT 1 with both rates, saved with 4 decimals', async () => {
+      const { service, repo } = build(company('SP'));
+      await service.update('c', tenantId, 'test', {
+        ...ie,
+        ibsCbsSimples: true,
+        cAtivSN: '02',
+        pIBSSN: 0.1,
+        pCBSSN: 0.9,
+      });
+      expect(repo.upsert).toHaveBeenLastCalledWith(
+        'c',
+        tenantId,
+        expect.objectContaining({
+          ibsCbsSimples: true,
+          cAtivSN: '02',
+          pIBSSN: '0.1000',
+          pCBSSN: '0.9000',
+        }),
+      );
+    });
+
+    it('refuses to turn on without the rates', async () => {
+      const { service, repo } = build(company('SP'));
+      await expect(
+        service.update('c', tenantId, 'test', {
+          ...ie,
+          ibsCbsSimples: true,
+          pIBSSN: 0.1,
+        }),
+      ).rejects.toMatchObject({
+        response: { code: 'NFE_IBS_CBS_SIMPLES_INCOMPLETE' },
+      });
+      expect(repo.upsert).not.toHaveBeenCalled();
+    });
+
+    it('refuses to turn on for the MEI (CRT 4), which never informs it', async () => {
+      const { service } = build(company('SP'), 'MEI');
+      await expect(
+        service.update('c', tenantId, 'test', {
+          ...ie,
+          ibsCbsSimples: true,
+          pIBSSN: 0.1,
+          pCBSSN: 0.9,
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'NFE_IBS_CBS_SIMPLES_INCOMPLETE',
+          details: { crt: 4 },
+        },
+      });
+    });
+
+    it('keeps what was saved when the fields are left out', async () => {
+      const c = company('SP');
+      const { service, repo } = build(c, 'Simples Nacional', {
+        ...settingsRow(c.id),
+        ibsCbsSimples: true,
+        cAtivSN: '90',
+        pIBSSN: '0.1000',
+        pCBSSN: '0.9000',
+      });
+      await service.update('c', tenantId, 'test', ie);
+      expect(repo.upsert).toHaveBeenLastCalledWith(
+        'c',
+        tenantId,
+        expect.objectContaining({
+          ibsCbsSimples: true,
+          cAtivSN: '90',
+          pIBSSN: '0.1000',
+          pCBSSN: '0.9000',
+        }),
+      );
+    });
   });
 
   it('saves a valid IE with the defaults filled in, digits only', async () => {

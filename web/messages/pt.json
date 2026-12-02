@@ -2280,6 +2280,7 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "nfe_ibs_cbs_simples_incomplete": "Para ligar o IBS e a CBS do Simples, a empresa precisa ser do Simples Nacional (CRT 1) e ter as duas alíquotas efetivas informadas. O MEI não informa esses campos.",
     "unsubscribe_link_invalid": "Este link não é válido. Você pode desligar o resumo semanal em Configurações.",
     "proxy_route_unavailable": "Esta ação não está disponível agora. Avise o suporte da RGNotas.",
     "invoice_note_environment_mismatch": "Não é possível cancelar ou substituir esta nota: o arquivo guardado é de outro ambiente (teste ou produção) do que o da nota. Fale com o suporte.",
@@ -4172,6 +4173,22 @@
       "optional": "opcional",
       "pCredSN": "Alíquota de crédito de ICMS do Simples (%)",
       "pCredSNHint": "Usada quando a nota tem item com CSOSN 101. Peça ao contador (está no PGDAS).",
+      "ibsCbs": {
+        "title": "IBS e CBS do Simples Nacional (reforma tributária)",
+        "intro": "Coloca no XML da NF-e e da NFC-e os campos do Simples da NT 2026.005: o código de atividade de cada item e o grupo IBS/CBS (CST 000, cClassTrib 000001) com as alíquotas efetivas do Simples. Por enquanto só vale em homologação: as notas de produção continuam sem esses campos.",
+        "toggle": "Informar IBS e CBS do Simples no XML (homologação)",
+        "cAtivSN": "Atividade do Simples (cAtivSN)",
+        "cAtivSNHint": "Vai em todos os itens da nota.",
+        "cAtivSN01": "01 - Revenda ou venda de mercadoria industrializada pela empresa (Anexo I)",
+        "cAtivSN02": "02 - Demais bens materiais, sem ICMS (Anexo I)",
+        "cAtivSN03": "03 - Mercadoria industrializada com incentivo na Zona Franca de Manaus (Anexo II)",
+        "cAtivSN04": "04 - Demais bens materiais com incentivo na Zona Franca de Manaus, sem ICMS (Anexo II)",
+        "cAtivSN90": "90 - Operações não tributáveis",
+        "pIBSSN": "Alíquota efetiva do IBS no Simples (%)",
+        "pCBSSN": "Alíquota efetiva da CBS no Simples (%)",
+        "ratesHint": "Peça ao seu contador. O valor de cada item é o valor da mercadoria, menos desconto, mais frete, seguro e outras despesas, vezes a alíquota.",
+        "ratesRequired": "Informe as duas alíquotas, entre 0 e 100, para ligar."
+      },
       "pCredRequired": "Informe a alíquota de crédito (maior que 0 e até 100) para usar o CSOSN 101.",
       "save": "Salvar dados da NF-e",
       "saved": "Dados da NF-e salvos.",
