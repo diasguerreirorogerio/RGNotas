@@ -1217,7 +1217,7 @@
     "sections": {
       "s1": {
         "title": "1. Aceitação e identificação da RGNotas",
-        "content": "Estes Termos regulam o uso do painel, da API, da documentação e dos serviços da RGNotas (o Serviço), operados pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow ou RGNotas). Ao criar uma conta ou usar o Serviço, você aceita estes Termos. Se agir em nome de uma organização, deve ter autorização para representá-la. Um contrato empresarial assinado separadamente prevalece sobre estes Termos nos pontos em que houver conflito."
+        "content": "Estes Termos regulam o uso do painel, da API, da documentação e dos serviços da RGNotas (o Serviço), operados pela RGConnect (RGConnect ou RGNotas). Ao criar uma conta ou usar o Serviço, você aceita estes Termos. Se agir em nome de uma organização, deve ter autorização para representá-la. Um contrato empresarial assinado separadamente prevalece sobre estes Termos nos pontos em que houver conflito."
       },
       "s2": {
         "title": "2. O que o Serviço oferece",
@@ -1225,7 +1225,7 @@
       },
       "s3": {
         "title": "3. Conta, workspace e acessos",
-        "content": "Mantenha os dados da conta e do workspace corretos e atualizados. Você deve controlar quem acessa o workspace, atribuir permissões adequadas e proteger seu e-mail, suas sessões, chaves de API e segredos de webhook. Não exponha credenciais em aplicações no navegador ou em repositórios públicos. Informe à RGNotas qualquer suspeita de acesso indevido. Você responde pelo uso autorizado da sua conta, sem prejuízo da responsabilidade da Greenflow por falhas que lhe sejam atribuíveis."
+        "content": "Mantenha os dados da conta e do workspace corretos e atualizados. Você deve controlar quem acessa o workspace, atribuir permissões adequadas e proteger seu e-mail, suas sessões, chaves de API e segredos de webhook. Não exponha credenciais em aplicações no navegador ou em repositórios públicos. Informe à RGNotas qualquer suspeita de acesso indevido. Você responde pelo uso autorizado da sua conta, sem prejuízo da responsabilidade da RGConnect por falhas que lhe sejam atribuíveis."
       },
       "s4": {
         "title": "4. Responsabilidades fiscais",
@@ -1257,11 +1257,11 @@
       },
       "s11": {
         "title": "11. Cobertura e serviços de terceiros",
-        "content": "A emissão depende da cobertura das integrações, da habilitação da empresa, de certificados válidos e da disponibilidade dos sistemas fiscais nacionais ou municipais envolvidos. Verifique a compatibilidade antes de operar em produção. A RGNotas também utiliza fornecedores de infraestrutura, armazenamento, e-mail e pagamentos. Sistemas externos podem atrasar, rejeitar ou interromper operações. O envio de e-mail ou de webhook não garante seu recebimento pelo destino; acompanhe o status e configure sua integração para consultar os resultados e tratar falhas. Essas dependências não afastam responsabilidades legais da Greenflow por sua própria atuação."
+        "content": "A emissão depende da cobertura das integrações, da habilitação da empresa, de certificados válidos e da disponibilidade dos sistemas fiscais nacionais ou municipais envolvidos. Verifique a compatibilidade antes de operar em produção. A RGNotas também utiliza fornecedores de infraestrutura, armazenamento, e-mail e pagamentos. Sistemas externos podem atrasar, rejeitar ou interromper operações. O envio de e-mail ou de webhook não garante seu recebimento pelo destino; acompanhe o status e configure sua integração para consultar os resultados e tratar falhas. Essas dependências não afastam responsabilidades legais da RGConnect por sua própria atuação."
       },
       "s12": {
         "title": "12. Dados pessoais e privacidade",
-        "content": "Para dados de tomadores, prestadores, documentos fiscais e instruções enviados ao Serviço, a Greenflow atua como operadora em nome do cliente, conforme as instruções documentadas e o Aditivo de Tratamento de Dados. O cliente deve ter uma base legal para o tratamento, informar os titulares e estar autorizado pelo controlador quando agir em seu nome. A Greenflow atua como controladora dos dados necessários à gestão de contas, cobrança, segurança e suporte. O Aviso de Privacidade e o Aditivo de Tratamento de Dados complementam estes Termos. As partes devem observar a LGPD e as demais normas aplicáveis."
+        "content": "Para dados de tomadores, prestadores, documentos fiscais e instruções enviados ao Serviço, a RGConnect atua como operadora em nome do cliente, conforme as instruções documentadas e o Aditivo de Tratamento de Dados. O cliente deve ter uma base legal para o tratamento, informar os titulares e estar autorizado pelo controlador quando agir em seu nome. A RGConnect atua como controladora dos dados necessários à gestão de contas, cobrança, segurança e suporte. O Aviso de Privacidade e o Aditivo de Tratamento de Dados complementam estes Termos. As partes devem observar a LGPD e as demais normas aplicáveis."
       },
       "s13": {
         "title": "13. Segurança",
@@ -1273,7 +1273,7 @@
       },
       "s15": {
         "title": "15. Dados do cliente e propriedade intelectual",
-        "content": "Os dados e documentos enviados por você permanecem sob sua responsabilidade e não são transferidos à Greenflow por estes Termos. Você autoriza o tratamento necessário para prestar o Serviço e executar suas instruções. A Greenflow mantém os direitos sobre o software, a marca e a documentação da RGNotas, respeitados os direitos de terceiros. Enquanto cumprir estes Termos, você pode usar o Serviço e a documentação para as integrações contratadas."
+        "content": "Os dados e documentos enviados por você permanecem sob sua responsabilidade e não são transferidos à RGConnect por estes Termos. Você autoriza o tratamento necessário para prestar o Serviço e executar suas instruções. A RGConnect mantém os direitos sobre o software, a marca e a documentação da RGNotas, respeitados os direitos de terceiros. Enquanto cumprir estes Termos, você pode usar o Serviço e a documentação para as integrações contratadas."
       },
       "s16": {
         "title": "16. Disponibilidade e alterações do Serviço",
@@ -1281,11 +1281,11 @@
       },
       "s17": {
         "title": "17. Limitação de responsabilidade",
-        "content": "Na medida permitida por lei, a responsabilidade total da Greenflow relacionada ao Serviço ou a estes Termos fica limitada aos valores pagos pelo cliente pelo Serviço nos doze meses anteriores ao evento que originou a reclamação. Também na medida permitida por lei, a Greenflow não responde por danos indiretos ou lucros cessantes. Essas limitações não afastam responsabilidades que não possam ser limitadas, direitos obrigatórios do consumidor ou deveres previstos na legislação de proteção de dados."
+        "content": "Na medida permitida por lei, a responsabilidade total da RGConnect relacionada ao Serviço ou a estes Termos fica limitada aos valores pagos pelo cliente pelo Serviço nos doze meses anteriores ao evento que originou a reclamação. Também na medida permitida por lei, a RGConnect não responde por danos indiretos ou lucros cessantes. Essas limitações não afastam responsabilidades que não possam ser limitadas, direitos obrigatórios do consumidor ou deveres previstos na legislação de proteção de dados."
       },
       "s18": {
         "title": "18. Lei aplicável e resolução de conflitos",
-        "content": "Estes Termos são regidos pelas leis brasileiras. As partes buscarão resolver dúvidas e conflitos pelo contato indicado abaixo. Para disputas que não forem resolvidas, fica eleito o foro da Comarca de Ourinhos, Estado de São Paulo, respeitadas as regras obrigatórias de competência e o direito do consumidor de recorrer ao foro legalmente aplicável."
+        "content": "Estes Termos são regidos pelas leis brasileiras. As partes buscarão resolver dúvidas e conflitos pelo contato indicado abaixo. Para disputas que não forem resolvidas, aplica-se o foro legalmente competente, respeitado o direito do consumidor de recorrer ao foro do seu domicílio."
       },
       "s19": {
         "title": "19. Atualizações destes Termos",
@@ -1293,7 +1293,7 @@
       },
       "s20": {
         "title": "20. Contato e informações da empresa",
-        "content": "Para dúvidas sobre estes Termos, solicitações de privacidade, cobrança ou encerramento, escreva para contato@rgconnect.tech. A responsável pelo Serviço é Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, com endereço na Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, CEP 19900-011, Brasil."
+        "content": "Para dúvidas sobre estes Termos, solicitações de privacidade, cobrança ou encerramento, escreva para contato@rgconnect.tech. A responsável pelo Serviço é a RGConnect."
       }
     },
     "description": "Regras de uso da RGNotas para emissão de NFS-e: planos, renovação, consumo, cobrança, certificados e documentos fiscais."
@@ -2628,7 +2628,7 @@
     "sections": {
       "s1": {
         "title": "1. Quem é responsável pelo Serviço",
-        "content": "A RGNotas é operada pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. Este Aviso explica o tratamento de dados pessoais no site, no painel e na API de emissão e gerenciamento de NFS-e. Para dados enviados pelo cliente em suas operações fiscais, aplica-se também o Aditivo de Tratamento de Dados."
+        "content": "A RGNotas é operada pela RGConnect. Este Aviso explica o tratamento de dados pessoais no site, no painel e na API de emissão e gerenciamento de NFS-e. Para dados enviados pelo cliente em suas operações fiscais, aplica-se também o Aditivo de Tratamento de Dados."
       },
       "s2": {
         "title": "2. Dados tratados",
@@ -2639,8 +2639,8 @@
         "content": "Usamos dados para autenticar usuários, administrar contas, processar emissões, assinar documentos quando autorizado, armazenar e disponibilizar XML e PDF, enviar e-mails e webhooks, processar pagamentos e prestar suporte. Também tratamos dados para proteger o Serviço, prevenir fraude e cumprir obrigações legais. Quando atuamos como controladora, as bases legais incluem execução de contrato, cumprimento de obrigação legal, exercício regular de direitos e legítimo interesse, conforme a finalidade e os direitos do titular. Para análises opcionais do site, usamos consentimento. Quando atuamos como operadora, seguimos as instruções documentadas do cliente."
       },
       "s4": {
-        "title": "4. Papéis do cliente e da Greenflow",
-        "content": "O cliente define as finalidades e a base legal do tratamento dos dados fiscais que envia, atuando como controlador ou como representante autorizado de um controlador. A Greenflow trata esses dados como operadora para executar as instruções e prestar o Serviço. Para a administração de contas, cobrança, segurança e suporte, a Greenflow atua como controladora. Se a solicitação de um titular disser respeito aos dados fiscais de um cliente, podemos encaminhá-la ao responsável para que ele a avalie, prestando a assistência cabível."
+        "title": "4. Papéis do cliente e da RGConnect",
+        "content": "O cliente define as finalidades e a base legal do tratamento dos dados fiscais que envia, atuando como controlador ou como representante autorizado de um controlador. A RGConnect trata esses dados como operadora para executar as instruções e prestar o Serviço. Para a administração de contas, cobrança, segurança e suporte, a RGConnect atua como controladora. Se a solicitação de um titular disser respeito aos dados fiscais de um cliente, podemos encaminhá-la ao responsável para que ele a avalie, prestando a assistência cabível."
       },
       "s5": {
         "title": "5. Compartilhamento",
@@ -2668,7 +2668,7 @@
       },
       "s11": {
         "title": "11. Contato",
-        "content": "Para solicitações e dúvidas sobre dados pessoais, escreva para contato@rgconnect.tech. Endereço para correspondência: Greenflow Desenvolvimento de Software LTDA, Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, CEP 19900-011, Brasil. Descreva sua relação com a conta ou com a empresa emissora; não envie senhas ou arquivos de certificado para esse contato."
+        "content": "Para solicitações e dúvidas sobre dados pessoais, escreva para contato@rgconnect.tech. Descreva sua relação com a conta ou com a empresa emissora; não envie senhas ou arquivos de certificado para esse contato."
       },
       "s12": {
         "title": "12. Atualizações deste Aviso",
@@ -2679,15 +2679,15 @@
   "Dpa": {
     "title": "Aditivo de Tratamento de Dados",
     "effectiveDate": "Última atualização: 12 de outubro de 2026",
-    "description": "Responsabilidades do cliente e da Greenflow no tratamento de dados pessoais para emissão e gerenciamento de NFS-e.",
+    "description": "Responsabilidades do cliente e da RGConnect no tratamento de dados pessoais para emissão e gerenciamento de NFS-e.",
     "sections": {
       "s1": {
         "title": "1. Objeto e relação com os Termos",
-        "content": "Este Aditivo integra os Termos de Serviço quando a Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, trata dados pessoais em nome do cliente na RGNotas. Seu objeto é o tratamento necessário à emissão e ao gerenciamento de NFS-e. Para esse tratamento, o Aditivo prevalece em caso de conflito com os Termos gerais. Dados tratados pela Greenflow como controladora independente estão descritos no Aviso de Privacidade."
+        "content": "Este Aditivo integra os Termos de Serviço quando a RGConnect trata dados pessoais em nome do cliente na RGNotas. Seu objeto é o tratamento necessário à emissão e ao gerenciamento de NFS-e. Para esse tratamento, o Aditivo prevalece em caso de conflito com os Termos gerais. Dados tratados pela RGConnect como controladora independente estão descritos no Aviso de Privacidade."
       },
       "s2": {
         "title": "2. Papéis e instruções",
-        "content": "O cliente atua como controlador ou declara estar autorizado pelo controlador a fornecer dados e instruções. A Greenflow atua como operadora e trata os dados para prestar, proteger e dar suporte ao Serviço, conforme o contrato, as configurações do workspace e as instruções lícitas documentadas. Se uma instrução parecer incompatível com a legislação de proteção de dados, a Greenflow informará o cliente e poderá suspender a operação afetada enquanto a questão for esclarecida."
+        "content": "O cliente atua como controlador ou declara estar autorizado pelo controlador a fornecer dados e instruções. A RGConnect atua como operadora e trata os dados para prestar, proteger e dar suporte ao Serviço, conforme o contrato, as configurações do workspace e as instruções lícitas documentadas. Se uma instrução parecer incompatível com a legislação de proteção de dados, a RGConnect informará o cliente e poderá suspender a operação afetada enquanto a questão for esclarecida."
       },
       "s3": {
         "title": "3. Categorias de dados e titulares",
@@ -2703,19 +2703,19 @@
       },
       "s6": {
         "title": "6. Confidencialidade e segurança",
-        "content": "A Greenflow limitará o acesso a quem precisar tratar os dados para prestar o Serviço e exigirá deveres de confidencialidade. Manterá medidas técnicas e organizacionais compatíveis com o tratamento, incluindo controles de acesso, separação por workspace e ambiente, hashes de chaves de API, criptografia dos certificados armazenados e assinatura de webhooks. O cliente também deve adotar medidas de segurança na sua própria integração."
+        "content": "A RGConnect limitará o acesso a quem precisar tratar os dados para prestar o Serviço e exigirá deveres de confidencialidade. Manterá medidas técnicas e organizacionais compatíveis com o tratamento, incluindo controles de acesso, separação por workspace e ambiente, hashes de chaves de API, criptografia dos certificados armazenados e assinatura de webhooks. O cliente também deve adotar medidas de segurança na sua própria integração."
       },
       "s7": {
         "title": "7. Suboperadores e destinatários",
-        "content": "O cliente autoriza o uso de fornecedores necessários à infraestrutura, armazenamento, e-mail, monitoramento e suporte, sujeitos a obrigações de proteção de dados compatíveis com o serviço prestado. Informações sobre esses fornecedores podem ser solicitadas pelo contato de privacidade. Mudanças materiais que afetem o tratamento serão comunicadas quando aplicável, e o cliente poderá apresentar objeção fundamentada para avaliação. Administrações tributárias recebem dados para suas competências legais; seu papel não é automaticamente o de suboperadoras da Greenflow. Destinos de e-mail e webhook são definidos pelo cliente."
+        "content": "O cliente autoriza o uso de fornecedores necessários à infraestrutura, armazenamento, e-mail, monitoramento e suporte, sujeitos a obrigações de proteção de dados compatíveis com o serviço prestado. Informações sobre esses fornecedores podem ser solicitadas pelo contato de privacidade. Mudanças materiais que afetem o tratamento serão comunicadas quando aplicável, e o cliente poderá apresentar objeção fundamentada para avaliação. Administrações tributárias recebem dados para suas competências legais; seu papel não é automaticamente o de suboperadoras da RGConnect. Destinos de e-mail e webhook são definidos pelo cliente."
       },
       "s8": {
         "title": "8. Assistência e incidentes",
-        "content": "A Greenflow prestará assistência razoável, considerando a natureza do tratamento e as informações disponíveis, para atender direitos de titulares, avaliar riscos e cumprir obrigações de proteção de dados. Ao tomar conhecimento de incidente que afete os dados pessoais tratados em nome do cliente, informará o cliente sem demora injustificada, com as informações disponíveis e atualizações necessárias. O controlador permanece responsável por avaliar e realizar comunicações à autoridade e aos titulares nos prazos legais, sem prejuízo das obrigações próprias da Greenflow."
+        "content": "A RGConnect prestará assistência razoável, considerando a natureza do tratamento e as informações disponíveis, para atender direitos de titulares, avaliar riscos e cumprir obrigações de proteção de dados. Ao tomar conhecimento de incidente que afete os dados pessoais tratados em nome do cliente, informará o cliente sem demora injustificada, com as informações disponíveis e atualizações necessárias. O controlador permanece responsável por avaliar e realizar comunicações à autoridade e aos titulares nos prazos legais, sem prejuízo das obrigações próprias da RGConnect."
       },
       "s9": {
         "title": "9. Devolução, eliminação e conservação",
-        "content": "Ao encerrar o Serviço, o cliente pode solicitar acesso, exportação ou eliminação dos dados pessoais sob sua responsabilidade pelo contato de privacidade. A Greenflow atenderá às instruções lícitas conforme as condições contratadas e a legislação aplicável. Dados que devam ser conservados por fundamento legal terão acesso restrito à finalidade correspondente; a eliminação de cópias de segurança observará seu ciclo de manutenção e as obrigações aplicáveis. O cliente deve manter as cópias dos documentos fiscais exigidas para sua atividade. O encerramento da conta não cancela documentos perante o órgão fiscal."
+        "content": "Ao encerrar o Serviço, o cliente pode solicitar acesso, exportação ou eliminação dos dados pessoais sob sua responsabilidade pelo contato de privacidade. A RGConnect atenderá às instruções lícitas conforme as condições contratadas e a legislação aplicável. Dados que devam ser conservados por fundamento legal terão acesso restrito à finalidade correspondente; a eliminação de cópias de segurança observará seu ciclo de manutenção e as obrigações aplicáveis. O cliente deve manter as cópias dos documentos fiscais exigidas para sua atividade. O encerramento da conta não cancela documentos perante o órgão fiscal."
       },
       "s10": {
         "title": "10. Transferências internacionais e contato",

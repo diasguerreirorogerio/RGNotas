@@ -2,7 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Response } from 'express';
 
-export type GreenflowCookieKind =
+export type AuthCookieKind =
   | 'session'
   | 'human_login'
   | 'human_signup'
@@ -25,8 +25,8 @@ export class CookiePolicyService {
       config?.get<string>('app.nodeEnv') !== 'test';
   }
 
-  name(kind: GreenflowCookieKind): string {
-    const suffix: Record<GreenflowCookieKind, string> = {
+  name(kind: AuthCookieKind): string {
+    const suffix: Record<AuthCookieKind, string> = {
       session: 'session',
       human_login: 'human_login',
       human_signup: 'human_signup',
@@ -55,7 +55,7 @@ export class CookiePolicyService {
 
   set(
     response: Response,
-    kind: GreenflowCookieKind,
+    kind: AuthCookieKind,
     value: string,
     expiresAt?: Date,
     maxAge?: number,
@@ -63,7 +63,7 @@ export class CookiePolicyService {
     response.cookie(this.name(kind), value, this.options(expiresAt, maxAge));
   }
 
-  clear(response: Response, kind: GreenflowCookieKind): void {
+  clear(response: Response, kind: AuthCookieKind): void {
     response.clearCookie(this.name(kind), this.options());
   }
 }

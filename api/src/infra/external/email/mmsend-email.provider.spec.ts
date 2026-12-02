@@ -83,12 +83,12 @@ describe('MillionSendEmailProvider', () => {
       to: ['user@example.com'],
       subject: 'Test',
       html: '<p>Hello</p>',
-      fromName: 'Greenflow',
+      fromName: 'Padaria Exemplo',
       replyTo: 'contato@greenflow.com',
     });
     expect(mockEmailsSend).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'Greenflow <noreply@rgnotas.com>',
+        from: 'Padaria Exemplo <noreply@rgnotas.com>',
         replyTo: 'contato@greenflow.com',
       }),
       undefined,

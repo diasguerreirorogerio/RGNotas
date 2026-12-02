@@ -1217,7 +1217,7 @@
     "sections": {
       "s1": {
         "title": "1. Acceptance and company identification",
-        "content": "These Terms govern your use of the RGNotas dashboard, API, documentation and related services (the Service), operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40 (Greenflow or RGNotas). By creating an account or using the Service, you accept these Terms. If you act for an organization, you must be authorized to represent it. A separately signed enterprise agreement prevails where it conflicts with these Terms."
+        "content": "These Terms govern your use of the RGNotas dashboard, API, documentation and related services (the Service), operated by RGConnect (RGConnect or RGNotas). By creating an account or using the Service, you accept these Terms. If you act for an organization, you must be authorized to represent it. A separately signed enterprise agreement prevails where it conflicts with these Terms."
       },
       "s2": {
         "title": "2. What the Service provides",
@@ -1225,7 +1225,7 @@
       },
       "s3": {
         "title": "3. Account, workspace and access",
-        "content": "Keep account and workspace information accurate and current. You must control workspace access, assign appropriate permissions and protect your email, sessions, API keys and webhook secrets. Do not expose credentials in browser applications or public repositories. Notify RGNotas of suspected unauthorized access. You are responsible for authorized use of your account, without excluding Greenflow’s responsibility for failures attributable to it."
+        "content": "Keep account and workspace information accurate and current. You must control workspace access, assign appropriate permissions and protect your email, sessions, API keys and webhook secrets. Do not expose credentials in browser applications or public repositories. Notify RGNotas of suspected unauthorized access. You are responsible for authorized use of your account, without excluding RGConnect’s responsibility for failures attributable to it."
       },
       "s4": {
         "title": "4. Fiscal responsibilities",
@@ -1257,11 +1257,11 @@
       },
       "s11": {
         "title": "11. Coverage and third-party services",
-        "content": "Issuance depends on integration coverage, company eligibility, valid certificates and the availability of the national or municipal fiscal systems involved. Verify compatibility before operating in production. RGNotas also uses infrastructure, storage, email and payment providers. External systems may delay, reject or interrupt operations. Sending an email or webhook does not guarantee receipt at the destination; track status and configure your integration to query results and handle failures. These dependencies do not exclude Greenflow’s statutory responsibilities for its own actions."
+        "content": "Issuance depends on integration coverage, company eligibility, valid certificates and the availability of the national or municipal fiscal systems involved. Verify compatibility before operating in production. RGNotas also uses infrastructure, storage, email and payment providers. External systems may delay, reject or interrupt operations. Sending an email or webhook does not guarantee receipt at the destination; track status and configure your integration to query results and handle failures. These dependencies do not exclude RGConnect’s statutory responsibilities for its own actions."
       },
       "s12": {
         "title": "12. Personal data and privacy",
-        "content": "For customer, issuer, fiscal document and instruction data submitted to the Service, Greenflow acts as a processor on the customer’s behalf under documented instructions and the Data Processing Addendum. The customer must have a lawful basis, inform data subjects and be authorized by the controller when acting on its behalf. Greenflow acts as controller for data needed to manage accounts, billing, security and support. The Privacy Notice and Data Processing Addendum supplement these Terms. Both parties must comply with Brazil’s LGPD and other applicable rules."
+        "content": "For customer, issuer, fiscal document and instruction data submitted to the Service, RGConnect acts as a processor on the customer’s behalf under documented instructions and the Data Processing Addendum. The customer must have a lawful basis, inform data subjects and be authorized by the controller when acting on its behalf. RGConnect acts as controller for data needed to manage accounts, billing, security and support. The Privacy Notice and Data Processing Addendum supplement these Terms. Both parties must comply with Brazil’s LGPD and other applicable rules."
       },
       "s13": {
         "title": "13. Security",
@@ -1273,7 +1273,7 @@
       },
       "s15": {
         "title": "15. Customer data and intellectual property",
-        "content": "Data and documents you submit remain under your responsibility and are not transferred to Greenflow by these Terms. You authorize the processing needed to provide the Service and execute your instructions. Greenflow retains rights in RGNotas’s software, brand and documentation, subject to third-party rights. While complying with these Terms, you may use the Service and documentation for your contracted integrations."
+        "content": "Data and documents you submit remain under your responsibility and are not transferred to RGConnect by these Terms. You authorize the processing needed to provide the Service and execute your instructions. RGConnect retains rights in RGNotas’s software, brand and documentation, subject to third-party rights. While complying with these Terms, you may use the Service and documentation for your contracted integrations."
       },
       "s16": {
         "title": "16. Availability and Service changes",
@@ -1281,11 +1281,11 @@
       },
       "s17": {
         "title": "17. Limitation of liability",
-        "content": "To the extent permitted by law, Greenflow’s total liability relating to the Service or these Terms is limited to the amounts the customer paid for the Service in the twelve months preceding the event giving rise to the claim. Also to the extent permitted by law, Greenflow is not liable for indirect damages or lost profits. These limits do not exclude liabilities that cannot be limited, mandatory consumer rights or duties under data-protection law."
+        "content": "To the extent permitted by law, RGConnect’s total liability relating to the Service or these Terms is limited to the amounts the customer paid for the Service in the twelve months preceding the event giving rise to the claim. Also to the extent permitted by law, RGConnect is not liable for indirect damages or lost profits. These limits do not exclude liabilities that cannot be limited, mandatory consumer rights or duties under data-protection law."
       },
       "s18": {
         "title": "18. Governing law and dispute resolution",
-        "content": "These Terms are governed by Brazilian law. The parties will seek to resolve questions and disputes through the contact below. For unresolved disputes, the courts of the District of Ourinhos, State of São Paulo, have jurisdiction, subject to mandatory jurisdiction rules and the consumer’s right to use the legally applicable forum."
+        "content": "These Terms are governed by Brazilian law. The parties will seek to resolve questions and disputes through the contact below. For unresolved disputes, the legally competent courts have jurisdiction, subject to the consumer’s right to use the courts of their domicile."
       },
       "s19": {
         "title": "19. Updates to these Terms",
@@ -1293,7 +1293,7 @@
       },
       "s20": {
         "title": "20. Contact and company information",
-        "content": "For questions about these Terms, privacy requests, billing or account closure, email contato@rgconnect.tech. The Service is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, at Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil."
+        "content": "For questions about these Terms, privacy requests, billing or account closure, email contato@rgconnect.tech. The Service is operated by RGConnect."
       }
     },
     "description": "Rules for using RGNotas to issue NFS-e: plans, renewal, usage, billing, certificates and fiscal documents."
@@ -2628,7 +2628,7 @@
     "sections": {
       "s1": {
         "title": "1. Who operates the Service",
-        "content": "RGNotas is operated by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. This Notice explains personal data processing on the website, dashboard and NFS-e issuance and management API. The Data Processing Addendum also applies to data customers submit in their fiscal operations."
+        "content": "RGNotas is operated by RGConnect. This Notice explains personal data processing on the website, dashboard and NFS-e issuance and management API. The Data Processing Addendum also applies to data customers submit in their fiscal operations."
       },
       "s2": {
         "title": "2. Data processed",
@@ -2639,8 +2639,8 @@
         "content": "We use data to authenticate users, administer accounts, process issuance, sign documents when authorized, store and provide XML and PDF, send emails and webhooks, process payments and provide support. We also process data to protect the Service, prevent fraud and meet legal obligations. Where we act as controller, legal bases include contract performance, legal obligations, the exercise of rights and legitimate interests, depending on the purpose and data-subject rights. We use consent for optional website analytics. Where we act as processor, we follow the customer’s documented instructions."
       },
       "s4": {
-        "title": "4. Customer and Greenflow roles",
-        "content": "The customer determines the purposes and lawful basis for fiscal data it submits, acting as controller or an authorized representative of a controller. Greenflow processes that data as processor to execute instructions and provide the Service. Greenflow acts as controller for account administration, billing, security and support. If a data-subject request concerns a customer’s fiscal data, we may refer it to the responsible party for assessment and provide appropriate assistance."
+        "title": "4. Customer and RGConnect roles",
+        "content": "The customer determines the purposes and lawful basis for fiscal data it submits, acting as controller or an authorized representative of a controller. RGConnect processes that data as processor to execute instructions and provide the Service. RGConnect acts as controller for account administration, billing, security and support. If a data-subject request concerns a customer’s fiscal data, we may refer it to the responsible party for assessment and provide appropriate assistance."
       },
       "s5": {
         "title": "5. Sharing",
@@ -2668,7 +2668,7 @@
       },
       "s11": {
         "title": "11. Contact",
-        "content": "For personal data requests and questions, email contato@rgconnect.tech. Correspondence address: Greenflow Desenvolvimento de Software LTDA, Rua Doutor Arlindo Luz, 540, Sala 01, Centro, Ourinhos, São Paulo, postal code 19900-011, Brazil. Describe your relationship with the account or issuer company; do not send passwords or certificate files to this contact."
+        "content": "For personal data requests and questions, email contato@rgconnect.tech. Describe your relationship with the account or issuer company; do not send passwords or certificate files to this contact."
       },
       "s12": {
         "title": "12. Notice updates",
@@ -2679,15 +2679,15 @@
   "Dpa": {
     "title": "Data Processing Addendum",
     "effectiveDate": "Last updated: October 12, 2026",
-    "description": "Customer and Greenflow responsibilities for processing personal data to issue and manage NFS-e.",
+    "description": "Customer and RGConnect responsibilities for processing personal data to issue and manage NFS-e.",
     "sections": {
       "s1": {
         "title": "1. Scope and relationship with the Terms",
-        "content": "This Addendum forms part of the Terms of Service where Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40, processes personal data on the customer’s behalf through RGNotas. It covers processing needed to issue and manage NFS-e. For that processing, this Addendum prevails over conflicting general Terms. Data Greenflow processes as an independent controller is described in the Privacy Notice."
+        "content": "This Addendum forms part of the Terms of Service where RGConnect processes personal data on the customer’s behalf through RGNotas. It covers processing needed to issue and manage NFS-e. For that processing, this Addendum prevails over conflicting general Terms. Data RGConnect processes as an independent controller is described in the Privacy Notice."
       },
       "s2": {
         "title": "2. Roles and instructions",
-        "content": "The customer acts as controller or represents that the controller has authorized it to provide data and instructions. Greenflow acts as processor and processes data to provide, protect and support the Service under the contract, workspace settings and lawful documented instructions. If an instruction appears incompatible with data-protection law, Greenflow will notify the customer and may suspend the affected operation while the issue is clarified."
+        "content": "The customer acts as controller or represents that the controller has authorized it to provide data and instructions. RGConnect acts as processor and processes data to provide, protect and support the Service under the contract, workspace settings and lawful documented instructions. If an instruction appears incompatible with data-protection law, RGConnect will notify the customer and may suspend the affected operation while the issue is clarified."
       },
       "s3": {
         "title": "3. Data categories and subjects",
@@ -2703,19 +2703,19 @@
       },
       "s6": {
         "title": "6. Confidentiality and security",
-        "content": "Greenflow will limit access to those who need to process data to provide the Service and require confidentiality duties. It will maintain technical and organizational measures appropriate to the processing, including access controls, workspace and environment separation, API-key hashes, encryption of stored certificates and signed webhooks. Customers must also secure their own integrations."
+        "content": "RGConnect will limit access to those who need to process data to provide the Service and require confidentiality duties. It will maintain technical and organizational measures appropriate to the processing, including access controls, workspace and environment separation, API-key hashes, encryption of stored certificates and signed webhooks. Customers must also secure their own integrations."
       },
       "s7": {
         "title": "7. Subprocessors and recipients",
-        "content": "The customer authorizes providers needed for infrastructure, storage, email, monitoring and support, subject to data-protection obligations appropriate to the service provided. Information about these providers may be requested through the privacy contact. Material changes affecting processing will be communicated where applicable, and the customer may submit a reasoned objection for assessment. Tax authorities receive data for their statutory responsibilities; they are not automatically Greenflow’s subprocessors. Customers define email and webhook destinations."
+        "content": "The customer authorizes providers needed for infrastructure, storage, email, monitoring and support, subject to data-protection obligations appropriate to the service provided. Information about these providers may be requested through the privacy contact. Material changes affecting processing will be communicated where applicable, and the customer may submit a reasoned objection for assessment. Tax authorities receive data for their statutory responsibilities; they are not automatically RGConnect’s subprocessors. Customers define email and webhook destinations."
       },
       "s8": {
         "title": "8. Assistance and incidents",
-        "content": "Considering the nature of processing and available information, Greenflow will provide reasonable assistance with data-subject rights, risk assessment and data-protection obligations. Upon becoming aware of an incident affecting personal data processed on the customer’s behalf, it will notify the customer without undue delay with available information and necessary updates. The controller remains responsible for assessing and making notifications to the authority and data subjects within statutory deadlines, without excluding Greenflow’s own obligations."
+        "content": "Considering the nature of processing and available information, RGConnect will provide reasonable assistance with data-subject rights, risk assessment and data-protection obligations. Upon becoming aware of an incident affecting personal data processed on the customer’s behalf, it will notify the customer without undue delay with available information and necessary updates. The controller remains responsible for assessing and making notifications to the authority and data subjects within statutory deadlines, without excluding RGConnect’s own obligations."
       },
       "s9": {
         "title": "9. Return, deletion and retention",
-        "content": "Upon Service termination, the customer may request access, export or deletion of personal data under its responsibility through the privacy contact. Greenflow will comply with lawful instructions under contracted conditions and applicable law. Data requiring retention on a lawful basis will have access restricted to the corresponding purpose; backup deletion will follow the maintenance cycle and applicable obligations. The customer must retain copies of fiscal documents required for its activity. Account closure does not cancel documents with the tax authority."
+        "content": "Upon Service termination, the customer may request access, export or deletion of personal data under its responsibility through the privacy contact. RGConnect will comply with lawful instructions under contracted conditions and applicable law. Data requiring retention on a lawful basis will have access restricted to the corresponding purpose; backup deletion will follow the maintenance cycle and applicable obligations. The customer must retain copies of fiscal documents required for its activity. Account closure does not cancel documents with the tax authority."
       },
       "s10": {
         "title": "10. International transfers and contact",
