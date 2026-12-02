@@ -56,6 +56,12 @@ describe('OpenAPI contract against the real API (e2e)', () => {
   let tenantId: string;
   let testKey: string;
   const schema = process.env.DB_SCHEMA ?? 'rgnotas';
+  /** SP, the fixture's state, no longer has inutilization (Ajustes SINIEF 38/2026 and 40/2026). */
+  const setCompanyState = (id: string, state: string) =>
+    dataSource.query(
+      `UPDATE "${schema}".nfse_companies SET address_state = $2 WHERE id = $1`,
+      [id, state],
+    );
   const companyId = randomUUID();
   const covered = new Set<string>();
   const problems: string[] = [];
@@ -269,6 +275,11 @@ describe('OpenAPI contract against the real API (e2e)', () => {
        VALUES ($1, $2, 'Empresa Teste', $3, '3550308', '12345', 'test', 'ready', 'SP', NOW(), NOW())`,
       [companyId, tenantId, COMPANY_TAX_ID],
     );
+  });
+
+  afterEach(async () => {
+    // Back to the fixture's state after a test that inutilized in MG.
+    await setCompanyState(companyId, 'SP');
   });
 
   afterAll(async () => {
@@ -1530,6 +1541,7 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       ]);
 
       // Inutilization: bad range, a free range, the same key again, an overlap, the list.
+      await setCompanyState(companyId, 'MG');
       const inut = {
         type: 'nfe',
         companyId,
@@ -2089,6 +2101,7 @@ describe('OpenAPI contract against the real API (e2e)', () => {
     });
 
     it('inutilizes a range of the NFC-e series, lists it and lists the gaps', async () => {
+      await setCompanyState(companyId, 'MG');
       const inut = {
         type: 'nfce',
         companyId,
