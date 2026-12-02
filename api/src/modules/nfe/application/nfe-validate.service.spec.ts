@@ -124,15 +124,16 @@ describe('NfeValidateService', () => {
     const { service } = setup({
       config: {
         NFE_RESP_TEC_CNPJ: '11222333000181',
-        NFE_RESP_TEC_CONTACT: 'RGNotas',
+        NFE_RESP_TEC_CONTACT: 'Suporte Tecnico',
         NFE_RESP_TEC_EMAIL: 'contato@rgconnect.tech',
         NFE_RESP_TEC_PHONE: '1133334444',
         APP_VERSION: '1.2.3',
       },
     });
     const result = await run(service, true);
-    expect(result.xml).toContain('<xContato>RGNotas</xContato>');
-    expect(result.xml).toContain('<verProc>RGNotas 1.2.3</verProc>');
+    expect(result.xml).toContain('<xContato>Suporte Tecnico</xContato>');
+    expect(result.xml).toContain('<verProc>1.2.3</verProc>');
+    expect(result.xml).not.toContain('RGNotas');
   });
 
   it('turns a failed precondition into a configuration error, before numbering', async () => {

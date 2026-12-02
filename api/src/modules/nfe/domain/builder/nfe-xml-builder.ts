@@ -1,3 +1,4 @@
+import { EMITTER_APP_VERSION } from '@/shared/fiscal/emitter-app-version';
 import Builder from 'fast-xml-builder';
 import type { TpEmis } from '@/modules/fiscal-core/domain/ports/authority.port';
 import type { BuiltDocument } from '@/modules/fiscal-core/application/emission-pipeline';
@@ -70,7 +71,7 @@ export class NfeXmlBuilder {
   static for(draft: NfeDraft): NfeXmlBuilder {
     return new NfeXmlBuilder({
       draft,
-      verProc: 'RGNotas',
+      verProc: EMITTER_APP_VERSION,
       respTec: null,
       supplement: null,
       contingency: null,

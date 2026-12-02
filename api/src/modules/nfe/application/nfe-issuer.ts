@@ -1,3 +1,4 @@
+import { EMITTER_APP_VERSION } from '@/shared/fiscal/emitter-app-version';
 import type { ConfigService } from '@nestjs/config';
 import { UF_TABLE, isUf } from '@/infra/external/nfe/sefaz/uf';
 import type { Company } from '@/modules/company/domain/company';
@@ -40,10 +41,10 @@ export function nfeIssuerOf(
   };
 }
 
-/** `verProc` (at most 20 characters): the app version, or just "RGNotas". */
+/** `verProc` (at most 20 characters): only the app version, never a product name. */
 export function nfeVerProc(config: ConfigService): string {
-  const version = config.get<string>('APP_VERSION');
-  return version ? `RGNotas ${version}`.slice(0, 20) : 'RGNotas';
+  const version = config.get<string>('APP_VERSION')?.trim();
+  return (version || EMITTER_APP_VERSION).slice(0, 20);
 }
 
 /** The four NFE_RESP_TEC_* settings, or nothing when any is empty. */

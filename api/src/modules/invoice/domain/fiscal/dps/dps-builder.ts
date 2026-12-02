@@ -32,6 +32,7 @@ import {
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
 import { rememberValidatedDpsXml } from './validated-dps-xml';
 import type { ForeignCustomer } from '../../foreign-customer';
+import { EMITTER_APP_VERSION } from '@/shared/fiscal/emitter-app-version';
 
 const STEP = 'DpsBuilder';
 const MAX_VIOLATIONS = 20;
@@ -457,8 +458,7 @@ export class DpsBuilder {
       dCompet: new Date(
         `${input.invoice.competenceDate.slice(0, 10)}T12:00:00Z`,
       ),
-      verAplic:
-        input.invoice.environment === 'live' ? 'RGNotas' : 'RGNotas-test',
+      verAplic: EMITTER_APP_VERSION,
       servico: {
         cTribNac: serviceCode,
         ...(nbsCode !== null ? { cNBS: nbsCode } : {}),

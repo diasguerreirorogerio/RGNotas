@@ -217,7 +217,7 @@ describe('DpsBuilder', () => {
       vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 },
     });
     expect(dps.infDPS.tpAmb).toBe(TipoAmbienteDps.Homologacao);
-    expect(dps.infDPS.verAplic).toBe('RGNotas-test');
+    expect(dps.infDPS.verAplic).toBe('1.0');
   });
 
   describe('tpAmb follows where the DPS is received (Receita E0006)', () => {
