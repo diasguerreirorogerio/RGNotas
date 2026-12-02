@@ -13,6 +13,8 @@ import { checkedJustification } from './nfe-cancel.service';
 import {
   nfeIdempotencyKeyInvalid,
   nfeIdempotencyKeyReused,
+  INUTILIZATION_DISABLED_UFS,
+  nfeInutilizationNotAvailable,
   nfeInutilizationRangeInUse,
   nfeInutilizationRangeInvalid,
   nfeInutilizationRangeOverlap,
@@ -117,6 +119,8 @@ export class NfeInutilizeService {
       tenantId,
       environment,
     );
+    if (INUTILIZATION_DISABLED_UFS.has(issuer.uf))
+      throw nfeInutilizationNotAvailable(issuer.uf);
     const certificate = await this.context.certificateForRequest(
       input.companyId,
       tenantId,

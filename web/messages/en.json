@@ -2349,6 +2349,7 @@
     "correction_limit_reached": "This NF-e already received the maximum of 20 correction letters.",
     "inutilization_range_invalid": "The number range is not valid: use 1 to 999999999, with the start before the end.",
     "inutilization_range_too_large": "The range has more than 1000 numbers. Split it into smaller requests.",
+    "inutilization_not_available_in_uf": "The SEFAZ of the company's state (AC, BA or SP) turned inutilization off on 11/11/2026 (Ajustes SINIEF 38/2026 and 40/2026). Skipped numbers are no longer inutilized there: ask the accountant how to record them.",
     "inutilization_range_too_far": "The range starts too far above the last number used (more than 1000 numbers). Inutilize only numbers that were skipped.",
     "inutilization_range_in_use": "An NF-e that was not discarded uses a number of this range. Discard the note before inutilizing.",
     "inutilization_range_overlap": "Another inutilization request, in progress or already approved, covers part of this range.",

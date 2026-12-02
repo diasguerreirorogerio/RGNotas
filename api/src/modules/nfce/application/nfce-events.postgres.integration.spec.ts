@@ -25,6 +25,7 @@ describePostgres(
     });
 
     beforeEach(() => {
+      s.place.state = 'SP';
       s.redis.values.clear();
       s.redis.sets.clear();
       s.settings.nfceDefaultSeries = 1;
@@ -114,6 +115,8 @@ describePostgres(
     });
 
     it('inutilizes a range of the NFC-e series: model 65 row, nfce gateway, nfce.inutilization.completed', async () => {
+      // SP no longer has the inutilization service (Ajustes SINIEF 38/2026 and 40/2026).
+      s.place.state = 'MG';
       const inutilize = jest.spyOn(s.fakeNfce.inutilize, 'inutilize');
       const nfeInutilize = jest.spyOn(s.fake.inutilize, 'inutilize');
       const { inutilization } = await s.inutilizeService.create(
@@ -164,6 +167,8 @@ describePostgres(
     it('a NFC-e number holds its range (409) and an NF-e number does not', async () => {
       s.settings.nfceDefaultSeries = 9;
       await s.issueNfce();
+      // SP no longer has the inutilization service (Ajustes SINIEF 38/2026 and 40/2026).
+      s.place.state = 'MG';
       const range = (model: 55 | 65) => ({
         companyId: h.companyId,
         model,
@@ -178,7 +183,9 @@ describePostgres(
         response: { code: 'INUTILIZATION_RANGE_IN_USE' },
       });
       s.settings.defaultSeries = 9;
+      s.place.state = 'SP';
       await s.issue('FAKE-100');
+      s.place.state = 'MG';
       s.settings.defaultSeries = 1;
       // NF-e 9/1 exists, but a NFC-e range 9/2 is free: the models count apart.
       const free = await s.inutilizeService.create(h.tenantId, 'test', {

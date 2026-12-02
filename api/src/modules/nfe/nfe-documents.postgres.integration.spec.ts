@@ -232,6 +232,8 @@ describePostgres('NF-e documents on PostgreSQL (simulated SEFAZ)', () => {
   });
 
   it('an approved inutilization stores its XML under nfe-inutilizacoes', async () => {
+    // SP no longer has the inutilization service (Ajustes SINIEF 38/2026 and 40/2026).
+    s.place.state = 'MG';
     const { inutilization } = await s.inutilizeService.create(
       h.tenantId,
       'test',

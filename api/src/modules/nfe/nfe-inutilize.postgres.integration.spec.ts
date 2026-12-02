@@ -21,6 +21,8 @@ describePostgres('NF-e inutilization on PostgreSQL (simulated SEFAZ)', () => {
   });
 
   beforeEach(() => {
+    // SP, the stack's default, no longer has the service (Ajustes SINIEF 38/2026 and 40/2026).
+    s.place.state = 'MG';
     s.redis.values.clear();
     s.redis.sets.clear();
     s.hooks.beforeEvent = undefined;
@@ -52,7 +54,13 @@ describePostgres('NF-e inutilization on PostgreSQL (simulated SEFAZ)', () => {
   /** Documents that took numbers 1..n in a series (the series is a setting of the company). */
   const issueInSeries = async (series: number, scenario = 'FAKE-100') => {
     s.settings.defaultSeries = series;
-    return s.issue(scenario);
+    // The fixture's address is in São Paulo: issue there, inutilize in MG.
+    s.place.state = 'SP';
+    try {
+      return await s.issue(scenario);
+    } finally {
+      s.place.state = 'MG';
+    }
   };
 
   it('accepts a free range: pending, signed, with nfe.inutilize queued; the handler homologates it', async () => {
@@ -299,6 +307,24 @@ describePostgres('NF-e inutilization on PostgreSQL (simulated SEFAZ)', () => {
     expect(page.data.map((i) => i.id)).toContain(inutilization.id);
     expect(page.data.every((i) => i.status === 'homologada')).toBe(true);
   });
+
+  it.each(['AC', 'BA', 'SP'])(
+    'refuses an issuer in %s, whose SEFAZ turned inutilization off: 422 INUTILIZATION_NOT_AVAILABLE_IN_UF',
+    async (uf) => {
+      const series = nextSeries++;
+      s.place.state = uf;
+      try {
+        await expect(
+          s.inutilizeService.create(h.tenantId, 'test', range(1, 2, series)),
+        ).rejects.toMatchObject({
+          response: { code: 'INUTILIZATION_NOT_AVAILABLE_IN_UF' },
+        });
+        expect(await current(series)).toBe(0);
+      } finally {
+        s.place.state = 'MG';
+      }
+    },
+  );
 
   it('is refused while production is closed for a live company', async () => {
     await expect(

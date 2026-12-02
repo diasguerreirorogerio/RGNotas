@@ -184,6 +184,27 @@ export function nfeInutilizationRangeTooFar(
   });
 }
 
+/**
+ * States whose SEFAZ turned the inutilization service off (Ajustes SINIEF 38/2026 and 40/2026,
+ * NT 2023.002 v1.02, from 11/11/2026): the request would answer 998 "Serviço Desativado".
+ */
+export const INUTILIZATION_DISABLED_UFS: ReadonlySet<string> = new Set([
+  'AC',
+  'BA',
+  'SP',
+]);
+
+/** 422: the issuer's state no longer has the inutilization service. */
+export function nfeInutilizationNotAvailable(
+  uf: string,
+): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code: 'INUTILIZATION_NOT_AVAILABLE_IN_UF',
+    message: `The SEFAZ of ${uf} turned the inutilization service off on 2026-11-11 (Ajustes SINIEF 38/2026 and 40/2026): skipped numbers are no longer inutilized there; ask the accountant how to record them`,
+    type: 'validation',
+  });
+}
+
 /** 409: the range holds an NF-e that is not `discarded`. */
 export function nfeInutilizationRangeInUse(): ConflictException {
   return new ConflictException({

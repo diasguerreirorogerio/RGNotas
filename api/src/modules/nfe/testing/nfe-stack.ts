@@ -184,6 +184,8 @@ export function createNfeStack(
   const breaker = new FiscalPortalBreaker(redis as never, config);
   const outcomes = new NfeOutcomeService(transitions, breaker);
 
+  /** The issuer's state; a test may change it (the address stays the São Paulo one). */
+  const place = { state: 'SP' };
   const company = (environment: ExecutionEnvironment) =>
     ({
       id: environment === 'live' ? h.liveCompanyId : h.companyId,
@@ -197,7 +199,7 @@ export function createNfeStack(
       addressDistrict: 'Bela Vista',
       addressZip: '01310-100',
       addressCity: 'São Paulo',
-      addressState: 'SP',
+      addressState: place.state,
       environment,
     }) as unknown as Company;
   const companies = {
@@ -717,6 +719,7 @@ export function createNfeStack(
     dispatch,
     /** The settings every company of this stack answers with: a test changes `defaultSeries`. */
     settings,
+    place,
     company,
     /** Issues an NFC-e off-line (`tpEmis` 9) and returns its id; nothing was sent to the SEFAZ yet. */
     async issueNfceOffline(
