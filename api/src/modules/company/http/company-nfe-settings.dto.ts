@@ -106,6 +106,53 @@ export class UpdateCompanyNfeSettingsDto {
   pCredSN?: number | null;
 
   @ApiPropertyOptional({
+    default: false,
+    description:
+      'Put the IBS/CBS of the Simples Nacional in the NF-e and NFC-e XML (NT 2026.005): `cAtivSN` on each item, the `IBSCBS` group with CST 000, cClassTrib 000001 and `gTribSN`, and the `IBSCBSTot` totals. Only for CRT 1 (the MEI never informs it) and, for now, only in homologação. Turning it on needs `pIBSSN` and `pCBSSN` (else 422 `NFE_IBS_CBS_SIMPLES_INCOMPLETE`). Left out, the saved value stays.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  ibsCbsSimples?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ['01', '02', '03', '04', '90'],
+    default: '01',
+    description:
+      'Simples Nacional activity code of the items (`cAtivSN`): 01 resale or sale of goods made by the company (Anexo I), 02 other goods without ICMS (Anexo I), 03 and 04 the same with incentive in the Zona Franca de Manaus (Anexo II), 90 not taxable. Left out, the saved value stays.',
+  })
+  @IsOptional()
+  @IsIn(['01', '02', '03', '04', '90'])
+  cAtivSN?: '01' | '02' | '03' | '04' | '90';
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 0.1,
+    description:
+      'Effective IBS rate of the Simples Nacional (`pIBSSN`), in percent, up to 4 decimals, as the accountant informs. `vIBSSN` is the value of the item (goods less discount plus freight, insurance and other costs) times this rate. Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pIBSSN?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 0.9,
+    description:
+      'Effective CBS rate of the Simples Nacional (`pCBSSN`), in percent, up to 4 decimals, as the accountant informs. Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCBSSN?: number | null;
+
+  @ApiPropertyOptional({
     minimum: 0,
     maximum: 8,
     default: 0,

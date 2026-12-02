@@ -24,6 +24,17 @@
   },
   {
     "date": "2027-01-01",
+    "title": "IBS/CBS do Simples na NF-e e na NFC-e (NT 2026.005)",
+    "what": "O IBS/CBS do Simples Nacional passa a valer (art. 348 da LC 214/25). O RGNotas já monta cAtivSN, IBSCBS/gTribSN e IBSCBSTot com o interruptor da empresa, mas só em homologação (NFE_IBS_CBS_SIMPLES_IN_PRODUCTION = false). A regra UB12-10 ainda é 'implementação futura' em produção para o Simples.",
+    "who": "Empresas do Simples Nacional (CRT 1) que emitem NF-e ou NFC-e.",
+    "check": "Ver se a SEFAZ aceitou na homologação a nota sem gIBSCBS, se saiu data de produção da UB12-10 para CRT 1 e quais alíquotas efetivas o contador passou. Então ligar NFE_IBS_CBS_SIMPLES_IN_PRODUCTION.",
+    "sources": [
+      "api/src/modules/nfe/domain/builder/ibs-cbs-simples.group.ts",
+      "docs/fiscal/limitations.md"
+    ]
+  },
+  {
+    "date": "2027-01-01",
     "title": "IBS/CBS passam a valer",
     "what": "A Calculadora RTC ainda não tem alíquotas de 2027, então o regime regular recebe TAX_RATE_NOT_FOUND. A regra simples.ibscbs-effective começa. Continua aberta a decisão se MEI e Simples precisam destacar IBS/CBS. PIS e COFINS saem do cálculo da RTC.",
     "who": "Regime regular (bloqueado sem alíquotas), Simples Nacional e MEI.",

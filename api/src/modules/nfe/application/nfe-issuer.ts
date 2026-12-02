@@ -5,7 +5,7 @@ import type { Company } from '@/modules/company/domain/company';
 import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
 import type { Uf } from '@/modules/fiscal-core/domain/ports/authority.port';
 import type { NfeRespTec } from '../domain/builder/context';
-import type { NfeIssuer } from '../domain/nfe-draft';
+import type { NfeIbsCbsSimples, NfeIssuer } from '../domain/nfe-draft';
 import { nfeConfigurationError } from './nfe-errors';
 
 /** The issuer as the XML needs it. `settings` and the address were already checked by the preconditions. */
@@ -28,6 +28,7 @@ export function nfeIssuerOf(
     cUF: UF_TABLE[uf].cUF,
     stateRegistration: settings.stateRegistration ?? '',
     crt: settings.crt,
+    ibsCbsSimples: ibsCbsSimplesOf(settings),
     address: {
       street: company.addressStreet ?? '',
       number: company.addressNumber ?? '',
@@ -39,6 +40,14 @@ export function nfeIssuerOf(
       state: uf,
     },
   };
+}
+
+/** The IBS/CBS of the Simples the company turned on: only CRT 1 and only with both rates. */
+function ibsCbsSimplesOf(settings: NfeSettings): NfeIbsCbsSimples | null {
+  const { ibsCbsSimples, crt, cAtivSN, pIBSSN, pCBSSN } = settings;
+  if (!ibsCbsSimples || crt !== 1 || pIBSSN === null || pCBSSN === null)
+    return null;
+  return { cAtivSN, pIBSSN, pCBSSN };
 }
 
 /** `verProc` (at most 20 characters): only the app version, never a product name. */

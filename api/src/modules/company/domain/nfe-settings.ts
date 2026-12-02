@@ -5,6 +5,21 @@ export type Crt = 1 | 4;
 /** 102 and 400: no credit. 101: with credit (needs `pCredSN`). 500: ICMS charged before by substitution. */
 export type NfeCsosn = '102' | '101' | '400' | '500';
 
+/**
+ * Simples Nacional activity code of each item (`cAtivSN`, NT 2026.005): 01 resale or own industrialization
+ * (Anexo I), 02 other goods without ICMS (Anexo I), 03 and 04 the same with incentive in the Zona Franca
+ * de Manaus (Anexo II), 90 not taxable.
+ */
+export type NfeCAtivSN = '01' | '02' | '03' | '04' | '90';
+
+export const NFE_CATIVSN_VALUES: readonly NfeCAtivSN[] = [
+  '01',
+  '02',
+  '03',
+  '04',
+  '90',
+];
+
 export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
   '102',
   '101',
@@ -39,6 +54,15 @@ export interface NfeSettings {
   defaultCofinsCst: string;
   /** Credit rate of the Simples Nacional (`pCredSN`, percent, up to 4 places); needed for CSOSN 101. */
   pCredSN: string | null;
+  /**
+   * IBS/CBS of the Simples Nacional (NT 2026.005) in the XML: `cAtivSN` on each item and the `IBSCBS`
+   * group with `gTribSN`. Off by default; only for CRT 1 and, for now, only in homologação.
+   */
+  ibsCbsSimples: boolean;
+  cAtivSN: NfeCAtivSN;
+  /** Effective IBS and CBS rates of the Simples Nacional (percent, 4-place text), from the accountant. */
+  pIBSSN: string | null;
+  pCBSSN: string | null;
   enabledAt: Date | null;
   /** The last conclusive answer of the SEFAZ consulta about the IE saved above, when there is one. */
   registrationCheck?: RegistrationCheck | null;
@@ -60,11 +84,21 @@ export interface NfeSettingsInput {
   defaultCofinsCst?: string;
   /** Percent, 0 to 100, up to 4 places. Left out, the stored value stays; `null` clears it. */
   pCredSN?: number | null;
+  /** Left out, the stored value stays (as for every IBS/CBS field below). */
+  ibsCbsSimples?: boolean;
+  cAtivSN?: NfeCAtivSN;
+  /** Percent, 0 to 100, up to 4 places; `null` clears it. */
+  pIBSSN?: number | null;
+  pCBSSN?: number | null;
 }
 
-/** What the repository saves: every editable field set; `pCredSN` already as 4-place text. */
-export type NfeSettingsToSave = Required<Omit<NfeSettingsInput, 'pCredSN'>> & {
+type RateField = 'pCredSN' | 'pIBSSN' | 'pCBSSN';
+
+/** What the repository saves: every editable field set; the rates already as 4-place text. */
+export type NfeSettingsToSave = Required<Omit<NfeSettingsInput, RateField>> & {
   pCredSN: string | null;
+  pIBSSN: string | null;
+  pCBSSN: string | null;
 };
 
 export const NFE_SETTINGS_DEFAULTS = {
@@ -76,4 +110,6 @@ export const NFE_SETTINGS_DEFAULTS = {
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  ibsCbsSimples: false,
+  cAtivSN: '01' as NfeCAtivSN,
 } as const;

@@ -1,5 +1,6 @@
 import { centsToString } from '../totals';
-import type { NfeDraftItem } from '../nfe-draft';
+import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
+import { ibsCbsSimplesOf, simplesItemGroup } from './ibs-cbs-simples.group';
 import {
   NFCE_HOMOLOGATION_ITEM_DESCRIPTION,
   type BuildContext,
@@ -17,7 +18,11 @@ export function unitPriceText(tenDecimals: string): string {
 const positive = (cents: number): string | undefined =>
   cents > 0 ? centsToString(cents) : undefined;
 
-function prod(item: NfeDraftItem, description: string): XmlNode {
+function prod(
+  item: NfeDraftItem,
+  description: string,
+  simples: NfeIbsCbsSimples | null,
+): XmlNode {
   const price = unitPriceText(item.unitPrice);
   const gtin = item.gtin ?? NO_GTIN;
   return {
@@ -42,6 +47,7 @@ function prod(item: NfeDraftItem, description: string): XmlNode {
     vDesc: positive(item.amounts.vDesc),
     vOutro: positive(item.amounts.vOutro),
     indTot: 1,
+    cAtivSN: simples?.cAtivSN,
   };
 }
 
@@ -75,8 +81,14 @@ function icms(item: NfeDraftItem): XmlNode {
   return { ICMSSN102: { orig: origin, CSOSN: csosn } };
 }
 
-/** Simples Nacional ICMS, zeroed PIS/COFINS "outras operações" and the approximate taxes of the item. */
-function imposto(item: NfeDraftItem): XmlNode {
+/**
+ * Simples Nacional ICMS, zeroed PIS/COFINS "outras operações", the approximate taxes of the item and,
+ * when the company turned it on, the IBS/CBS of the Simples Nacional.
+ */
+function imposto(
+  item: NfeDraftItem,
+  simples: NfeIbsCbsSimples | null,
+): XmlNode {
   return {
     vTotTrib: item.calc?.vTotTrib ?? undefined,
     ICMS: icms(item),
@@ -96,6 +108,7 @@ function imposto(item: NfeDraftItem): XmlNode {
         vCOFINS: '0.00',
       },
     },
+    IBSCBS: simples ? simplesItemGroup(item, simples) : undefined,
   };
 }
 
@@ -105,6 +118,7 @@ function imposto(item: NfeDraftItem): XmlNode {
  */
 export function detGroup(ctx: BuildContext): XmlNode[] {
   const fixedText = ctx.draft.model === 65 && ctx.tpAmb === 2;
+  const simples = ibsCbsSimplesOf(ctx);
   return ctx.draft.items.map((item) => ({
     '@_nItem': String(item.nItem),
     prod: prod(
@@ -112,7 +126,8 @@ export function detGroup(ctx: BuildContext): XmlNode[] {
       fixedText && item.nItem === 1
         ? NFCE_HOMOLOGATION_ITEM_DESCRIPTION
         : item.description,
+      simples,
     ),
-    imposto: imposto(item),
+    imposto: imposto(item, simples),
   }));
 }

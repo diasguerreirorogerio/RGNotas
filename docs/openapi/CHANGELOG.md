@@ -4,6 +4,10 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## Unreleased
+
+- **IBS/CBS of the Simples Nacional (NT 2026.005) in the NF-e and NFC-e:** `companies_updateNfeSettings` accepts `ibsCbsSimples` (off by default), `cAtivSN` (`01`, `02`, `03`, `04`, `90`; default `01`), `pIBSSN` and `pCBSSN` (effective rates, percent), and `companies_getNfeSettings` answers them. Turned on (CRT 1 only, test environment only for now), each item gets `cAtivSN` and the `IBSCBS` group (CST 000, cClassTrib 000001, `gTribSN`) and the note gets `IBSCBSTot/gTribSN`. Turning it on without both rates, or for a MEI, answers `422 NFE_IBS_CBS_SIMPLES_INCOMPLETE`. Additive.
+
 ## 0.4.0 (2026-11-28)
 
 Contract `0.4.0` has **113 operations** (0.3.0 had 94 in the published file; the 13 new `operationId`s are listed below, and the `Since` column of [README.md](./README.md) marks them `0.4.0`). Nothing from 0.3.0 was removed or renamed, and nothing about NFS-e changed: every change is additive. Treat `code` and enum values as open strings.

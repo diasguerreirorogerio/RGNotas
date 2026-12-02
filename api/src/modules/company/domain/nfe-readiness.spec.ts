@@ -37,6 +37,11 @@ const settings = (over: Partial<NfeSettings> = {}): NfeSettings => ({
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  pCredSN: null,
+  ibsCbsSimples: false,
+  cAtivSN: '01',
+  pIBSSN: null,
+  pCBSSN: null,
   enabledAt: null,
   ...over,
 });
