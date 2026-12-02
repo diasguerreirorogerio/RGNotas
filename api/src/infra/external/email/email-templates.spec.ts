@@ -223,20 +223,20 @@ describe('email templates', () => {
   it('writes the invoice email as the issuing company, not as RGNotas', () => {
     const email = nfseDocumentsReadyEmail({
       ...nfse,
-      companyName: 'Greenflow',
+      companyName: 'Padaria Exemplo',
       customerName: 'PEDRO HENRIQUE DA SILVA',
       amount: 'R$ 1.500,00',
       isTest: false,
     });
-    expect(email.subject).toBe('Greenflow - Sua nota fiscal nº 42');
+    expect(email.subject).toBe('Padaria Exemplo - Sua nota fiscal nº 42');
     expect(email.text).toContain('Olá, Pedro Henrique da Silva,');
     expect(email.text).toContain('Você recebeu uma nota fiscal');
-    expect(email.text).toContain('Emitente: Greenflow');
+    expect(email.text).toContain('Emitente: Padaria Exemplo');
     expect(email.text).toContain('Número: 42');
     expect(email.text).toContain('Data de emissão: 07/11/2026');
     expect(email.text).toContain('Consultoria: R$ 1.500,00');
     expect(email.text).toContain(
-      'Este e-mail foi enviado pelo sistema de emissão de nota fiscal RGNotas. Em caso de dúvidas, fale direto com Greenflow.',
+      'Este e-mail foi enviado pelo sistema de emissão de nota fiscal RGNotas. Em caso de dúvidas, fale direto com Padaria Exemplo.',
     );
     expect(email.html).not.toContain(WORDMARK_HTML);
     expect(email.html).not.toContain('#1f6feb');
@@ -293,8 +293,8 @@ describe('email templates', () => {
   });
 
   it('cleans the sender name and quotes it only when needed', () => {
-    expect(formatFromHeader('Greenflow', 'noreply@rgconnect.tech')).toBe(
-      'Greenflow <noreply@rgconnect.tech>',
+    expect(formatFromHeader('Padaria Exemplo', 'noreply@rgconnect.tech')).toBe(
+      'Padaria Exemplo <noreply@rgconnect.tech>',
     );
     expect(formatFromHeader('Acme Ltda.', 'noreply@rgconnect.tech')).toBe(
       '"Acme Ltda." <noreply@rgconnect.tech>',

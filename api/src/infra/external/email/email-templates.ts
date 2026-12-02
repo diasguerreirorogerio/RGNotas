@@ -218,7 +218,7 @@ export function senderDisplayName(name: string | null | undefined): string {
 
 const NEEDS_QUOTING = /[()<>[\]:;@,."]/;
 
-/** `Greenflow <noreply@rgconnect.tech>`; the name is quoted (RFC 5322) only when it has special characters. */
+/** `Padaria Exemplo <noreply@rgconnect.tech>`; the name is quoted (RFC 5322) only when it has special characters. */
 export function formatFromHeader(
   displayName: string | null | undefined,
   address: string,
