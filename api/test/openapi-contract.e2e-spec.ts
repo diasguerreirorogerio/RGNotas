@@ -1056,6 +1056,40 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
     });
 
+    it('sets the next number of a series forward only (422 for a number already used)', async () => {
+      const base = `/companies/${companyId}/nfe-sequences`;
+      const set = await call(
+        'PUT /companies/{id}/nfe-sequences/{model}/{series}',
+        {
+          path: `${base}/65/90`,
+          body: { nextNumber: 501 },
+          status: 200,
+        },
+      );
+      expect(set.body.data).toMatchObject({
+        model: 65,
+        type: 'nfce',
+        series: 90,
+        lastNumber: 500,
+        nextNumber: 501,
+      });
+      const refused = await call(
+        'PUT /companies/{id}/nfe-sequences/{model}/{series}',
+        { path: `${base}/65/90`, body: { nextNumber: 400 }, status: 422 },
+      );
+      expect(refused.body.code).toMatch(/NFE_NUMBER_BELOW_CURRENT$/);
+      const list = await call('GET /companies/{id}/nfe-sequences', {
+        path: base,
+        status: 200,
+      });
+      expect(list.body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ model: 65, series: 90, nextNumber: 501 }),
+          expect.objectContaining({ model: 55, isDefault: true }),
+        ]),
+      );
+    });
+
     it('validates an NF-e without sending it: 200 when complete, 422 with the problems otherwise', async () => {
       await dataSource.query(
         `UPDATE "${schema}".nfse_companies

@@ -12,6 +12,7 @@ import { DpsSequenceCard } from "@/components/companies/dps-sequence-card";
 import { MeiLimitCard } from "@/components/companies/mei-limit-card";
 import { AccountantPackageCard } from "@/components/companies/accountant-package-card";
 import { NfeSettingsForm } from "@/components/companies/nfe-settings-form";
+import { NfeSequencesCard } from "@/components/companies/nfe-sequences-card";
 import { CertificateUpload } from "@/components/dashboard/certificate-upload";
 import { CompanyFiscalGuide } from "@/components/dashboard/company-fiscal-guide";
 import { CompanyFiscalSetup } from "@/components/dashboard/company-fiscal-setup";
@@ -91,6 +92,7 @@ export default function CompanyDetailPage() {
     <details id="fiscal" className="group scroll-mt-24"><summary className="cursor-pointer text-sm underline">{t("fiscalAdvanced")}</summary><div className="mt-4"><CompanyFiscalSetup company={company} /></div></details>
     {certificateView && <Card id="certificado" className={`flex scroll-mt-24 flex-col gap-4 p-5`}><div className="flex items-center justify-between gap-4"><h2 className="text-base font-medium">{t("certificates")}</h2>{can("nfse.certificates.manage") && <Button onClick={() => setUploading(true)}>{t("upload")}</Button>}</div>{certs.length === 0 ? <p className="text-sm text-text-3">{t("noCertificates")}</p> : certs.map((cert) => <div key={cert.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p>{cert.subject}</p><p className="font-mono text-xs text-text-3">{cert.serialNumber}</p><p className="text-sm text-text-3">{t("validUntil")}: {date(cert.validUntil)} · {t(new Date(cert.validUntil).getTime() < now ? "expired" : cert.status)}</p>{new Date(cert.validUntil).getTime() >= now && new Date(cert.validUntil).getTime() - now < 30 * 86400000 && <p className="text-[12.5px] text-warn">{t("expiresSoon")}</p>}</div>{can("nfse.certificates.manage") && <Button variant="danger" onClick={() => setConfirmation({ kind: "certificate", id: cert.id })}>{t("revoke")}</Button>}</div>)}</Card>}
     {can("nfe.documents.view") && <NfeSettingsForm nfce companyId={id} state={company.address?.state} canManage={can("nfe.documents.manage")} onSettings={(value) => setStateRegistration(value.stateRegistration)} />}
+    {can("nfe.documents.view") && <NfeSequencesCard companyId={id} canManage={can("nfe.documents.manage")} />}
     <Modal open={editing} onClose={() => setEditing(false)} title={t("edit")} wide><CompanyForm company={company} onCancel={() => setEditing(false)} onSave={async (input) => { setCompany(await companies.update(id, input)); setEditing(false); }} /></Modal>
     <DpsSequenceCard companyId={id} canManage={can("nfse.companies.manage")} environment={company.environment} />
     {company.taxRegime === "MEI" && <MeiLimitCard companyId={id} canManage={can("nfse.companies.manage")} />}

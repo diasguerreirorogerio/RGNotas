@@ -196,6 +196,8 @@ Where each part lives:
 | `integrations_listProviders` | GET | `/integrations/providers` | 0.3.0 | List the payment platforms RGNotas can connect to |
 | **NF-e** | | | | |
 | `companies_getNfeSettings` | GET | `/companies/{id}/nfe-settings` | 0.4.0 | Get the NF-e settings of the company |
+| `companies_listNfeSequences` | GET | `/companies/{id}/nfe-sequences` | 0.4.0 | List the NF-e and NFC-e numbering of the company, per series |
+| `companies_setNfeNextNumber` | PUT | `/companies/{id}/nfe-sequences/{model}/{series}` | 0.4.0 | Set the next number of an NF-e or NFC-e series |
 | `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |
 | **Health** | | | | |
 | `health_live` | GET | `/health/live` | 0.3.0 | Liveness check |

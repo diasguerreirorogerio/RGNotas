@@ -85,6 +85,8 @@ import { TypeormNfeEvents } from './infra/typeorm-nfe-events';
 import { TypeormNfeInutilizations } from './infra/typeorm-nfe-inutilizations';
 import { NfeNumberGapsQuery } from './infra/typeorm-nfe-number-gaps.query';
 import { TypeormNfeNumbering } from './infra/typeorm-nfe-numbering';
+import { NfeSequenceService } from './application/nfe-sequence.service';
+import { NfeSequenceController } from './http/nfe-sequence.controller';
 import {
   NFCE_DANFCE_RENDERER,
   NFE_DANFE_RENDERER,
@@ -123,8 +125,11 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
       NfeContingencyStateOrmEntity,
     ]),
   ],
-  // No controllers: `/v1/invoices` serves NF-e through `NfeInvoiceRoutes`, registered in the router.
+  // `/v1/invoices` serves NF-e through `NfeInvoiceRoutes`, registered in the router; the numbering
+  // per series has its own route under the company.
+  controllers: [NfeSequenceController],
   providers: [
+    NfeSequenceService,
     NfeInvoiceRoutes,
     NfePreparation,
     ProductFiscalService,

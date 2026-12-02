@@ -1884,6 +1884,152 @@ paths:
         - Companies
       x-required-permissions:
         - nfse.companies.manage
+  /companies/{id}/nfe-sequences:
+    get:
+      description: >-
+        The NF-e (model 55) and NFC-e (model 65) numbering of the company, per series: the last
+        number used and the number the next note takes. The default series of each model is always
+        listed (next number 1 while unused).
+
+
+        Permission: `nfe.documents.view`.
+
+
+        Permission: `nfe.documents.view`.
+      operationId: companies_listNfeSequences
+      parameters:
+        - description: Identifier (UUID) of the company.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/NfeSequence'
+                    type: array
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: List the NF-e and NFC-e numbering of the company, per series
+      tags:
+        - NF-e
+      x-required-permissions:
+        - nfe.documents.view
+  /companies/{id}/nfe-sequences/{model}/{series}:
+    put:
+      description: >-
+        Sets the number the next note of an NF-e (`model` 55) or NFC-e (`model` 65) series takes,
+        for a company that already issued notes in another system, so the SEFAZ does not see a
+        repeated number (rejection 539). It only moves forward: a number already emitted, reserved
+        by an attempt or inutilized in the series answers 422 `NFE_NUMBER_BELOW_CURRENT`, with the
+        minimum accepted in `details[0].minimum`. The check and the change are one atomic step, safe
+        against notes being issued at the same time. Each change goes to the account audit trail
+        (`company.updated`, with the series and the old and new next number).
+
+
+        Permission: `nfe.documents.manage`.
+
+
+        Permission: `nfe.documents.manage`.
+      operationId: companies_setNfeNextNumber
+      parameters:
+        - description: Identifier (UUID) of the company.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - description: 55 (NF-e) or 65 (NFC-e).
+          in: path
+          name: model
+          required: true
+          schema:
+            type: number
+        - description: The series, from 0 to 999.
+          in: path
+          name: series
+          required: true
+          schema:
+            type: number
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetNfeNextNumber'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NfeSequence'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Set the next number of an NF-e or NFC-e series
+      tags:
+        - NF-e
+      x-required-permissions:
+        - nfe.documents.manage
   /companies/{id}/nfe-settings:
     get:
       description: >-
@@ -12302,6 +12448,48 @@ components:
         - items
         - payments
       type: object
+    NfeSequence:
+      properties:
+        isDefault:
+          description: >-
+            True for the default series of the model in the NF-e settings (`defaultSeries`,
+            `nfceDefaultSeries`).
+          type: boolean
+        lastNumber:
+          description: >-
+            The last number used in this series: emitted, reserved by an attempt or inutilized (0
+            when none yet).
+          minimum: 0
+          type: integer
+        model:
+          description: 55 = NF-e, 65 = NFC-e.
+          enum:
+            - 55
+            - 65
+          type: integer
+        nextNumber:
+          description: The number the next note of this series takes.
+          maximum: 999999999
+          minimum: 1
+          type: integer
+        series:
+          example: 1
+          maximum: 999
+          minimum: 0
+          type: integer
+        type:
+          enum:
+            - nfe
+            - nfce
+          type: string
+      required:
+        - model
+        - type
+        - series
+        - lastNumber
+        - nextNumber
+        - isDefault
+      type: object
     NfeSettings:
       properties:
         companyId:
@@ -13680,6 +13868,19 @@ components:
       required:
         - year
         - amount
+      type: object
+    SetNfeNextNumber:
+      properties:
+        nextNumber:
+          description: >-
+            The number the next note of this series takes. It can only move forward: it must be
+            greater than every number already emitted, reserved or inutilized in the series.
+          example: 1201
+          maximum: 999999999
+          minimum: 1
+          type: integer
+      required:
+        - nextNumber
       type: object
     SubstituteInvoice:
       properties:

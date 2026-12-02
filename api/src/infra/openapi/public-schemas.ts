@@ -993,6 +993,25 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       description: 'Inclusive: a single number has `start` = `end`.',
     }),
   }),
+  NfeSequence: obj({
+    model: int({ enum: [55, 65], description: '55 = NF-e, 65 = NFC-e.' }),
+    type: str({ enum: ['nfe', 'nfce'] }),
+    series: int({ minimum: 0, maximum: 999, example: 1 }),
+    lastNumber: int({
+      minimum: 0,
+      description:
+        'The last number used in this series: emitted, reserved by an attempt or inutilized (0 when none yet).',
+    }),
+    nextNumber: int({
+      minimum: 1,
+      maximum: 999_999_999,
+      description: 'The number the next note of this series takes.',
+    }),
+    isDefault: bool({
+      description:
+        'True for the default series of the model in the NF-e settings (`defaultSeries`, `nfceDefaultSeries`).',
+    }),
+  }),
   DpsSequence: obj({
     series: str({ example: '00001' }),
     lastNumber: int({
