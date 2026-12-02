@@ -18,8 +18,24 @@ const publicCache = [{ key: "Cache-Control", value: "public, max-age=0, s-maxage
 
 const staticAssetCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
 
+/**
+ * Security headers on every response. The API sets its own; the site must not rely on a CDN in
+ * front of it to add these. No full CSP yet (analytics and Turnstile load third-party scripts),
+ * but `frame-ancestors 'none'` keeps the login and the agent consent screen out of other sites' frames.
+ */
+export const securityHeaders = [
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Do not announce the framework (X-Powered-By: Next.js).
+  poweredByHeader: false,
   // AVIF first, WebP as fallback; the PNG source is only served to browsers without either.
   // Optimized copies are kept for 30 days (the default is 4 hours); the source images rarely change.
   images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 60 * 60 * 24 * 30 },
@@ -38,6 +54,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/:path*", headers: securityHeaders },
       // Images and logos in /public: the browser keeps them for 30 days instead of 4 hours.
       { source: "/:dir(dash|integrations|logos|brand)/:file*", headers: staticAssetCache },
       { source: "/app/:path*", headers: noIndex },
