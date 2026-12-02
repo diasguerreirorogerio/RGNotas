@@ -92,7 +92,7 @@
       "agents": "AI agents",
       "integrations": "Integrations",
       "customers": "Customers",
-      "nfe": "Product invoices (NF-e)",
+      "nfe": "Product invoices (NF-e/NFC-e)",
       "admin": "Admin"
     },
     "selfHosted": "Self-hosted",
@@ -4047,13 +4047,13 @@
     "link": "See the status of municipalities"
   },
   "Nfe": {
-    "title": "NF-e",
-    "subtitle": "Goods invoices (NF-e, model 55).",
+    "title": "Product invoices",
+    "subtitle": "NF-e (model 55, goods sale) and NFC-e (model 65, consumer sale), together or filtered by model.",
     "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "liveNotice": "Production notes, with tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "loadFailed": "Could not load the notes. Try again.",
     "loadMore": "Load more",
-    "empty": "No NF-e here yet.",
+    "empty": "No product invoices here yet.",
     "table": {
       "recipient": "Recipient",
       "number": "Number / series",
@@ -4088,6 +4088,7 @@
     },
     "new": {
       "open": "New NF-e",
+      "openNfce": "New NFC-e",
       "title": "New NF-e",
       "subtitle": "Fill in the data, check it with “Validate” and issue. Nothing is sent when you validate.",
       "resubmitTitle": "Fix and send again",

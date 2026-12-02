@@ -6,14 +6,15 @@ import NfeListPage from "@/app/(dashboard)/app/nfe/page";
 import type { NfeDocument } from "@/lib/nfe";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ environment: "test" as "test" | "live", nfeProduction: false, list: vi.fn(), permissions: new Set<string>() }));
+const mocks = vi.hoisted(() => ({ environment: "test" as "test" | "live", nfeProduction: false, list: vi.fn(), listAll: vi.fn(), search: new URLSearchParams(), permissions: new Set<string>() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => mocks.search }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => mocks.permissions.has(permission), fiscalEnvironment: mocks.environment, features: { nfeProduction: mocks.nfeProduction } }) }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   companies: { list: async () => ({ items: [{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }], hasMore: false, nextCursor: null }) },
 }));
-vi.mock("@/lib/nfe", async (original) => ({ ...(await original<typeof import("@/lib/nfe")>()), listNfe: mocks.list }));
+vi.mock("@/lib/nfe", async (original) => ({ ...(await original<typeof import("@/lib/nfe")>()), listNfe: mocks.list, listNfeAndNfce: mocks.listAll }));
 
 const nfe = (over: Partial<NfeDocument> = {}) => ({
   type: "nfe", id: "n1", companyId: "c1", environment: "test", status: "authorized", series: 1, number: 12, accessKey: null, issuedAt: null, authorizedAt: null, protocol: null, cStat: null, xMotivo: null,
@@ -27,12 +28,15 @@ beforeEach(() => {
   mocks.permissions = new Set(["nfe.documents.view", "nfe.documents.issue"]);
   mocks.environment = "test";
   mocks.nfeProduction = false;
+  mocks.search = new URLSearchParams();
   mocks.list.mockReset();
+  mocks.listAll.mockReset();
+  mocks.listAll.mockImplementation((...args: unknown[]) => mocks.list(...args));
   mocks.list.mockResolvedValue({ items: [nfe(), nfe({ id: "n2", status: "rejected", recipient: { name: "João", taxId: "1" } as never, lastError: { type: "validation", code: "X", message: "NCM invalid" } })], hasMore: true, nextCursor: "next" });
 });
 afterEach(cleanup);
 
-describe("NF-e list", () => {
+describe("Product invoices list (NF-e and NFC-e)", () => {
   it("shows the notice for the environment: test, production off, production on", async () => {
     const { unmount } = renderPage();
     expect(await screen.findByText(messages.Nfe.homologationNotice)).toBeTruthy();
@@ -72,19 +76,19 @@ describe("NF-e list", () => {
   it("filters by company and by state on the API, from the first page", async () => {
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
-    expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, type: "nfe" }, expect.anything());
+    expect(mocks.listAll).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined }, expect.anything());
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "rejected" } });
-    await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, type: "nfe", status: "rejected" }, expect.anything()));
+    await waitFor(() => expect(mocks.listAll).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, status: "rejected" }, expect.anything()));
     await screen.findByRole("option", { name: "Acme" });
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "c1" } });
-    await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, type: "nfe", companyId: "c1", status: "rejected" }, expect.anything()));
+    await waitFor(() => expect(mocks.listAll).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, companyId: "c1", status: "rejected" }, expect.anything()));
   });
 
   it("loads the next page with the cursor", async () => {
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: "next", type: "nfe" }, undefined));
+    await waitFor(() => expect(mocks.listAll).toHaveBeenLastCalledWith({ limit: 50, cursor: "next" }, undefined));
   });
 
   it("says plainly that NF-e is in test mode and that RGNotas calculates an estimate", async () => {
@@ -94,26 +98,44 @@ describe("NF-e list", () => {
     expect(screen.getByRole("note").textContent).toMatch(/calculates an estimate/);
   });
 
-  it("offers 'New NF-e' only to who may issue", async () => {
+  it("offers 'New NF-e' and 'New NFC-e' only to who may issue", async () => {
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
     expect(screen.getByRole("link", { name: /New NF-e/ }).getAttribute("href")).toBe("/app/nfe/new");
+    expect(screen.getByRole("link", { name: /New NFC-e/ }).getAttribute("href")).toBe("/app/nfe/new?type=nfce");
     cleanup();
     mocks.permissions = new Set(["nfe.documents.view"]);
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
     expect(screen.queryByRole("link", { name: /New NF-e/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /New NFC-e/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Skipped numbers/ }).getAttribute("href")).toBe("/app/nfe/number-gaps");
   });
 
   it("shows an empty state and a load error", async () => {
     mocks.list.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
     renderPage();
-    await screen.findByText("No NF-e here yet.");
+    await screen.findByText("No product invoices here yet.");
     cleanup();
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
     await screen.findByText("Could not load the notes. Try again.");
+  });
+
+  it("shows NF-e and NFC-e together by default, with the page named for both", async () => {
+    renderPage();
+    await screen.findAllByRole("link", { name: "Maria da Silva" });
+    expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("heading", { name: "Product invoices" })).toBeTruthy();
+    expect(mocks.listAll).toHaveBeenCalled();
+  });
+
+  it("opens on one model with ?type=nfce", async () => {
+    mocks.search = new URLSearchParams("type=nfce");
+    renderPage();
+    await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith({ limit: 50, cursor: undefined, type: "nfce" }, expect.anything()));
+    expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("nfce");
+    expect(mocks.listAll).not.toHaveBeenCalled();
   });
 
   it("filters by model and shows the model of each row, with nothing to release", async () => {

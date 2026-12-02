@@ -1,9 +1,10 @@
 "use client";
 
 import { Select } from "@/components/ui/select";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ListChecks, Package, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { collectAll, companies as companiesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -17,8 +18,12 @@ import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 
-/** Notes of goods (NF-e): newest first, filtered by company and state. */
+/** Notes of goods: NF-e and NFC-e together by default, newest first, filtered by model, company and state. */
 export default function NfeListPage() {
+  return <Suspense><NfeList /></Suspense>;
+}
+
+function NfeList() {
   const t = useTranslations("Nfe");
   const tc = useTranslations("Common");
   const locale = useLocale();
@@ -29,7 +34,10 @@ export default function NfeListPage() {
       : features.nfeProduction
         ? t("liveNotice")
         : t("form.productionLocked");
-  const [model, setModel] = useState<NfeKind | "all">("nfe");
+  // Both models by default; `?type=nfe` or `?type=nfce` opens on one of them.
+  const params = useSearchParams();
+  const initialModel = params.get("type");
+  const [model, setModel] = useState<NfeKind | "all">(initialModel === "nfe" || initialModel === "nfce" ? initialModel : "all");
   const [companyId, setCompanyId] = useState("");
   const [status, setStatus] = useState<NfeStatus | "">("");
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -79,6 +87,7 @@ export default function NfeListPage() {
         actions={
           <>
             <Link href="/app/nfe/number-gaps" className="btn btn-secondary"><ListChecks size={15} aria-hidden />{t("gaps.open")}</Link>
+            {can("nfe.documents.issue") && <Link href="/app/nfe/new?type=nfce" className="btn btn-secondary"><Plus size={15} aria-hidden />{t("new.openNfce")}</Link>}
             {can("nfe.documents.issue") && <Link href="/app/nfe/new" className="btn btn-accent"><Plus size={15} aria-hidden />{t("new.open")}</Link>}
           </>
         }
@@ -88,9 +97,9 @@ export default function NfeListPage() {
         <label className="flex items-center gap-2 text-sm text-text-3">
           <span>{t("filters.model")}</span>
           <Select value={model} onChange={(event) => setModel(event.target.value as NfeKind | "all")}>
+            <option value="all">{t("filters.allModels")}</option>
             <option value="nfe">NF-e</option>
             <option value="nfce">NFC-e</option>
-            <option value="all">{t("filters.allModels")}</option>
           </Select>
         </label>
         <label className="flex items-center gap-2 text-sm text-text-3">

@@ -19,7 +19,7 @@ describe("sidebar labels with an acronym", () => {
   it.each([["en", en], ["pt", pt]] as const)("%s: both note labels end in a protected acronym", (_locale, messages) => {
     for (const text of [messages.Sidebar.nav.invoices, messages.Sidebar.nav.nfe]) {
       const { container, unmount } = render(<NavLabel text={text} />);
-      expect(container.querySelector(".whitespace-nowrap")?.textContent).toMatch(/^\(NFS?-e\)$/);
+      expect(container.querySelector(".whitespace-nowrap")?.textContent).toMatch(/^\((NFS-e|NF-e\/NFC-e)\)$/);
       unmount();
     }
   });

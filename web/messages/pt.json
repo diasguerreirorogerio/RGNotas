@@ -92,7 +92,7 @@
       "agents": "Agentes de IA",
       "integrations": "Integrações",
       "customers": "Clientes",
-      "nfe": "Notas de produto (NF-e)",
+      "nfe": "Notas de produto (NF-e/NFC-e)",
       "admin": "Admin"
     },
     "selfHosted": "Self-hosted",
@@ -4047,13 +4047,13 @@
     "link": "Ver a situação dos municípios"
   },
   "Nfe": {
-    "title": "NF-e",
-    "subtitle": "Notas fiscais de produto (NF-e, modelo 55).",
+    "title": "Notas de produto",
+    "subtitle": "NF-e (modelo 55, venda de mercadoria) e NFC-e (modelo 65, venda ao consumidor), juntas ou filtradas por modelo.",
     "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "liveNotice": "Notas de produção, com valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "loadFailed": "Não foi possível carregar as notas. Tente de novo.",
     "loadMore": "Carregar mais",
-    "empty": "Nenhuma NF-e por aqui ainda.",
+    "empty": "Nenhuma nota de produto por aqui ainda.",
     "table": {
       "recipient": "Destinatário",
       "number": "Número / série",
@@ -4088,6 +4088,7 @@
     },
     "new": {
       "open": "Nova NF-e",
+      "openNfce": "Nova NFC-e",
       "title": "Nova NF-e",
       "subtitle": "Preencha os dados, confira com “Validar” e emita. Nada é enviado ao validar.",
       "resubmitTitle": "Corrigir e reenviar",
