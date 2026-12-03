@@ -123,7 +123,7 @@ describePostgres('off-line NFC-e on PostgreSQL (simulated SEFAZ)', () => {
         xMotivo: 'Autorizado fora de prazo',
         protNFeXml: '<protNFe/>',
       },
-    });
+    } as never);
     try {
       await s.dispatch('nfe.emit', id);
     } finally {
@@ -322,7 +322,7 @@ describePostgres('off-line NFC-e on PostgreSQL (simulated SEFAZ)', () => {
             xMotivo: 'Autorizado o uso da NF-e',
             protNFeXml: '<protNFe/>',
           },
-        });
+        } as never);
       try {
         await s.dispatch('nfe.emit', id);
       } finally {

@@ -100,7 +100,7 @@ describePostgres('month package against PostgreSQL', () => {
       documentsReadyAt: new Date('2026-11-10T12:01:00Z'),
       nfseNumber: Math.floor(Math.random() * 1e9),
       ...over,
-    });
+    } as never);
     return id;
   }
 

@@ -1,3 +1,4 @@
+import type { AuthUser } from '../domain/auth-user';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
@@ -131,7 +132,7 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
   }, 20_000);
 
   it('requests a code at /v1, returns a challenge without secrets, and enforces cooldown', async () => {
-    const issued = await request(app.getHttpServer<Server>())
+    const issued = await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/request')
       .send({ email })
       .expect(200);
@@ -139,7 +140,7 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
     expect(challengeId).toBeTruthy();
     expect(payload(issued).data).not.toHaveProperty('code');
     expect(delivery).toHaveBeenCalledTimes(1);
-    const cooldown = await request(app.getHttpServer<Server>())
+    const cooldown = await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/request')
       .send({ email })
       .expect(429);
@@ -147,17 +148,17 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
   });
 
   it('rejects wrong email, wrong code and missing challenge before creating an account', async () => {
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/verify')
       .send({ email, code: '123456' })
       .expect(400);
     const code = delivery.mock.calls[0][0].code;
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/verify')
       .send({ email: 'other@example.com', code, challengeId })
       .expect(401);
     const wrongCode = code === '000000' ? '000001' : '000000';
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/verify')
       .send({ email, code: wrongCode, challengeId })
       .expect(401);
@@ -166,7 +167,7 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
 
   it('verifies once, provisions a free workspace, and authenticates frontend requests by cookie', async () => {
     const body = { email, challengeId, code: delivery.mock.calls[0][0].code };
-    const verified = await request(app.getHttpServer<Server>())
+    const verified = await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/verify')
       .send(body)
       .expect(200);
@@ -174,19 +175,19 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
     csrfToken = payload(verified).data.csrfToken;
     cookie = verified.headers['set-cookie'][0].split(';')[0];
     expect(cookie).toMatch(/^gf_session_dev=/);
-    const session = await request(app.getHttpServer<Server>())
+    const session = await request(app.getHttpServer() as Server)
       .get('/v1/auth/session')
       .set('Cookie', cookie)
       .expect(200);
     expect(payload(session).data.csrfToken).toBe(csrfToken);
     expect(payload(session).data.availableTenants).toHaveLength(1);
     expect(payload(session).data.context.role).toBe('admin');
-    const billing = await request(app.getHttpServer<Server>())
+    const billing = await request(app.getHttpServer() as Server)
       .get('/v1/billing/plan')
       .set('Cookie', cookie)
       .expect(200);
     expect(payload(billing).data.plan.slug).toBe('free');
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .post('/v1/auth/magic-link/verify')
       .send(body)
       .expect(401);
@@ -194,8 +195,8 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .getRepository(AuthUserOrmEntity)
       .findOneByOrFail({ email });
     await Promise.all([
-      app.get(PasswordlessWorkspaceService).ensureWorkspace(user),
-      app.get(PasswordlessWorkspaceService).ensureWorkspace(user),
+      app.get(PasswordlessWorkspaceService).ensureWorkspace(user as AuthUser),
+      app.get(PasswordlessWorkspaceService).ensureWorkspace(user as AuthUser),
     ]);
     expect(await db.getRepository(TenantMembershipOrmEntity).count()).toBe(1);
   });
@@ -207,8 +208,10 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       '/v1/companies/00000000-0000-4000-8000-000000000000/certificates',
       '/v1/auth/api-keys',
     ]) {
-      await request(app.getHttpServer<Server>()).get(path).expect(401);
-      await request(app.getHttpServer<Server>())
+      await request(app.getHttpServer() as Server)
+        .get(path)
+        .expect(401);
+      await request(app.getHttpServer() as Server)
         .get('/v1' + path)
         .expect(404);
     }
@@ -217,13 +220,13 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       environment: 'test',
       scope: 'full_access',
     };
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .post('/v1/auth/api-keys')
       .set('Cookie', cookie)
       .set('Origin', origin)
       .send(body)
       .expect(403);
-    const created = await request(app.getHttpServer<Server>())
+    const created = await request(app.getHttpServer() as Server)
       .post('/v1/auth/api-keys')
       .set('Cookie', cookie)
       .set('Origin', origin)
@@ -232,21 +235,21 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .expect(201);
     expect(payload(created).data.apiKey).not.toHaveProperty('keyHash');
     expect(payload(created).data.plaintext).toBeTruthy();
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .get('/v1/companies')
       .set('x-api-key', payload(created).data.plaintext)
       .expect(200);
   });
 
   it('revokes the session on logout and clears the same cookie issued by login', async () => {
-    const response = await request(app.getHttpServer<Server>())
+    const response = await request(app.getHttpServer() as Server)
       .post('/v1/auth/session/logout')
       .set('Cookie', cookie)
       .set('Origin', origin)
       .set('x-csrf-token', csrfToken)
       .expect(204);
     expect(response.headers['set-cookie'][0]).toMatch(/^gf_session_dev=;/);
-    await request(app.getHttpServer<Server>())
+    await request(app.getHttpServer() as Server)
       .get('/v1/auth/session')
       .set('Cookie', cookie)
       .expect(401);
@@ -260,7 +263,7 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .getRepository(TenantMembershipOrmEntity)
       .update({ authUserId: user.id }, { isActive: false });
     await expect(
-      app.get(PasswordlessWorkspaceService).ensureWorkspace(user),
+      app.get(PasswordlessWorkspaceService).ensureWorkspace(user as AuthUser),
     ).rejects.toThrow('Tenant membership is inactive');
     // The same person again with an alias (`+tag`) gets a workspace of their own, but the
     // welcome notes were already claimed by `email`, so no second note is granted.
@@ -269,7 +272,9 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       email: email.replace('@', '+again@'),
       name: 'Test',
     });
-    await app.get(PasswordlessWorkspaceService).ensureWorkspace(other);
+    await app
+      .get(PasswordlessWorkspaceService)
+      .ensureWorkspace(other as AuthUser);
     expect(await db.getRepository(TenantOrmEntity).count()).toBe(2);
     expect(await db.getRepository(TenantMembershipOrmEntity).count()).toBe(2);
     const freeNotes = async (tenantId: string) =>

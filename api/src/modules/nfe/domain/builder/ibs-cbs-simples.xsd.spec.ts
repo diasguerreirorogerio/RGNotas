@@ -62,7 +62,7 @@ const parse = (xml: string) =>
     xml,
   ) as Parsed;
 
-const passesXsd = async (built: { xml: string; referenceTag: string }) =>
+const passesXsd = async (built: { xml: string; referenceTag: 'infNFe' }) =>
   expect(
     await schema.validate(
       withStructuralSignature(built.xml, built.referenceTag),

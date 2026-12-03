@@ -84,6 +84,8 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
           subscriptionId: null,
         })),
       checkout: jest.fn(),
+      createPaymentCheckout: jest.fn(),
+      intentOfPayment: jest.fn(),
       subscription: jest.fn(),
       scheduleChange: jest.fn(),
       portal: jest.fn().mockResolvedValue('https://billing.stripe.com/test'),
@@ -132,7 +134,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
         amount: -1,
         type: 'invoice_authorized',
         reservedInvoiceId: invoiceId,
-        periodId,
+        periodId: periodId ?? undefined,
         isReservation: true,
       });
     });
@@ -281,7 +283,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
   });
   it('does not expose another tenant checkout', async () => {
     const id = await tenant();
-    provider.checkout.mockResolvedValue({ customerId: 'another' });
+    provider.checkout.mockResolvedValue({ customerId: 'another' } as never);
     await expect(service.checkoutStatus(id, 'cs_other')).rejects.toMatchObject({
       code: 'checkout_not_found',
     });

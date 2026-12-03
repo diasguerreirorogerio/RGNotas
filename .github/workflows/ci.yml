@@ -76,6 +76,10 @@ jobs:
         run: yarn lint:check
       - name: Typecheck production code
         run: yarn typecheck
+      # Jest transpiles the specs without checking types, so a mock that no longer matches its port
+      # or a constructor that gained a parameter would go unnoticed.
+      - name: Typecheck tests
+        run: yarn typecheck:tests
       # The specs create their own schema (owner role) and a restricted runtime
       # role through scripts/provision-runtime-role.sql, so the service's default
       # superuser is enough. Database names must end in _test. Specs that share

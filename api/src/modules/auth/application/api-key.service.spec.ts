@@ -15,9 +15,9 @@ jest.mock('argon2', () => ({
 
 describe(ApiKeyService.name, () => {
   const repository = {
+    listPage: jest.fn(),
     findByKeyPrefix: jest.fn(),
     findByTenantId: jest.fn(),
-    findById: jest.fn(),
     findByIdAndTenantId: jest.fn(),
     save: jest.fn(),
     remove: jest.fn(),

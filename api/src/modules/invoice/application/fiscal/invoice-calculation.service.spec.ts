@@ -70,7 +70,7 @@ describe('InvoiceCalculationService', () => {
     expect(warningsFor).toHaveBeenCalledWith('ten-1', 'live', company.id, 50);
     expect(result).toHaveProperty('response.status', 'ready');
     const warnings = (
-      result as {
+      result as unknown as {
         response: { warnings: Array<{ code: string; step: string }> };
       }
     ).response.warnings;
@@ -107,7 +107,7 @@ describe('InvoiceCalculationService', () => {
     spy.mockRestore();
     expect(result).toHaveProperty('response.warnings');
     const warnings = (
-      result as {
+      result as unknown as {
         response: { warnings: Array<{ code: string; step: string }> };
       }
     ).response.warnings;

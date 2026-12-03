@@ -29,7 +29,7 @@ describe('deploy/.env.example', () => {
     const filled = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
         key,
-        /<.*>/.test(value)
+        /<.*>/.test(value ?? '')
           ? key.endsWith('ENDPOINT')
             ? 'https://s3.example.com'
             : 'x'.repeat(40)

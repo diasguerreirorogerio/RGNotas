@@ -152,7 +152,7 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     fakes.config.getOrThrow.mockReturnValue({ dpsLayout: 'rtc-v1.01' });
     service = new NfseWorkflowService(
       fakes.invoices as any,
-      fakes.sequences,
+      fakes.sequences as never,
       fakes.companies as any,
       {} as any,
       { isSimulated: () => true } as any,
@@ -1084,19 +1084,19 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
         simplesIssRate: issRate ?? undefined,
       });
       return new NfseWorkflowService(
-        fakes.invoices,
-        fakes.sequences,
-        fakes.companies,
-        fakes.certificates,
-        fakes.providers,
-        fakes.lifecycle,
-        fakes.queues,
+        fakes.invoices as never,
+        fakes.sequences as never,
+        fakes.companies as never,
+        fakes.certificates as never,
+        fakes.providers as never,
+        fakes.lifecycle as never,
+        fakes.queues as never,
         new InvoiceWebhookPublisher(fakes.webhooks as any, fakes.outbox as any),
-        fakes.documentStorage,
-        fakes.profiles,
-        fakes.fiscalSnapshots,
+        fakes.documentStorage as never,
+        fakes.profiles as never,
+        fakes.fiscalSnapshots as never,
         new DpsBuilder(),
-        fakes.config,
+        fakes.config as never,
       ) as unknown as {
         payload: (i: Invoice) => Promise<IIssuePayload>;
       };

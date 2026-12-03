@@ -18,7 +18,7 @@ describe('CreditsService', () => {
   it('reads balance from the ledger and caches it on first read', async () => {
     const cache = buildCache();
     const txRepo = buildTxRepo(150);
-    const service = new CreditsService(cache as never, txRepo);
+    const service = new CreditsService(cache as never, txRepo as never);
 
     const result = await service.getBalance(tenantId);
 
@@ -39,7 +39,7 @@ describe('CreditsService', () => {
       delete: jest.fn(),
     };
     const txRepo = buildTxRepo();
-    const service = new CreditsService(cache as never, txRepo);
+    const service = new CreditsService(cache as never, txRepo as never);
 
     const result = await service.getBalance(tenantId);
 
@@ -50,7 +50,7 @@ describe('CreditsService', () => {
   it('grantAvulso credits whole notes at R$ 0,99 and records the payment ref', async () => {
     const cache = buildCache();
     const txRepo = buildTxRepo();
-    const service = new CreditsService(cache as never, txRepo);
+    const service = new CreditsService(cache as never, txRepo as never);
 
     const result = await service.grantAvulso(tenantId, 3, 'woovi:p1');
 
@@ -74,7 +74,10 @@ describe('CreditsService', () => {
     'grantAvulso refuses %s notes (minimum 3, whole numbers)',
     async (units) => {
       const txRepo = buildTxRepo();
-      const service = new CreditsService(buildCache() as never, txRepo);
+      const service = new CreditsService(
+        buildCache() as never,
+        txRepo as never,
+      );
       await expect(service.grantAvulso(tenantId, units, 'p')).rejects.toThrow(
         /minimum/i,
       );
@@ -87,7 +90,7 @@ describe('CreditsService', () => {
     txRepo.save.mockRejectedValueOnce(
       Object.assign(new Error('duplicate key'), { code: '23505' }),
     );
-    const service = new CreditsService(buildCache() as never, txRepo);
+    const service = new CreditsService(buildCache() as never, txRepo as never);
     const result = await service.grantAvulso(tenantId, 5, 'woovi:p1');
     expect(result.creditsGranted).toBe(0);
   });
@@ -95,14 +98,17 @@ describe('CreditsService', () => {
   it('grantAvulso rethrows non-duplicate failures', async () => {
     const txRepo = buildTxRepo();
     txRepo.save.mockRejectedValueOnce(new Error('db down'));
-    const service = new CreditsService(buildCache() as never, txRepo);
+    const service = new CreditsService(buildCache() as never, txRepo as never);
     await expect(service.grantAvulso(tenantId, 5, 'p')).rejects.toThrow(
       'db down',
     );
   });
 
   it('previewPurchase prices notes at R$ 0,99 and enforces the minimum', () => {
-    const service = new CreditsService(buildCache() as never, buildTxRepo());
+    const service = new CreditsService(
+      buildCache() as never,
+      buildTxRepo() as never,
+    );
     expect(service.previewPurchase(10)).toEqual({
       units: 10,
       unitPriceCents: 99,
@@ -114,7 +120,7 @@ describe('CreditsService', () => {
   it('grantBonus inserts a bonus transaction and invalidates the cache', async () => {
     const cache = buildCache();
     const txRepo = buildTxRepo();
-    const service = new CreditsService(cache as never, txRepo);
+    const service = new CreditsService(cache as never, txRepo as never);
 
     await service.grantBonus(tenantId, 50, 'Signup bonus');
 
@@ -134,7 +140,7 @@ describe('CreditsService', () => {
   it('grantBonus rejects zero-amount', async () => {
     const cache = buildCache();
     const txRepo = buildTxRepo();
-    const service = new CreditsService(cache as never, txRepo);
+    const service = new CreditsService(cache as never, txRepo as never);
 
     await expect(service.grantBonus(tenantId, 0, 'nothing')).rejects.toThrow(
       /non-zero/,
@@ -144,7 +150,7 @@ describe('CreditsService', () => {
 
   it('invalidateBalance apaga a chave do cache', async () => {
     const cache = buildCache();
-    const service = new CreditsService(cache as never, buildTxRepo());
+    const service = new CreditsService(cache as never, buildTxRepo() as never);
 
     await service.invalidateBalance(tenantId);
 

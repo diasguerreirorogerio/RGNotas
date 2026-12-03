@@ -20,7 +20,7 @@ function createMockRepo() {
     findByTenantId: jest.fn(),
     save: jest.fn(),
     existsWithTaxId: jest.fn(),
-  } as jest.Mocked<ICompanyRepository>;
+  } as unknown as jest.Mocked<ICompanyRepository>;
 }
 
 describe('CompanyService.findByTaxId', () => {
@@ -752,7 +752,7 @@ describe('CompanyService registry check', () => {
       new CompanyDomainService(),
       {} as never,
       new FakeAccountAudit(),
-      { lookup },
+      { lookup, lookupProfile: jest.fn() },
     );
 
   it('warns when the registry says the MEI is not a MEI', async () => {

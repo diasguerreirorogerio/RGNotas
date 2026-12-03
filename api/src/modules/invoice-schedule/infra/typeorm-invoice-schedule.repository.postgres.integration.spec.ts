@@ -243,7 +243,7 @@ describePostgres('invoice schedule repository with restricted role', () => {
       ]);
     for (const id of tenants) await repo.insert(schedule(id, '2026-11-09'));
     const first = await repo.listDueTenantIds('2026-11-10', 1000);
-    const mine = first.filter((id) => tenants.includes(id));
+    const mine = first.filter((id) => (tenants as string[]).includes(id));
     expect(mine).toEqual(tenants);
     const after = await repo.listDueTenantIds('2026-11-10', 1000, tenants[1]);
     expect(after).toContain(tenants[2]);

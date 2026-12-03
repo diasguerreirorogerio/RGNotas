@@ -50,6 +50,7 @@ const settings: NfeSettings = {
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  nfceAutoOffline: false,
   enabledAt: null,
 };
 
