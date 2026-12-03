@@ -12,8 +12,8 @@ import type { DpsLayout } from './layout.js';
 export interface EmitOptions {
     /**
      * Leiaute do XML da DPS (e do XSD usado na validação local). Default `'v1.01'`
-     * (produção até 30/11/2026). Use `'nt009-r1'` para a NT 009 release 1
-     * (Produção Restrita; Produção em 01/12/2026). Ver {@link DpsLayout}.
+     * (produção até 06/12/2026). Use `'nt009-r1'` para a NT 009 release 1
+     * (Produção Restrita; Produção em 07/12/2026). Ver {@link DpsLayout}.
      */
     readonly layout?: DpsLayout;
     /**

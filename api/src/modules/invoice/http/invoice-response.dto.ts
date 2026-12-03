@@ -208,7 +208,8 @@ export class InvoiceResponseDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'NFS-e access key (50 digits), once authorized.',
+    description:
+      'NFS-e access key (50 characters; letters only in an alphanumeric CNPJ and in the random code of the NT 009 v1.02 layout), once authorized.',
   })
   accessKey!: string | null;
 

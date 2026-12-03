@@ -116,3 +116,19 @@ Mudanças feitas:
 - A decisão da seção 8 continua: trocar o layout só depois de testar `nt009-r1` na Produção Restrita.
 
 Ainda em aberto: os grupos da release 3 (condomínios, representantes, série na chave) e da release 4 (Simples Nacional) não estão no montador, e partes do `nt009-r1` ainda recusam a montagem (`comExt`, `imovel`, dedução por documentos, `gReeRepRes`; ver `vendor/open-nfse/src/nfse/build-xml.ts`).
+
+## 10. NT 009 v1.02 (conferido em 02/12/2026)
+
+A página RTC traz a **NT 009 v1.02 (23/10/2026)** com o **Anexo VI v1.04.02** (a seção 9 ainda citava a v1.01 e o Anexo VI v1.04.01). A notícia de 25/11/2026 (atualizada em 27/11) mantém o cronograma: releases 1 a 3 em produção em **07/12/2026** e release 4 em **24/12/2026**. Fontes: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-02.pdf> e <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-04-02-nt009.xlsx>
+
+Diferenças do Anexo VI v1.04.01 para o v1.04.02, e o efeito na RGNotas:
+
+| Item da NT | Mudança | Efeito |
+|---|---|---|
+| 2.17 | A chave da NFS-e passa a ter a **série da DPS (5)** e um **código aleatório de 4 posições, que pode ter letras**, no lugar do código numérico de 9. Continua com 50 posições. | **Corrigido.** A lib recusava letras nessas posições: o cancelamento e a substituição (Id do pedido de evento), a consulta pela chave e o DANFSe oficial falhariam para notas da release 3. O padrão agora fica em `vendor/open-nfse/src/nfse/chave-acesso.ts` e aceita os dois formatos. Ele também corrige o CNPJ alfanumérico na consulta e no DANFSe: o padrão antigo, copiado do `TSChaveNFSe`, esperava letras nas posições 7–20, e o CNPJ fica nas posições 10–23. Banco (`varchar(60)`) e API não validam o formato. |
+| 2.18 | Grupo `emitRepres` na NFS-e (gerado pela Sefin quando quem emite é representante ou procurador). | Nada a fazer: o leitor ignora o grupo e o DANFSe sai normal (testado com uma NFS-e autorizada com o grupo). |
+| 2.3 (ajuste) | Em `docAjusteBC/fornec`, o endereço passa para `fornec/end` (`xLgr`, `nro`, `xCpl`, `xBairro`, `fone`, `email`). | Nada a fazer agora: a dedução por documentos ainda é recusada na montagem do `nt009-r1`. |
+| 2.19 | Reordenação de `xTpDesconto`/`vDesconto` em `condominios/gDesconto`. | Nada a fazer: o grupo de condomínios não está no montador. |
+| 2.20 | `tpOper` deixa de valer para cessão onerosa e arrendamento de imóvel (art. 254, III); fica só para administração e intermediação (art. 254, IV). | Nada a fazer no código: o `tpOper` vem de quem chama a API. |
+
+Ainda sem XSD publicado: release 3 (condomínios, notas de ajuste e o novo formato da chave no `TSChaveNFSe`) e release 4 (Simples Nacional).

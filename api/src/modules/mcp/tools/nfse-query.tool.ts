@@ -10,7 +10,7 @@ import { invalidInput } from './tool-input-errors';
 export const NFSE_QUERY_TOOL = {
   name: 'nfse_query',
   description:
-    'Query the status of an NFS-e invoice by its access key. Only for NFS-e (50-digit key): for an NF-e or NFC-e (44-digit key) use nfse_get with type "nfe" or "nfce" and the invoice_id (find it with nfse_list).',
+    'Query the status of an NFS-e invoice by its access key. Only for NFS-e (50-character key): for an NF-e or NFC-e (44-digit key) use nfse_get with type "nfe" or "nfce" and the invoice_id (find it with nfse_list).',
   inputSchema: {
     type: 'object',
     properties: {

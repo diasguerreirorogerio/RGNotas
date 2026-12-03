@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Chave de acesso da NFS-e no leiaute da NT 009 v1.02 (item 2.17, release 3):** a série da DPS (5) e um código aleatório alfanumérico de 4 posições ocupam as posições 41–49. `buildEventoPedidoId` (cancelamento/substituição), `fetchByChave`, `consultarDanfse` e o `NfseClientFake` passam a usar `REGEX_CHAVE_ACESSO_NFSE` (`src/nfse/chave-acesso.ts`), que aceita o formato antigo e o novo. Também corrige o CNPJ alfanumérico em `fetchByChave` e `consultarDanfse`, que esperavam as letras nas posições 7–20 em vez de 10–23. `synthChaveAcesso` passa a gerar chaves nesse leiaute.
+
 **NT 009 release 1** (Produção Restrita desde 20/10/2026; Produção em **01/12/2026**) como leiaute **opt-in**: nada muda para quem não passar `layout`. Até 30/11/2026 a produção segue no leiaute da NT 004 v2.0 (`'v1.01'`, default).
 
 ### Changed

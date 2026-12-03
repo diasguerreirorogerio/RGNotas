@@ -34,6 +34,17 @@ describe('buildEventoPedidoId', () => {
     expect(id).toBe(`PRE${chaveAlnum}101101`);
   });
 
+  // NT 009 v1.02 item 2.17 (release 3): série da DPS (5) + código aleatório alfanumérico (4).
+  it('accepts a chave whose random code has letters (NT 009 v1.02, item 2.17)', () => {
+    // cMun 5214507 + ambGer 1 + tpInsc 2 + CNPJ 36571125000119 + nNFSe (13) + AnoMes 2612
+    // + série 00001 + código A7Z3 + DV 4.
+    const chave = `52145071236571125000119${'0'.repeat(12)}1261200001A7Z34`;
+    expect(chave).toHaveLength(50);
+    expect(buildEventoPedidoId({ chaveAcesso: chave, tipoEvento: '101101' })).toBe(
+      `PRE${chave}101101`,
+    );
+  });
+
   it.each([
     ['', 'empty'],
     ['abc', 'non-numeric'],
@@ -41,6 +52,8 @@ describe('buildEventoPedidoId', () => {
     ['1'.repeat(51), '51 digits'],
     [`211130023${'0'.repeat(41)}`, 'tpInsc inválido (3)'],
     [`21113002212abc345de0100${'0'.repeat(27)}`, 'letras minúsculas'],
+    [`52145071236571125000119${'0'.repeat(12)}12612A0001A7Z34`, 'letra na série'],
+    [`52145071236571125000119${'0'.repeat(12)}1261200001A7Z3X`, 'letra no DV'],
   ])('rejects chaveAcesso "%s" (%s)', (chave) => {
     expect(() => buildEventoPedidoId({ chaveAcesso: chave, tipoEvento: '101101' })).toThrow(
       InvalidEventoPedidoIdParamError,
