@@ -34,6 +34,7 @@ export type TenantWork =
   | 'webhook-delivery'
   | 'plan-expiry'
   | 'plan-grant-ending'
+  | 'renewal-notices'
   | 'billing-reconciliation'
   | 'accountant-package'
   | 'account-audit-retention'
@@ -204,6 +205,15 @@ export class TenantWorkDiscovery {
           query.where(
             'work.complimentary_since IS NOT NULL AND work.complimentary_until > :now AND work.complimentary_until <= :soon',
             { now, soon: new Date(now.getTime() + 7 * 86_400_000) },
+          );
+        else if (kind === 'renewal-notices')
+          // Paid plans due within 61 days or still inside the grace (30 days at most).
+          query.where(
+            "work.stripe_status IN ('active','past_due') AND work.paid_until > :from AND work.paid_until <= :to",
+            {
+              from: new Date(now.getTime() - 31 * 86_400_000),
+              to: new Date(now.getTime() + 61 * 86_400_000),
+            },
           );
         else query.where('work.stripe_customer_id IS NOT NULL');
       }

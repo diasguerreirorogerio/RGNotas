@@ -21,6 +21,7 @@ function settings(pixKey: Partial<PlatformPaymentSettings["pixKey"]> = {}): Plat
     stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
     woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
     pixKey: { enabled: false, ready: false, key: null, name: null, city: null, ...pixKey },
+    renewalNotices: { enabled: true, days: [7, 1], graceDays: 7 },
     checkoutDisplayName: "X",
     updatedAt: null, updatedByEmail: null,
     webhookUrls: { stripe: null, woovi: null },

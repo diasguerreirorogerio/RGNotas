@@ -33,6 +33,6 @@ import { LifecycleEmailsService } from './lifecycle-emails.service';
     WeeklyStatsRepository,
     LifecycleEmailsService,
   ],
-  exports: [LifecycleEmailsService, CreditsAlertsModule],
+  exports: [LifecycleEmailsService, LifecycleEmailLedger, CreditsAlertsModule],
 })
 export class LifecycleEmailsModule {}

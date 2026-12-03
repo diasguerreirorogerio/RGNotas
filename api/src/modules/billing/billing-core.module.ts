@@ -70,6 +70,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     CheckoutRouterService,
     PaymentHistoryService,
     PaymentOpsAlert,
+    PaymentIntentStore,
     WOOVI_CONFIG,
   ],
 })

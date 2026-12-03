@@ -5,6 +5,8 @@ import {
   hasPaidAccess,
   hasPlanAccess,
   PAYMENT_GRACE_MS,
+  paymentGraceDays,
+  setPaymentGraceDays,
   usageSummary,
 } from './billing-policy';
 
@@ -122,5 +124,36 @@ describe('complimentary plan access', () => {
         now,
       ),
     ).toBe(true);
+  });
+});
+
+describe('configurable payment grace', () => {
+  afterEach(() => setPaymentGraceDays(null));
+
+  it('keeps 7 days by default and follows the admin choice', () => {
+    const end = new Date('2026-12-20T00:00:00Z');
+    const day = 86_400_000;
+    expect(paymentGraceDays()).toBe(7);
+    expect(
+      hasPaidAccess('active', end, new Date(end.getTime() + 6 * day)),
+    ).toBe(true);
+    setPaymentGraceDays(2);
+    expect(
+      hasPaidAccess('active', end, new Date(end.getTime() + 3 * day)),
+    ).toBe(false);
+    setPaymentGraceDays(0);
+    expect(hasPaidAccess('active', end, new Date(end.getTime() + 1))).toBe(
+      false,
+    );
+    expect(hasPaidAccess('active', end, new Date(end.getTime() - 1))).toBe(
+      true,
+    );
+  });
+
+  it('ignores values out of range', () => {
+    setPaymentGraceDays(45);
+    expect(paymentGraceDays()).toBe(7);
+    setPaymentGraceDays(-1);
+    expect(paymentGraceDays()).toBe(7);
   });
 });

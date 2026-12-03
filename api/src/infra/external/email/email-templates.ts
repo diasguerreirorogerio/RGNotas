@@ -16,6 +16,14 @@ export type RenderedEmail = {
   replyTo?: string;
   /** Extra headers, e.g. List-Unsubscribe. */
   headers?: Record<string, string>;
+  /** Files sent with the message (base64, so the queued job stays plain JSON). */
+  attachments?: EmailAttachment[];
+};
+
+export type EmailAttachment = {
+  filename: string;
+  contentBase64: string;
+  contentType: string;
 };
 
 /** RGConnect brand blue on light backgrounds. */
@@ -1089,4 +1097,80 @@ export function meiLimitEmail(input: MeiLimitEmailInput): RenderedEmail {
       button(input.url, 'Ver o teto do MEI'),
     ],
   );
+}
+
+/** Renewal invoice around the due date; the PDF goes attached. */
+export function renewalInvoiceEmail(input: {
+  stage: 'before' | 'due' | 'overdue' | 'final';
+  /** Days left, for `before`. */
+  daysLeft: number;
+  automatic: boolean;
+  planName: string;
+  amount: string;
+  dueDate: string;
+  number: string;
+  instructions: string[];
+  pixCode: string | null;
+  payUrl: string;
+}): RenderedEmail {
+  const when = input.daysLeft === 1 ? 'amanhã' : `em ${input.daysLeft} dias`;
+  const subject = input.automatic
+    ? `Sua assinatura ${input.planName} renova ${when}`
+    : input.stage === 'before'
+      ? `Sua fatura do plano ${input.planName} vence ${when}`
+      : input.stage === 'due'
+        ? `Sua fatura do plano ${input.planName} vence hoje`
+        : input.stage === 'overdue'
+          ? `Sua fatura do plano ${input.planName} está vencida`
+          : `Último dia para pagar o plano ${input.planName}`;
+  const blocks = [
+    heading(subject),
+    details([
+      ['Fatura', input.number],
+      ['Plano', input.planName],
+      ['Valor', input.amount],
+      ['Vencimento', input.dueDate],
+    ]),
+    ...input.instructions.map((line) => paragraph(line)),
+  ];
+  if (input.pixCode && !input.automatic) {
+    blocks.push(paragraph('Pix copia e cola:'));
+    blocks.push({
+      html: `<p style="margin:0 0 16px;padding:12px;font-size:12px;line-height:1.5;word-break:break-all;color:#18181b;background:#f4f4f5;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(input.pixCode)}</p>`,
+      text: input.pixCode,
+    });
+  }
+  blocks.push(
+    button(input.payUrl, input.automatic ? 'Ver cobrança' : 'Pagar agora'),
+  );
+  blocks.push(
+    note(
+      'A fatura em PDF está anexada. Se já pagou, desconsidere esta mensagem.',
+    ),
+  );
+  return emailLayout(subject, blocks);
+}
+
+/** After a Pix payment of the plan (card payments get the receipt from the card processor). */
+export function paymentReceiptEmail(input: {
+  planName: string;
+  amount: string;
+  paidAt: string;
+  paidUntil: string;
+  number: string;
+  billingUrl: string;
+}): RenderedEmail {
+  const subject = `Recebemos o pagamento do plano ${input.planName}`;
+  return emailLayout(subject, [
+    heading(subject),
+    details([
+      ['Recibo', input.number],
+      ['Plano', input.planName],
+      ['Valor pago', input.amount],
+      ['Pago em', input.paidAt],
+      ['Plano ativo até', input.paidUntil],
+    ]),
+    paragraph('Obrigado! O recibo em PDF está anexado.'),
+    button(input.billingUrl, 'Ver cobrança'),
+  ]);
 }

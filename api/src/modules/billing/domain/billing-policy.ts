@@ -1,6 +1,32 @@
 import type { BillingState } from './billing.repository';
 
-export const PAYMENT_GRACE_MS = 7 * 86_400_000;
+const DAY_MS = 86_400_000;
+/** Days a paid plan keeps working after the due date when the admin chose none. */
+export const DEFAULT_PAYMENT_GRACE_DAYS = 7;
+export const PAYMENT_GRACE_MS = DEFAULT_PAYMENT_GRACE_DAYS * DAY_MS;
+let graceDays = DEFAULT_PAYMENT_GRACE_DAYS;
+
+/**
+ * Set from Admin → Cobrança (PaymentSettingsService keeps it in step in every process). Out of
+ * range or missing values fall back to the default.
+ */
+export function setPaymentGraceDays(days: number | null | undefined): void {
+  graceDays =
+    typeof days === 'number' &&
+    Number.isInteger(days) &&
+    days >= 0 &&
+    days <= 30
+      ? days
+      : DEFAULT_PAYMENT_GRACE_DAYS;
+}
+
+export function paymentGraceDays(): number {
+  return graceDays;
+}
+
+export function paymentGraceMs(): number {
+  return graceDays * DAY_MS;
+}
 
 export function usageSummary(
   included: number,
@@ -20,7 +46,7 @@ export function hasPaidAccess(
 ): boolean {
   if (!paidUntil || !['active', 'past_due'].includes(status ?? ''))
     return false;
-  return now.getTime() < paidUntil.getTime() + PAYMENT_GRACE_MS;
+  return now.getTime() < paidUntil.getTime() + paymentGraceMs();
 }
 
 /** A plan the platform admin granted without a charge, while it lasts (null `until` = no end). */

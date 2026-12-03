@@ -21,6 +21,7 @@ function settings(over: Partial<PlatformPaymentSettings> = {}): PlatformPaymentS
     stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
     woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
     pixKey: { enabled: false, ready: false, key: null, name: null, city: null },
+    renewalNotices: { enabled: true, days: [7, 1], graceDays: 7 },
     checkoutDisplayName: "RGNotas",
     updatedAt: null, updatedByEmail: null,
     webhookUrls: { stripe: "https://api.test/v1/webhooks/stripe", woovi: "https://api.test/v1/webhooks/woovi" },

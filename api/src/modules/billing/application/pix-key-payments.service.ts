@@ -83,8 +83,10 @@ export class PixKeyPaymentsService {
   }
 
   /**
-   * A plan already paid by static Pix can be paid again in its last days, to keep it going (there is
-   * no automatic charge). Never on top of a card subscription or a complimentary plan.
+   * A plan paid one charge at a time (static Pix, an annual Pix or card payment) can be paid again in
+   * its last days, or inside the grace, to keep it going. Never on top of an automatic charge (card
+   * subscription or Pix Automático) or a complimentary plan. The window is 7 days, or the first
+   * renewal notice when the admin set it earlier.
    */
   async renewalAllowed(
     tenantId: string,
@@ -103,10 +105,14 @@ export class PixKeyPaymentsService {
     )
       return false;
     if (!billing.paidUntil) return false;
-    return (
-      billing.paidUntil.getTime() - now.getTime() <=
-      PIX_KEY_RENEWAL_DAYS * DAY_MS
+    const window = Math.max(
+      PIX_KEY_RENEWAL_DAYS,
+      this.settings.renewalNoticeConfig().days[0] ?? 0,
     );
+    if (billing.paidUntil.getTime() - now.getTime() > window * DAY_MS)
+      return false;
+    const contracts = await this.intents.findLiveSubscriptions(tenantId);
+    return contracts.length === 0;
   }
 
   async start(
@@ -114,6 +120,7 @@ export class PixKeyPaymentsService {
     purchase: PixKeyPurchase,
     idempotencyKey: string,
     now = new Date(),
+    options: { expiresAt?: Date } = {},
   ): Promise<PixCheckout> {
     const config = this.settings.pixKeyConfig();
     if (!config.ready)
@@ -172,7 +179,9 @@ export class PixKeyPaymentsService {
         amountCents = base - cents;
         break;
       }
-    const expiresAt = new Date(now.getTime() + PIX_KEY_TTL_DAYS * DAY_MS);
+    // A renewal invoice keeps its QR until the grace ends; a purchase on the screen, 3 days.
+    const expiresAt =
+      options.expiresAt ?? new Date(now.getTime() + PIX_KEY_TTL_DAYS * DAY_MS);
 
     for (let attempt = 0; ; attempt++) {
       const txid = newPixTxid();

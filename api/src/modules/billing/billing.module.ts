@@ -1,5 +1,6 @@
 import { BillingCoreModule } from './billing-core.module';
 import { BillingUsageModule } from './billing-usage.module';
+import { RenewalInvoicesModule } from './renewal-invoices.module';
 import { Module } from '@nestjs/common';
 import { BillingController } from './billing.controller';
 import { StripeWebhookController } from './http/stripe-webhook.controller';
@@ -16,6 +17,7 @@ import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
   imports: [
     BillingCoreModule,
     BillingUsageModule,
+    RenewalInvoicesModule,
     PlansModule,
     CreditsModule,
     CompanyModule,

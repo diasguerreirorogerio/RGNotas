@@ -5,11 +5,12 @@ import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n-helpers";
 import posthog from "posthog-js";
-import { ApiError, billing as billingApi, type CheckoutPlan } from "@/lib/api";
+import { ApiError, billing as billingApi, type CheckoutPlan, type RenewalInfo } from "@/lib/api";
 import type { BillingPlan } from "@/lib/types";
 import { PlanPicker, PLANS, type PlanSlug } from "@/components/pricing/plan-picker";
 import { BillingSummary } from "@/components/billing/billing-summary";
 import { PaymentHistory } from "@/components/billing/payment-history";
+import { RenewalNotice, renewalState } from "@/components/billing/renewal-notice";
 import type { PaymentRecord } from "@/lib/types";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/checkout-dialog";
 import { Button } from "@/components/ui/button";
@@ -30,12 +31,10 @@ function paidCycle(paidUntil: string | null): "monthly" | "annual" {
   return paidUntil && new Date(paidUntil).getTime() - Date.now() > 62 * 86_400_000 ? "annual" : "monthly";
 }
 
-/** Static Pix has no automatic charge: its plan is paid again in the last 7 days (the API checks it too). */
-function pixKeyRenewable(billing: BillingPlan): boolean {
-  const sub = billing.subscription;
-  if (!billing.paymentMethods.pix_key || sub.stripeSubscription || sub.complimentary || !sub.paidUntil) return false;
-  if (!PLANS.some((p) => p.slug === billing.slug)) return false;
-  return new Date(sub.paidUntil).getTime() - Date.now() <= 7 * 86_400_000;
+/** Ways to pay a renewal by hand: static Pix always; an annual plan also by Pix or card (the API checks it too). */
+function renewalMethods(info: RenewalInfo, methods: BillingPlan["paymentMethods"]): BillingPlan["paymentMethods"] {
+  if (info.method === "pix_key" || info.cycle !== "annual") return { pix: false, card: false, pix_key: methods.pix_key };
+  return methods;
 }
 
 export default function BillingPage() {
@@ -52,6 +51,7 @@ export default function BillingPage() {
   const [target, setTarget] = useState<CheckoutTarget | null>(null);
   const [resume, setResume] = useState<{ brCode: string | null; paymentLinkUrl: string; paymentId?: string } | undefined>(undefined);
   const [renewal, setRenewal] = useState(false);
+  const [renewalView, setRenewalView] = useState<{ info: RenewalInfo; state: ReturnType<typeof renewalState> } | null>(null);
   const { can, fiscalEnvironment } = useAuth();
   const { success, error: toastError } = useToast();
   const canManage = can("billing.manage");
@@ -65,6 +65,14 @@ export default function BillingPage() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    billingApi.renewal()
+      .then((info) => { if (!cancelled && info) setRenewalView({ info, state: renewalState(info, Date.now()) }); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -125,6 +133,13 @@ export default function BillingPage() {
   }
 
   const sub = billing.subscription;
+  const renewalInfo = renewalView?.info ?? null;
+  const canRenew = !!renewalInfo?.renewable && renewalInfo.planSlug === billing.slug && canManage && billingEnabled;
+  const payRenewal = () => {
+    if (!renewalInfo) return;
+    setRenewal(true);
+    setTarget({ kind: "plan", slug: renewalInfo.planSlug as CheckoutPlan, cycle: renewalInfo.cycle });
+  };
 
   return (
     <div className="flex max-w-[1000px] flex-col gap-6">
@@ -136,6 +151,8 @@ export default function BillingPage() {
           {sub.complimentaryUntil ? t("complimentaryUntil", { date: formatDate(sub.complimentaryUntil, locale) }) : t("complimentary")}
         </p>
       )}
+
+      {renewalView?.state && <RenewalNotice info={renewalView.info} state={renewalView.state} canPay={canRenew} onPay={payRenewal} />}
 
       <BillingSummary
         billing={billing}
@@ -159,9 +176,9 @@ export default function BillingPage() {
           currentSlug={billing.slug as PlanSlug}
           currentCycle={paidCycle(billing.subscription.paidUntil)}
           renderAction={({ plan, cycle, avulsoUnits, isCurrent }) => {
-            if (isCurrent && plan && canManage && billingEnabled && pixKeyRenewable(billing))
+            if (isCurrent && plan && canRenew)
               return (
-                <Button variant="accent" size="lg" data-testid="renew-pix-key" onClick={() => { setRenewal(true); setTarget({ kind: "plan", slug: plan.slug, cycle }); }}>{t("renewPixKey")}</Button>
+                <Button variant="accent" size="lg" data-testid="renew-plan" onClick={payRenewal}>{t("renewal.pay")}</Button>
               );
             if (isCurrent) return <span className="inline-flex min-h-10 items-center text-[14px] text-accent">{t("currentPlan")}</span>;
             if (!canManage) return null;
@@ -184,7 +201,7 @@ export default function BillingPage() {
 
       <PaymentHistory payments={payments} failed={paymentsFailed} />
 
-      <CheckoutDialog target={target} resume={resume} methods={renewal ? { pix: false, card: false, pix_key: true } : billing.paymentMethods} onPaid={() => { void billingApi.plan().then(setBilling).catch(() => undefined); void billingApi.payments().then(setPayments).catch(() => undefined); }} onClose={() => { setTarget(null); setResume(undefined); setRenewal(false); }} onError={(cause) => { setTarget(null); fail(cause); }} redirect={redirect} />
+      <CheckoutDialog target={target} resume={resume} methods={renewal && renewalInfo ? renewalMethods(renewalInfo, billing.paymentMethods) : billing.paymentMethods} onPaid={() => { void billingApi.plan().then(setBilling).catch(() => undefined); void billingApi.renewal().then((info) => setRenewalView(info ? { info, state: renewalState(info, Date.now()) } : null)).catch(() => undefined); void billingApi.payments().then(setPayments).catch(() => undefined); }} onClose={() => { setTarget(null); setResume(undefined); setRenewal(false); }} onError={(cause) => { setTarget(null); fail(cause); }} redirect={redirect} />
     </div>
   );
 }

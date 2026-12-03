@@ -52,6 +52,7 @@ function build(
     } as never,
     pix as never,
     {} as never,
+    {} as never,
   );
 }
 

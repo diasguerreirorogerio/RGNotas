@@ -6,7 +6,14 @@ import {
   PaymentSettingsRepository,
   type StoredPaymentSettings,
 } from '../domain/payment-settings';
-import { PaymentSettingsService } from './payment-settings.service';
+import {
+  parseNoticeDays,
+  PaymentSettingsService,
+} from './payment-settings.service';
+import {
+  paymentGraceDays,
+  setPaymentGraceDays,
+} from '@/modules/billing/domain/billing-policy';
 
 const env = {
   stripe: {
@@ -146,5 +153,46 @@ describe('PaymentSettingsService', () => {
     repository.row = { ...repository.row, stripeSecretKeyEnc: 'not-cipher' };
     await service.refresh();
     expect(service.stripeConfig().secretKey).toBe('sk_test_env1234');
+  });
+
+  it('renewal notices: on with 7 and 1 days and 7 days of grace until the admin changes them', async () => {
+    const { service, repository } = build();
+    await service.refresh();
+    expect(service.renewalNoticeConfig()).toEqual({
+      enabled: true,
+      days: [7, 1],
+      graceDays: 7,
+    });
+    expect(service.savedDisplayName()).toBeNull();
+    await service.save(
+      {
+        renewalNoticesEnabled: false,
+        renewalNoticeDays: '1, 10,3,3',
+        paymentGraceDays: 3,
+      },
+      'admin@example.com',
+    );
+    expect(repository.row.renewalNoticeDays).toBe('10,3,1');
+    expect(service.renewalNoticeConfig()).toEqual({
+      enabled: false,
+      days: [10, 3, 1],
+      graceDays: 3,
+    });
+    expect(service.view().renewalNotices.graceDays).toBe(3);
+    expect(paymentGraceDays()).toBe(3);
+    await service.save({ renewalNoticeDays: '0' }, null);
+    expect(service.renewalNoticeConfig().days).toEqual([]);
+    await service.save({ renewalNoticeDays: '' }, null);
+    expect(service.renewalNoticeConfig().days).toEqual([7, 1]);
+    setPaymentGraceDays(null);
+  });
+});
+
+describe('parseNoticeDays', () => {
+  it('keeps whole days from 1 to 60, largest first, at most 5', () => {
+    expect(parseNoticeDays('7,1')).toEqual([7, 1]);
+    expect(parseNoticeDays(' 3 , 99, x, 15,0 ')).toEqual([15, 3]);
+    expect(parseNoticeDays('1,2,3,4,5,6')).toEqual([6, 5, 4, 3, 2]);
+    expect(parseNoticeDays(null)).toEqual([7, 1]);
   });
 });

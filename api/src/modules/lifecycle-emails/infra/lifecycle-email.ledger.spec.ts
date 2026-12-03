@@ -11,7 +11,7 @@ type Builder = {
 };
 
 describe('LifecycleEmailLedger.countSince', () => {
-  it('leaves the weekly summary out of the one-a-day count', async () => {
+  it('leaves the expected e-mails (weekly summary, renewal invoice, receipt) out of the one-a-day count', async () => {
     const conditions: string[] = [];
     const builder: Builder = {
       where: jest.fn<Builder, []>(),
@@ -27,6 +27,8 @@ describe('LifecycleEmailLedger.countSince', () => {
       repository: () => ({ createQueryBuilder: () => builder }),
     } as never);
     await ledger.countSince('tenant', new Date());
-    expect(conditions).toContain("sent.kind <> 'weekly-summary'");
+    expect(conditions).toContain(
+      "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt')",
+    );
   });
 });
