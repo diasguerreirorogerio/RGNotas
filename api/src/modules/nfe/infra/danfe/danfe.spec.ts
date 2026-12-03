@@ -15,6 +15,25 @@ const xml = readFileSync(
 );
 const KEY = '35261111222333000181550010000000101123456783';
 
+/** The IBSCBS group of the Simples (NT 2026.005) with the 2026 test rates, as the builder writes it. */
+const IBSCBS_ITEM =
+  '<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>20.00</vBC>' +
+  '<gIBSUF><pIBSUF>0.1000</pIBSUF><vIBSUF>0.02</vIBSUF></gIBSUF>' +
+  '<gIBSMun><pIBSMun>0.0000</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.02</vIBS>' +
+  '<gCBS><pCBS>0.9000</pCBS><vCBS>0.18</vCBS></gCBS></gIBSCBS></IBSCBS>';
+const IBSCBS_TOTAL =
+  '<IBSCBSTot><vBCIBSCBS>20.00</vBCIBSCBS><gIBS><gIBSUF><vDif>0.00</vDif><vDevTrib>0.00</vDevTrib>' +
+  '<vIBSUF>0.02</vIBSUF></gIBSUF><gIBSMun><vDif>0.00</vDif><vDevTrib>0.00</vDevTrib><vIBSMun>0.00</vIBSMun>' +
+  '</gIBSMun><vIBS>0.02</vIBS><vCredPres>0.00</vCredPres><vCredPresCondSus>0.00</vCredPresCondSus></gIBS>' +
+  '<gCBS><vDif>0.00</vDif><vDevTrib>0.00</vDevTrib><vCBS>0.18</vCBS><vCredPres>0.00</vCredPres>' +
+  '<vCredPresCondSus>0.00</vCredPresCondSus></gCBS></IBSCBSTot>';
+
+/** The fixture with the IBS/CBS groups of the tax reform, in the item and in the totals. */
+const rtcXml = (item = IBSCBS_ITEM, total = IBSCBS_TOTAL) =>
+  xml
+    .replace('</imposto>', `${item}</imposto>`)
+    .replace('</ICMSTot>', `</ICMSTot>${total}`);
+
 /** The same NF-e with `count` items (the first one stays as it is). */
 function withItems(count: number): string {
   const det = /<det nItem="1">[\s\S]*?<\/det>/.exec(xml)![0];
@@ -123,11 +142,109 @@ describe('toDanfeView', () => {
     expect(view.payments).toEqual([
       { method: 'Pagamento instantâneo (PIX)', value: '20,00' },
     ]);
-    expect(view.taxes.find((t) => t.label === 'VALOR DO ICMS')?.value).toBe(
-      '0,00',
-    );
+    expect(
+      view.totals.icmsIpi.find((t) => t.label === 'VALOR DO ICMS')?.value,
+    ).toBe('0,00');
+    expect(view.totals.note).toEqual({
+      label: 'VALOR TOTAL DA NOTA',
+      value: '20,00',
+    });
     expect(view.transport[0].value).toBe('9 - Sem ocorrência de transporte');
     expect(view.additionalInfo).toBe('Pedido 1234 & entrega combinada');
+  });
+
+  it('reads the CRT of the issuer with its name (NT 2026.010, item 4.2)', () => {
+    expect(view.emitter.crt).toBe('1 - SIMPLES NACIONAL');
+    expect(
+      toDanfeView(xml.replace('<CRT>1</CRT>', '<CRT>3</CRT>')).emitter.crt,
+    ).toBe('3 - REGIME NORMAL');
+  });
+
+  it('without the IBS/CBS groups prints "-" in the tax reform block and no optional row', () => {
+    expect(view.totals.rtc.map((c) => c.value)).toEqual(['-', '-', '-', '-']);
+    expect(view.totals.rtcMono).toBeNull();
+    expect(view.totals.icmsExtra).toEqual([]);
+    expect(view.items[0].cClassTrib).toBe('');
+    expect(view.items[0].values[0]).toEqual([
+      ['ICMS', '0,00'],
+      ['CBS', '-'],
+    ]);
+  });
+
+  it('reads the IBS/CBS of the item and the block "Total do IBS/CBS/IS" (NT 2026.010, 4.1 and 4.3)', () => {
+    const rtc = toDanfeView(rtcXml());
+    expect(rtc.totals.rtc).toEqual([
+      { label: 'VALOR DA CBS', value: '0,18' },
+      { label: 'VALOR DO IBS UF', value: '0,02' },
+      { label: 'VALOR DO IBS MUNICÍPIO', value: '0,00' },
+      { label: 'VALOR DO IMPOSTO SELETIVO', value: '-' },
+    ]);
+    const item = rtc.items[0];
+    expect(item.cClassTrib).toBe('000001');
+    expect(item.bases).toEqual([
+      [['ICMS', '0,00']],
+      [['IBS / CBS', '20,00']],
+      [['IS', '-']],
+      [['IPI', '0,00']],
+    ]);
+    expect(item.rates).toEqual([
+      [
+        ['ICMS', '0,00%'],
+        ['CBS', '0,90%'],
+      ],
+      [
+        ['IBS UF', '0,10%'],
+        ['IPI', '0,00%'],
+      ],
+      [
+        ['IBS MUN', '0,00%'],
+        ['IS', '-'],
+      ],
+    ]);
+    expect(item.values[0]).toEqual([
+      ['ICMS', '0,00'],
+      ['CBS', '0,18'],
+    ]);
+    expect(item.values[1][0]).toEqual(['IBS UF', '0,02']);
+  });
+
+  it('prints the effective rate when the group has gRed, and the IS of the item', () => {
+    const item = rtcXml(
+      IBSCBS_ITEM.replace(
+        '<vIBSUF>0.02</vIBSUF>',
+        '<gRed><pRedAliq>60.0000</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.01</vIBSUF>',
+      ).replace(
+        '</IBSCBS>',
+        '</IBSCBS><IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>20.00</vBCIS><pIS>2.0000</pIS><vIS>0.40</vIS></IS>',
+      ),
+    );
+    const view = toDanfeView(item).items[0];
+    expect(view.rates[1][0]).toEqual(['IBS UF', '0,04%']);
+    expect(view.rates[0][1]).toEqual(['CBS', '0,90%']);
+    expect(view.bases[2]).toEqual([['IS', '20,00']]);
+    expect(view.rates[2][1]).toEqual(['IS', '2,00%']);
+    expect(view.values[2][1]).toEqual(['IS', '0,40']);
+  });
+
+  it('prints the FCP/DIFAL row and the monophasic IBS/CBS row only when the XML has them', () => {
+    const fcp = toDanfeView(
+      rtcXml(
+        IBSCBS_ITEM,
+        IBSCBS_TOTAL.replace(
+          '</IBSCBSTot>',
+          '<gMono><vIBSMono>1.00</vIBSMono><vCBSMono>2.00</vCBSMono><vIBSMonoReten>0.00</vIBSMonoReten><vCBSMonoReten>0.00</vCBSMonoReten><vIBSMonoRet>0.00</vIBSMonoRet><vCBSMonoRet>0.00</vCBSMonoRet></gMono></IBSCBSTot>',
+        ),
+      ).replace(/<vFCP>[^<]*<\/vFCP>/, '<vFCP>0.40</vFCP>'),
+    );
+    expect(fcp.totals.icmsExtra).toHaveLength(1);
+    expect(fcp.totals.icmsExtra[0][0]).toEqual({
+      label: 'VALOR DO FCP',
+      value: '0,40',
+    });
+    expect(fcp.totals.rtcMono?.slice(0, 2)).toEqual([
+      { label: 'VALOR DO IBS MONOFÁSICO', value: '1,00' },
+      { label: 'VALOR DA CBS MONOFÁSICA', value: '2,00' },
+    ]);
   });
 
   it('prints "-" for the protocol of a bare NFe and rejects what is not an NF-e', () => {
@@ -154,6 +271,36 @@ describe('DanfeRenderer', () => {
     expect(text).toContain('Folha 1/1');
     expect(text).toContain('135260000000001 - 26/11/2026 10:00:05');
     expect(text).not.toContain('CANCELADA');
+  });
+
+  it('draws the blocks of the NT 2026.010: CRT, Total do IBS/CBS/IS and the item taxes', async () => {
+    const { pdf, text } = await render(rtcXml());
+    expect(pages(pdf)).toBe(1);
+    for (const label of [
+      'CÓDIGO DO REGIME TRIBUTÁRIO',
+      '1 - SIMPLES NACIONAL',
+      'TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS',
+      'TOTAL DOS PRODUTOS E TOTAL DA NOTA',
+      'TOTAL DO ICMS / IPI',
+      'TOTAL DO IBS / CBS / IS',
+      'VALOR DA CBS',
+      'VALOR DO IBS UF',
+      'VALOR DO IBS MUNICÍPIO',
+      'VALOR DO IMPOSTO SELETIVO',
+      'BASES DE CÁLCULO',
+      'ALÍQUOTAS',
+      'VALOR DOS TRIBUTOS',
+      'cClassTrib 000001',
+      'NCM 61091000',
+      'IBS UF',
+      'IBS MUN',
+      '0,90%',
+      '0,18',
+    ])
+      expect(text).toContain(label);
+    // Optional rows the XML does not fill are not drawn.
+    expect(text).not.toContain('VALOR DO FCP');
+    expect(text).not.toContain('MONOFÁSICO');
   });
 
   it('prints the protocol with its date and time, as the SEFAZ answers', async () => {
