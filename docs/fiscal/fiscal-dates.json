@@ -11,6 +11,16 @@
     ]
   },
   {
+    "date": "2026-12-14",
+    "title": "Campos do Simples e split payment na NF-e/NFC-e em produção (NT 2026.005 v1.01 e NT 2026.006 v1.02)",
+    "what": "A SEFAZ passa a aceitar em produção cAtivSN, tpRegimeIBSCBS e o grupo gTribSN (NT 2026.005 v1.01) e o grupo de split payment (NT 2026.006 v1.02). Nenhuma regra torna esses campos obrigatórios para o Simples, e a NT 2026.006 diz que não há exigência de split payment em 2026. O RGNotas segue com NFE_PRODUCTION_ENABLED e NFE_IBS_CBS_SIMPLES_IN_PRODUCTION desligados.",
+    "who": "Empresas que emitem NF-e ou NFC-e.",
+    "check": "Nada a fazer nesta data. Ver se saiu nova versão das NTs 2026.005, 2026.006 ou 2026.008 (a regra I11c-10, vProdLiq obrigatório, ainda é 'implementação futura').",
+    "sources": [
+      "docs/fiscal/limitations.md"
+    ]
+  },
+  {
     "date": "2026-12-24",
     "title": "NT 009 release 4 (Simples Nacional) em produção",
     "what": "A release 4 da NT 009 (item 2.4, grupos do Simples Nacional na DPS) entra em produção. A RGNotas ainda não monta esses grupos.",
