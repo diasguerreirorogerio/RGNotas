@@ -1587,6 +1587,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     currency: str({ enum: ['BRL'] }),
   }),
   BillingPlan: obj({
+    payment_methods: obj({
+      pix: bool(),
+      card: bool(),
+      pix_key: bool({
+        description:
+          'Static Pix QR to the account key: confirmed by the platform, usually within a business day.',
+      }),
+    }),
     plan: obj({
       slug: str({
         enum: ['free', 'self-hosted', 'solo', 'equipe', 'empresa', 'escala'],

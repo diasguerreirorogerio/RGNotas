@@ -38,7 +38,7 @@ export function PaymentHistory({ payments, failed }: { payments: PaymentRecord[]
               <li key={p.id} data-testid="payment-row" className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-[13px]">
                 <span className="min-w-0 text-text">{describe(p)}</span>
                 <span className="flex items-baseline gap-3 text-text-3">
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px]">{t(p.provider === "woovi" ? "pix" : "card")}</span>
+                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px]">{t(p.provider === "stripe" ? "card" : "pix")}</span>
                   <span className="tabular-nums">{date(p.paidAt)}</span>
                   <span className="min-w-[84px] text-right font-medium tabular-nums text-text">{formatBRL(p.amountCents)}</span>
                 </span>

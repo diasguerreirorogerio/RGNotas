@@ -159,6 +159,25 @@ export type PlatformBillingHealth = {
   }[];
 };
 
+/** A static Pix to the admin's own key (Admin → Cobrança → Pix na sua conta). */
+export type PlatformPixKeyPayment = {
+  id: string;
+  tenantId: string;
+  userId: string;
+  email: string | null;
+  kind: 'plan' | 'avulso';
+  planSlug: string | null;
+  cycle: 'monthly' | 'annual' | null;
+  units: number | null;
+  amountCents: number;
+  /** Identifier printed in the QR. */
+  txid: string;
+  status: 'pending' | 'expired' | 'paid' | 'cancelled';
+  createdAt: string;
+  expiresAt: string | null;
+  paidAt: string | null;
+};
+
 /** One UF whose NF-e goes through the SVC right now. */
 export type PlatformSvcState = {
   uf: string;
@@ -179,6 +198,8 @@ export type PlatformAuditEvent = {
     | 'payment_settings_changed'
     | 'card_billing_setup'
     | 'pix_billing_setup'
+    | 'pix_key_payment_confirmed'
+    | 'pix_key_payment_rejected'
     | 'user_viewed'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'

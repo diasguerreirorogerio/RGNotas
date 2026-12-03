@@ -18,6 +18,7 @@ import { PaymentFulfillmentService } from '../application/payment-fulfillment.se
 import { PaymentReversalService } from '../application/payment-reversal.service';
 import { StripePaymentsService } from '../application/stripe-payments.service';
 import { WooviPaymentsService } from '../application/woovi-payments.service';
+import { PixKeyPaymentsService } from '../application/pix-key-payments.service';
 import type { PaymentIntent } from '../domain/payment-intent';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -41,6 +42,7 @@ describePostgres(
     let credits: CreditsService;
     let ledger: TypeOrmCreditTransactionRepository;
     let woovi: WooviPaymentsService;
+    let pixKey: PixKeyPaymentsService;
     let stripe: StripePaymentsService;
     let reversal: PaymentReversalService;
     let audit: FakeAccountAudit;
@@ -103,6 +105,20 @@ describePostgres(
         ops,
       );
       reversal = new PaymentReversalService(store, credits, audit, ops);
+      pixKey = new PixKeyPaymentsService(
+        store,
+        fulfillment,
+        new PricingService(),
+        repository,
+        {
+          pixKeyConfig: () => ({
+            ready: true,
+            key: 'pix@exemplo.com',
+            name: 'Ana Souza',
+            city: 'Goiania',
+          }),
+        } as never,
+      );
     }, 60000);
     afterAll(async () => {
       if (db?.isInitialized) {
@@ -309,6 +325,47 @@ describePostgres(
           action: 'billing.payment_reversed',
           tenantId,
         });
+      });
+    });
+    describe('static Pix to the account key (pix_key)', () => {
+      it('statement import proposes the match, confirmation delivers once and keeps the entry', async () => {
+        const tenantId = await tenant();
+        const checkout = await pixKey.start(
+          tenantId,
+          { kind: 'avulso', units: 10 },
+          randomUUID(),
+        );
+        const [row] = await store.listByProvider(
+          'pix_key',
+          ['pending'],
+          new Date(Date.now() - 60_000),
+          10,
+        );
+        expect(row).toMatchObject({ id: checkout.paymentId, tenantId });
+        const amount = (row.amountCents / 100).toFixed(2);
+        const today = new Date().toISOString().slice(0, 10);
+        const review = await pixKey.reviewStatement(
+          `Data,Valor,Identificador,Descrição\n${today},${amount},fit-${row.id},Pix recebido\n`,
+        );
+        expect(review.matches).toEqual([
+          expect.objectContaining({ paymentId: row.id, status: 'matched' }),
+        ]);
+        await pixKey.confirm(row.id, `fit-${row.id}`);
+        expect(await avulso(tenantId)).toBe(10);
+        const saved = await store.findAnyById(row.id);
+        expect(saved?.status).toBe('paid');
+        expect(saved?.checkout?.statementRef).toBe(`fit-${row.id}`);
+        await expect(pixKey.confirm(row.id, null)).rejects.toMatchObject({
+          response: { code: 'PAYMENT_NOT_PENDING' },
+        });
+        expect(await avulso(tenantId)).toBe(10);
+        expect(
+          (
+            await pixKey.reviewStatement(
+              `Data,Valor,Identificador\n${today},${amount},fit-${row.id}\n`,
+            )
+          ).matches,
+        ).toEqual([]);
       });
     });
   },

@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
 } from 'class-validator';
@@ -66,4 +67,46 @@ export class PlatformPaymentSettingsDto {
   @IsString()
   @MaxLength(60)
   checkoutDisplayName?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  pixKeyEnabled?: boolean;
+
+  /** CPF, CNPJ, e-mail, phone (+55...) or random key (EVP). Validated by the service. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(77)
+  pixKey?: string;
+
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(25)
+  pixKeyName?: string;
+
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(15)
+  pixKeyCity?: string;
+}
+
+export class PixKeyPaymentParams {
+  @IsUUID() id!: string;
+}
+
+export class PixKeyConfirmDto {
+  /** The statement entry that shows the money (OFX FITID or CSV id), when confirmed by import. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  statementRef?: string;
+}
+
+export class PixKeyStatementDto {
+  /** The OFX or CSV file exported by the bank, as text. */
+  @IsString()
+  @MaxLength(900_000)
+  content!: string;
 }

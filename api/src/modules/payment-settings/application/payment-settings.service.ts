@@ -39,6 +39,15 @@ export interface PaymentSettingsView {
     appId: { source: SecretSource; last4: string | null };
     webhookToken: { source: SecretSource };
   };
+  /** Static Pix on the admin's own key: not a secret (it is printed in every QR). */
+  pixKey: {
+    enabled: boolean;
+    /** Switched on and complete (key, name and city): customers see the option. */
+    ready: boolean;
+    key: string | null;
+    name: string | null;
+    city: string | null;
+  };
   checkoutDisplayName: string;
   updatedAt: string | null;
   updatedByEmail: string | null;
@@ -55,7 +64,19 @@ export type PaymentSettingsInput = {
   wooviAppId?: string;
   wooviWebhookToken?: string;
   checkoutDisplayName?: string;
+  pixKeyEnabled?: boolean;
+  pixKey?: string;
+  pixKeyName?: string;
+  pixKeyCity?: string;
 };
+
+/** What a static Pix QR needs; `ready` only when it is switched on and complete. */
+export interface PixKeyConfig {
+  ready: boolean;
+  key: string;
+  name: string;
+  city: string;
+}
 
 type Decrypted = {
   stripeSecretKey: string | null;
@@ -167,6 +188,19 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  pixKeyConfig(): PixKeyConfig {
+    const s = this.stored;
+    const key = s.pixKey ?? '';
+    const name = s.pixKeyName ?? '';
+    const city = s.pixKeyCity ?? '';
+    return {
+      ready: s.pixKeyEnabled === true && !!key && !!name && !!city,
+      key,
+      name,
+      city,
+    };
+  }
+
   checkoutDisplayName(): string {
     return this.stored.checkoutDisplayName ?? DEFAULT_CHECKOUT_DISPLAY_NAME;
   }
@@ -212,6 +246,13 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
           ),
         },
       },
+      pixKey: {
+        enabled: s.pixKeyEnabled === true,
+        ready: this.pixKeyConfig().ready,
+        key: s.pixKey,
+        name: s.pixKeyName,
+        city: s.pixKeyCity,
+      },
       checkoutDisplayName: this.checkoutDisplayName(),
       updatedAt: s.updatedAt?.toISOString() ?? null,
       updatedByEmail: s.updatedByEmail,
@@ -239,6 +280,10 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         wooviAppIdEnc: seal(input.wooviAppId),
         wooviWebhookTokenEnc: seal(input.wooviWebhookToken),
         checkoutDisplayName: emptyToNull(input.checkoutDisplayName),
+        pixKeyEnabled: input.pixKeyEnabled,
+        pixKey: emptyToNull(input.pixKey),
+        pixKeyName: emptyToNull(input.pixKeyName),
+        pixKeyCity: emptyToNull(input.pixKeyCity),
       },
       updatedByEmail,
     );

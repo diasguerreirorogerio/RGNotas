@@ -30,6 +30,14 @@ function paidCycle(paidUntil: string | null): "monthly" | "annual" {
   return paidUntil && new Date(paidUntil).getTime() - Date.now() > 62 * 86_400_000 ? "annual" : "monthly";
 }
 
+/** Static Pix has no automatic charge: its plan is paid again in the last 7 days (the API checks it too). */
+function pixKeyRenewable(billing: BillingPlan): boolean {
+  const sub = billing.subscription;
+  if (!billing.paymentMethods.pix_key || sub.stripeSubscription || sub.complimentary || !sub.paidUntil) return false;
+  if (!PLANS.some((p) => p.slug === billing.slug)) return false;
+  return new Date(sub.paidUntil).getTime() - Date.now() <= 7 * 86_400_000;
+}
+
 export default function BillingPage() {
   const t = useTranslations("Billing");
   const apiError = useApiErrorText();
@@ -43,6 +51,7 @@ export default function BillingPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [target, setTarget] = useState<CheckoutTarget | null>(null);
   const [resume, setResume] = useState<{ brCode: string | null; paymentLinkUrl: string; paymentId?: string } | undefined>(undefined);
+  const [renewal, setRenewal] = useState(false);
   const { can, fiscalEnvironment } = useAuth();
   const { success, error: toastError } = useToast();
   const canManage = can("billing.manage");
@@ -150,6 +159,10 @@ export default function BillingPage() {
           currentSlug={billing.slug as PlanSlug}
           currentCycle={paidCycle(billing.subscription.paidUntil)}
           renderAction={({ plan, cycle, avulsoUnits, isCurrent }) => {
+            if (isCurrent && plan && canManage && billingEnabled && pixKeyRenewable(billing))
+              return (
+                <Button variant="accent" size="lg" data-testid="renew-pix-key" onClick={() => { setRenewal(true); setTarget({ kind: "plan", slug: plan.slug, cycle }); }}>{t("renewPixKey")}</Button>
+              );
             if (isCurrent) return <span className="inline-flex min-h-10 items-center text-[14px] text-accent">{t("currentPlan")}</span>;
             if (!canManage) return null;
             if (!plan)
@@ -171,7 +184,7 @@ export default function BillingPage() {
 
       <PaymentHistory payments={payments} failed={paymentsFailed} />
 
-      <CheckoutDialog target={target} resume={resume} onPaid={() => { void billingApi.plan().then(setBilling).catch(() => undefined); void billingApi.payments().then(setPayments).catch(() => undefined); }} onClose={() => { setTarget(null); setResume(undefined); }} onError={(cause) => { setTarget(null); fail(cause); }} redirect={redirect} />
+      <CheckoutDialog target={target} resume={resume} methods={renewal ? { pix: false, card: false, pix_key: true } : billing.paymentMethods} onPaid={() => { void billingApi.plan().then(setBilling).catch(() => undefined); void billingApi.payments().then(setPayments).catch(() => undefined); }} onClose={() => { setTarget(null); setResume(undefined); setRenewal(false); }} onError={(cause) => { setTarget(null); fail(cause); }} redirect={redirect} />
     </div>
   );
 }

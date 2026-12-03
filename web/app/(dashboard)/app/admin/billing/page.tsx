@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/i18n-helpers";
 import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymentSettings, type SecretSource, type StripeCheckResult, type WooviCheckResult } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { BillingHealthCard } from "@/components/admin/billing-health-card";
+import { PixKeyCard } from "@/components/admin/pix-key-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
 function randomToken(): string {
@@ -292,6 +293,8 @@ export default function AdminBillingPage() {
           )}
         </div>
       </Card>
+
+      <PixKeyCard settings={settings} onSettings={setSettings} />
 
       {settings.updatedAt && (
         <p className="text-sm text-text-3">{t("updated", { date: formatDate(settings.updatedAt, locale), email: settings.updatedByEmail ?? "—" })}</p>

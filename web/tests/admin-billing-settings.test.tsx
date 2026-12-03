@@ -10,7 +10,7 @@ import messages from "@/messages/en.json";
 const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
 vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
-  platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
+  platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), pixKeyPayments: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
 }));
 
 const t = messages.PaymentSettings;
@@ -20,6 +20,7 @@ function settings(over: Partial<PlatformPaymentSettings> = {}): PlatformPaymentS
     deploymentMode: "cloud",
     stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
     woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
+    pixKey: { enabled: false, ready: false, key: null, name: null, city: null },
     checkoutDisplayName: "RGNotas",
     updatedAt: null, updatedByEmail: null,
     webhookUrls: { stripe: "https://api.test/v1/webhooks/stripe", woovi: "https://api.test/v1/webhooks/woovi" },

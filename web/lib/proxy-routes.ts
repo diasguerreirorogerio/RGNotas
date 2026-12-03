@@ -110,6 +110,9 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/contingency$/, ["GET"]],
   [/^platform\/payment-settings$/, ["GET", "PUT"]],
   [/^platform\/payment-settings\/(stripe|woovi)\/(check|provision)$/, ["POST"]],
+  [/^platform\/payment-settings\/pix-key\/payments$/, ["GET"]],
+  [/^platform\/payment-settings\/pix-key\/payments\/[^/]+\/(confirm|reject)$/, ["POST"]],
+  [/^platform\/payment-settings\/pix-key\/statement$/, ["POST"]],
   [/^platform\/contingency\/[A-Za-z]{2}\/[12]\/exit$/, ["POST"]],
   [/^health\/(live|ready)$/, ["GET"]],
 ];

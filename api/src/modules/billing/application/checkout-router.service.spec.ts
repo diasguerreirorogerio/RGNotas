@@ -11,6 +11,17 @@ const pixResult = { method: 'pix', brCode: 'BR', paymentLinkUrl: 'u' };
 
 function setup(wooviEnabled = true) {
   const audit = new FakeAccountAudit();
+  const pixKey = {
+    enabled: jest.fn().mockReturnValue(true),
+    start: jest.fn().mockResolvedValue({
+      method: 'pix',
+      brCode: 'STATIC',
+      paymentLinkUrl: '',
+      static: true,
+      paymentId: 'pk-1',
+    }),
+    renewalAllowed: jest.fn().mockResolvedValue(false),
+  };
   const woovi = {
     startAvulso: jest.fn().mockResolvedValue(pixResult),
     startPlan: jest.fn().mockResolvedValue(pixResult),
@@ -33,8 +44,10 @@ function setup(wooviEnabled = true) {
       apiUrl: 'x',
     },
     audit,
+    pixKey as never,
+    { enabled: true } as never,
   );
-  return { service, woovi, stripe, billing, audit };
+  return { service, woovi, stripe, billing, audit, pixKey };
 }
 
 describe('CheckoutRouterService audit', () => {
@@ -197,4 +210,51 @@ describe('CheckoutRouterService', () => {
       expect(f.woovi.startAvulso).not.toHaveBeenCalled();
     });
   }
+});
+
+describe('CheckoutRouterService static Pix (pix_key)', () => {
+  it('routes pix_key to the static QR and audits the method', async () => {
+    const f = setup(false);
+    const result = await f.service.start(
+      tenant,
+      { kind: 'plan', planSlug: 'solo', cycle: 'monthly', method: 'pix_key' },
+      'k',
+    );
+    expect(result).toMatchObject({ static: true, paymentId: 'pk-1' });
+    expect(f.pixKey.start).toHaveBeenCalledWith(
+      tenant,
+      { kind: 'plan', planSlug: 'solo', cycle: 'monthly' },
+      'k',
+    );
+    expect(f.woovi.startPlan).not.toHaveBeenCalled();
+    expect(f.audit.events[0].metadata).toMatchObject({ method: 'pix_key' });
+  });
+
+  it('lets a static Pix plan be renewed in its last days, and nothing else', async () => {
+    const f = setup();
+    f.billing.hasLiveEntitlement.mockResolvedValue(true);
+    const plan = {
+      kind: 'plan' as const,
+      planSlug: 'solo' as const,
+      cycle: 'monthly' as const,
+    };
+    await expect(
+      f.service.start(tenant, { ...plan, method: 'pix_key' }, 'k'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    f.pixKey.renewalAllowed.mockResolvedValue(true);
+    await expect(
+      f.service.start(tenant, { ...plan, method: 'pix_key' }, 'k2'),
+    ).resolves.toMatchObject({ static: true });
+    await expect(
+      f.service.start(tenant, { ...plan, method: 'pix' }, 'k3'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('lists the ways to pay', () => {
+    expect(setup(false).service.methods()).toEqual({
+      pix: false,
+      card: true,
+      pix_key: true,
+    });
+  });
 });

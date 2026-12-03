@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, Not, type Repository } from 'typeorm';
+import { In, IsNull, MoreThanOrEqual, Not, type Repository } from 'typeorm';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import {
   PaymentIntentStore,
   type PaymentIntent,
   type PaymentIntentStatus,
+  type PaymentProvider,
+  type PixCheckout,
 } from '../domain/payment-intent';
 import { PaymentIntentOrmEntity } from './payment-intent.orm-entity';
 
@@ -67,12 +69,35 @@ export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
   async insert(intent: PaymentIntent) {
     await this.repo.insert({ ...intent });
   }
-  async markPaid(id: string, paidAt: Date) {
+  async markPaid(id: string, paidAt: Date, checkout?: PixCheckout | null) {
     const result = await this.repo.update(
       { id, status: In(['pending', 'authorized', 'expired']) },
-      { status: 'paid', paidAt },
+      checkout === undefined
+        ? { status: 'paid', paidAt }
+        : { status: 'paid', paidAt, checkout },
     );
     return (result.affected ?? 0) > 0;
+  }
+  async findAnyById(id: string) {
+    const row = await this.repo.findOneBy({ id });
+    return row ? toDomain(row) : null;
+  }
+  async listByProvider(
+    provider: PaymentProvider,
+    statuses: PaymentIntentStatus[],
+    since: Date,
+    limit: number,
+  ) {
+    const rows = await this.repo.find({
+      where: {
+        provider,
+        status: In(statuses),
+        createdAt: MoreThanOrEqual(since),
+      },
+      order: { createdAt: 'DESC' },
+      take: limit,
+    });
+    return rows.map(toDomain);
   }
   async setStatus(
     id: string,

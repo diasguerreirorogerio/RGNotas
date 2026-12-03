@@ -47,7 +47,9 @@ function build(
     usage as never,
     new PricingService(),
     planRepo as never,
-    {} as never,
+    {
+      methods: () => ({ pix: true, card: true, pix_key: false }),
+    } as never,
     pix as never,
     {} as never,
   );

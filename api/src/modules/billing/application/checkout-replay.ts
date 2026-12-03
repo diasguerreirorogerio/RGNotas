@@ -1,8 +1,8 @@
 import { ConflictException } from '@nestjs/common';
-import type { PaymentIntent } from '../domain/payment-intent';
+import type { PaymentIntent, PaymentProvider } from '../domain/payment-intent';
 
 export interface ExpectedPurchase {
-  provider: 'woovi' | 'stripe';
+  provider: PaymentProvider;
   kind: 'plan' | 'avulso';
   planSlug: string | null;
   cycle: string | null;

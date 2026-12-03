@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Param,
   Post,
   Put,
   Req,
@@ -11,18 +12,31 @@ import { data, type DataEnvelope } from '@/shared/http/response';
 import type { StripeCheckResult } from '@/modules/payment-settings/application/stripe-setup.service';
 import type { WooviCheckResult } from '@/modules/payment-settings/application/woovi-setup.service';
 import { PlatformPaymentSettingsService } from '../application/platform-payment-settings.service';
+import { PlatformPixKeyPaymentsReadRepository } from '../infra/read/platform-pix-key-payments.read-repository';
 import {
   PlatformAdminRoute,
   type RequestWithPlatformAdmin,
 } from '../platform-admin.guard';
-import type { PlatformPaymentSettings } from '../platform-admin.contract';
-import { PlatformPaymentSettingsDto } from './platform-payment-settings.dto';
+import type { StatementReview } from '@/modules/billing/application/pix-key-payments.service';
+import type {
+  PlatformPaymentSettings,
+  PlatformPixKeyPayment,
+} from '../platform-admin.contract';
+import {
+  PixKeyConfirmDto,
+  PixKeyPaymentParams,
+  PixKeyStatementDto,
+  PlatformPaymentSettingsDto,
+} from './platform-payment-settings.dto';
 
 /** Admin → Cobrança. Keys go in, never out: the answer only says where a secret comes from. */
 @PlatformAdminRoute()
 @Controller('platform/payment-settings')
 export class PlatformPaymentSettingsController {
-  constructor(private readonly settings: PlatformPaymentSettingsService) {}
+  constructor(
+    private readonly settings: PlatformPaymentSettingsService,
+    private readonly pixKeyReads: PlatformPixKeyPaymentsReadRepository,
+  ) {}
 
   @Get()
   async get(): Promise<DataEnvelope<PlatformPaymentSettings>> {
@@ -63,5 +77,47 @@ export class PlatformPaymentSettingsController {
     @Req() req: RequestWithPlatformAdmin,
   ): Promise<DataEnvelope<WooviCheckResult>> {
     return data(await this.settings.wooviProvision(req.platformAdmin!));
+  }
+
+  /** Static Pix to the admin's own key, waiting for confirmation (and the last week's). */
+  @Get('pix-key/payments')
+  async pixKeyPayments(): Promise<DataEnvelope<PlatformPixKeyPayment[]>> {
+    return data(await this.pixKeyReads.list(new Date()));
+  }
+
+  @Post('pix-key/payments/:id/confirm')
+  @HttpCode(200)
+  async confirmPixKey(
+    @Req() req: RequestWithPlatformAdmin,
+    @Param() params: PixKeyPaymentParams,
+    @Body() body: PixKeyConfirmDto,
+  ): Promise<DataEnvelope<{ id: string; status: 'paid' }>> {
+    return data(
+      await this.settings.confirmPixKey(
+        req.platformAdmin!,
+        params.id,
+        body.statementRef?.trim() || null,
+      ),
+    );
+  }
+
+  @Post('pix-key/payments/:id/reject')
+  @HttpCode(200)
+  async rejectPixKey(
+    @Req() req: RequestWithPlatformAdmin,
+    @Param() params: PixKeyPaymentParams,
+  ): Promise<DataEnvelope<{ id: string; status: 'cancelled' }>> {
+    return data(
+      await this.settings.rejectPixKey(req.platformAdmin!, params.id),
+    );
+  }
+
+  /** Reads a bank statement and proposes which payments it settles; confirms nothing by itself. */
+  @Post('pix-key/statement')
+  @HttpCode(200)
+  async reviewStatement(
+    @Body() body: PixKeyStatementDto,
+  ): Promise<DataEnvelope<StatementReview>> {
+    return data(await this.settings.reviewStatement(body.content));
   }
 }

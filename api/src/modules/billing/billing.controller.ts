@@ -64,6 +64,8 @@ export class BillingController {
       });
 
     return data({
+      // Ways to pay offered now: `pix_key` is a static QR confirmed by the platform.
+      payment_methods: this.checkoutRouter.methods(),
       plan: {
         slug: plan.slug,
         name: plan.name,

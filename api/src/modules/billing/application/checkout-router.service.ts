@@ -3,8 +3,10 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { StripeGateway } from '@/infra/external/stripe/stripe.gateway';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { AVULSO_UNIT_CENTS } from '@/modules/credits/domain/avulso';
 import type { WooviConfig } from '@/infra/config/configuration.types';
@@ -17,19 +19,23 @@ import { WOOVI_CONFIG } from '../http/woovi-webhook.controller';
 import { BillingService } from './billing.service';
 import { StripePaymentsService } from './stripe-payments.service';
 import { WooviPaymentsService } from './woovi-payments.service';
+import { PixKeyPaymentsService } from './pix-key-payments.service';
+
+/** `pix_key`: static QR on the platform admin's own key, confirmed by the admin. */
+export type CheckoutMethod = 'pix' | 'card' | 'pix_key';
 
 export type CheckoutRequest =
   | {
       kind: 'avulso';
       units: number;
-      method: 'pix' | 'card';
+      method: CheckoutMethod;
       customer?: Partial<WooviChargeCustomer>;
     }
   | {
       kind: 'plan';
       planSlug: PlanSlug;
       cycle: BillingCycle;
-      method: 'pix' | 'card';
+      method: CheckoutMethod;
       customer?: Partial<WooviCustomer>;
     };
 
@@ -42,7 +48,18 @@ export class CheckoutRouterService {
     private readonly billing: BillingService,
     @Inject(WOOVI_CONFIG) private readonly wooviConfig: WooviConfig,
     private readonly audit: AccountAuditRecorder,
+    private readonly pixKey: PixKeyPaymentsService,
+    @Optional() private readonly stripeGateway?: StripeGateway,
   ) {}
+
+  /** Which ways to pay the dashboard offers right now. */
+  methods(): Record<CheckoutMethod, boolean> {
+    return {
+      pix: this.wooviConfig.enabled,
+      card: this.stripeGateway?.enabled ?? false,
+      pix_key: this.pixKey.enabled(),
+    };
+  }
 
   async start(tenantId: string, request: CheckoutRequest, key: string) {
     const result = await this.route(tenantId, request, key);
@@ -82,13 +99,30 @@ export class CheckoutRouterService {
     // Plans change at renewal (no mid-period switch between providers, no double billing).
     if (
       request.kind === 'plan' &&
-      (await this.billing.hasLiveEntitlement(tenantId))
+      (await this.billing.hasLiveEntitlement(tenantId)) &&
+      // Static Pix has no automatic charge: its plan is paid again in the last days.
+      !(
+        request.method === 'pix_key' &&
+        (await this.pixKey.renewalAllowed(tenantId, request.planSlug))
+      )
     )
       throw new ConflictException({
         code: 'PLAN_ALREADY_ACTIVE',
         message:
           'A paid plan is already active. Change it at renewal, or buy single invoices.',
       });
+    if (request.method === 'pix_key')
+      return this.pixKey.start(
+        tenantId,
+        request.kind === 'avulso'
+          ? { kind: 'avulso', units: request.units }
+          : {
+              kind: 'plan',
+              planSlug: request.planSlug,
+              cycle: request.cycle,
+            },
+        key,
+      );
     if (request.method === 'pix') {
       if (!this.wooviConfig.enabled)
         throw new ServiceUnavailableException({

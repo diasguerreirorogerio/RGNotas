@@ -30,7 +30,12 @@ function intent(over: Partial<PaymentIntent> = {}): PaymentIntent {
 }
 
 function build(
-  opts: { granted?: number; from?: string; audit?: AccountAuditRecorder } = {},
+  opts: {
+    granted?: number;
+    from?: string;
+    audit?: AccountAuditRecorder;
+    paidUntil?: Date | null;
+  } = {},
 ) {
   const credits = {
     grantAvulso: jest
@@ -45,6 +50,7 @@ function build(
     setPlan: jest.fn().mockResolvedValue(undefined),
     saveBilling: jest.fn().mockResolvedValue(undefined),
     locked: jest.fn(async (_t: string, work: () => Promise<unknown>) => work()),
+    billing: jest.fn(async () => ({ paidUntil: opts.paidUntil ?? null })),
   };
   const audit = opts.audit ?? new FakeAccountAudit();
   const service = new PaymentFulfillmentService(
@@ -130,5 +136,55 @@ describe('PaymentFulfillmentService audit', () => {
       f.service.activatePlan(TENANT, 'solo', 'monthly'),
     ).resolves.toBeUndefined();
     expect(f.billing.setPlan).toHaveBeenCalled();
+  });
+});
+
+describe('PaymentFulfillmentService static Pix renewal', () => {
+  const paidUntil = (f: ReturnType<typeof build>) =>
+    (
+      (f.billing.saveBilling.mock.calls as unknown[][])[0][1] as {
+        paidUntil: Date;
+      }
+    ).paidUntil;
+
+  it('a static Pix renewal adds the month after the one still running', async () => {
+    const running = new Date(Date.now() + 6 * 86_400_000);
+    const f = build({ from: 'solo', paidUntil: running });
+    await f.service.apply(
+      intent({
+        kind: 'plan',
+        planSlug: 'solo',
+        cycle: 'monthly',
+        units: null,
+        provider: 'pix_key',
+      }),
+    );
+    expect(paidUntil(f).getTime()).toBeGreaterThan(
+      running.getTime() + 26.5 * 86_400_000,
+    );
+  });
+
+  it('other providers, or a plan change, count from today', async () => {
+    const running = new Date(Date.now() + 6 * 86_400_000);
+    const woovi = build({ from: 'solo', paidUntil: running });
+    await woovi.service.apply(
+      intent({ kind: 'plan', planSlug: 'solo', cycle: 'monthly', units: null }),
+    );
+    expect(paidUntil(woovi).getTime()).toBeLessThan(
+      running.getTime() + 26.5 * 86_400_000,
+    );
+    const change = build({ from: 'equipe', paidUntil: running });
+    await change.service.apply(
+      intent({
+        kind: 'plan',
+        planSlug: 'solo',
+        cycle: 'monthly',
+        units: null,
+        provider: 'pix_key',
+      }),
+    );
+    expect(paidUntil(change).getTime()).toBeLessThan(
+      running.getTime() + 26.5 * 86_400_000,
+    );
   });
 });
