@@ -1,11 +1,14 @@
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 const trimmed = ({ value }: { value: unknown }) =>
@@ -90,6 +93,25 @@ export class PlatformPaymentSettingsDto {
   @IsString()
   @MaxLength(15)
   pixKeyCity?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  renewalNoticesEnabled?: boolean;
+
+  /** Days before the due date, comma separated ("7,1"); "0" = none; empty = default. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @Matches(/^$|^\d{1,2}(\s*,\s*\d{1,2}){0,4}$/, {
+    message: 'renewalNoticeDays must be up to 5 numbers separated by commas',
+  })
+  renewalNoticeDays?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  paymentGraceDays?: number;
 }
 
 export class PixKeyPaymentParams {

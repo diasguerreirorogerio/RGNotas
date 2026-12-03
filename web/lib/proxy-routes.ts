@@ -24,6 +24,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^auth\/api-keys\/[^/]+$/, ["DELETE"]],
   [/^plans(?:\/[^/]+)?$/, ["GET"]],
   [/^billing\/(plan|usage|payments)$/, ["GET"]],
+  [/^billing\/renewal(\/invoice\.pdf)?$/, ["GET"]],
   [/^billing\/payments\/[^/]+\/status$/, ["GET"]],
   [/^billing\/checkout$/, ["POST"]],
   [/^billing\/checkout\/[^/]+$/, ["GET"]],

@@ -13,7 +13,11 @@ import {
   Headers,
   Param,
   Logger,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { RenewalInvoiceService } from './application/renewal-invoice.service';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
@@ -47,6 +51,7 @@ export class BillingController {
     private readonly checkoutRouter: CheckoutRouterService,
     private readonly pix: WooviPaymentsService,
     private readonly paymentHistory: PaymentHistoryService,
+    private readonly renewals: RenewalInvoiceService,
   ) {}
 
   @Get('plan')
@@ -141,6 +146,50 @@ export class BillingController {
     return data(
       await this.paymentHistory.list(req.authContext!.activeTenantId),
     );
+  }
+
+  /** The next renewal of a paid plan (null without one), for the notice on the billing page. */
+  @Get('renewal')
+  @RequirePermission('billing.view')
+  async renewal(@Req() req: RequestWithAuthContext) {
+    const renewal = await this.renewals.summary(
+      req.authContext!.activeTenantId,
+    );
+    return data(
+      renewal && {
+        plan_slug: renewal.planSlug,
+        cycle: renewal.cycle,
+        due_date: renewal.dueDate.toISOString(),
+        amount_cents: renewal.amountCents,
+        method: renewal.method,
+        grace_days: renewal.graceDays,
+        renewable: renewal.renewable,
+      },
+    );
+  }
+
+  /** The renewal invoice as a PDF (the same file the e-mail carries). */
+  @Get('renewal/invoice.pdf')
+  @RequirePermission('billing.view')
+  async renewalInvoice(
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.renewals.currentPdf(
+      req.authContext!.activeTenantId,
+    );
+    if (!file)
+      throw new NotFoundException({
+        code: 'NO_RENEWAL',
+        message: 'No paid plan to renew',
+      });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file.filename}"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    return new StreamableFile(file.pdf);
   }
 
   /** Polled by the Pix screen: tenant-scoped, so another account's payment id answers 404. */

@@ -14,6 +14,7 @@ import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymen
 import { useApiErrorText } from "@/lib/use-api-error";
 import { BillingHealthCard } from "@/components/admin/billing-health-card";
 import { PixKeyCard } from "@/components/admin/pix-key-card";
+import { RenewalNoticesCard } from "@/components/admin/renewal-notices-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
 function randomToken(): string {
@@ -295,6 +296,8 @@ export default function AdminBillingPage() {
       </Card>
 
       <PixKeyCard settings={settings} onSettings={setSettings} />
+
+      <RenewalNoticesCard settings={settings} onSettings={setSettings} />
 
       {settings.updatedAt && (
         <p className="text-sm text-text-3">{t("updated", { date: formatDate(settings.updatedAt, locale), email: settings.updatedByEmail ?? "—" })}</p>

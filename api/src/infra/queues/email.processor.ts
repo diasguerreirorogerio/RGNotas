@@ -37,9 +37,14 @@ export class EmailProcessor extends WorkerHost {
 
     try {
       const message: Pick<RenderedEmail, 'subject' | 'html'> &
-        Partial<Pick<RenderedEmail, 'text' | 'from' | 'replyTo' | 'headers'>> =
-        'email' in data ? data.email : data;
-      const { subject, html, text, from, replyTo, headers } = message;
+        Partial<
+          Pick<
+            RenderedEmail,
+            'text' | 'from' | 'replyTo' | 'headers' | 'attachments'
+          >
+        > = 'email' in data ? data.email : data;
+      const { subject, html, text, from, replyTo, headers, attachments } =
+        message;
 
       const result = await this.provider.send({
         to: [data.to],
@@ -49,6 +54,15 @@ export class EmailProcessor extends WorkerHost {
         ...(from ? { from } : {}),
         ...(replyTo ? { replyTo } : {}),
         ...(headers ? { headers } : {}),
+        ...(attachments?.length
+          ? {
+              attachments: attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.contentBase64, 'base64'),
+                contentType: a.contentType,
+              })),
+            }
+          : {}),
       });
 
       this.logger.log(

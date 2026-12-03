@@ -100,9 +100,9 @@ export class CheckoutRouterService {
     if (
       request.kind === 'plan' &&
       (await this.billing.hasLiveEntitlement(tenantId)) &&
-      // Static Pix has no automatic charge: its plan is paid again in the last days.
+      // A plan with no automatic charge (static Pix, annual) is paid again in its last days.
       !(
-        request.method === 'pix_key' &&
+        (request.method === 'pix_key' || request.cycle === 'annual') &&
         (await this.pixKey.renewalAllowed(tenantId, request.planSlug))
       )
     )

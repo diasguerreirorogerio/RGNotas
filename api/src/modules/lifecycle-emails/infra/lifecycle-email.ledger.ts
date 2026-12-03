@@ -4,7 +4,12 @@ import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-rep
 import { LifecycleEmailSendOrmEntity } from './lifecycle-email-send.orm-entity';
 
 export type LifecycleEmailKind =
-  'first-invoice' | 'monthly-summary' | 'payment-pending' | 'weekly-summary';
+  | 'first-invoice'
+  | 'monthly-summary'
+  | 'payment-pending'
+  | 'weekly-summary'
+  | 'renewal-invoice'
+  | 'payment-receipt';
 
 /** What was already sent to each workspace: the unique key makes a second send impossible. */
 @Injectable()
@@ -46,8 +51,8 @@ export class LifecycleEmailLedger {
 
   /**
    * How many lifecycle e-mails the workspace got since `since`, for the "one a day" rule. The
-   * weekly summary is not counted: it is scheduled and expected, so it must not push a payment
-   * reminder or a first-invoice e-mail to another day.
+   * weekly summary, the renewal invoice and the payment receipt are not counted: they are expected,
+   * so they must not push a payment reminder or a first-invoice e-mail to another day.
    */
   countSince(tenantId: string, since: Date): Promise<number> {
     return runWithTenant(tenantId, () =>
@@ -57,7 +62,9 @@ export class LifecycleEmailLedger {
           tenantId,
           since,
         })
-        .andWhere("sent.kind <> 'weekly-summary'")
+        .andWhere(
+          "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt')",
+        )
         .getCount(),
     );
   }

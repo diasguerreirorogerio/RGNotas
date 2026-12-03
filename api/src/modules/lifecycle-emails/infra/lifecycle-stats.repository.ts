@@ -141,6 +141,10 @@ export class LifecycleStatsRepository {
         .createQueryBuilder('pay')
         .where('pay.tenant_id = :tenantId', { tenantId })
         .andWhere("pay.status IN ('pending', 'expired')")
+        // A renewal invoice charge was not started by the customer: it has its own e-mails.
+        .andWhere(
+          "(pay.idempotency_key IS NULL OR pay.idempotency_key NOT LIKE 'renewal:%')",
+        )
         .andWhere('pay.created_at >= :from AND pay.created_at <= :until', {
           from,
           until,

@@ -5,6 +5,7 @@ import { addUtcMonths } from '../domain/billing-policy';
 import { CreditsService } from '@/modules/credits/application/credits.service';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
+import { planPaymentConfirmed } from '../domain/plan-payment-confirmed.event';
 import type { BillingCycle } from '@/modules/plans/domain/plan';
 import {
   AccountAuditRecorder,
@@ -39,10 +40,16 @@ export class PaymentFulfillmentService {
       if (granted.creditsGranted > 0) await this.confirmed(intent);
       return;
     }
+    // Paying the same plan before it ends adds the next period (an early renewal loses nothing).
     await this.activatePlan(intent.tenantId, intent.planSlug!, intent.cycle!, {
-      extend: intent.provider === 'pix_key',
+      extend: true,
     });
     await this.confirmed(intent);
+    // Pix payments get our receipt with the PDF; the card processor sends its own.
+    if (intent.provider !== 'stripe')
+      this.eventBus.publishBestEffort(
+        planPaymentConfirmed(intent.tenantId, intent.id),
+      );
   }
 
   /** Only the confirmation is audited here; the charge itself is audited when it is created. */
@@ -63,8 +70,8 @@ export class PaymentFulfillmentService {
   }
 
   /**
-   * `extend`: a renewal paid ahead (static Pix) adds the period after the one still running, so
-   * paying a few days early loses nothing.
+   * `extend`: a renewal paid ahead adds the period after the one still running, so paying a few
+   * days early loses nothing.
    */
   async activatePlan(
     tenantId: string,
@@ -77,10 +84,9 @@ export class PaymentFulfillmentService {
     const now = new Date();
     let from: string | null = null;
     await this.billing.locked(tenantId, async () => {
-      from = (await this.billing.current(tenantId)).plan.slug;
-      const running = options.extend
-        ? (await this.billing.billing(tenantId))?.paidUntil
-        : null;
+      const state = await this.billing.current(tenantId);
+      from = state.plan.slug;
+      const running = options.extend ? state.billing?.paidUntil : null;
       const base =
         from === plan.slug && running && running.getTime() > now.getTime()
           ? running

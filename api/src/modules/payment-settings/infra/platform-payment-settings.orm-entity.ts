@@ -45,6 +45,17 @@ export class PlatformPaymentSettingsOrmEntity {
   pixKeyName!: string | null;
   @Column({ name: 'pix_key_city', type: 'varchar', length: 15, nullable: true })
   pixKeyCity!: string | null;
+  @Column({ name: 'renewal_notices_enabled', type: 'boolean', nullable: true })
+  renewalNoticesEnabled!: boolean | null;
+  @Column({
+    name: 'renewal_notice_days',
+    type: 'varchar',
+    length: 40,
+    nullable: true,
+  })
+  renewalNoticeDays!: string | null;
+  @Column({ name: 'payment_grace_days', type: 'smallint', nullable: true })
+  paymentGraceDays!: number | null;
   @Column({ name: 'updated_at', type: 'timestamptz', nullable: true })
   updatedAt!: Date | null;
   @Column({

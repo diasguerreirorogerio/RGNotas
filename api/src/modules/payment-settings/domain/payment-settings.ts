@@ -15,6 +15,10 @@ export interface StoredPaymentSettings {
   /** Receiver name and city printed in the QR (max 25 and 15 characters). */
   pixKeyName: string | null;
   pixKeyCity: string | null;
+  /** Renewal invoice e-mails (on when unset), the days before the due date ("7,1") and the grace. */
+  renewalNoticesEnabled: boolean | null;
+  renewalNoticeDays: string | null;
+  paymentGraceDays: number | null;
   updatedAt: Date | null;
   updatedByEmail: string | null;
 }
@@ -33,6 +37,9 @@ export const EMPTY_PAYMENT_SETTINGS: StoredPaymentSettings = {
   pixKey: null,
   pixKeyName: null,
   pixKeyCity: null,
+  renewalNoticesEnabled: null,
+  renewalNoticeDays: null,
+  paymentGraceDays: null,
   updatedAt: null,
   updatedByEmail: null,
 };

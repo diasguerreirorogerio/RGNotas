@@ -46,20 +46,27 @@ function build(
     plan: jest.fn(async (slug: string) => ({ id: `id-${slug}`, slug })),
     current: jest.fn(async () => ({
       plan: { id: 'id-from', slug: opts.from ?? 'free' },
+      billing: { paidUntil: opts.paidUntil ?? null },
     })),
     setPlan: jest.fn().mockResolvedValue(undefined),
     saveBilling: jest.fn().mockResolvedValue(undefined),
     locked: jest.fn(async (_t: string, work: () => Promise<unknown>) => work()),
-    billing: jest.fn(async () => ({ paidUntil: opts.paidUntil ?? null })),
   };
   const audit = opts.audit ?? new FakeAccountAudit();
+  const events = { publishBestEffort: jest.fn() };
   const service = new PaymentFulfillmentService(
     credits as never,
     billing as never,
-    { publishBestEffort: jest.fn() } as never,
+    events as never,
     audit,
   );
-  return { service, credits, billing, audit: audit as FakeAccountAudit };
+  return {
+    service,
+    credits,
+    billing,
+    events,
+    audit: audit as FakeAccountAudit,
+  };
 }
 
 describe('PaymentFulfillmentService audit', () => {
@@ -139,52 +146,62 @@ describe('PaymentFulfillmentService audit', () => {
   });
 });
 
-describe('PaymentFulfillmentService static Pix renewal', () => {
+describe('PaymentFulfillmentService renewal', () => {
   const paidUntil = (f: ReturnType<typeof build>) =>
     (
       (f.billing.saveBilling.mock.calls as unknown[][])[0][1] as {
         paidUntil: Date;
       }
     ).paidUntil;
+  const plan = (provider: 'pix_key' | 'woovi' | 'stripe') =>
+    intent({
+      kind: 'plan',
+      planSlug: 'solo',
+      cycle: 'monthly',
+      units: null,
+      provider,
+    });
 
-  it('a static Pix renewal adds the month after the one still running', async () => {
-    const running = new Date(Date.now() + 6 * 86_400_000);
-    const f = build({ from: 'solo', paidUntil: running });
-    await f.service.apply(
-      intent({
-        kind: 'plan',
-        planSlug: 'solo',
-        cycle: 'monthly',
-        units: null,
-        provider: 'pix_key',
-      }),
-    );
-    expect(paidUntil(f).getTime()).toBeGreaterThan(
-      running.getTime() + 26.5 * 86_400_000,
-    );
-  });
+  it.each(['pix_key', 'woovi', 'stripe'] as const)(
+    'paying the same plan early (%s) adds the month after the one still running',
+    async (provider) => {
+      const running = new Date(Date.now() + 6 * 86_400_000);
+      const f = build({ from: 'solo', paidUntil: running });
+      await f.service.apply(plan(provider));
+      expect(paidUntil(f).getTime()).toBeGreaterThan(
+        running.getTime() + 26.5 * 86_400_000,
+      );
+    },
+  );
 
-  it('other providers, or a plan change, count from today', async () => {
+  it('a plan change, or a plan that already ended, counts from today', async () => {
     const running = new Date(Date.now() + 6 * 86_400_000);
-    const woovi = build({ from: 'solo', paidUntil: running });
-    await woovi.service.apply(
-      intent({ kind: 'plan', planSlug: 'solo', cycle: 'monthly', units: null }),
-    );
-    expect(paidUntil(woovi).getTime()).toBeLessThan(
-      running.getTime() + 26.5 * 86_400_000,
-    );
     const change = build({ from: 'equipe', paidUntil: running });
-    await change.service.apply(
-      intent({
-        kind: 'plan',
-        planSlug: 'solo',
-        cycle: 'monthly',
-        units: null,
-        provider: 'pix_key',
-      }),
-    );
+    await change.service.apply(plan('pix_key'));
     expect(paidUntil(change).getTime()).toBeLessThan(
       running.getTime() + 26.5 * 86_400_000,
     );
+    const ended = build({
+      from: 'solo',
+      paidUntil: new Date(Date.now() - 2 * 86_400_000),
+    });
+    await ended.service.apply(plan('pix_key'));
+    expect(paidUntil(ended).getTime()).toBeGreaterThan(
+      Date.now() + 27 * 86_400_000,
+    );
+  });
+
+  it('asks for a receipt after a Pix plan payment, never after a card one', async () => {
+    const pix = build({ from: 'solo' });
+    await pix.service.apply(plan('woovi'));
+    expect(pix.events.publishBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'billing.plan-payment-confirmed',
+        tenantId: TENANT,
+      }),
+    );
+    const card = build({ from: 'solo' });
+    await card.service.apply(plan('stripe'));
+    expect(card.events.publishBestEffort).not.toHaveBeenCalled();
   });
 });

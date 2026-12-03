@@ -18,6 +18,7 @@ function setup(
     ready?: boolean;
     billing?: Record<string, unknown> | null;
     planSlug?: string;
+    noticeDays?: number[];
   } = {},
 ) {
   const store = new MemoryPaymentIntentStore();
@@ -45,6 +46,11 @@ function setup(
       key: 'pix@exemplo.com',
       name: 'Ana Souza',
       city: 'Goiania',
+    }),
+    renewalNoticeConfig: () => ({
+      enabled: true,
+      days: opts.noticeDays ?? [7, 1],
+      graceDays: 7,
     }),
   };
   const service = new PixKeyPaymentsService(
@@ -284,6 +290,55 @@ describe('PixKeyPaymentsService', () => {
           },
         }).service.renewalAllowed(TENANT, 'solo', NOW),
       ).toBe(false);
+    });
+    it('opens with the first renewal notice when it comes before 7 days', async () => {
+      const billing = {
+        stripeSubscriptionId: null,
+        complimentarySince: null,
+        complimentaryUntil: null,
+        paidUntil: new Date(NOW.getTime() + 12 * 86_400_000),
+      };
+      expect(
+        await setup({ billing, noticeDays: [15, 1] }).service.renewalAllowed(
+          TENANT,
+          'solo',
+          NOW,
+        ),
+      ).toBe(true);
+      expect(
+        await setup({ billing }).service.renewalAllowed(TENANT, 'solo', NOW),
+      ).toBe(false);
+    });
+    it('is allowed inside the grace, never over a Pix Automático contract', async () => {
+      const billing = {
+        stripeSubscriptionId: null,
+        complimentarySince: null,
+        complimentaryUntil: null,
+        paidUntil: new Date(NOW.getTime() - 2 * 86_400_000),
+      };
+      const late = setup({ billing });
+      expect(await late.service.renewalAllowed(TENANT, 'solo', NOW)).toBe(true);
+      jest
+        .spyOn(late.store, 'findLiveSubscriptions')
+        .mockResolvedValue([{ id: 'contract' } as never]);
+      expect(await late.service.renewalAllowed(TENANT, 'solo', NOW)).toBe(
+        false,
+      );
+    });
+    it('a renewal invoice keeps its QR until the date it is given', async () => {
+      const { service, store } = setup();
+      const expiresAt = new Date(NOW.getTime() + 10 * 86_400_000);
+      const checkout = await service.start(
+        TENANT,
+        { kind: 'plan', planSlug: 'solo', cycle: 'monthly' },
+        'renewal:2026-12-06',
+        NOW,
+        { expiresAt },
+      );
+      expect(checkout.expiresAt).toBe(expiresAt.toISOString());
+      expect(
+        (await store.findByKey(TENANT, 'renewal:2026-12-06'))?.expiresAt,
+      ).toEqual(expiresAt);
     });
   });
 });

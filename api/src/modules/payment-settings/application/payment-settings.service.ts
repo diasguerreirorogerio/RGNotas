@@ -15,11 +15,46 @@ import {
   PaymentSettingsRepository,
   type StoredPaymentSettings,
 } from '../domain/payment-settings';
+import {
+  DEFAULT_PAYMENT_GRACE_DAYS,
+  setPaymentGraceDays,
+} from '@/modules/billing/domain/billing-policy';
 
 /** Name shown on the Stripe Checkout page when the admin set none. */
 export const DEFAULT_CHECKOUT_DISPLAY_NAME = 'RGNotas';
 /** Other processes (worker, other API replicas) pick a change up within this time. */
 const REFRESH_MS = 30_000;
+/** Renewal invoice e-mails: days before the due date when the admin chose none. */
+export const DEFAULT_RENEWAL_NOTICE_DAYS = [7, 1];
+
+/** "7, 3,1" → [7, 3, 1]: whole days from 1 to 60, no repeats, largest first, at most 5. */
+export function parseNoticeDays(value: string | null | undefined): number[] {
+  if (value === null || value === undefined)
+    return [...DEFAULT_RENEWAL_NOTICE_DAYS];
+  const days = value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => /^\d{1,2}$/.test(part))
+    .map(Number)
+    .filter((day) => day >= 1 && day <= 60);
+  return [...new Set(days)].sort((a, b) => b - a).slice(0, 5);
+}
+
+/** Empty goes back to the default; "0" (or nothing valid) means no notice before the due date. */
+function noticeDaysToStore(
+  value: string | undefined,
+): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value.trim() === '') return null;
+  return parseNoticeDays(value).join(',') || '0';
+}
+
+export interface RenewalNoticeConfig {
+  enabled: boolean;
+  /** Days before the due date, largest first; empty = only on the due date and after it. */
+  days: number[];
+  graceDays: number;
+}
 
 export type SecretSource = 'panel' | 'env' | 'none';
 
@@ -48,6 +83,7 @@ export interface PaymentSettingsView {
     name: string | null;
     city: string | null;
   };
+  renewalNotices: RenewalNoticeConfig;
   checkoutDisplayName: string;
   updatedAt: string | null;
   updatedByEmail: string | null;
@@ -68,6 +104,10 @@ export type PaymentSettingsInput = {
   pixKey?: string;
   pixKeyName?: string;
   pixKeyCity?: string;
+  renewalNoticesEnabled?: boolean;
+  /** "7,1"; an empty string goes back to the default. */
+  renewalNoticeDays?: string;
+  paymentGraceDays?: number;
 };
 
 /** What a static Pix QR needs; `ready` only when it is switched on and complete. */
@@ -150,6 +190,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
     try {
       const stored = await this.repository.load();
       this.stored = stored;
+      setPaymentGraceDays(stored.paymentGraceDays);
       this.secrets = {
         stripeSecretKey: this.open(stored.stripeSecretKeyEnc),
         stripeWebhookSecret: this.open(stored.stripeWebhookSecretEnc),
@@ -199,6 +240,24 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
       name,
       city,
     };
+  }
+
+  renewalNoticeConfig(): RenewalNoticeConfig {
+    const s = this.stored;
+    const grace = s.paymentGraceDays;
+    return {
+      enabled: s.renewalNoticesEnabled ?? true,
+      days: parseNoticeDays(s.renewalNoticeDays),
+      graceDays:
+        grace !== null && grace >= 0 && grace <= 30
+          ? grace
+          : DEFAULT_PAYMENT_GRACE_DAYS,
+    };
+  }
+
+  /** Only the name the admin saved (no default brand): the issuer printed on invoices. */
+  savedDisplayName(): string | null {
+    return this.stored.checkoutDisplayName;
   }
 
   checkoutDisplayName(): string {
@@ -253,6 +312,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         name: s.pixKeyName,
         city: s.pixKeyCity,
       },
+      renewalNotices: this.renewalNoticeConfig(),
       checkoutDisplayName: this.checkoutDisplayName(),
       updatedAt: s.updatedAt?.toISOString() ?? null,
       updatedByEmail: s.updatedByEmail,
@@ -284,6 +344,9 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         pixKey: emptyToNull(input.pixKey),
         pixKeyName: emptyToNull(input.pixKeyName),
         pixKeyCity: emptyToNull(input.pixKeyCity),
+        renewalNoticesEnabled: input.renewalNoticesEnabled,
+        renewalNoticeDays: noticeDaysToStore(input.renewalNoticeDays),
+        paymentGraceDays: input.paymentGraceDays,
       },
       updatedByEmail,
     );

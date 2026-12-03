@@ -333,10 +333,22 @@ export const billing = {
     const d = unwrap(await request<Envelope<{ id: string; status: PaymentStatus["status"]; kind: "plan" | "avulso"; units: number | null; plan_slug: string | null; paid_at: string | null }>>(`/billing/payments/${idPath(paymentId)}/status`, { signal }));
     return { id: d.id, status: d.status, kind: d.kind, units: d.units, planSlug: d.plan_slug, paidAt: d.paid_at };
   },
+  /** The next renewal of a paid plan (null without one): due date, amount and whether it is paid by hand now. */
+  renewal: async (signal?: AbortSignal): Promise<RenewalInfo | null> => {
+    const d = unwrap(await request<Envelope<{ plan_slug: string; cycle: "monthly" | "annual"; due_date: string; amount_cents: number; method: RenewalInfo["method"]; grace_days: number; renewable: boolean } | null>>("/billing/renewal", { signal }));
+    return d && { planSlug: d.plan_slug, cycle: d.cycle, dueDate: d.due_date, amountCents: d.amount_cents, method: d.method, graceDays: d.grace_days, renewable: d.renewable };
+  },
+  /** The renewal invoice as a PDF (the same file the e-mail carries). */
+  renewalInvoice: () => request<Blob>("/billing/renewal/invoice.pdf", {}, true),
   cancelPix: async () => { unwrap(await request<Envelope<{ cancelled: boolean }>>("/billing/pix/cancel", json({}))); },
   changePlan: async (planSlug: PlanSlug, direction: "upgrade" | "downgrade") => { const d = unwrap(await request<Envelope<{ scheduled_plan: string | null; effective_at: string | null }>>(`/billing/${direction}`, json({ plan_slug: planSlug }))); return { scheduledPlan: d.scheduled_plan, effectiveAt: d.effective_at }; },
 };
 export type CheckoutPlan = "solo" | "equipe" | "empresa" | "escala";
+/** `card` and `pix_auto` charge by themselves; `pix_key` and `manual` are paid by hand. */
+export interface RenewalInfo {
+  planSlug: string; cycle: "monthly" | "annual"; dueDate: string; amountCents: number;
+  method: "card" | "pix_auto" | "pix_key" | "manual"; graceDays: number; renewable: boolean;
+}
 /** `pix_key`: static QR to the platform account key, confirmed by the platform (usually within a business day). */
 export type PaymentMethod = "pix" | "card" | "pix_key";
 export type Payer = { name: string; taxID: string; email: string; phone: string };

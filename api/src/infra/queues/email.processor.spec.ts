@@ -130,6 +130,45 @@ describe('EmailProcessor', () => {
         headers: { 'List-Unsubscribe': '<https://x.test/u>' },
       });
     });
+
+    it('sends the attached files of a notice (the invoice PDF) as bytes', async () => {
+      const job = {
+        data: {
+          emailId: 'notice_002',
+          to: 'user@example.com',
+          kind: 'notice',
+          email: {
+            subject: 'Fatura',
+            html: '<p>Fatura</p>',
+            text: 'Fatura',
+            attachments: [
+              {
+                filename: 'fatura.pdf',
+                contentBase64: Buffer.from('%PDF-1.3').toString('base64'),
+                contentType: 'application/pdf',
+              },
+            ],
+          },
+        },
+        id: 'job_5',
+      } as unknown as Job<EmailJobData>;
+
+      await processor.process(job);
+
+      expect(mockProvider.send).toHaveBeenCalledWith({
+        to: ['user@example.com'],
+        subject: 'Fatura',
+        html: '<p>Fatura</p>',
+        text: 'Fatura',
+        attachments: [
+          {
+            filename: 'fatura.pdf',
+            content: Buffer.from('%PDF-1.3'),
+            contentType: 'application/pdf',
+          },
+        ],
+      });
+    });
   });
 
   describe('otp failure → silent discard', () => {

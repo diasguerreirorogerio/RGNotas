@@ -2,6 +2,7 @@ import { OutboxRelay } from '@/modules/invoice/application/outbox-relay';
 import { BillingCoreModule } from '@/modules/billing/billing-core.module';
 import { BillingScheduler } from '@/modules/billing/jobs/billing.scheduler';
 import { PlanGrantNoticesModule } from '@/modules/billing/plan-grant-notices.module';
+import { RenewalNoticesModule } from '@/modules/billing/renewal-notices.module';
 import { NfseWorkflowService } from '@/modules/invoice/application/nfse-workflow.service';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
@@ -124,7 +125,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     LifecycleEmailsModule,
     ManualReviewWarningsModule,
     MeiLimitNoticesModule,
-    ...(IS_SELF_HOSTED ? [] : [PlanGrantNoticesModule]),
+    ...(IS_SELF_HOSTED ? [] : [PlanGrantNoticesModule, RenewalNoticesModule]),
   ],
   providers: [
     EventProcessorScheduler,

@@ -210,4 +210,35 @@ describePostgres('PlatformBillingHealthReadRepository (PostgreSQL)', () => {
     );
     expect(found).toEqual([soon]);
   });
+
+  it('the renewal invoices find the paid plans due soon or inside the grace', async () => {
+    const [soon, late, far, unpaid] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ].sort();
+    for (const id of [soon, late, far, unpaid])
+      await admin.query(`INSERT INTO ${table('tenants')} (id) VALUES ($1)`, [
+        id,
+      ]);
+    const rows: Array<[string, string | null, string]> = [
+      [soon, 'active', "now() + interval '5 days'"],
+      [late, 'past_due', "now() - interval '3 days'"],
+      [far, 'active', "now() + interval '90 days'"],
+      [unpaid, null, "now() + interval '5 days'"],
+    ];
+    for (const [id, status, until] of rows)
+      await admin.query(
+        `INSERT INTO ${table('tenant_billing')} (tenant_id,stripe_status,paid_until) VALUES ($1,$2,${until})`,
+        [id, status],
+      );
+    const found = await new TenantWorkDiscovery(runtime).discover(
+      'renewal-notices',
+      '00000000-0000-0000-0000-000000000000',
+    );
+    expect(found).toEqual(expect.arrayContaining([soon, late]));
+    expect(found).not.toContain(far);
+    expect(found).not.toContain(unpaid);
+  });
 });
