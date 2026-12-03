@@ -5148,7 +5148,7 @@
   "PaymentSettings": {
     "title": "Cobrança",
     "subtitle": "Configure aqui como os clientes pagam as assinaturas e as notas avulsas. As chaves ficam guardadas criptografadas e nunca aparecem de novo nesta página.",
-    "selfHosted": "Este servidor está no modo sem cobrança (DEPLOYMENT_MODE=self_hosted). As configurações abaixo só passam a valer no modo cloud.",
+    "selfHosted": "Este servidor está no modo sem cobrança (DEPLOYMENT_MODE=self_hosted): os clientes não veem planos nem pagamentos. Para ativar a cobrança, troque para DEPLOYMENT_MODE=cloud no arquivo .env do servidor e reinicie os serviços. Você já pode salvar as chaves abaixo; elas passam a valer quando o modo for cloud.",
     "save": "Salvar",
     "copy": "Copiar",
     "copied": "Copiado",

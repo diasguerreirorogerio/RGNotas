@@ -92,9 +92,8 @@ describe('PlatformAdminModule', () => {
     const self = names(load('self_hosted').controllers);
     expect(cloud.filter((n) => !self.includes(n))).toEqual([
       'PlatformCreditGrantController',
-      'PlatformPaymentSettingsController',
       'PlatformPlanGrantController',
     ]);
-    expect(self).toHaveLength(6);
+    expect(self).toHaveLength(7);
   });
 });
