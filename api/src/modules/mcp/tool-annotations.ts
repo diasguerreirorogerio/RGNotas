@@ -40,6 +40,7 @@ const destructive = (
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   // read only
   billing_usage: read('Plan usage'),
+  certificate_expiring: read('Certificates about to expire'),
   cnpj_lookup: read('Look up a CNPJ', true),
   company_fiscal_status: read('Fiscal status of a company'),
   company_get: read('Get a company'),

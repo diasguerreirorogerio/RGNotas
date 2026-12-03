@@ -224,6 +224,26 @@ describe('AccountNoticeListener', () => {
     }
   });
 
+  it('tells the owner a granted plan ends soon, once per stage', async () => {
+    const notice = {
+      kind: 'plan-grant-ending',
+      plan: 'Empresa',
+      until: new Date('2026-12-10T15:00:00Z'),
+      stage: 7,
+    } as const;
+    const first = build();
+    await first.listener.handle(accountNotice('t1', notice));
+    expect(first.recipients.ownerEmailsFor).toHaveBeenCalledWith('t1');
+    const sent = first.email.enqueueNotice.mock.calls as unknown as Array<
+      [unknown, { subject: string; html: string }]
+    >;
+    expect(sent[0][1].subject).toContain('Empresa termina em 7 dias');
+    expect(sent[0][1].html).toContain('10/12/2026');
+    const again = build({ first: false });
+    await again.listener.handle(accountNotice('t1', notice));
+    expect(again.email.enqueueNotice).not.toHaveBeenCalled();
+  });
+
   it('warns the workspace when the accountant package could not be sent', async () => {
     const { listener, email } = build();
     await listener.handle(

@@ -32,6 +32,10 @@ export type PlanGrantInput = {
 
 export type PlanRevokeInput = { reason: string };
 
+export type PlanExtendInput = { reason: string; days: number };
+
+const DAY_MS = 86_400_000;
+
 function errorCode(error: unknown): string {
   if (error instanceof HttpException) {
     const body = error.getResponse();
@@ -188,6 +192,65 @@ export class PlatformPlanGrantService {
     }
   }
 
+  /**
+   * Pushes the end of a grant `days` further, counted from today when it already ended (the
+   * account gets its plan back). A grant without an end date stays as it is.
+   */
+  async extend(
+    actor: PlatformAdminActor,
+    tenantId: string,
+    input: PlanExtendInput,
+  ): Promise<PlanGrantResult> {
+    const payload: Record<string, unknown> = { days: input.days };
+    try {
+      const result = await runAsPlatformAdminOnTenant(tenantId, async () => {
+        if (!(await this.tenants.findById(tenantId))) throw notFound();
+        return this.billing.locked(tenantId, async () => {
+          const { plan, billing } = await this.billing.current(tenantId);
+          if (!billing?.complimentarySince)
+            throw new ConflictException({
+              code: 'PLAN_GRANT_NOT_FOUND',
+              message: 'The account has no granted plan',
+            });
+          const from = billing.complimentaryUntil;
+          if (!from) return { plan: plan.slug, from: null, until: null };
+          const base = Math.max(from.getTime(), Date.now());
+          const until = new Date(base + input.days * DAY_MS);
+          await this.billing.saveBilling(tenantId, {
+            complimentaryUntil: until,
+          });
+          return { plan: plan.slug, from, until };
+        });
+      });
+      payload.plan = result.plan;
+      payload.from = result.from?.toISOString() ?? null;
+      payload.until = result.until?.toISOString() ?? null;
+      await this.recordSuccess(
+        actor,
+        tenantId,
+        'plan_grant_extended',
+        input.reason,
+        payload,
+      );
+      return {
+        tenantId,
+        plan: result.plan,
+        until: result.until?.toISOString() ?? null,
+        complimentary: true,
+      };
+    } catch (error) {
+      await this.recordFailure(
+        actor,
+        tenantId,
+        'plan_grant_extended',
+        input.reason,
+        payload,
+        error,
+      );
+      throw error;
+    }
+  }
+
   /** The customer sees "Sistema" changed the plan; never the internal reason. */
   private async recordAccountChange(
     tenantId: string,
@@ -207,7 +270,7 @@ export class PlatformPlanGrantService {
   private async recordSuccess(
     actor: PlatformAdminActor,
     tenantId: string,
-    action: 'plan_grant' | 'plan_grant_revoked',
+    action: 'plan_grant' | 'plan_grant_revoked' | 'plan_grant_extended',
     reason: string,
     payload: Record<string, unknown>,
   ): Promise<void> {
@@ -239,7 +302,7 @@ export class PlatformPlanGrantService {
   private async recordFailure(
     actor: PlatformAdminActor,
     tenantId: string,
-    action: 'plan_grant' | 'plan_grant_revoked',
+    action: 'plan_grant' | 'plan_grant_revoked' | 'plan_grant_extended',
     reason: string,
     payload: Record<string, unknown>,
     error: unknown,

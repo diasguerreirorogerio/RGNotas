@@ -2621,7 +2621,9 @@
     "stripe_key_invalid": "Stripe rejected this key. Check that you copied the whole secret key (sk_live_ or sk_test_).",
     "stripe_key_missing": "Save the Stripe secret key first.",
     "stripe_unreachable": "Stripe did not answer. Try again shortly.",
-    "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL)."
+    "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL).",
+    "woovi_app_id_missing": "Save the Woovi App ID first.",
+    "woovi_app_id_invalid": "Woovi rejected this App ID. Check that you copied all of it and that the API has webhook access."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3957,6 +3959,15 @@
     },
     "failed": "Could not finish. Please try again."
   },
+  "CertificateExpiry": {
+    "title": "{count, plural, one {A digital certificate expires soon.} other {# digital certificates expire soon.}}",
+    "titleExpired": "A digital certificate has expired.",
+    "body": "Without a valid certificate the company cannot issue invoices. Upload the new one on the company page.",
+    "daysLeft": "{count, plural, one {expires tomorrow} other {expires in # days}}",
+    "today": "expires today",
+    "expiredOn": "expired on {date}",
+    "dismiss": "Dismiss"
+  },
   "PortalStatus": {
     "title": "The national NFS-e portal is not answering.",
     "titleSince": "The national NFS-e portal has not answered since {time}.",
@@ -4754,8 +4765,10 @@
         "svc_forced_exit": "Left the SVC contingency",
         "plan_grant": "Gave a plan at no charge",
         "plan_grant_revoked": "Ended a given plan",
+        "plan_grant_extended": "Extended a given plan",
         "payment_settings_changed": "Changed the billing settings",
-        "card_billing_setup": "Set up card billing"
+        "card_billing_setup": "Set up card billing",
+        "pix_billing_setup": "Registered the Pix webhooks"
       },
       "success": "Done",
       "failure": "Failed"
@@ -5163,6 +5176,38 @@
     "errorStripe": "Stripe did not answer as expected. Try again.",
     "noPublicUrl": "The server lacks the public API address (PUBLIC_API_URL). Without it the webhooks cannot be registered.",
     "updated": "Last changed on {date} by {email}.",
+    "health": {
+      "title": "Billing health",
+      "description": "Whether payment notices are arriving, Pix charges nobody confirmed and given plans that end soon.",
+      "loadError": "Could not load the billing health. Try again.",
+      "stripe": "Card (Stripe)",
+      "woovi": "Pix (Woovi)",
+      "lastNotice": "Last notice on {date}",
+      "noNotice": "No notice received yet",
+      "last24h": "{count, plural, =0 {none in the last 24 h} one {1 in the last 24 h} other {# in the last 24 h}}",
+      "quiet": "No notices for over {days} days",
+      "lastPaid": "Last Pix confirmed on {date}",
+      "noPaid": "No Pix confirmed yet",
+      "paid24h": "{count, plural, =0 {none in the last 24 h} one {1 in the last 24 h} other {# in the last 24 h}}",
+      "stuckBadge": "{count, plural, one {1 unconfirmed Pix} other {# unconfirmed Pix}}",
+      "pastDue": "Subscriptions in arrears",
+      "pastDueCount": "{count, plural, =0 {None} one {1 subscription} other {# subscriptions}}",
+      "seeAttention": "See the Attention tab",
+      "stuckTitle": "Expired Pix charges without confirmation",
+      "stuckHint": "The charge expired over 1 hour ago and Woovi did not say whether it was paid or expired. Check the Woovi webhook below.",
+      "expiredAt": "expired on {date}",
+      "grantsTitle": "Given plans ending within 7 days",
+      "noGrants": "No given plan ends in the next 7 days.",
+      "endsOn": "ends on {date}",
+      "endedOn": "ended on {date}",
+      "extend": "Extend {days} days",
+      "confirmExtend": "Confirm: +{days} days",
+      "cancel": "Cancel",
+      "extendReason": "Extended {days} days from the Billing page",
+      "extended": "Plan extended until {date}.",
+      "extendedOpen": "This plan has no end date: nothing changed.",
+      "extendError": "Could not extend. Nothing was changed."
+    },
     "source": {
       "panel": "Saved on this panel",
       "env": "From the .env file",
@@ -5210,8 +5255,27 @@
       "token": "New webhook token",
       "tokenHint": "A password Woovi sends with every notice. Click Generate, save, and use the same value in Woovi.",
       "generate": "Generate",
-      "webhookUrl": "Webhook address to register in Woovi:",
-      "steps": "In Woovi, under Webhooks, create a webhook with this address, put the token in the authorization field and select the charge events (paid and expired) and the Pix Automático events (authorized, rejected and cancelled)."
+      "advancedHint": "The Register webhooks button does this for you. Use it only if you prefer to register the webhook by hand in Woovi.",
+      "webhookUrl": "Webhook address:",
+      "steps": "By hand: in Woovi, under Webhooks, create a webhook with the address below for each event (charge paid and expired; Pix Automático authorized, rejected and cancelled) and put the token in the authorization field.",
+      "setupTitle": "Register the webhooks in Woovi",
+      "setupHint": "Creates in your Woovi account one webhook for each payment notice, with a new token stored encrypted. You can click again any time: the old webhooks at this address are replaced.",
+      "provision": "Register webhooks",
+      "needAppId": "Save the App ID first.",
+      "provisioned": "Pix webhooks registered. Check the list below.",
+      "partial": "Woovi refused some webhooks. See below which are missing and try again.",
+      "error": "Woovi did not answer as expected. Try again.",
+      "tokenLine": "Webhook token saved",
+      "events": {
+        "chargeCompleted": "Charge paid",
+        "chargeExpired": "Charge expired",
+        "subscriptionAuthorized": "Pix Automático authorized",
+        "subscriptionRejected": "Pix Automático rejected",
+        "subscriptionCancelled": "Pix Automático cancelled",
+        "other": "Other notice"
+      },
+      "allReady": "All set. Woovi now tells this system about payments.",
+      "notReady": "Something is still missing. Click Register webhooks."
     }
   }
 }

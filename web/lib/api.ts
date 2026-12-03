@@ -221,7 +221,10 @@ export const certificates = {
   list: async (companyId: string, params: PageParams = {}, signal?: AbortSignal) => toPage(await request<ListBody<Certificate>>(`/companies/${idPath(companyId)}/certificates${query(params)}`, { signal })),
   create: async (companyId: string, formData: FormData) => unwrap(await request<Envelope<Certificate>>(`/companies/${idPath(companyId)}/certificates`, { method: "POST", body: formData })),
   delete: (companyId: string, certId: string) => request<null>(`/companies/${idPath(companyId)}/certificates/${idPath(certId)}`, { method: "DELETE" }),
+  /** Companies whose newest certificate ends within 30 days or already ended, soonest first. */
+  expiring: async (signal?: AbortSignal) => unwrap(await request<Envelope<CertificateRenewal[]>>("/certificates/expiring", { signal })),
 };
+export interface CertificateRenewal { companyId: string; companyName: string; validUntil: string; daysLeft: number; expired: boolean }
 export type InvoiceWire = Omit<Invoice, "customerName" | "customerTaxId" | "serviceDescription">;
 export function adaptInvoice(props: InvoiceWire): Invoice {
   // Anonymous consumer invoices have no customer snapshot (the tomador is omitted from the DPS).

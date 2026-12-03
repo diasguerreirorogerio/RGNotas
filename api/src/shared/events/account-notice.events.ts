@@ -35,6 +35,8 @@ export type AccountNotice =
     }
   | { kind: 'payment-failed' }
   | { kind: 'pix-expired' }
+  // A plan given at no charge ends soon: 7 days and 1 day before. `plan` is its display name.
+  | { kind: 'plan-grant-ending'; plan: string; until: Date; stage: 7 | 1 }
   | { kind: 'payment-mismatch' }
   | { kind: 'subscription-canceled' }
   | {
@@ -75,8 +77,8 @@ export type AccountNotice =
       kind: 'certificate-expiring';
       companyId: string;
       companyName: string;
-      /** 30 or 7 days left, or 0 once it has expired. */
-      stage: 30 | 7 | 0;
+      /** 30, 15 or 7 days left, or 0 once it has expired. */
+      stage: 30 | 15 | 7 | 0;
       validUntil: Date;
     }
   // What the national portal registered about an invoice after it was authorized.

@@ -217,4 +217,27 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       }));
     });
   }
+  async findNeedingRenewal(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    days: number,
+  ): Promise<ExpiringCertificate[]> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const cert = this.repo.metadata.tablePath;
+      const company =
+        this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
+      const rows = await this.repo.query<
+        Array<{ company_id: string; company_name: string; valid_until: Date }>
+      >(
+        `SELECT * FROM (SELECT DISTINCT ON (k.company_id) k.company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, k.valid_until FROM ${cert} k JOIN ${company} c ON c.id = k.company_id WHERE k.status IN ('active', 'expired') AND k.deleted_at IS NULL AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = $2 ORDER BY k.company_id, k.valid_until DESC) latest WHERE latest.valid_until <= now() + make_interval(days => $3) ORDER BY latest.valid_until ASC`,
+        [tenantId, environment, days],
+      );
+      return rows.map((row) => ({
+        companyId: row.company_id,
+        companyName: row.company_name,
+        validUntil: new Date(row.valid_until),
+      }));
+    });
+  }
 }

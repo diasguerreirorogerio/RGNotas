@@ -9,6 +9,10 @@ import {
   type StripeCheckResult,
 } from '@/modules/payment-settings/application/stripe-setup.service';
 import {
+  WooviSetupService,
+  type WooviCheckResult,
+} from '@/modules/payment-settings/application/woovi-setup.service';
+import {
   PlatformAdminAuditRepository,
   type PlatformAuditAction,
 } from '../infra/platform-admin-audit.repository';
@@ -39,6 +43,7 @@ export class PlatformPaymentSettingsService {
   constructor(
     private readonly settings: PaymentSettingsService,
     private readonly stripeSetup: StripeSetupService,
+    private readonly wooviSetup: WooviSetupService,
     private readonly audit: PlatformAdminAuditRepository,
   ) {}
 
@@ -62,6 +67,8 @@ export class PlatformPaymentSettingsService {
     try {
       if (input.stripeSecretKey)
         await this.stripeSetup.validateKey(input.stripeSecretKey.trim());
+      if (input.wooviAppId)
+        await this.wooviSetup.validateAppId(input.wooviAppId.trim());
       await this.settings.save(input, actor.email);
     } catch (error) {
       await this.record(actor, 'payment_settings_changed', false, {
@@ -88,6 +95,25 @@ export class PlatformPaymentSettingsService {
       return result;
     } catch (error) {
       await this.record(actor, 'card_billing_setup', false, {
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
+  wooviCheck(): Promise<WooviCheckResult> {
+    return this.wooviSetup.check();
+  }
+
+  async wooviProvision(actor: PlatformAdminActor): Promise<WooviCheckResult> {
+    try {
+      const result = await this.wooviSetup.provision(actor.email);
+      await this.record(actor, 'pix_billing_setup', result.ready, {
+        events: result.events.filter((e) => e.active).map((e) => e.event),
+      });
+      return result;
+    } catch (error) {
+      await this.record(actor, 'pix_billing_setup', false, {
         error: errorCode(error),
       });
       throw error;

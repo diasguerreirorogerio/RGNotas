@@ -10,8 +10,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toggle } from "@/components/ui/toggle";
 import { formatDate } from "@/lib/i18n-helpers";
-import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymentSettings, type SecretSource, type StripeCheckResult } from "@/lib/platform-admin";
+import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymentSettings, type SecretSource, type StripeCheckResult, type WooviCheckResult } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { BillingHealthCard } from "@/components/admin/billing-health-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
 function randomToken(): string {
@@ -19,6 +20,15 @@ function randomToken(): string {
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "").slice(0, 32);
 }
+
+const WOOVI_EVENT_KEYS: Record<string, string> = {
+  "OPENPIX:CHARGE_COMPLETED": "chargeCompleted",
+  "OPENPIX:CHARGE_EXPIRED": "chargeExpired",
+  "OPENPIX:SUBSCRIPTION_AUTHORIZED": "subscriptionAuthorized",
+  "OPENPIX:SUBSCRIPTION_REJECTED": "subscriptionRejected",
+  "OPENPIX:SUBSCRIPTION_CANCELLED": "subscriptionCancelled",
+};
+const eventKey = (event: string) => WOOVI_EVENT_KEYS[event] ?? "other";
 
 function SecretState({ source, last4 }: { source: SecretSource; last4?: string | null }) {
   const t = useTranslations("PaymentSettings.source");
@@ -63,9 +73,10 @@ export default function AdminBillingPage() {
   const [wooviEnabled, setWooviEnabled] = useState(false);
   const [wooviAppId, setWooviAppId] = useState("");
   const [wooviToken, setWooviToken] = useState("");
-  const [busy, setBusy] = useState<null | "stripe" | "woovi" | "check" | "provision" | "remove">(null);
+  const [busy, setBusy] = useState<null | "stripe" | "woovi" | "check" | "provision" | "remove" | "wooviCheck" | "wooviProvision">(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [check, setCheck] = useState<StripeCheckResult | null>(null);
+  const [wooviCheck, setWooviCheck] = useState<WooviCheckResult | null>(null);
 
   function apply(next: PlatformPaymentSettings) {
     setSettings(next);
@@ -127,12 +138,29 @@ export default function AdminBillingPage() {
     }
   }
 
+  async function runWoovi(kind: "wooviCheck" | "wooviProvision") {
+    setBusy(kind); setMessage(null);
+    try {
+      const result = kind === "wooviCheck" ? await platformAdmin.checkWoovi() : await platformAdmin.provisionWoovi();
+      setWooviCheck(result);
+      if (kind === "wooviProvision") {
+        apply(await platformAdmin.paymentSettings());
+        setMessage(result.ready ? { kind: "ok", text: t("woovi.provisioned") } : { kind: "error", text: t("woovi.partial") });
+      }
+    } catch (cause) {
+      setMessage({ kind: "error", text: apiError(cause, t("woovi.error")) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const header = <PageHeader title={t("title")} subtitle={t("subtitle")} />;
 
   if (loadFailed) return <div className="flex flex-col gap-6">{header}<p role="alert" className="banner banner-danger">{t("errorLoad")}</p></div>;
   if (!settings) return <div className="flex flex-col gap-6" aria-busy="true">{header}<Skeleton className="h-[320px] rounded-[12px]" /><Skeleton className="h-[240px] rounded-[12px]" /></div>;
 
   const stripeReady = settings.stripe.secretKey.source !== "none";
+  const wooviReady = settings.woovi.appId.source !== "none";
 
   return (
     <div className="flex max-w-[900px] flex-col gap-6">
@@ -140,6 +168,8 @@ export default function AdminBillingPage() {
 
       {settings.deploymentMode === "self_hosted" && <p role="status" className="banner banner-warn">{t("selfHosted")}</p>}
       {message && <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "banner banner-danger" : "banner banner-info"}>{message.text}</p>}
+
+      <BillingHealthCard stripeEnabled={settings.stripe.enabled} wooviEnabled={settings.woovi.enabled} />
 
       <Card className="flex flex-col gap-5 p-5">
         <div>
@@ -219,21 +249,48 @@ export default function AdminBillingPage() {
           <Field label={t("woovi.appId")} hint={t("woovi.appIdHint")}>
             {(control) => <Input {...control} type="password" autoComplete="off" spellCheck={false} value={wooviAppId} onChange={(event) => setWooviAppId(event.target.value)} />}
           </Field>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-text-2">{t("woovi.tokenState")} <SecretState source={settings.woovi.webhookToken.source} /></div>
-          <Field label={t("woovi.token")} hint={t("woovi.tokenHint")}>
-            {(control) => (
-              <div className="flex gap-2">
-                <Input {...control} autoComplete="off" spellCheck={false} value={wooviToken} onChange={(event) => setWooviToken(event.target.value)} />
-                <Button variant="secondary" onClick={() => setWooviToken(randomToken())}>{t("woovi.generate")}</Button>
-              </div>
-            )}
-          </Field>
-          {settings.webhookUrls.woovi && <div className="flex flex-col gap-1 text-sm text-text-2">{t("woovi.webhookUrl")}<Copyable value={settings.webhookUrls.woovi} /></div>}
-          <p className="text-sm text-text-3">{t("woovi.steps")}</p>
+          <details className="rounded-md border border-border p-3">
+            <summary className="cursor-pointer text-sm text-text-2">{t("stripe.advanced")}</summary>
+            <div className="mt-3 flex flex-col gap-4">
+              <p className="text-sm text-text-3">{t("woovi.advancedHint")}</p>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-text-2">{t("woovi.tokenState")} <SecretState source={settings.woovi.webhookToken.source} /></div>
+              <Field label={t("woovi.token")} hint={t("woovi.tokenHint")}>
+                {(control) => (
+                  <div className="flex gap-2">
+                    <Input {...control} autoComplete="off" spellCheck={false} value={wooviToken} onChange={(event) => setWooviToken(event.target.value)} />
+                    <Button variant="secondary" onClick={() => setWooviToken(randomToken())}>{t("woovi.generate")}</Button>
+                  </div>
+                )}
+              </Field>
+              <p className="text-sm text-text-3">{t("woovi.steps")}</p>
+            </div>
+          </details>
           <div className="flex justify-end">
             <Button type="submit" loading={busy === "woovi"} disabled={busy !== null && busy !== "woovi"}>{t("save")}</Button>
           </div>
         </form>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-5">
+          <h3 className="font-medium text-text">{t("woovi.setupTitle")}</h3>
+          <p className="text-sm text-text-3">{t("woovi.setupHint")}</p>
+          {settings.webhookUrls.woovi ? (
+            <div className="flex flex-col gap-1 text-sm text-text-2">{t("woovi.webhookUrl")}<Copyable value={settings.webhookUrls.woovi} /></div>
+          ) : <p className="banner banner-warn">{t("noPublicUrl")}</p>}
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => void runWoovi("wooviProvision")} loading={busy === "wooviProvision"} disabled={!wooviReady || (busy !== null && busy !== "wooviProvision")}>{t("woovi.provision")}</Button>
+            <Button variant="secondary" onClick={() => void runWoovi("wooviCheck")} loading={busy === "wooviCheck"} disabled={!wooviReady || (busy !== null && busy !== "wooviCheck")}>{t("stripe.check")}</Button>
+          </div>
+          {!wooviReady && <p className="text-sm text-text-3">{t("woovi.needAppId")}</p>}
+          {wooviCheck && (
+            <div className="flex flex-col gap-2 rounded-md border border-border p-4">
+              <ul className="flex flex-col gap-1.5">
+                <Check ok={wooviCheck.tokenSaved} label={t("woovi.tokenLine")} />
+                {wooviCheck.events.map((event) => <Check key={event.event} ok={event.active} label={`${t(`woovi.events.${eventKey(event.event)}`)}${event.error ? ` (${event.error})` : ""}`} />)}
+              </ul>
+              {wooviCheck.ready ? <p className="text-sm text-accent">{t("woovi.allReady")}</p> : <p className="text-sm text-text-3">{t("woovi.notReady")}</p>}
+            </div>
+          )}
+        </div>
       </Card>
 
       {settings.updatedAt && (

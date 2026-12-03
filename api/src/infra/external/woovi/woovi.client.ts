@@ -32,6 +32,14 @@ export interface WooviCustomer {
   phone: string;
 }
 
+/** A webhook registered in the Woovi account (one event per webhook). */
+export interface WooviWebhook {
+  id: string;
+  event: string;
+  url: string;
+  isActive: boolean;
+}
+
 /** Backend-only Woovi API client. The App ID never leaves the server. */
 export class WooviClient {
   private readonly logger = new Logger(WooviClient.name);
@@ -219,6 +227,44 @@ export class WooviClient {
 
   async cancelSubscription(id: string): Promise<void> {
     await this.call('PUT', `/subscriptions/${encodeURIComponent(id)}/cancel`);
+  }
+
+  /** Webhooks of the account registered at this URL (Woovi filters by `url`). */
+  async listWebhooks(url: string): Promise<WooviWebhook[]> {
+    const body = await this.call<{
+      webhooks?: Array<{
+        id?: string;
+        globalID?: string;
+        event?: string;
+        url?: string;
+        isActive?: boolean;
+      }>;
+    }>('GET', `/webhook?url=${encodeURIComponent(url)}`);
+    return (body.webhooks ?? [])
+      .filter((w) => w.url === url)
+      .map((w) => ({
+        id: w.id ?? w.globalID ?? '',
+        event: w.event ?? '',
+        url: w.url ?? '',
+        isActive: w.isActive !== false,
+      }))
+      .filter((w) => w.id);
+  }
+
+  /** Woovi sends `authorization` back on every delivery of this webhook. */
+  async createWebhook(input: {
+    name: string;
+    event: string;
+    url: string;
+    authorization: string;
+  }): Promise<void> {
+    await this.call('POST', '/webhook', {
+      webhook: { ...input, isActive: true },
+    });
+  }
+
+  async deleteWebhook(id: string): Promise<void> {
+    await this.call('DELETE', `/webhook/${encodeURIComponent(id)}`);
   }
 
   /** The human reason inside a Woovi error body (`error`, `message` or `errors[].message`). */

@@ -17,6 +17,7 @@ import {
   accountantPackageTooLargeEmail,
   apiKeyCreatedEmail,
   certificateExpiringEmail,
+  planGrantEndingEmail,
   integrationSaleNeedsAttentionEmail,
   integrationSalesDigestEmail,
   invoiceBlockedOnPortalEmail,
@@ -196,6 +197,20 @@ export class AccountNoticeListener {
         if (!(await this.once(`payment-failed:${tenantId}`, DAY_MS))) return;
         message = paymentFailedEmail({ billingUrl: this.page('billing') });
         to = await this.recipients.emailsFor(tenantId);
+        break;
+      }
+      case 'plan-grant-ending': {
+        const key = `plan-grant:${notice.until.toISOString()}:${notice.stage}`;
+        if (!(await this.once(`${tenantId}:${key}`, 10 * DAY_MS))) return;
+        message = planGrantEndingEmail({
+          planName: notice.plan,
+          until: notice.until.toLocaleDateString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+          }),
+          stage: notice.stage,
+          billingUrl: this.page('billing'),
+        });
+        to = await this.recipients.ownerEmailsFor(tenantId);
         break;
       }
       case 'pix-expired':

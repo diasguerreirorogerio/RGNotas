@@ -41,6 +41,7 @@ describe('McpService tool registration', () => {
         'company_fiscal_status',
         'company_numbering_check',
         'cnpj_lookup',
+        'certificate_expiring',
         'nfe_validate',
         'nfe_repeat',
         'nfe_correct',
@@ -99,6 +100,7 @@ describe('McpService tool registration', () => {
 
 const READ_ONLY = [
   'billing_usage',
+  'certificate_expiring',
   'cnpj_lookup',
   'company_fiscal_status',
   'company_get',

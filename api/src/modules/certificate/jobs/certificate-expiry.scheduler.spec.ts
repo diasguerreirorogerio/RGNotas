@@ -56,13 +56,18 @@ describe('CertificateExpiryScheduler', () => {
     expect(companyRepo.batchRecomputeStatus).not.toHaveBeenCalled();
   });
 
-  it('warns 30 days ahead, and 7 days ahead once it is closer', async () => {
+  it('warns 30 days ahead, then 15, then 7 days ahead', async () => {
     const day = 86_400_000;
     certRepo.findExpiringSoon.mockResolvedValue([
       {
         companyId: 'far',
         companyName: 'Longe',
         validUntil: new Date(Date.now() + 20 * day),
+      },
+      {
+        companyId: 'mid',
+        companyName: 'Meio',
+        validUntil: new Date(Date.now() + 12 * day),
       },
       {
         companyId: 'near',
@@ -80,6 +85,7 @@ describe('CertificateExpiryScheduler', () => {
     ).map(([event]) => [event.notice.companyId, event.notice.stage]);
     expect(stages).toEqual([
       ['far', 30],
+      ['mid', 15],
       ['near', 7],
     ]);
   });

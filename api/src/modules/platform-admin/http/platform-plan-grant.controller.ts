@@ -16,6 +16,7 @@ import {
 } from '../platform-admin.guard';
 import type { PlanGrantResult } from '../platform-admin.contract';
 import {
+  PlatformPlanExtendDto,
   PlatformPlanGrantDto,
   PlatformPlanRevokeDto,
 } from './platform-plan-grant.dto';
@@ -60,6 +61,21 @@ export class PlatformPlanGrantController {
     return data(
       await this.grants.revoke(req.platformAdmin!, tenantId, {
         reason: body.reason,
+      }),
+    );
+  }
+
+  @Post(':tenantId/plan-grant/extend')
+  @HttpCode(200)
+  async extend(
+    @Req() req: RequestWithPlatformAdmin,
+    @Param('tenantId', tenantIdPipe) tenantId: string,
+    @Body() body: PlatformPlanExtendDto,
+  ): Promise<DataEnvelope<PlanGrantResult>> {
+    return data(
+      await this.grants.extend(req.platformAdmin!, tenantId, {
+        reason: body.reason,
+        days: body.days,
       }),
     );
   }

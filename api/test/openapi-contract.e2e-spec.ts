@@ -670,6 +670,16 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         path,
         status: 200,
       });
+      // Valid for one more day: the company needs a renewal.
+      const expiring = await call('GET /certificates/expiring', {
+        path: '/certificates/expiring',
+        status: 200,
+      });
+      expect(expiring.body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ companyId, expired: false, daysLeft: 0 }),
+        ]),
+      );
       const res = await call(
         'DELETE /companies/{companyId}/certificates/{certId}',
         { path: `${path}/${uploaded.body.data.id}`, status: 204 },

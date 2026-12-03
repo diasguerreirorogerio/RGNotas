@@ -33,6 +33,7 @@ export type TenantWork =
   | 'mei-limit'
   | 'webhook-delivery'
   | 'plan-expiry'
+  | 'plan-grant-ending'
   | 'billing-reconciliation'
   | 'accountant-package'
   | 'account-audit-retention'
@@ -199,6 +200,11 @@ export class TenantWorkDiscovery {
           .createQueryBuilder('work');
         if (kind === 'plan-expiry')
           query.where('work.current_period_end < :now', { now });
+        else if (kind === 'plan-grant-ending')
+          query.where(
+            'work.complimentary_since IS NOT NULL AND work.complimentary_until > :now AND work.complimentary_until <= :soon',
+            { now, soon: new Date(now.getTime() + 7 * 86_400_000) },
+          );
         else query.where('work.stripe_customer_id IS NOT NULL');
       }
       const rows = await query

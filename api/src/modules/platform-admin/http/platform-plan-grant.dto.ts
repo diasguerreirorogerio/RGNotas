@@ -1,6 +1,9 @@
 import { Transform } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
+  Max,
+  Min,
   IsISO8601,
   IsOptional,
   IsString,
@@ -34,4 +37,18 @@ export class PlatformPlanRevokeDto {
   @MinLength(5)
   @MaxLength(500)
   reason!: string;
+}
+
+export class PlatformPlanExtendDto {
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+
+  /** Days added to the end of the grant (from today when it already ended). */
+  @IsInt()
+  @Min(1)
+  @Max(366)
+  days!: number;
 }

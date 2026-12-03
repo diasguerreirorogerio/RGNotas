@@ -66,6 +66,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     StripePaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
+    PaymentOpsAlert,
     WOOVI_CONFIG,
   ],
 })

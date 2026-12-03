@@ -81,8 +81,20 @@ export interface StripeCheckResult {
   portalReady: boolean;
   webhook: { url: string | null; ready: boolean; status: string | null };
 }
+export interface WooviCheckResult {
+  url: string;
+  tokenSaved: boolean;
+  events: { event: string; registered: boolean; active: boolean; error?: string }[];
+  ready: boolean;
+}
 export type PlanGrantSlug = "solo" | "equipe" | "empresa" | "escala";
 export interface PlanGrantResult { tenantId: string; plan: string; until: string | null; complimentary: boolean }
+export interface PlatformBillingHealth {
+  stripe: { lastEventAt: string | null; events24h: number };
+  woovi: { lastPaidAt: string | null; paid24h: number; stuckCharges: { tenantId: string; userId: string; email: string | null; amountCents: number; expiresAt: string }[] };
+  pastDueSubscriptions: number;
+  endingGrants: { tenantId: string; userId: string; email: string | null; plan: string | null; until: string; ended: boolean }[];
+}
 export interface PlanGrantBody { planSlug: PlanGrantSlug; reason: string; until: string | null }
 
 export const platformAdmin = {
@@ -103,12 +115,19 @@ export const platformAdmin = {
   /** Ends the grant: the workspace goes back to the Free plan. */
   revokePlan: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<PlanGrantResult>>(`/platform/tenants/${idPath(tenantId)}/plan-grant/revoke`, { method: "POST", body: JSON.stringify(body) })),
+  /** Pushes the end of a plan given at no charge (from today when it already ended). */
+  extendPlan: async (tenantId: string, body: { reason: string; days: number }) =>
+    unwrap(await request<Envelope<PlanGrantResult>>(`/platform/tenants/${idPath(tenantId)}/plan-grant/extend`, { method: "POST", body: JSON.stringify(body) })),
+  billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   paymentSettings: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { signal })),
   savePaymentSettings: async (body: PaymentSettingsBody) =>
     unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { method: "PUT", body: JSON.stringify(body) })),
   checkStripe: async () => unwrap(await request<Envelope<StripeCheckResult>>("/platform/payment-settings/stripe/check", { method: "POST" })),
   /** Creates the plan prices, the customer portal and the webhook in the Stripe account. */
   provisionStripe: async () => unwrap(await request<Envelope<StripeCheckResult>>("/platform/payment-settings/stripe/provision", { method: "POST" })),
+  checkWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/check", { method: "POST" })),
+  /** Registers the Pix webhooks in the Woovi account with a new token (saved encrypted). */
+  provisionWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/provision", { method: "POST" })),
   /** The UFs whose NF-e is in the SVC (contingency) right now. */
   svcStates: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSvcState[]>>("/platform/contingency", { signal })),
   /** Takes one UF out of the SVC by hand. The reason is kept in the audit trail. */

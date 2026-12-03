@@ -721,7 +721,7 @@ export function memberJoinedEmail(input: {
 
 export function certificateExpiringEmail(input: {
   companyName: string;
-  stage: 30 | 7 | 0;
+  stage: 30 | 15 | 7 | 0;
   validUntil: string;
   certificateUrl: string;
 }): RenderedEmail {
@@ -814,6 +814,21 @@ export function webhookDeliveryFailedEmail(input: {
     ),
     button(input.webhooksUrl, 'Ver avisos enviados'),
     note('Você recebe no máximo um e-mail por hora para cada webhook.'),
+  ]);
+}
+
+export function planGrantEndingEmail(input: {
+  planName: string;
+  until: string;
+  stage: 7 | 1;
+  billingUrl: string;
+}): RenderedEmail {
+  const when = input.stage === 1 ? 'amanhã' : 'em 7 dias';
+  return emailLayout(`Seu plano ${input.planName} termina ${when}`, [
+    paragraph(
+      `O plano ${input.planName} da sua conta foi liberado sem cobrança até ${input.until}. Depois dessa data, para continuar emitindo pelo plano, escolha uma assinatura.`,
+    ),
+    button(input.billingUrl, 'Ver planos'),
   ]);
 }
 

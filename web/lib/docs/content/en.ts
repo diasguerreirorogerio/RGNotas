@@ -3281,6 +3281,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             ["`nfse_get`", "`nfse:read`", "`invoice_id` (internal UUID) or `external_id` (your own reference, any type)", "`{ invoice, events }` with the status timeline; with an `external_id` that more than one invoice has: `{ ambiguous: true, matches }`"],
             ["`company_fiscal_status`", "`nfse:read`", "`company_id` or `tax_id`", "`{ company, fiscal_profile, service_tax_profiles, certificates (status and expiry only), dps_sequence }`"],
             ["`cnpj_lookup`", "`nfse:read`", "`cnpj`", "`{ profile }` from the public registry: names, address, `municipalityCode`, `simples`, `mei`, `active`"],
+            ["`certificate_expiring`", "`nfse:read`", "No parameters", "`{ companies: [{ company_id, company_name, valid_until, days_left, expired }] }`: companies whose certificate expires within 30 days or already expired"],
             [
               "`nfse_cancel`",
               "`nfse:write`",
