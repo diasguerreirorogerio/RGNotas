@@ -26,7 +26,7 @@ const businessSources = sources(modules).filter((path) => {
 
 // The platform admin is a read model: its services read through dedicated read
 // repositories (PlatformReadSession, READ ONLY) and write only the audit row
-// and the tenant lookup of the credit grant. These exact dependencies are the
+// and the tenant lookup of the credit and plan grants. These exact dependencies are the
 // whole exemption; any other persistence import in those files still fails.
 const platformAdminExemptions: Record<string, string[]> = {
   'platform-admin/application/platform-user-detail.service.ts': [
@@ -34,6 +34,10 @@ const platformAdminExemptions: Record<string, string[]> = {
     '../infra/read/platform-user-detail.read-repository',
   ],
   'platform-admin/application/platform-credit-grant.service.ts': [
+    '@/modules/auth/infra/typeorm-tenant.repository',
+    '../infra/platform-admin-audit.repository',
+  ],
+  'platform-admin/application/platform-plan-grant.service.ts': [
     '@/modules/auth/infra/typeorm-tenant.repository',
     '../infra/platform-admin-audit.repository',
   ],
