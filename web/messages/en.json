@@ -2617,7 +2617,11 @@
     "subscription_active": "This account pays a subscription. Cancel it before giving a plan at no charge.",
     "plan_grant_not_found": "This account has no given plan.",
     "plan_grant_until_invalid": "Choose a date after today.",
-    "plan_invalid": "Choose a paid plan that is on sale."
+    "plan_invalid": "Choose a paid plan that is on sale.",
+    "stripe_key_invalid": "Stripe rejected this key. Check that you copied the whole secret key (sk_live_ or sk_test_).",
+    "stripe_key_missing": "Save the Stripe secret key first.",
+    "stripe_unreachable": "Stripe did not answer. Try again shortly.",
+    "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL)."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4564,7 +4568,8 @@
       "overview": "Overview",
       "users": "Users",
       "attention": "Needs attention",
-      "audit": "History"
+      "audit": "History",
+      "billing": "Billing"
     },
     "common": {
       "loadFailed": "Could not load. Try again.",
@@ -4748,7 +4753,9 @@
         "nfce_access_set": "Changed NFC-e release",
         "svc_forced_exit": "Left the SVC contingency",
         "plan_grant": "Gave a plan at no charge",
-        "plan_grant_revoked": "Ended a given plan"
+        "plan_grant_revoked": "Ended a given plan",
+        "payment_settings_changed": "Changed the billing settings",
+        "card_billing_setup": "Set up card billing"
       },
       "success": "Done",
       "failure": "Failed"
@@ -5136,6 +5143,75 @@
       },
       "start": "Start free",
       "other": "Meet the NF-e"
+    }
+  },
+  "PaymentSettings": {
+    "title": "Billing",
+    "subtitle": "Set up how customers pay for subscriptions and single invoices. Keys are stored encrypted and never shown again on this page.",
+    "selfHosted": "This server runs without billing (DEPLOYMENT_MODE=self_hosted). The settings below only take effect in cloud mode.",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Copied",
+    "live": "Live",
+    "test": "Test",
+    "savedStripe": "Card settings saved.",
+    "savedWoovi": "Pix settings saved.",
+    "removedStripe": "Keys removed from the panel. Keys in .env, if any, apply again.",
+    "provisioned": "Stripe is set up. Check the list below.",
+    "errorLoad": "The settings could not be loaded. Try again.",
+    "errorSave": "Could not save. Nothing changed. Try again.",
+    "errorStripe": "Stripe did not answer as expected. Try again.",
+    "noPublicUrl": "The server lacks the public API address (PUBLIC_API_URL). Without it the webhooks cannot be registered.",
+    "updated": "Last changed on {date} by {email}.",
+    "source": {
+      "panel": "Saved on this panel",
+      "env": "From the .env file",
+      "none": "Not set",
+      "endsWith": ", ends with {last4}"
+    },
+    "stripe": {
+      "title": "Credit card (Stripe)",
+      "description": "Monthly card subscriptions and single purchases, charged through your Stripe account.",
+      "enabled": "Accept card payments",
+      "enabledHint": "When off, customers cannot pay by card.",
+      "keyState": "Secret key:",
+      "key": "New secret key",
+      "keyHint": "In Stripe: Developers → API keys → Secret key (starts with sk_live_ or sk_test_). Leave blank to keep the current one. The key is tested before it is saved.",
+      "displayName": "Name shown on the payment page",
+      "displayNameHint": "Shown at the top of the payment page and in the plan names in Stripe.",
+      "advanced": "Advanced (usually not needed)",
+      "advancedHint": "The Set up Stripe button fills these fields. Use them only if you already created a webhook or portal by hand.",
+      "webhookSecretState": "Webhook secret:",
+      "webhookSecret": "Webhook secret",
+      "portalId": "Customer portal ID",
+      "portalCurrent": "Current: {id}",
+      "remove": "Remove keys from the panel",
+      "setupTitle": "Set up the Stripe account",
+      "setupHint": "Creates in your Stripe account the plan prices, the portal where customers manage their subscription and the webhook that tells this system about payments. You can click it again any time: nothing is duplicated.",
+      "webhookUrl": "Webhook address:",
+      "provision": "Set up Stripe",
+      "check": "Check",
+      "needKey": "Save the secret key first.",
+      "account": "Account: {name} ({mode})",
+      "planLine": "{name} plan: {price} a month",
+      "portalLine": "Customer portal",
+      "webhookLine": "Payment webhook",
+      "allReady": "All set. Customers can subscribe by card.",
+      "notReady": "Something is still missing. Click Set up Stripe."
+    },
+    "woovi": {
+      "title": "Pix (Woovi)",
+      "description": "Single Pix payments and Pix Automático for subscriptions, through your Woovi account.",
+      "enabled": "Accept Pix payments",
+      "appIdState": "App ID:",
+      "appId": "New App ID",
+      "appIdHint": "In Woovi: API/Plugins → New API → copy the App ID. Leave blank to keep the current one.",
+      "tokenState": "Webhook token:",
+      "token": "New webhook token",
+      "tokenHint": "A password Woovi sends with every notice. Click Generate, save, and use the same value in Woovi.",
+      "generate": "Generate",
+      "webhookUrl": "Webhook address to register in Woovi:",
+      "steps": "In Woovi, under Webhooks, create a webhook with this address, put the token in the authorization field and select the charge events (paid and expired) and the Pix Automático events (authorized, rejected and cancelled)."
     }
   }
 }

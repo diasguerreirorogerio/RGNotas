@@ -7,11 +7,13 @@ import type Stripe from 'stripe';
  * type-only (no symbol), so no logo image is sent: Checkout shows the display name instead.
  */
 
-export const CHECKOUT_BRANDING: Stripe.Checkout.SessionCreateParams.BrandingSettings =
-  {
-    display_name: 'RGNotas',
-    background_color: '#0a0a0a',
-    button_color: '#4c8dff',
-    border_style: 'rounded',
-    font_family: 'inter',
-  };
+/** `displayName` comes from Admin → Cobrança (default RGNotas). */
+export const checkoutBranding = (
+  displayName: string,
+): Stripe.Checkout.SessionCreateParams.BrandingSettings => ({
+  display_name: displayName,
+  background_color: '#0a0a0a',
+  button_color: '#4c8dff',
+  border_style: 'rounded',
+  font_family: 'inter',
+});

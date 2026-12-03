@@ -1,0 +1,258 @@
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type {
+  StripeConfig,
+  WooviConfig,
+} from '@/infra/config/configuration.types';
+import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
+import {
+  EMPTY_PAYMENT_SETTINGS,
+  PaymentSettingsRepository,
+  type StoredPaymentSettings,
+} from '../domain/payment-settings';
+
+/** Name shown on the Stripe Checkout page when the admin set none. */
+export const DEFAULT_CHECKOUT_DISPLAY_NAME = 'RGNotas';
+/** Other processes (worker, other API replicas) pick a change up within this time. */
+const REFRESH_MS = 30_000;
+
+export type SecretSource = 'panel' | 'env' | 'none';
+
+/** Plain values the admin page may show; never a secret, only where it comes from and its last 4. */
+export interface PaymentSettingsView {
+  stripe: {
+    enabled: boolean;
+    enabledSource: 'panel' | 'env';
+    secretKey: { source: SecretSource; last4: string | null; live: boolean };
+    webhookSecret: { source: SecretSource };
+    portalConfigurationId: string | null;
+    webhookEndpointId: string | null;
+  };
+  woovi: {
+    enabled: boolean;
+    enabledSource: 'panel' | 'env';
+    appId: { source: SecretSource; last4: string | null };
+    webhookToken: { source: SecretSource };
+  };
+  checkoutDisplayName: string;
+  updatedAt: string | null;
+  updatedByEmail: string | null;
+}
+
+export type PaymentSettingsInput = {
+  stripeEnabled?: boolean;
+  /** A new value replaces the stored one; an empty string removes it (back to .env). */
+  stripeSecretKey?: string;
+  stripeWebhookSecret?: string;
+  stripePortalConfigurationId?: string;
+  stripeWebhookEndpointId?: string;
+  wooviEnabled?: boolean;
+  wooviAppId?: string;
+  wooviWebhookToken?: string;
+  checkoutDisplayName?: string;
+};
+
+type Decrypted = {
+  stripeSecretKey: string | null;
+  stripeWebhookSecret: string | null;
+  wooviAppId: string | null;
+  wooviWebhookToken: string | null;
+};
+
+const last4 = (value: string) => (value ? value.slice(-4) : null);
+const emptyToNull = (value: string | undefined) =>
+  value === undefined ? undefined : value.trim() === '' ? null : value.trim();
+
+/**
+ * Payment settings the platform admin edits on the Cobrança page, over the .env defaults.
+ * Reads are synchronous (a snapshot refreshed every 30 s and right after a save), so the
+ * Stripe gateway and the Woovi client keep their synchronous shape.
+ */
+@Injectable()
+export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PaymentSettingsService.name);
+  private readonly envStripe: StripeConfig;
+  private readonly envWoovi: WooviConfig;
+  private stored: StoredPaymentSettings = { ...EMPTY_PAYMENT_SETTINGS };
+  private secrets: Decrypted = {
+    stripeSecretKey: null,
+    stripeWebhookSecret: null,
+    wooviAppId: null,
+    wooviWebhookToken: null,
+  };
+  private timer: NodeJS.Timeout | null = null;
+  /** Stable object handed to the Woovi client and webhook: its fields always read the snapshot. */
+  readonly woovi: WooviConfig;
+
+  constructor(
+    config: ConfigService,
+    private readonly repository: PaymentSettingsRepository,
+    private readonly cipher: SecretsCipherService,
+  ) {
+    this.envStripe = config.getOrThrow<StripeConfig>('stripe');
+    this.envWoovi = config.getOrThrow<WooviConfig>('woovi');
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    this.woovi = {
+      get enabled() {
+        return self.wooviConfig().enabled;
+      },
+      get appId() {
+        return self.wooviConfig().appId;
+      },
+      get webhookToken() {
+        return self.wooviConfig().webhookToken;
+      },
+      get apiUrl() {
+        return self.wooviConfig().apiUrl;
+      },
+    };
+  }
+
+  async onModuleInit(): Promise<void> {
+    await this.refresh();
+    this.timer = setInterval(() => void this.refresh(), REFRESH_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Never throws: a database or decryption problem keeps the last good snapshot. */
+  async refresh(): Promise<void> {
+    try {
+      const stored = await this.repository.load();
+      this.stored = stored;
+      this.secrets = {
+        stripeSecretKey: this.open(stored.stripeSecretKeyEnc),
+        stripeWebhookSecret: this.open(stored.stripeWebhookSecretEnc),
+        wooviAppId: this.open(stored.wooviAppIdEnc),
+        wooviWebhookToken: this.open(stored.wooviWebhookTokenEnc),
+      };
+    } catch (error) {
+      this.logger.error({
+        event: 'payment_settings_refresh_failed',
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  stripeConfig(): StripeConfig {
+    const s = this.stored;
+    return {
+      ...this.envStripe,
+      enabled: s.stripeEnabled ?? this.envStripe.enabled,
+      secretKey: this.secrets.stripeSecretKey ?? this.envStripe.secretKey,
+      platformWebhookSecret:
+        this.secrets.stripeWebhookSecret ??
+        this.envStripe.platformWebhookSecret,
+      portalConfigurationId:
+        s.stripePortalConfigurationId ?? this.envStripe.portalConfigurationId,
+    };
+  }
+
+  wooviConfig(): WooviConfig {
+    return {
+      ...this.envWoovi,
+      enabled: this.stored.wooviEnabled ?? this.envWoovi.enabled,
+      appId: this.secrets.wooviAppId ?? this.envWoovi.appId,
+      webhookToken:
+        this.secrets.wooviWebhookToken ?? this.envWoovi.webhookToken,
+    };
+  }
+
+  checkoutDisplayName(): string {
+    return this.stored.checkoutDisplayName ?? DEFAULT_CHECKOUT_DISPLAY_NAME;
+  }
+
+  view(): PaymentSettingsView {
+    const s = this.stored;
+    const stripe = this.stripeConfig();
+    const woovi = this.wooviConfig();
+    const source = (panel: string | null, env: string): SecretSource =>
+      panel ? 'panel' : env ? 'env' : 'none';
+    return {
+      stripe: {
+        enabled: stripe.enabled,
+        enabledSource: s.stripeEnabled === null ? 'env' : 'panel',
+        secretKey: {
+          source: source(
+            this.secrets.stripeSecretKey,
+            this.envStripe.secretKey,
+          ),
+          last4: last4(stripe.secretKey),
+          live: stripe.secretKey.startsWith('sk_live_'),
+        },
+        webhookSecret: {
+          source: source(
+            this.secrets.stripeWebhookSecret,
+            this.envStripe.platformWebhookSecret,
+          ),
+        },
+        portalConfigurationId: stripe.portalConfigurationId || null,
+        webhookEndpointId: s.stripeWebhookEndpointId,
+      },
+      woovi: {
+        enabled: woovi.enabled,
+        enabledSource: s.wooviEnabled === null ? 'env' : 'panel',
+        appId: {
+          source: source(this.secrets.wooviAppId, this.envWoovi.appId),
+          last4: last4(woovi.appId),
+        },
+        webhookToken: {
+          source: source(
+            this.secrets.wooviWebhookToken,
+            this.envWoovi.webhookToken,
+          ),
+        },
+      },
+      checkoutDisplayName: this.checkoutDisplayName(),
+      updatedAt: s.updatedAt?.toISOString() ?? null,
+      updatedByEmail: s.updatedByEmail,
+    };
+  }
+
+  async save(
+    input: PaymentSettingsInput,
+    updatedByEmail: string | null,
+  ): Promise<void> {
+    const seal = (value: string | undefined) => {
+      const v = emptyToNull(value);
+      return v === undefined || v === null ? v : this.cipher.encrypt(v);
+    };
+    await this.repository.save(
+      {
+        stripeEnabled: input.stripeEnabled,
+        stripeSecretKeyEnc: seal(input.stripeSecretKey),
+        stripeWebhookSecretEnc: seal(input.stripeWebhookSecret),
+        stripePortalConfigurationId: emptyToNull(
+          input.stripePortalConfigurationId,
+        ),
+        stripeWebhookEndpointId: emptyToNull(input.stripeWebhookEndpointId),
+        wooviEnabled: input.wooviEnabled,
+        wooviAppIdEnc: seal(input.wooviAppId),
+        wooviWebhookTokenEnc: seal(input.wooviWebhookToken),
+        checkoutDisplayName: emptyToNull(input.checkoutDisplayName),
+      },
+      updatedByEmail,
+    );
+    await this.refresh();
+  }
+
+  private open(value: string | null): string | null {
+    if (!value) return null;
+    try {
+      return this.cipher.decrypt(value);
+    } catch {
+      // A changed SECRETS_ENCRYPTION_KEY: fall back to .env until the admin saves the key again.
+      this.logger.error({ event: 'payment_settings_secret_unreadable' });
+      return null;
+    }
+  }
+}

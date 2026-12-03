@@ -44,13 +44,43 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
 export interface PlatformSvcState { uf: string; tpAmb: 1 | 2; authority: "SVCAN" | "SVCRS"; enteredAt: string | null; dhCont: string | null }
 export interface CreditGrantResult { tenantId: string; amount: number; balance: number; replayed: boolean }
 export interface CreditGrantBody { amount: number; reason: string; notifyUser: boolean }
+export type SecretSource = "panel" | "env" | "none";
+/** Mirrors `PlatformPaymentSettings` of the API contract. Secrets never come back, only their source. */
+export interface PlatformPaymentSettings {
+  deploymentMode: "cloud" | "self_hosted";
+  stripe: {
+    enabled: boolean; enabledSource: "panel" | "env";
+    secretKey: { source: SecretSource; last4: string | null; live: boolean };
+    webhookSecret: { source: SecretSource };
+    portalConfigurationId: string | null; webhookEndpointId: string | null;
+  };
+  woovi: {
+    enabled: boolean; enabledSource: "panel" | "env";
+    appId: { source: SecretSource; last4: string | null };
+    webhookToken: { source: SecretSource };
+  };
+  checkoutDisplayName: string;
+  updatedAt: string | null; updatedByEmail: string | null;
+  webhookUrls: { stripe: string | null; woovi: string | null };
+}
+/** Only the fields sent change; an empty string removes a value saved on the panel. */
+export interface PaymentSettingsBody {
+  stripeEnabled?: boolean; stripeSecretKey?: string; stripeWebhookSecret?: string; stripePortalConfigurationId?: string;
+  wooviEnabled?: boolean; wooviAppId?: string; wooviWebhookToken?: string; checkoutDisplayName?: string;
+}
+export interface StripeCheckResult {
+  account: { id: string; name: string | null; live: boolean };
+  plans: { slug: string; name: string; amountCents: number; ready: boolean }[];
+  portalReady: boolean;
+  webhook: { url: string | null; ready: boolean; status: string | null };
+}
 export type PlanGrantSlug = "solo" | "equipe" | "empresa" | "escala";
 export interface PlanGrantResult { tenantId: string; plan: string; until: string | null; complimentary: boolean }
 export interface PlanGrantBody { planSlug: PlanGrantSlug; reason: string; until: string | null }
@@ -73,6 +103,12 @@ export const platformAdmin = {
   /** Ends the grant: the workspace goes back to the Free plan. */
   revokePlan: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<PlanGrantResult>>(`/platform/tenants/${idPath(tenantId)}/plan-grant/revoke`, { method: "POST", body: JSON.stringify(body) })),
+  paymentSettings: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { signal })),
+  savePaymentSettings: async (body: PaymentSettingsBody) =>
+    unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { method: "PUT", body: JSON.stringify(body) })),
+  checkStripe: async () => unwrap(await request<Envelope<StripeCheckResult>>("/platform/payment-settings/stripe/check", { method: "POST" })),
+  /** Creates the plan prices, the customer portal and the webhook in the Stripe account. */
+  provisionStripe: async () => unwrap(await request<Envelope<StripeCheckResult>>("/platform/payment-settings/stripe/provision", { method: "POST" })),
   /** The UFs whose NF-e is in the SVC (contingency) right now. */
   svcStates: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSvcState[]>>("/platform/contingency", { signal })),
   /** Takes one UF out of the SVC by hand. The reason is kept in the audit trail. */

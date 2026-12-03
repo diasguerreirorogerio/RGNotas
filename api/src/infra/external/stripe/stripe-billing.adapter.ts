@@ -1,4 +1,4 @@
-import { CHECKOUT_BRANDING } from './stripe-branding';
+import { checkoutBranding } from './stripe-branding';
 import {
   BadRequestException,
   Injectable,
@@ -130,7 +130,7 @@ export class StripeBillingAdapter extends BillingProvider {
         allowed_payment_method_types: ['card'],
         // Coupons only apply to the annual plan: the monthly subscription never offers a code field.
         locale: 'pt-BR',
-        branding_settings: CHECKOUT_BRANDING,
+        branding_settings: checkoutBranding(this.gateway.displayName),
         line_items: [{ price: base.id, quantity: 1 }],
         success_url: success
           .toString()
@@ -164,7 +164,7 @@ export class StripeBillingAdapter extends BillingProvider {
         // Coupons live in the Stripe dashboard; only the annual plan shows the code field.
         ...(input.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
         locale: 'pt-BR',
-        branding_settings: CHECKOUT_BRANDING,
+        branding_settings: checkoutBranding(this.gateway.displayName),
         line_items: [
           {
             quantity: 1,

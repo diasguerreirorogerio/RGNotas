@@ -2617,7 +2617,11 @@
     "subscription_active": "Esta conta paga uma assinatura. Cancele a assinatura antes de dar um plano sem cobrança.",
     "plan_grant_not_found": "Esta conta não tem plano cedido.",
     "plan_grant_until_invalid": "Escolha uma data depois de hoje.",
-    "plan_invalid": "Escolha um plano pago que esteja à venda."
+    "plan_invalid": "Escolha um plano pago que esteja à venda.",
+    "stripe_key_invalid": "A Stripe recusou esta chave. Confira se copiou a chave secreta (sk_live_ ou sk_test_) inteira.",
+    "stripe_key_missing": "Salve a chave secreta da Stripe primeiro.",
+    "stripe_unreachable": "A Stripe não respondeu. Tente de novo em instantes.",
+    "public_api_url_missing": "Falta o endereço público da API (PUBLIC_API_URL) no servidor."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4564,7 +4568,8 @@
       "overview": "Visão geral",
       "users": "Usuários",
       "attention": "Precisa de atenção",
-      "audit": "Histórico"
+      "audit": "Histórico",
+      "billing": "Cobrança"
     },
     "common": {
       "loadFailed": "Não foi possível carregar. Tente de novo.",
@@ -4748,7 +4753,9 @@
         "nfce_access_set": "Mudou a liberação da NFC-e",
         "svc_forced_exit": "Saiu da contingência (SVC)",
         "plan_grant": "Deu plano sem cobrança",
-        "plan_grant_revoked": "Encerrou plano cedido"
+        "plan_grant_revoked": "Encerrou plano cedido",
+        "payment_settings_changed": "Mudou a configuração de cobrança",
+        "card_billing_setup": "Preparou a cobrança por cartão"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -5136,6 +5143,75 @@
       },
       "start": "Começar grátis",
       "other": "Conhecer a NF-e"
+    }
+  },
+  "PaymentSettings": {
+    "title": "Cobrança",
+    "subtitle": "Configure aqui como os clientes pagam as assinaturas e as notas avulsas. As chaves ficam guardadas criptografadas e nunca aparecem de novo nesta página.",
+    "selfHosted": "Este servidor está no modo sem cobrança (DEPLOYMENT_MODE=self_hosted). As configurações abaixo só passam a valer no modo cloud.",
+    "save": "Salvar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "live": "Produção",
+    "test": "Teste",
+    "savedStripe": "Configuração do cartão salva.",
+    "savedWoovi": "Configuração do Pix salva.",
+    "removedStripe": "Chaves removidas do painel. Se houver chaves no .env, elas voltam a valer.",
+    "provisioned": "Stripe preparada. Confira a lista abaixo.",
+    "errorLoad": "Não foi possível carregar a configuração. Tente de novo.",
+    "errorSave": "Não foi possível salvar. Nada foi alterado. Tente de novo.",
+    "errorStripe": "A Stripe não respondeu como esperado. Tente de novo.",
+    "noPublicUrl": "Falta o endereço público da API (PUBLIC_API_URL) no servidor. Sem ele não dá para cadastrar os webhooks.",
+    "updated": "Última alteração em {date} por {email}.",
+    "source": {
+      "panel": "Salva neste painel",
+      "env": "Vem do arquivo .env",
+      "none": "Não configurada",
+      "endsWith": ", termina em {last4}"
+    },
+    "stripe": {
+      "title": "Cartão de crédito (Stripe)",
+      "description": "Assinaturas mensais no cartão e compras avulsas, cobradas pela sua conta da Stripe.",
+      "enabled": "Aceitar pagamento com cartão",
+      "enabledHint": "Desligado, os clientes não conseguem pagar com cartão.",
+      "keyState": "Chave secreta:",
+      "key": "Nova chave secreta",
+      "keyHint": "Na Stripe: Desenvolvedores → Chaves de API → Chave secreta (começa com sk_live_ ou sk_test_). Deixe em branco para manter a atual. A chave é testada antes de salvar.",
+      "displayName": "Nome mostrado na página de pagamento",
+      "displayNameHint": "Aparece no topo da página de pagamento e no nome dos planos na Stripe.",
+      "advanced": "Ajustes avançados (normalmente não precisa)",
+      "advancedHint": "O botão Preparar Stripe preenche estes campos sozinho. Use só se você já tem um webhook ou portal criado à mão.",
+      "webhookSecretState": "Segredo do webhook:",
+      "webhookSecret": "Segredo do webhook",
+      "portalId": "ID do portal do cliente",
+      "portalCurrent": "Atual: {id}",
+      "remove": "Remover chaves do painel",
+      "setupTitle": "Preparar a conta da Stripe",
+      "setupHint": "Cria na sua conta da Stripe os preços dos planos, o portal onde o cliente gerencia a assinatura e o webhook que avisa este sistema sobre os pagamentos. Pode clicar de novo sempre que quiser: nada é duplicado.",
+      "webhookUrl": "Endereço do webhook:",
+      "provision": "Preparar Stripe",
+      "check": "Verificar",
+      "needKey": "Salve a chave secreta primeiro.",
+      "account": "Conta: {name} ({mode})",
+      "planLine": "Plano {name}: {price} por mês",
+      "portalLine": "Portal do cliente",
+      "webhookLine": "Webhook de pagamentos",
+      "allReady": "Tudo pronto. Os clientes já podem assinar com cartão.",
+      "notReady": "Ainda falta algo. Clique em Preparar Stripe."
+    },
+    "woovi": {
+      "title": "Pix (Woovi)",
+      "description": "Pix avulso e Pix Automático para as assinaturas, pela sua conta da Woovi.",
+      "enabled": "Aceitar pagamento com Pix",
+      "appIdState": "App ID:",
+      "appId": "Novo App ID",
+      "appIdHint": "Na Woovi: API/Plugins → Nova API → copie o App ID. Deixe em branco para manter o atual.",
+      "tokenState": "Token do webhook:",
+      "token": "Novo token do webhook",
+      "tokenHint": "Uma senha que a Woovi envia em cada aviso. Clique em Gerar, salve e use o mesmo valor na Woovi.",
+      "generate": "Gerar",
+      "webhookUrl": "Endereço do webhook para cadastrar na Woovi:",
+      "steps": "Na Woovi, em Webhooks, crie um webhook com este endereço, coloque o token no campo de autorização e marque os eventos de cobrança (paga e expirada) e de Pix Automático (autorizado, recusado e cancelado)."
     }
   }
 }

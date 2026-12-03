@@ -1,4 +1,5 @@
 /** HTTP contract of the platform admin (mirrored in web/lib/platform-admin.ts). */
+import type { PaymentSettingsView } from '@/modules/payment-settings/application/payment-settings.service';
 
 export type Win = {
   authorized: number;
@@ -149,6 +150,8 @@ export type PlatformAuditEvent = {
     | 'credit_grant'
     | 'plan_grant'
     | 'plan_grant_revoked'
+    | 'payment_settings_changed'
+    | 'card_billing_setup'
     | 'user_viewed'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
@@ -174,4 +177,10 @@ export type PlanGrantResult = {
   plan: string;
   until: string | null;
   complimentary: boolean;
+};
+
+/** Admin → Cobrança. Secrets never appear: only where each comes from (panel, .env, none). */
+export type PlatformPaymentSettings = PaymentSettingsView & {
+  deploymentMode: 'cloud' | 'self_hosted';
+  webhookUrls: { stripe: string | null; woovi: string | null };
 };

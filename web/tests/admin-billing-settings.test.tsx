@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AdminBillingPage from "@/app/(dashboard)/app/admin/billing/page";
+import { ApiError } from "@/lib/api";
+import type { PlatformPaymentSettings } from "@/lib/platform-admin";
+import messages from "@/messages/en.json";
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn() }));
+vi.mock("@/lib/platform-admin", async (original) => ({
+  ...(await original<typeof import("@/lib/platform-admin")>()),
+  platformAdmin: { paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision },
+}));
+
+const t = messages.PaymentSettings;
+
+function settings(over: Partial<PlatformPaymentSettings> = {}): PlatformPaymentSettings {
+  return {
+    deploymentMode: "cloud",
+    stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
+    woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
+    checkoutDisplayName: "RGNotas",
+    updatedAt: null, updatedByEmail: null,
+    webhookUrls: { stripe: "https://api.test/v1/webhooks/stripe", woovi: "https://api.test/v1/webhooks/woovi" },
+    ...over,
+  };
+}
+const withKey = () => settings({ stripe: { ...settings().stripe, enabled: true, secretKey: { source: "panel", last4: "ABCD", live: true } } });
+
+function setup() {
+  return render(<NextIntlClientProvider locale="en" messages={messages}><AdminBillingPage /></NextIntlClientProvider>);
+}
+
+beforeEach(() => { mocks.get.mockResolvedValue(settings()); });
+afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+describe("Admin billing settings page", () => {
+  it("shows where each key comes from, and blocks the Stripe setup without a key", async () => {
+    setup();
+    await screen.findByText(t.stripe.title);
+    expect(screen.getAllByText(t.source.none).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: t.stripe.provision }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("https://api.test/v1/webhooks/stripe")).toBeTruthy();
+  });
+
+  it("saves the Stripe key and the toggle, sending only what changed", async () => {
+    mocks.save.mockResolvedValue(withKey());
+    setup();
+    await screen.findByText(t.stripe.title);
+    fireEvent.click(screen.getByRole("switch", { name: t.stripe.enabled }));
+    fireEvent.change(screen.getByLabelText(t.stripe.key), { target: { value: " sk_live_ABCD " } });
+    fireEvent.click(screen.getAllByRole("button", { name: t.save })[0]);
+    await screen.findByText(t.savedStripe);
+    expect(mocks.save).toHaveBeenCalledWith({ stripeEnabled: true, stripeSecretKey: "sk_live_ABCD" });
+    expect((screen.getByLabelText(t.stripe.key) as HTMLInputElement).value).toBe("");
+    expect(screen.getByText(`${t.source.panel}, ends with ABCD`)).toBeTruthy();
+  });
+
+  it("shows the translated error when Stripe rejects the key", async () => {
+    mocks.save.mockRejectedValue(new ApiError(400, "bad", "STRIPE_KEY_INVALID"));
+    setup();
+    await screen.findByText(t.stripe.title);
+    fireEvent.change(screen.getByLabelText(t.stripe.key), { target: { value: "sk_test_bad" } });
+    fireEvent.click(screen.getAllByRole("button", { name: t.save })[0]);
+    expect(await screen.findByText(messages.ApiErrors.stripe_key_invalid)).toBeTruthy();
+  });
+
+  it("prepares Stripe and lists what is ready", async () => {
+    mocks.get.mockResolvedValue(withKey());
+    mocks.provision.mockResolvedValue({
+      account: { id: "acct_1", name: "Loja", live: true },
+      plans: [{ slug: "solo", name: "Solo", amountCents: 5990, ready: true }],
+      portalReady: true,
+      webhook: { url: "https://api.test/v1/webhooks/stripe", ready: true, status: "enabled" },
+    });
+    setup();
+    await screen.findByText(t.stripe.title);
+    fireEvent.click(screen.getByRole("button", { name: t.stripe.provision }));
+    expect(await screen.findByText(t.stripe.allReady)).toBeTruthy();
+    expect(screen.getByText(t.provisioned)).toBeTruthy();
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+  });
+
+  it("generates a Woovi token and saves it with the App ID", async () => {
+    mocks.save.mockResolvedValue(settings());
+    setup();
+    await screen.findByText(t.woovi.title);
+    fireEvent.click(screen.getByRole("switch", { name: t.woovi.enabled }));
+    fireEvent.change(screen.getByLabelText(t.woovi.appId), { target: { value: "app-id-1" } });
+    fireEvent.click(screen.getByRole("button", { name: t.woovi.generate }));
+    const token = (screen.getByLabelText(t.woovi.token) as HTMLInputElement).value;
+    expect(token).toHaveLength(32);
+    fireEvent.click(screen.getAllByRole("button", { name: t.save })[1]);
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ wooviEnabled: true, wooviAppId: "app-id-1", wooviWebhookToken: token }));
+  });
+
+  it("warns when the server runs without billing", async () => {
+    mocks.get.mockResolvedValue(settings({ deploymentMode: "self_hosted" }));
+    setup();
+    expect(await screen.findByText(t.selfHosted)).toBeTruthy();
+  });
+});
