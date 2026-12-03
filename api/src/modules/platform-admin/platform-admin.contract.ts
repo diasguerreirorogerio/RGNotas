@@ -152,6 +152,7 @@ export type PlatformAuditEvent = {
     | 'plan_grant_revoked'
     | 'payment_settings_changed'
     | 'card_billing_setup'
+    | 'pix_billing_setup'
     | 'user_viewed'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'

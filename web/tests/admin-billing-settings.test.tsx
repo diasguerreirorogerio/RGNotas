@@ -7,10 +7,10 @@ import { ApiError } from "@/lib/api";
 import type { PlatformPaymentSettings } from "@/lib/platform-admin";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
 vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
-  platformAdmin: { paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision },
+  platformAdmin: { paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
 }));
 
 const t = messages.PaymentSettings;
@@ -93,6 +93,32 @@ describe("Admin billing settings page", () => {
     expect(token).toHaveLength(32);
     fireEvent.click(screen.getAllByRole("button", { name: t.save })[1]);
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ wooviEnabled: true, wooviAppId: "app-id-1", wooviWebhookToken: token }));
+  });
+
+  it("registers the Woovi webhooks and lists each event", async () => {
+    const withAppId = settings({ woovi: { ...settings().woovi, appId: { source: "panel", last4: "1234" } } });
+    mocks.get.mockResolvedValue(withAppId);
+    mocks.wooviProvision.mockResolvedValue({
+      url: "https://api.test/v1/webhooks/woovi", tokenSaved: true, ready: false,
+      events: [
+        { event: "OPENPIX:CHARGE_COMPLETED", registered: true, active: true },
+        { event: "OPENPIX:SUBSCRIPTION_CANCELLED", registered: false, active: false, error: "Woovi: evento inválido" },
+      ],
+    });
+    setup();
+    await screen.findByText(t.woovi.title);
+    fireEvent.click(screen.getByRole("button", { name: t.woovi.provision }));
+    expect(await screen.findByText(t.woovi.partial)).toBeTruthy();
+    expect(screen.getByText(t.woovi.events.chargeCompleted)).toBeTruthy();
+    expect(screen.getByText(`${t.woovi.events.subscriptionCancelled} (Woovi: evento inválido)`)).toBeTruthy();
+    expect(screen.getByText(t.woovi.notReady)).toBeTruthy();
+  });
+
+  it("blocks the Woovi setup without an App ID", async () => {
+    setup();
+    await screen.findByText(t.woovi.title);
+    expect(screen.getByRole("button", { name: t.woovi.provision }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(t.woovi.needAppId)).toBeTruthy();
   });
 
   it("warns when the server runs without billing", async () => {

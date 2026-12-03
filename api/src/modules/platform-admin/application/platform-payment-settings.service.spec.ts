@@ -22,15 +22,31 @@ function build(opts: { invalidKey?: boolean } = {}) {
       plans: [{ slug: 'solo', ready: true }],
     })),
   };
+  const wooviSetup = {
+    validateAppId: jest.fn(async () => {
+      if (opts.invalidKey)
+        throw new BadRequestException({ code: 'WOOVI_APP_ID_INVALID' });
+    }),
+    check: jest.fn(),
+    provision: jest.fn(async () => ({
+      url: 'https://api.test/v1/webhooks/woovi',
+      tokenSaved: true,
+      ready: true,
+      events: [
+        { event: 'OPENPIX:CHARGE_COMPLETED', registered: true, active: true },
+      ],
+    })),
+  };
   const audit = {
     insert: jest.fn(async (_row: PlatformAuditInput) => ({}) as never),
   };
   const service = new PlatformPaymentSettingsService(
     settings as never,
     stripeSetup as never,
+    wooviSetup as never,
     audit as never,
   );
-  return { service, settings, stripeSetup, audit };
+  return { service, settings, stripeSetup, wooviSetup, audit };
 }
 
 describe('PlatformPaymentSettingsService', () => {
@@ -89,6 +105,28 @@ describe('PlatformPaymentSettingsService', () => {
         action: 'card_billing_setup',
         success: true,
         payload: { live: false, plans: ['solo'] },
+      }),
+    );
+  });
+
+  it('checks a new Woovi App ID with Woovi before saving it', async () => {
+    const f = build({ invalidKey: true });
+    await expect(
+      f.service.update(actor, { wooviAppId: 'app-id-value' }),
+    ).rejects.toThrow();
+    expect(f.wooviSetup.validateAppId).toHaveBeenCalledWith('app-id-value');
+    expect(f.settings.save).not.toHaveBeenCalled();
+  });
+
+  it('registers the Woovi webhooks and audits only the event names', async () => {
+    const f = build();
+    await f.service.wooviProvision(actor);
+    expect(f.wooviSetup.provision).toHaveBeenCalledWith('admin@example.com');
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'pix_billing_setup',
+        success: true,
+        payload: { events: ['OPENPIX:CHARGE_COMPLETED'] },
       }),
     );
   });

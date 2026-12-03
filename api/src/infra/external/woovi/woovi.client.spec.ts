@@ -316,4 +316,57 @@ describe('WooviClient', () => {
       }),
     ).rejects.toThrow('Woovi is not configured');
   });
+
+  it('lists, creates and deletes webhooks at our URL only', async () => {
+    const url = 'https://api.test/v1/webhooks/woovi';
+    const fetchFn = fetchSequence(
+      [
+        200,
+        {
+          webhooks: [
+            {
+              id: 'w1',
+              event: 'OPENPIX:CHARGE_COMPLETED',
+              url,
+              isActive: true,
+            },
+            { id: 'w2', event: 'OPENPIX:CHARGE_COMPLETED', url: 'https://x' },
+          ],
+        },
+      ],
+      [200, { webhook: { id: 'w3' } }],
+      [200, { status: 'ok' }],
+    );
+    const client = new WooviClient(config, fetchFn as never);
+    await expect(client.listWebhooks(url)).resolves.toEqual([
+      { id: 'w1', event: 'OPENPIX:CHARGE_COMPLETED', url, isActive: true },
+    ]);
+    await client.createWebhook({
+      name: 'Pagamentos',
+      event: 'OPENPIX:CHARGE_EXPIRED',
+      url,
+      authorization: 'tok',
+    });
+    await client.deleteWebhook('w1');
+    const calls = fetchFn.mock.calls as unknown as Array<
+      [string, { method: string; body?: string }]
+    >;
+    expect(calls[0][0]).toBe(
+      `${config.apiUrl}/webhook?url=${encodeURIComponent(url)}`,
+    );
+    expect(calls[1][1].method).toBe('POST');
+    expect(JSON.parse(calls[1][1].body!)).toEqual({
+      webhook: {
+        name: 'Pagamentos',
+        event: 'OPENPIX:CHARGE_EXPIRED',
+        url,
+        authorization: 'tok',
+        isActive: true,
+      },
+    });
+    expect(calls[2]).toEqual([
+      `${config.apiUrl}/webhook/w1`,
+      expect.objectContaining({ method: 'DELETE' }),
+    ]);
+  });
 });

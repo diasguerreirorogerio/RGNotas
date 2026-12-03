@@ -2621,7 +2621,9 @@
     "stripe_key_invalid": "Stripe rejected this key. Check that you copied the whole secret key (sk_live_ or sk_test_).",
     "stripe_key_missing": "Save the Stripe secret key first.",
     "stripe_unreachable": "Stripe did not answer. Try again shortly.",
-    "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL)."
+    "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL).",
+    "woovi_app_id_missing": "Save the Woovi App ID first.",
+    "woovi_app_id_invalid": "Woovi rejected this App ID. Check that you copied all of it and that the API has webhook access."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4764,7 +4766,8 @@
         "plan_grant": "Gave a plan at no charge",
         "plan_grant_revoked": "Ended a given plan",
         "payment_settings_changed": "Changed the billing settings",
-        "card_billing_setup": "Set up card billing"
+        "card_billing_setup": "Set up card billing",
+        "pix_billing_setup": "Registered the Pix webhooks"
       },
       "success": "Done",
       "failure": "Failed"
@@ -5219,8 +5222,27 @@
       "token": "New webhook token",
       "tokenHint": "A password Woovi sends with every notice. Click Generate, save, and use the same value in Woovi.",
       "generate": "Generate",
-      "webhookUrl": "Webhook address to register in Woovi:",
-      "steps": "In Woovi, under Webhooks, create a webhook with this address, put the token in the authorization field and select the charge events (paid and expired) and the Pix Automático events (authorized, rejected and cancelled)."
+      "advancedHint": "The Register webhooks button does this for you. Use it only if you prefer to register the webhook by hand in Woovi.",
+      "webhookUrl": "Webhook address:",
+      "steps": "By hand: in Woovi, under Webhooks, create a webhook with the address below for each event (charge paid and expired; Pix Automático authorized, rejected and cancelled) and put the token in the authorization field.",
+      "setupTitle": "Register the webhooks in Woovi",
+      "setupHint": "Creates in your Woovi account one webhook for each payment notice, with a new token stored encrypted. You can click again any time: the old webhooks at this address are replaced.",
+      "provision": "Register webhooks",
+      "needAppId": "Save the App ID first.",
+      "provisioned": "Pix webhooks registered. Check the list below.",
+      "partial": "Woovi refused some webhooks. See below which are missing and try again.",
+      "error": "Woovi did not answer as expected. Try again.",
+      "tokenLine": "Webhook token saved",
+      "events": {
+        "chargeCompleted": "Charge paid",
+        "chargeExpired": "Charge expired",
+        "subscriptionAuthorized": "Pix Automático authorized",
+        "subscriptionRejected": "Pix Automático rejected",
+        "subscriptionCancelled": "Pix Automático cancelled",
+        "other": "Other notice"
+      },
+      "allReady": "All set. Woovi now tells this system about payments.",
+      "notReady": "Something is still missing. Click Register webhooks."
     }
   }
 }

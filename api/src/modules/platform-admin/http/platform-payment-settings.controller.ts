@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { data, type DataEnvelope } from '@/shared/http/response';
 import type { StripeCheckResult } from '@/modules/payment-settings/application/stripe-setup.service';
+import type { WooviCheckResult } from '@/modules/payment-settings/application/woovi-setup.service';
 import { PlatformPaymentSettingsService } from '../application/platform-payment-settings.service';
 import {
   PlatformAdminRoute,
@@ -48,5 +49,19 @@ export class PlatformPaymentSettingsController {
     @Req() req: RequestWithPlatformAdmin,
   ): Promise<DataEnvelope<StripeCheckResult>> {
     return data(await this.settings.provision(req.platformAdmin!));
+  }
+
+  @Post('woovi/check')
+  @HttpCode(200)
+  async wooviCheck(): Promise<DataEnvelope<WooviCheckResult>> {
+    return data(await this.settings.wooviCheck());
+  }
+
+  @Post('woovi/provision')
+  @HttpCode(200)
+  async wooviProvision(
+    @Req() req: RequestWithPlatformAdmin,
+  ): Promise<DataEnvelope<WooviCheckResult>> {
+    return data(await this.settings.wooviProvision(req.platformAdmin!));
   }
 }

@@ -2621,7 +2621,9 @@
     "stripe_key_invalid": "A Stripe recusou esta chave. Confira se copiou a chave secreta (sk_live_ ou sk_test_) inteira.",
     "stripe_key_missing": "Salve a chave secreta da Stripe primeiro.",
     "stripe_unreachable": "A Stripe não respondeu. Tente de novo em instantes.",
-    "public_api_url_missing": "Falta o endereço público da API (PUBLIC_API_URL) no servidor."
+    "public_api_url_missing": "Falta o endereço público da API (PUBLIC_API_URL) no servidor.",
+    "woovi_app_id_missing": "Salve o App ID da Woovi primeiro.",
+    "woovi_app_id_invalid": "A Woovi recusou este App ID. Confira se copiou inteiro e se a API tem acesso a webhooks."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4764,7 +4766,8 @@
         "plan_grant": "Deu plano sem cobrança",
         "plan_grant_revoked": "Encerrou plano cedido",
         "payment_settings_changed": "Mudou a configuração de cobrança",
-        "card_billing_setup": "Preparou a cobrança por cartão"
+        "card_billing_setup": "Preparou a cobrança por cartão",
+        "pix_billing_setup": "Cadastrou os webhooks do Pix"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -5219,8 +5222,27 @@
       "token": "Novo token do webhook",
       "tokenHint": "Uma senha que a Woovi envia em cada aviso. Clique em Gerar, salve e use o mesmo valor na Woovi.",
       "generate": "Gerar",
-      "webhookUrl": "Endereço do webhook para cadastrar na Woovi:",
-      "steps": "Na Woovi, em Webhooks, crie um webhook com este endereço, coloque o token no campo de autorização e marque os eventos de cobrança (paga e expirada) e de Pix Automático (autorizado, recusado e cancelado)."
+      "advancedHint": "O botão Cadastrar webhooks faz isto sozinho. Use só se preferir cadastrar o webhook à mão na Woovi.",
+      "webhookUrl": "Endereço do webhook:",
+      "steps": "À mão: na Woovi, em Webhooks, crie um webhook com o endereço abaixo para cada evento (cobrança paga e expirada; Pix Automático autorizado, recusado e cancelado) e coloque o token no campo de autorização.",
+      "setupTitle": "Cadastrar os webhooks na Woovi",
+      "setupHint": "Cria na sua conta da Woovi um webhook para cada aviso de pagamento, com um token novo guardado criptografado. Pode clicar de novo quando quiser: os webhooks antigos deste endereço são trocados.",
+      "provision": "Cadastrar webhooks",
+      "needAppId": "Salve o App ID primeiro.",
+      "provisioned": "Webhooks do Pix cadastrados. Confira a lista abaixo.",
+      "partial": "A Woovi recusou alguns webhooks. Veja na lista abaixo quais faltaram e tente de novo.",
+      "error": "A Woovi não respondeu como esperado. Tente de novo.",
+      "tokenLine": "Token do webhook salvo",
+      "events": {
+        "chargeCompleted": "Cobrança paga",
+        "chargeExpired": "Cobrança expirada",
+        "subscriptionAuthorized": "Pix Automático autorizado",
+        "subscriptionRejected": "Pix Automático recusado",
+        "subscriptionCancelled": "Pix Automático cancelado",
+        "other": "Outro aviso"
+      },
+      "allReady": "Tudo pronto. A Woovi já avisa este sistema sobre os pagamentos.",
+      "notReady": "Ainda falta algo. Clique em Cadastrar webhooks."
     }
   }
 }
