@@ -6,7 +6,11 @@ import { withStructuralSignature } from '@/infra/external/nfe/sefaz/xml-signer';
 import type { ValidationIssue } from '@/modules/fiscal-core/domain/ports/tax-validator.port';
 import type { SchemaValidator } from '@/modules/fiscal-core/domain/ports/xml.port';
 import { nfeValidationFailed } from '@/modules/nfe/application/nfe-errors';
-import { nfeRespTec, nfeVerProc } from '@/modules/nfe/application/nfe-issuer';
+import {
+  nfeCbsRatesByYear,
+  nfeRespTec,
+  nfeVerProc,
+} from '@/modules/nfe/application/nfe-issuer';
 import type { NfeValidationResult } from '@/modules/nfe/application/nfe-validate.service';
 import { randomCnf } from '@/modules/nfe/domain/access-key';
 import { NfeXmlBuilder } from '@/modules/nfe/domain/builder/nfe-xml-builder';
@@ -59,6 +63,7 @@ export class NfceValidateService {
       .withTpAmb(tpAmb)
       .withVerProc(nfeVerProc(this.config))
       .withRespTec(nfeRespTec(this.config))
+      .withCbsRates(nfeCbsRatesByYear(this.config))
       .withSupplement({ qrCodeBase: urls.qrCode, urlChave: urls.urlChave })
       .build();
 

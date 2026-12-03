@@ -56,6 +56,14 @@ export function nfeVerProc(config: ConfigService): string {
   return (version || EMITTER_APP_VERSION).slice(0, 20);
 }
 
+/** CBS of `gIBSCBS` by year from the settings: only 2027 (`NFE_GIBSCBS_PCBS_2027`) for now. */
+export function nfeCbsRatesByYear(
+  config: ConfigService,
+): Record<string, string> {
+  const pCBS2027 = config.get<string>('NFE_GIBSCBS_PCBS_2027')?.trim();
+  return pCBS2027 ? { '2027': pCBS2027 } : {};
+}
+
 /** The four NFE_RESP_TEC_* settings, or nothing when any is empty. */
 export function nfeRespTec(config: ConfigService): NfeRespTec | null {
   const get = (key: string) => config.get<string>(key)?.trim() ?? '';

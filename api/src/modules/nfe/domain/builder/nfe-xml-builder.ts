@@ -50,6 +50,7 @@ interface BuilderState {
   verProc: string;
   respTec: NfeRespTec | null;
   contingency: NfeContingency | null;
+  cbsRatesByYear: Readonly<Record<string, string>>;
 }
 
 const xml = new Builder({
@@ -75,6 +76,7 @@ export class NfeXmlBuilder {
       respTec: null,
       supplement: null,
       contingency: null,
+      cbsRatesByYear: {},
     });
   }
 
@@ -102,6 +104,13 @@ export class NfeXmlBuilder {
 
   withRespTec(respTec: NfeRespTec | null): NfeXmlBuilder {
     return new NfeXmlBuilder({ ...this.state, respTec });
+  }
+
+  /** CBS of `gIBSCBS` by year when it comes from the settings (see `nfeCbsRatesByYear`). */
+  withCbsRates(
+    cbsRatesByYear: Readonly<Record<string, string>>,
+  ): NfeXmlBuilder {
+    return new NfeXmlBuilder({ ...this.state, cbsRatesByYear });
   }
 
   /** Required for model 65; ignored (and refused) for model 55. */
@@ -164,6 +173,7 @@ export class NfeXmlBuilder {
       respTec: this.state.respTec,
       tpEmis,
       contingency,
+      cbsRatesByYear: this.state.cbsRatesByYear,
     };
     const infNFe: XmlNode = {
       '@_versao': '4.00',

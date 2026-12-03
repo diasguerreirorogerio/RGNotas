@@ -49,6 +49,7 @@ function context(
     respTec: RESP_TEC,
     tpEmis: 1,
     contingency: null,
+    cbsRatesByYear: {},
     ...overrides,
   };
 }

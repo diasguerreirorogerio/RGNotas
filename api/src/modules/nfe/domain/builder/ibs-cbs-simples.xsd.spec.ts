@@ -35,6 +35,7 @@ const build = (
   tpAmb: 1 | 2 = 2,
   input: NfeInput = INPUT,
   issuedAt = '2026-12-02T10:00:00-03:00',
+  cbsRatesByYear: Record<string, string> = {},
 ) =>
   NfeXmlBuilder.for(buildDraft(input, issuerFixture(issuer), SETTINGS, 'test'))
     .withNumber(1, 10)
@@ -42,6 +43,7 @@ const build = (
     .withIssuedAt(issuedAt)
     .withVerProc('RGNotas 0.0.1')
     .withTpAmb(tpAmb)
+    .withCbsRates(cbsRatesByYear)
     .build();
 
 type Parsed = {
@@ -176,6 +178,55 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
         2,
         INPUT,
         '2027-01-04T10:00:00-03:00',
+      ),
+    ).toThrow(NfeIbsCbsRatesUnknownError);
+  });
+
+  it('2027: IBS 0.05% + 0.05% and the CBS from the settings, and it passes the XSD', async () => {
+    const built = build(
+      { crt: 1, ibsCbsSimples: SIMPLES },
+      2,
+      INPUT,
+      '2027-01-04T10:00:00-03:00',
+      { '2027': '11.2' },
+    );
+    const { det, total } = parse(built.xml).NFe.infNFe;
+    // Item 1: 19.50 -> IBS UF 0.00975 (0.01), IBS Mun 0.00975 (0.01), CBS 2.184 (2.18).
+    expect(det[0].imposto.IBSCBS).toMatchObject({
+      gIBSCBS: {
+        vBC: '19.50',
+        gIBSUF: { pIBSUF: '0.05', vIBSUF: '0.01' },
+        gIBSMun: { pIBSMun: '0.05', vIBSMun: '0.01' },
+        vIBS: '0.02',
+        gCBS: { pCBS: '11.20', vCBS: '2.18' },
+      },
+      gTribSN: {
+        gIBSSN: { pIBSSN: '0.1000', vIBSSN: '0.02' },
+        gCBSSN: { pCBSSN: '0.9000', vCBSSN: '0.18' },
+      },
+    });
+    // Item 2: 99.99 -> 0.05, 0.05 and 11.19888 (11.20).
+    expect(total.IBSCBSTot).toMatchObject({
+      vBCIBSCBS: '119.49',
+      gIBS: {
+        gIBSUF: { vIBSUF: '0.06' },
+        gIBSMun: { vIBSMun: '0.06' },
+        vIBS: '0.12',
+      },
+      gCBS: { vCBS: '13.38' },
+      gTribSN: { vIBSSN: '0.12', vCBSSN: '1.08' },
+    });
+    await passesXsd(built);
+  });
+
+  it('the CBS of 2027 does not serve another year', () => {
+    expect(() =>
+      build(
+        { crt: 1, ibsCbsSimples: SIMPLES },
+        2,
+        INPUT,
+        '2029-01-04T10:00:00-03:00',
+        { '2027': '11.2' },
       ),
     ).toThrow(NfeIbsCbsRatesUnknownError);
   });

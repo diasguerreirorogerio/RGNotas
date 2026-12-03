@@ -55,6 +55,24 @@ export const envSchema = z
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
+    /**
+     * CBS rate (percent, e.g. 11.2) of `gIBSCBS` in the IBS/CBS of the Simples for notes of 2027. The CBS
+     * of 2027 is the reference rate the Senate fixes, less 0.1 point (art. 346 of LC 214/25). Empty means
+     * not published yet: a 2027 note of a company with the switch on is refused at build time.
+     */
+    NFE_GIBSCBS_PCBS_2027: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .trim()
+        .regex(
+          /^\d{1,2}(\.\d{1,4})?$/,
+          'percent with up to 4 decimals, e.g. 11.2',
+        )
+        // A fraction (0.112) instead of a percent would put a CBS a hundred times smaller in the XML.
+        .refine((v) => Number(v) >= 1, 'percent, e.g. 11.2, not a fraction')
+        .optional(),
+    ),
     /** How e-mail leaves: `resend` (Resend-compatible HTTP API, the default) or `smtp` (any SMTP server). */
     EMAIL_TRANSPORT: z.enum(['resend', 'smtp']).default('resend'),
     SMTP_HOST: z.string().trim().optional(),
