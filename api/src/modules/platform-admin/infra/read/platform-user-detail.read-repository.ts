@@ -49,6 +49,13 @@ function toPlan(m: Row): Workspace['plan'] {
     : null;
 }
 
+function toComplimentary(m: Row): Workspace['complimentary'] {
+  const since = iso(m.complimentary_since);
+  const until = iso(m.complimentary_until);
+  if (!since || (until && new Date(until).getTime() <= Date.now())) return null;
+  return { since, until };
+}
+
 function toUsage(u: Row | undefined): Workspace['usage'] {
   if (!u) return null;
   return {
@@ -117,6 +124,7 @@ function toWorkspace(m: Row, userId: string, l: TenantLists): Workspace {
     role: str(m.role),
     isOwn: tenantId === userId,
     plan: toPlan(m),
+    complimentary: toComplimentary(m),
     usage: toUsage(rows(l.usage)[0]),
     avulsoBalance: Number(rows(l.balances)[0]?.balance ?? 0),
     companies: rows(l.companies).map(toCompany),
@@ -160,10 +168,12 @@ export class PlatformUserDetailReadRepository {
     if (!user) return null;
 
     const memberships = await q(
-      `SELECT m.tenant_id, m.role, p.slug AS plan_slug, p.name AS plan_name
+      `SELECT m.tenant_id, m.role, p.slug AS plan_slug, p.name AS plan_name,
+              b.complimentary_since, b.complimentary_until
          FROM ${t('tenant_memberships')} m
          JOIN ${t('tenants')} t ON t.id = m.tenant_id
          LEFT JOIN ${t('plans')} p ON p.id = t.plan_id
+         LEFT JOIN ${t('tenant_billing')} b ON b.tenant_id = m.tenant_id
         WHERE m.auth_user_id = $1 AND m.is_active
         ORDER BY (m.tenant_id = $1) DESC, m.created_at ASC`,
       [userId],

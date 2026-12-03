@@ -18,7 +18,11 @@ import {
   type BillingState,
 } from '../domain/billing.repository';
 import type { BillingPeriodState } from '../domain/billing-period';
-import { calendarPeriod, rollPeriod } from '../domain/billing-policy';
+import {
+  calendarPeriod,
+  hasComplimentaryAccess,
+  rollPeriod,
+} from '../domain/billing-policy';
 function nextMonth(date: Date): Date {
   const result = new Date(date);
   const day = result.getUTCDate();
@@ -96,7 +100,18 @@ export class TypeOrmBillingRepository extends BillingRepository {
       const billing = await this.billing(tenantId);
       const paid = plan.slug !== 'free';
       let { start, end } = calendarPeriod(now);
-      if (paid && billing?.currentPeriodStart && billing.currentPeriodEnd) {
+      // A complimentary plan has no paid period to follow: it renews with the calendar month.
+      const complimentary = hasComplimentaryAccess(
+        billing?.complimentarySince ?? null,
+        billing?.complimentaryUntil ?? null,
+        now,
+      );
+      if (
+        paid &&
+        !complimentary &&
+        billing?.currentPeriodStart &&
+        billing.currentPeriodEnd
+      ) {
         start = billing.currentPeriodStart;
         end = billing.currentPeriodEnd;
         if (now >= end) {
@@ -150,6 +165,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
         paidUntil,
         pendingPlanSlug,
         cancelAtPeriodEnd,
+        complimentarySince,
+        complimentaryUntil,
         currentPeriodStart,
         currentPeriodEnd,
         billingEmail,
@@ -164,6 +181,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
           paidUntil,
           pendingPlanSlug,
           cancelAtPeriodEnd,
+          complimentarySince,
+          complimentaryUntil,
           currentPeriodStart,
           currentPeriodEnd,
           billingEmail,

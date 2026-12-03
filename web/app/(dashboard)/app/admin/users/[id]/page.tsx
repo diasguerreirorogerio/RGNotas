@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/i18n-helpers";
 import { formatBrl, platformAdmin, type PlatformUserDetail, type PlatformWorkspace } from "@/lib/platform-admin";
 import { useApiErrorText, useInvoiceErrorText } from "@/lib/use-api-error";
 import { GrantCreditsButton } from "@/components/admin/grant-credits-button";
+import { PlanGrantButton } from "@/components/admin/plan-grant-button";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -33,6 +34,7 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
   const t = useTranslations("Admin.detail");
   const ts = useTranslations("Invoices.status");
   const tc = useTranslations("Admin.common");
+  const tg = useTranslations("Admin.planGrant");
   const locale = useLocale();
   const billing = useBillingEnabled();
   const invoiceError = useInvoiceErrorText();
@@ -50,12 +52,21 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
           </div>
           <div className="flex flex-wrap items-start gap-3">
             {billing && workspace.isOwn && <GrantCreditsButton tenantId={workspace.tenantId} email={email} onGranted={onGranted} />}
+            {billing && workspace.isOwn && <PlanGrantButton tenantId={workspace.tenantId} email={email} complimentary={workspace.complimentary} onChanged={onGranted} />}
           </div>
         </div>
 
         {billing && (
           <div className="grid gap-4 sm:grid-cols-3">
-            <div><p className="eyebrow">{t("plan")}</p><p>{workspace.plan ? workspace.plan.name : tc("unknown")}</p></div>
+            <div>
+              <p className="eyebrow">{t("plan")}</p>
+              <p>{workspace.plan ? workspace.plan.name : tc("unknown")}</p>
+              {workspace.complimentary && (
+                <p className="text-sm text-text-3">
+                  {workspace.complimentary.until ? tg("badgeUntil", { date: date(workspace.complimentary.until) }) : tg("badge")}
+                </p>
+              )}
+            </div>
             <div>
               <p className="eyebrow">{t("usage")}</p>
               {workspace.usage

@@ -1719,6 +1719,8 @@
     "downgrade": "Fazer downgrade",
     "manage": "Gerenciar cobrança",
     "liveOnly": "Para assinar, alterar seu plano ou gerenciar a cobrança, selecione o ambiente de produção.",
+    "complimentary": "Seu plano foi cedido sem cobrança. Você não precisa assinar.",
+    "complimentaryUntil": "Seu plano foi cedido sem cobrança até {date}. Você não precisa assinar até lá.",
     "allowance": "{count} notas / mês",
     "scheduled": "Mudança para {plan} em {date}",
     "cancelsAtEnd": "Cancela ao fim do período",
@@ -2611,7 +2613,11 @@
     "invitation_email_mismatch": "Entre com o e-mail que recebeu o convite.",
     "invitation_limit_reached": "Há convites pendentes demais. Cancele alguns antes de convidar.",
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
-    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída."
+    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
+    "subscription_active": "Esta conta paga uma assinatura. Cancele a assinatura antes de dar um plano sem cobrança.",
+    "plan_grant_not_found": "Esta conta não tem plano cedido.",
+    "plan_grant_until_invalid": "Escolha uma data depois de hoje.",
+    "plan_invalid": "Escolha um plano pago que esteja à venda."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4677,6 +4683,41 @@
       "errorNotFound": "Este espaço não foi encontrado.",
       "errorGeneric": "Não foi possível dar as notas. Nada foi gravado. Tente de novo."
     },
+    "planGrant": {
+      "title": "Dar plano sem cobrança",
+      "changeButton": "Trocar plano cedido",
+      "revokeTitle": "Encerrar plano cedido",
+      "description": "A conta passa a usar o plano sem pagar. Nenhuma cobrança é gerada, e nenhuma assinatura muda esse plano enquanto ele valer.",
+      "revokeDescription": "A conta volta para o plano Grátis agora. Para continuar com um plano pago, o cliente assina pela página de cobrança.",
+      "plan": "Plano",
+      "until": "Vale até (opcional)",
+      "untilHint": "Deixe em branco para valer até você encerrar. Depois da data, a conta fica sem as notas do plano até assinar ou receber outro plano.",
+      "reason": "Motivo",
+      "reasonHint": "Escreva de 5 a 500 caracteres. Fica só no histórico do admin; o cliente não vê.",
+      "confirm": "Dar o plano {plan} sem cobrança para {email}, sem data para acabar?",
+      "confirmUntil": "Dar o plano {plan} sem cobrança para {email} até {date}?",
+      "confirmRevoke": "Encerrar o plano cedido de {email}? A conta volta para o plano Grátis agora.",
+      "review": "Revisar",
+      "submit": "Dar plano",
+      "submitRevoke": "Encerrar",
+      "submitting": "Enviando...",
+      "success": "Pronto. A conta está no plano {plan} sem cobrança.",
+      "successRevoke": "Pronto. A conta voltou para o plano Grátis.",
+      "cancel": "Cancelar",
+      "back": "Voltar",
+      "errorReason": "O motivo precisa ter de 5 a 500 caracteres.",
+      "errorUntil": "Escolha uma data depois de hoje.",
+      "errorNotFound": "Este espaço não foi encontrado.",
+      "errorGeneric": "Não foi possível mudar o plano. Nada foi gravado. Tente de novo.",
+      "plans": {
+        "solo": "Solo (100 notas por mês)",
+        "equipe": "Equipe (250 notas por mês)",
+        "empresa": "Empresa (600 notas por mês)",
+        "escala": "Escala (1.200 notas por mês)"
+      },
+      "badge": "Sem cobrança",
+      "badgeUntil": "Sem cobrança até {date}"
+    },
     "attention": {
       "title": "Precisa de atenção",
       "staleInvoices": "Notas paradas há mais de 1 hora",
@@ -4705,7 +4746,9 @@
         "user_viewed": "Abriu um usuário",
         "nfe_access_changed": "Mudou a liberação da NF-e",
         "nfce_access_set": "Mudou a liberação da NFC-e",
-        "svc_forced_exit": "Saiu da contingência (SVC)"
+        "svc_forced_exit": "Saiu da contingência (SVC)",
+        "plan_grant": "Deu plano sem cobrança",
+        "plan_grant_revoked": "Encerrou plano cedido"
       },
       "success": "Feito",
       "failure": "Falhou"

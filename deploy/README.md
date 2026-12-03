@@ -22,6 +22,8 @@ From the repository root, run `node scripts/setup-env.mjs` to generate the env f
 
 `PLATFORM_ADMIN_EMAILS` (in `.env`, comma-separated, lowercase, no spaces) lists who can open `/app/admin`. Empty or missing means nobody is admin. The e-mail must be verified, and only a cookie session counts (API keys and MCP never are admin). The list is read at startup: restart the API after changing it. In self-hosted mode the credit grant does not exist.
 
+In cloud mode the admin can also give a workspace a paid plan at no charge (owner, partners): on the user page, **Dar plano sem cobrança** picks the plan, an optional end date and a reason (kept only in the admin history). While the grant lasts, Stripe neither charges for nor changes that plan, and the customer is not offered a checkout. A workspace that still pays a Stripe subscription must cancel it first. **Encerrar plano cedido** takes the workspace back to Free. After the end date the workspace keeps the plan name but has no plan invoices until it subscribes or gets another grant. In self-hosted mode this action does not exist either.
+
 `AUTH_SIGNUP_MODE` (`closed`, `allowlist` or `open`; default `closed` when self-hosted) decides who can create a **new** account; `AUTH_SIGNUP_ALLOWLIST` lists the e-mails or `@domains` for `allowlist`. People who already have an account, e-mails in `PLATFORM_ADMIN_EMAILS` and e-mails with an open invitation always get in, so put your own e-mail in `PLATFORM_ADMIN_EMAILS` before the first login. Both are read at startup.
 
 ## Data cleanup

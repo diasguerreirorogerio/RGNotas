@@ -5,7 +5,7 @@ import { accountNotice } from '@/shared/events/account-notice.events';
 import type { DocumentRef } from '@/modules/fiscal-core/domain/document-type';
 import { BillingRepository } from '../domain/billing.repository';
 import { BillingPeriod, BillingRuleError } from '../domain/billing-period';
-import { hasPaidAccess } from '../domain/billing-policy';
+import { hasPlanAccess } from '../domain/billing-policy';
 
 @Injectable()
 export class BillingUsageService {
@@ -18,11 +18,7 @@ export class BillingUsageService {
   ) {
     return (
       !current.plan.active ||
-      (current.plan.slug !== 'free' &&
-        !hasPaidAccess(
-          current.billing?.stripeStatus ?? null,
-          current.billing?.paidUntil ?? null,
-        ))
+      (current.plan.slug !== 'free' && !hasPlanAccess(current.billing))
     );
   }
   async status(tenantId: string) {

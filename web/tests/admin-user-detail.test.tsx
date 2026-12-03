@@ -16,6 +16,9 @@ vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
   platformAdmin: { user: mocks.user },
 }));
+vi.mock("@/components/admin/plan-grant-button", () => ({
+  PlanGrantButton: (props: { tenantId: string }) => <span>plan-{props.tenantId}</span>,
+}));
 vi.mock("@/components/admin/grant-credits-button", () => ({
   GrantCreditsButton: (props: { tenantId: string; email: string; onGranted: () => void }) => {
     mocks.grantProps(props);
@@ -27,7 +30,7 @@ const t = messages.Admin.detail;
 
 function workspace(over: Partial<PlatformWorkspace> = {}): PlatformWorkspace {
   return {
-    tenantId: "t-own", role: "owner", isOwn: true, plan: { slug: "pro", name: "Pro Plan" },
+    tenantId: "t-own", role: "owner", isOwn: true, plan: { slug: "pro", name: "Pro Plan" }, complimentary: null,
     usage: { included: 100, authorized: 40, reserved: 2, periodEnd: "2026-12-01T00:00:00Z" }, avulsoBalance: 7,
     companies: [{ id: "c1", taxId: "12345678000190", legalName: "Acme Ltda", municipalityCode: "3550308", environment: "live", certificateValidUntil: "2027-03-10T00:00:00Z" }],
     recentInvoices: [{ id: "i1", status: "rejected", amount: 150.5, environment: "live", lastErrorCode: "CODE_X", createdAt: "2026-11-20T10:00:00Z" }],
@@ -93,6 +96,14 @@ describe("admin user detail page", () => {
     await waitFor(() => expect(mocks.user).toHaveBeenCalledTimes(2));
   });
 
+  it("mostra o plano cedido sem cobrança e o botão de plano no workspace próprio", async () => {
+    mocks.user.mockResolvedValue(detail([workspace({ complimentary: { since: "2026-12-01T00:00:00Z", until: null } })]));
+    setup();
+    await screen.findByText("ana@example.com");
+    expect(screen.getByText(messages.Admin.planGrant.badge)).toBeTruthy();
+    expect(screen.getByText("plan-t-own")).toBeTruthy();
+  });
+
   it("404 mostra Admin.common.notFound", async () => {
     mocks.user.mockRejectedValue(new ApiError(404, "nope", "RESOURCE_NOT_FOUND"));
     setup();
@@ -108,6 +119,7 @@ describe("admin user detail page", () => {
     expect(screen.queryByText("Pro Plan")).toBeNull();
     expect(screen.queryByText(t.balance)).toBeNull();
     expect(screen.queryByText(/grant-/)).toBeNull();
+    expect(screen.queryByText(/plan-t-own/)).toBeNull();
     expect(screen.getByText("Acme Ltda")).toBeTruthy();
   });
 });

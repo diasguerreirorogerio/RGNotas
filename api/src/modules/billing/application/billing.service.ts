@@ -9,7 +9,11 @@ import {
   type ProviderSubscription,
 } from '../domain/billing-provider.port';
 import { subscriptionDecision } from '../domain/subscription-policy';
-import { hasPaidAccess } from '../domain/billing-policy';
+import {
+  hasComplimentaryAccess,
+  hasPaidAccess,
+  hasPlanAccess,
+} from '../domain/billing-policy';
 import { BillingRuleError } from '../domain/billing-period';
 import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
@@ -182,11 +186,8 @@ export class BillingService {
     // must be able to buy one, whatever its old subscription still says.
     const { plan } = await this.repository.current(tenantId);
     if (!(PAID_PLAN_SLUGS as string[]).includes(plan.slug)) return false;
-    const billing = await this.repository.billing(tenantId);
-    return hasPaidAccess(
-      billing?.stripeStatus ?? null,
-      billing?.paidUntil ?? null,
-    );
+    // A complimentary plan counts too: the account must not be offered a checkout on top of it.
+    return hasPlanAccess(await this.repository.billing(tenantId));
   }
 
   async changePlan(tenantId: string, slug: string) {
@@ -351,7 +352,18 @@ export class BillingService {
     const tenant = await this.repository.current(tenantId);
     const decision = subscriptionDecision(tenant.plan.slug, sub);
     const entitledPlan = await this.repository.plan(decision.planSlug);
-    const planChanged = !!entitledPlan && entitledPlan.id !== tenant.plan.id;
+    // A plan granted by the platform admin wins over Stripe until it ends or is revoked.
+    const complimentary = hasComplimentaryAccess(
+      billing.complimentarySince,
+      billing.complimentaryUntil,
+    );
+    if (complimentary)
+      this.logger.warn({
+        event: 'stripe_subscription_on_complimentary_plan',
+        subscriptionId: sub.id,
+      });
+    const planChanged =
+      !complimentary && !!entitledPlan && entitledPlan.id !== tenant.plan.id;
     if (entitledPlan && planChanged)
       await this.repository.setPlan(tenantId, entitledPlan.id);
     await this.repository.saveBilling(tenantId, {
@@ -376,7 +388,7 @@ export class BillingService {
         metadata: { from: tenant.plan.slug, to: entitledPlan.slug },
       });
     // Snapshot the purchased allowance once. Later catalog changes do not reprice past use.
-    if (decision.purchased) {
+    if (decision.purchased && !complimentary) {
       const { period } = await this.repository.current(tenantId);
       if (period.authorized === 0 && period.reserved === 0) {
         period.included = sub.included;

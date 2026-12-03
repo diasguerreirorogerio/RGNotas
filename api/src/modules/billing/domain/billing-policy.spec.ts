@@ -1,7 +1,9 @@
 import {
   addUtcMonths,
   rollPeriod,
+  hasComplimentaryAccess,
   hasPaidAccess,
+  hasPlanAccess,
   PAYMENT_GRACE_MS,
   usageSummary,
 } from './billing-policy';
@@ -76,5 +78,49 @@ describe('monthly billing policy', () => {
     expect(
       rollPeriod(start, end, new Date('2026-02-10T00:00:00Z'), lapsed),
     ).toEqual({ start, end });
+  });
+});
+
+describe('complimentary plan access', () => {
+  const now = new Date('2026-12-03T12:00:00Z');
+  const before = new Date('2026-11-01T00:00:00Z');
+  const after = new Date('2027-01-01T00:00:00Z');
+  const none = { stripeStatus: null, paidUntil: null };
+
+  it('lasts while there is no end date, or until it', () => {
+    expect(hasComplimentaryAccess(before, null, now)).toBe(true);
+    expect(hasComplimentaryAccess(before, after, now)).toBe(true);
+    expect(hasComplimentaryAccess(before, before, now)).toBe(false);
+    expect(hasComplimentaryAccess(null, null, now)).toBe(false);
+  });
+
+  it('gives plan access without a Stripe payment', () => {
+    expect(
+      hasPlanAccess(
+        { ...none, complimentarySince: before, complimentaryUntil: null },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      hasPlanAccess(
+        { ...none, complimentarySince: null, complimentaryUntil: null },
+        now,
+      ),
+    ).toBe(false);
+    expect(hasPlanAccess(null, now)).toBe(false);
+  });
+
+  it('keeps the paid access rule for a paying account', () => {
+    expect(
+      hasPlanAccess(
+        {
+          stripeStatus: 'active',
+          paidUntil: after,
+          complimentarySince: null,
+          complimentaryUntil: null,
+        },
+        now,
+      ),
+    ).toBe(true);
   });
 });

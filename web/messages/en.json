@@ -1719,6 +1719,8 @@
     "downgrade": "Downgrade",
     "manage": "Manage billing",
     "liveOnly": "To subscribe, change your plan or manage billing, switch to the production environment.",
+    "complimentary": "Your plan was given at no charge. You do not need to subscribe.",
+    "complimentaryUntil": "Your plan was given at no charge until {date}. You do not need to subscribe until then.",
     "allowance": "{count} invoices / month",
     "scheduled": "Switching to {plan} on {date}",
     "cancelsAtEnd": "Cancels at the end of the period",
@@ -2611,7 +2613,11 @@
     "invitation_email_mismatch": "Sign in with the e-mail that received the invitation.",
     "invitation_limit_reached": "Too many pending invitations. Cancel some before inviting.",
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
-    "invoice_not_substitutable": "Only an authorized invoice can be substituted."
+    "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
+    "subscription_active": "This account pays a subscription. Cancel it before giving a plan at no charge.",
+    "plan_grant_not_found": "This account has no given plan.",
+    "plan_grant_until_invalid": "Choose a date after today.",
+    "plan_invalid": "Choose a paid plan that is on sale."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4677,6 +4683,41 @@
       "errorNotFound": "This workspace was not found.",
       "errorGeneric": "Could not give the invoices. Nothing was saved. Try again."
     },
+    "planGrant": {
+      "title": "Give a plan at no charge",
+      "changeButton": "Change the given plan",
+      "revokeTitle": "End the given plan",
+      "description": "The account uses the plan without paying. No charge is made, and no subscription changes this plan while it lasts.",
+      "revokeDescription": "The account goes back to the Free plan now. To keep a paid plan, the customer subscribes on the billing page.",
+      "plan": "Plan",
+      "until": "Valid until (optional)",
+      "untilHint": "Leave it blank to keep it until you end it. After the date, the account has no plan invoices until it subscribes or gets another plan.",
+      "reason": "Reason",
+      "reasonHint": "Write 5 to 500 characters. It stays only in the admin history; the customer does not see it.",
+      "confirm": "Give the {plan} plan at no charge to {email}, with no end date?",
+      "confirmUntil": "Give the {plan} plan at no charge to {email} until {date}?",
+      "confirmRevoke": "End the given plan of {email}? The account goes back to the Free plan now.",
+      "review": "Review",
+      "submit": "Give plan",
+      "submitRevoke": "End",
+      "submitting": "Sending...",
+      "success": "Done. The account is on the {plan} plan at no charge.",
+      "successRevoke": "Done. The account is back on the Free plan.",
+      "cancel": "Cancel",
+      "back": "Back",
+      "errorReason": "The reason must have 5 to 500 characters.",
+      "errorUntil": "Choose a date after today.",
+      "errorNotFound": "This workspace was not found.",
+      "errorGeneric": "The plan could not be changed. Nothing was saved. Try again.",
+      "plans": {
+        "solo": "Solo (100 invoices a month)",
+        "equipe": "Team (250 invoices a month)",
+        "empresa": "Business (600 invoices a month)",
+        "escala": "Scale (1,200 invoices a month)"
+      },
+      "badge": "No charge",
+      "badgeUntil": "No charge until {date}"
+    },
     "attention": {
       "title": "Needs attention",
       "staleInvoices": "Invoices stuck for over 1 hour",
@@ -4705,7 +4746,9 @@
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
         "nfce_access_set": "Changed NFC-e release",
-        "svc_forced_exit": "Left the SVC contingency"
+        "svc_forced_exit": "Left the SVC contingency",
+        "plan_grant": "Gave a plan at no charge",
+        "plan_grant_revoked": "Ended a given plan"
       },
       "success": "Done",
       "failure": "Failed"

@@ -28,6 +28,9 @@ export interface BillingState {
   paidUntil: Date | null;
   pendingPlanSlug: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Plan granted by the platform admin without a charge (see `hasComplimentaryAccess`). */
+  complimentarySince: Date | null;
+  complimentaryUntil: Date | null;
   currentPeriodStart: Date | null;
   currentPeriodEnd: Date | null;
   billingEmail: string | null;

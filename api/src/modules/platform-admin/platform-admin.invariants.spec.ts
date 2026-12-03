@@ -63,21 +63,30 @@ describe('platform-admin invariants (source scan)', () => {
     }
   });
 
-  it('só o módulo de concessão usa runAsPlatformAdminOnTenant ou o CreditsService', () => {
+  it('só a concessão de notas usa o CreditsService, e só as concessões escrevem na conta', () => {
     const grantFiles = new Set([
       'platform-credit-grant.module.ts',
       'platform-credit-grant.service.ts',
     ]);
     const offenders = adminSources.filter(
       (f) =>
-        /runAsPlatformAdminOnTenant|CreditsService|CreditsModule/.test(
-          code(f),
-        ) && !grantFiles.has(f.split('/').pop() as string),
+        /CreditsService|CreditsModule/.test(code(f)) &&
+        !grantFiles.has(f.split('/').pop() as string),
     );
     expect(offenders.map(rel)).toEqual([]);
+    const writers = new Set([
+      'platform-credit-grant.service.ts',
+      'platform-plan-grant.service.ts',
+    ]);
+    const tenantWriters = adminSources.filter(
+      (f) =>
+        /runAsPlatformAdminOnTenant/.test(code(f)) &&
+        !writers.has(f.split('/').pop() as string),
+    );
+    expect(tenantWriters.map(rel)).toEqual([]);
   });
 
-  it('fora do admin, runAsPlatformAdminOnTenant só existe na definição, e na concessão', () => {
+  it('fora do admin, runAsPlatformAdminOnTenant só existe na definição, e nas concessões', () => {
     const users = walk(SRC)
       .filter((f) => f.endsWith('.ts') && !isSpec(f))
       .filter((f) => /runAsPlatformAdminOnTenant/.test(code(f)))
@@ -86,6 +95,7 @@ describe('platform-admin invariants (source scan)', () => {
     expect(users).toEqual([
       'infra/persistence/typeorm/tenant-context.storage.ts',
       'modules/platform-admin/application/platform-credit-grant.service.ts',
+      'modules/platform-admin/application/platform-plan-grant.service.ts',
     ]);
   });
 
@@ -150,6 +160,7 @@ describe('route table invariant', () => {
       'PlatformContingencyController',
       'PlatformCreditGrantController',
       'PlatformOverviewController',
+      'PlatformPlanGrantController',
       'PlatformUserDetailController',
       'PlatformUsersController',
     ]);

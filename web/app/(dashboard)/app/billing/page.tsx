@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n-helpers";
 import posthog from "posthog-js";
 import { ApiError, billing as billingApi, type CheckoutPlan } from "@/lib/api";
 import type { BillingPlan } from "@/lib/types";
@@ -121,6 +122,11 @@ export default function BillingPage() {
       {header}
 
       {!billingEnabled && <p role="status" className="banner banner-info">{t("liveOnly")}</p>}
+      {sub.complimentary && (
+        <p role="status" className="banner banner-info">
+          {sub.complimentaryUntil ? t("complimentaryUntil", { date: formatDate(sub.complimentaryUntil, locale) }) : t("complimentary")}
+        </p>
+      )}
 
       <BillingSummary
         billing={billing}
