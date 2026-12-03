@@ -55,9 +55,19 @@ export function parseStatementDate(raw: string): string | null {
 const lineRef = (line: string) =>
   'h' + createHash('sha256').update(line).digest('hex').slice(0, 24);
 
+/** The value after `<TAG>` up to the next tag or line end (OFX 1.x leaves tags open). */
 function ofxTag(block: string, tag: string): string {
-  const m = new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i').exec(block);
-  return m ? m[1].trim() : '';
+  // Tags are upper case in the standard; some banks write them in lower case.
+  let open = `<${tag}>`;
+  let at = block.indexOf(open);
+  if (at < 0) {
+    open = open.toLowerCase();
+    at = block.indexOf(open);
+  }
+  if (at < 0) return '';
+  const rest = block.slice(at + open.length);
+  const end = rest.search(/[<\r\n]/);
+  return (end < 0 ? rest : rest.slice(0, end)).trim();
 }
 
 function parseOfx(text: string): StatementCredit[] {
