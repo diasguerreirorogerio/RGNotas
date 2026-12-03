@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CreditsModule } from '@/modules/credits/credits.module';
 import { WooviClient } from '@/infra/external/woovi/woovi.client';
@@ -22,6 +21,8 @@ import { BillingService } from './application/billing.service';
 import { BillingProvider } from './domain/billing-provider.port';
 import { StripeGateway } from '@/infra/external/stripe/stripe.gateway';
 import { StripeBillingAdapter } from '@/infra/external/stripe/stripe-billing.adapter';
+import { PaymentSettingsModule } from '@/modules/payment-settings/payment-settings.module';
+import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 
 @Module({
@@ -29,6 +30,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     BillingUsageModule,
     CreditsModule,
     EmailModule,
+    PaymentSettingsModule,
     TypeOrmModule.forFeature([PaymentIntentOrmEntity]),
   ],
   providers: [
@@ -38,10 +40,11 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     { provide: BillingProvider, useExisting: StripeBillingAdapter },
     BillingService,
     {
+      // Live view: Admin → Cobrança changes reach the client and the webhook without a restart.
       provide: WOOVI_CONFIG,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
-        config.getOrThrow<WooviConfig>('woovi'),
+      inject: [PaymentSettingsService],
+      useFactory: (settings: PaymentSettingsService): WooviConfig =>
+        settings.woovi,
     },
     {
       provide: WooviClient,

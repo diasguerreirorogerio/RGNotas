@@ -1,4 +1,4 @@
-import { ConfigService } from '@nestjs/config';
+import { fixedPaymentSettings } from '@/modules/payment-settings/application/payment-settings.testing';
 import Stripe from 'stripe';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { StripeGateway, BILLING_API_VERSION } from './stripe.gateway';
@@ -22,7 +22,7 @@ describe('Stripe billing adapter', () => {
       apiVersion: BILLING_API_VERSION,
     });
     const adapter = new StripeBillingAdapter(
-      new StripeGateway(new ConfigService({ stripe: configuration() })),
+      new StripeGateway(fixedPaymentSettings({ stripe: configuration() })),
       new PricingService(),
     );
     const payload = JSON.stringify({
@@ -61,7 +61,7 @@ describe('Stripe billing adapter', () => {
       apiVersion: BILLING_API_VERSION,
     });
     const adapter = new StripeBillingAdapter(
-      new StripeGateway(new ConfigService({ stripe: configuration() })),
+      new StripeGateway(fixedPaymentSettings({ stripe: configuration() })),
       new PricingService(),
     );
     const event = (payment_status: string) =>
@@ -104,7 +104,7 @@ describe('Stripe billing adapter', () => {
       apiVersion: BILLING_API_VERSION,
     });
     const adapter = new StripeBillingAdapter(
-      new StripeGateway(new ConfigService({ stripe: configuration() })),
+      new StripeGateway(fixedPaymentSettings({ stripe: configuration() })),
       new PricingService(),
     );
     const verify = (type: string, object: Record<string, unknown>) => {
@@ -288,6 +288,7 @@ describe('Stripe billing adapter', () => {
     const adapter = new StripeBillingAdapter(
       {
         config,
+        displayName: 'RGNotas',
         stripe: {
           prices: { list: prices },
           checkout: { sessions: { create } },
@@ -330,7 +331,7 @@ describe('Stripe billing adapter', () => {
         apiVersion: BILLING_API_VERSION,
       });
       const adapter = new StripeBillingAdapter(
-        new StripeGateway(new ConfigService({ stripe: configuration() })),
+        new StripeGateway(fixedPaymentSettings({ stripe: configuration() })),
         new PricingService(),
       );
       const payload = JSON.stringify({
@@ -371,7 +372,7 @@ describe('Stripe billing adapter', () => {
   });
   it('disables API access cleanly when billing credentials are missing', () => {
     const gateway = new StripeGateway(
-      new ConfigService({ stripe: { enabled: true, secretKey: '' } }),
+      fixedPaymentSettings({ stripe: { enabled: true, secretKey: '' } }),
     );
     expect(gateway.enabled).toBe(false);
     expect(() => gateway.stripe).toThrow('not configured');

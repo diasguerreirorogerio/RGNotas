@@ -1,0 +1,49 @@
+import { Column, Entity, PrimaryColumn } from 'typeorm';
+
+/** Instance-wide payment settings (one row, id 1). Global like `nfe_contingency_states`: no RLS. */
+@Entity('platform_payment_settings')
+export class PlatformPaymentSettingsOrmEntity {
+  @PrimaryColumn({ type: 'smallint' }) id!: number;
+  @Column({ name: 'stripe_enabled', type: 'boolean', nullable: true })
+  stripeEnabled!: boolean | null;
+  @Column({ name: 'stripe_secret_key_enc', type: 'text', nullable: true })
+  stripeSecretKeyEnc!: string | null;
+  @Column({ name: 'stripe_webhook_secret_enc', type: 'text', nullable: true })
+  stripeWebhookSecretEnc!: string | null;
+  @Column({
+    name: 'stripe_portal_configuration_id',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  stripePortalConfigurationId!: string | null;
+  @Column({
+    name: 'stripe_webhook_endpoint_id',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  stripeWebhookEndpointId!: string | null;
+  @Column({ name: 'woovi_enabled', type: 'boolean', nullable: true })
+  wooviEnabled!: boolean | null;
+  @Column({ name: 'woovi_app_id_enc', type: 'text', nullable: true })
+  wooviAppIdEnc!: string | null;
+  @Column({ name: 'woovi_webhook_token_enc', type: 'text', nullable: true })
+  wooviWebhookTokenEnc!: string | null;
+  @Column({
+    name: 'checkout_display_name',
+    type: 'varchar',
+    length: 60,
+    nullable: true,
+  })
+  checkoutDisplayName!: string | null;
+  @Column({ name: 'updated_at', type: 'timestamptz', nullable: true })
+  updatedAt!: Date | null;
+  @Column({
+    name: 'updated_by_email',
+    type: 'varchar',
+    length: 320,
+    nullable: true,
+  })
+  updatedByEmail!: string | null;
+}

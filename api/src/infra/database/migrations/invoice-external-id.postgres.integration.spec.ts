@@ -84,7 +84,8 @@ describePostgres('invoice externalId indexes', () => {
   });
 
   it('down then up again: the indexes go and come back', async () => {
-    // Newest first: the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    // Newest first: the payment settings, the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
