@@ -141,15 +141,15 @@ Conferido no portal da NFS-e em 03/12/2026:
 - A página de Produção Restrita ainda traz o pacote **"Esquemas XSD Produção Restrita 20261124"** (o mesmo de `vendor/open-nfse/schemas/1.01-prodrest-20261124`). A página "Documentação Atual (Produção)" ainda traz o pacote v1.01 de 09/02/2026 (NT 004). Não saiu XSD de produção da NT 009 nem XSD da release 3 ou 4.
 - Os testes do layout `nt009-r1` na lib passam contra o XSD 20261124, inclusive a DPS do Simples/MEI sem o grupo `IBSCBS` (`vendor/open-nfse/src/nfse/layout-nt009.test.ts`).
 
-O que falta é uma nota **autorizada pela Sefin** no layout `nt009-r1`. Com `FISCAL_DPS_LAYOUT=auto`, a nota de teste (ambiente de teste do painel ou chave `rgnotas_test_`) vai para a Produção Restrita no `nt009-r1`, e a produção continua no `rtc-v1.01` até a 00:00 de 07/12/2026. Assim dá para testar sem mudar nada na produção antes da virada.
+O que falta é uma nota **autorizada pela Sefin** no layout `nt009-r1`. Com `FISCAL_DPS_LAYOUT=auto`, a nota de teste (ambiente de teste do painel ou chave `rgnotas_test_`) vai para a Produção Restrita no `nt009-r1`, e a produção continua no `rtc-v1.01` até o instante de `FISCAL_NT009_CUTOVER_AT`. **Decisão do dono (03/12/2026): não emitir em produção no layout novo durante o teste.** Por isso o teste adia o corte para uma data distante; a produção só muda quando o dono trocar essa data.
 
 Roteiro (feito pelo dono, na VPS e no painel):
 
-1. Na VPS, mudar no `.env` da API `FISCAL_DPS_LAYOUT=auto` (manter `FISCAL_NT009_CUTOVER_AT` no padrão) e recriar `api` e `worker`. Essa mudança não vai para o repositório.
+1. Na VPS, mudar no `.env` da API `FISCAL_DPS_LAYOUT=auto` e `FISCAL_NT009_CUTOVER_AT=2027-01-01T00:00:00-03:00` e recriar `api` e `worker`. Essa mudança não vai para o repositório.
 2. No painel, trocar para o ambiente **Teste**. A empresa do ambiente de teste é separada da de produção e precisa do certificado A1 enviado nela.
 3. Emitir uma NFS-e de teste de valor baixo, com tomador CNPJ e o código de serviço padrão da empresa.
 4. Resultado esperado: nota autorizada, chave de 50 posições, XML com a DPS `versao="1.01"` e `indDest` dentro de `infDPS`. Guardar o XML autorizado (sem dados de clientes reais) como fixture e registrar a data e o resultado em [`homologation.md`](homologation.md).
 5. Cancelar a nota de teste, para provar também o evento no layout novo.
-6. Se a nota for autorizada, deixar `auto`: a produção vira para `nt009-r1` sozinha à 00:00 de 07/12/2026. Se for rejeitada, voltar para `FISCAL_DPS_LAYOUT=rtc-v1.01`, recriar `api` e `worker` e trazer o código e a mensagem da rejeição.
+6. Se a nota for autorizada, o dono decide quando a produção troca de layout, ajustando `FISCAL_NT009_CUTOVER_AT` (por exemplo, para o dia seguinte à virada da Sefin). Se for rejeitada, voltar para `FISCAL_DPS_LAYOUT=rtc-v1.01`, recriar `api` e `worker` e trazer o código e a mensagem da rejeição.
 
 Se o teste não for feito até 07/12, manter `rtc-v1.01`. O portal não diz até quando a produção aceita o layout da NT 004 depois da virada, então isso tem que ser acompanhado.
