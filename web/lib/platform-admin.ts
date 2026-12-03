@@ -66,6 +66,8 @@ export interface PlatformPaymentSettings {
     appId: { source: SecretSource; last4: string | null };
     webhookToken: { source: SecretSource };
   };
+  /** Static Pix on the admin's own key (Nubank or any bank). `ready`: on and complete, customers see it. */
+  pixKey: { enabled: boolean; ready: boolean; key: string | null; name: string | null; city: string | null };
   checkoutDisplayName: string;
   updatedAt: string | null; updatedByEmail: string | null;
   webhookUrls: { stripe: string | null; woovi: string | null };
@@ -74,6 +76,19 @@ export interface PlatformPaymentSettings {
 export interface PaymentSettingsBody {
   stripeEnabled?: boolean; stripeSecretKey?: string; stripeWebhookSecret?: string; stripePortalConfigurationId?: string;
   wooviEnabled?: boolean; wooviAppId?: string; wooviWebhookToken?: string; checkoutDisplayName?: string;
+  pixKeyEnabled?: boolean; pixKey?: string; pixKeyName?: string; pixKeyCity?: string;
+}
+/** A static Pix to the admin's key. Mirrors `PlatformPixKeyPayment` of the API contract. */
+export interface PlatformPixKeyPayment {
+  id: string; tenantId: string; userId: string; email: string | null;
+  kind: "plan" | "avulso"; planSlug: string | null; cycle: "monthly" | "annual" | null; units: number | null;
+  amountCents: number; txid: string; status: "pending" | "expired" | "paid" | "cancelled";
+  createdAt: string; expiresAt: string | null; paidAt: string | null;
+}
+export interface StatementCredit { ref: string; date: string; amountCents: number; description: string }
+export interface StatementReview {
+  credits: number;
+  matches: ({ paymentId: string; status: "matched"; byTxid: boolean; credit: StatementCredit } | { paymentId: string; status: "ambiguous"; credits: StatementCredit[] })[];
 }
 export interface StripeCheckResult {
   account: { id: string; name: string | null; live: boolean };
@@ -128,6 +143,15 @@ export const platformAdmin = {
   checkWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/check", { method: "POST" })),
   /** Registers the Pix webhooks in the Woovi account with a new token (saved encrypted). */
   provisionWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/provision", { method: "POST" })),
+  pixKeyPayments: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPixKeyPayment[]>>("/platform/payment-settings/pix-key/payments", { signal })),
+  /** Delivers the plan or the notes. `statementRef`: the statement entry that shows the money. */
+  confirmPixKey: async (id: string, statementRef?: string) =>
+    unwrap(await request<Envelope<{ id: string; status: "paid" }>>(`/platform/payment-settings/pix-key/payments/${idPath(id)}/confirm`, { method: "POST", body: JSON.stringify(statementRef ? { statementRef } : {}) })),
+  rejectPixKey: async (id: string) =>
+    unwrap(await request<Envelope<{ id: string; status: "cancelled" }>>(`/platform/payment-settings/pix-key/payments/${idPath(id)}/reject`, { method: "POST" })),
+  /** Reads an OFX or CSV statement and proposes matches; confirms nothing. */
+  reviewStatement: async (content: string) =>
+    unwrap(await request<Envelope<StatementReview>>("/platform/payment-settings/pix-key/statement", { method: "POST", body: JSON.stringify({ content }) })),
   /** The UFs whose NF-e is in the SVC (contingency) right now. */
   svcStates: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSvcState[]>>("/platform/contingency", { signal })),
   /** Takes one UF out of the SVC by hand. The reason is kept in the audit trail. */

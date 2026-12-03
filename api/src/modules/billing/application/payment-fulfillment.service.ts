@@ -39,7 +39,9 @@ export class PaymentFulfillmentService {
       if (granted.creditsGranted > 0) await this.confirmed(intent);
       return;
     }
-    await this.activatePlan(intent.tenantId, intent.planSlug!, intent.cycle!);
+    await this.activatePlan(intent.tenantId, intent.planSlug!, intent.cycle!, {
+      extend: intent.provider === 'pix_key',
+    });
     await this.confirmed(intent);
   }
 
@@ -60,10 +62,15 @@ export class PaymentFulfillmentService {
     });
   }
 
+  /**
+   * `extend`: a renewal paid ahead (static Pix) adds the period after the one still running, so
+   * paying a few days early loses nothing.
+   */
   async activatePlan(
     tenantId: string,
     planSlug: string,
     cycle: BillingCycle,
+    options: { extend?: boolean } = {},
   ): Promise<void> {
     const plan = await this.billing.plan(planSlug);
     if (!plan) throw new Error(`Unknown plan ${planSlug}`);
@@ -71,12 +78,19 @@ export class PaymentFulfillmentService {
     let from: string | null = null;
     await this.billing.locked(tenantId, async () => {
       from = (await this.billing.current(tenantId)).plan.slug;
+      const running = options.extend
+        ? (await this.billing.billing(tenantId))?.paidUntil
+        : null;
+      const base =
+        from === plan.slug && running && running.getTime() > now.getTime()
+          ? running
+          : now;
       await this.billing.setPlan(tenantId, plan.id);
       await this.billing.saveBilling(tenantId, {
         // Entitlement now comes from this payment; a stale Stripe subscription must not overwrite it.
         stripeSubscriptionId: null,
         stripeStatus: 'active',
-        paidUntil: addUtcMonths(now, cycle === 'annual' ? 12 : 1),
+        paidUntil: addUtcMonths(base, cycle === 'annual' ? 12 : 1),
         currentPeriodStart: now,
         currentPeriodEnd: addUtcMonths(now, 1),
         pendingPlanSlug: null,

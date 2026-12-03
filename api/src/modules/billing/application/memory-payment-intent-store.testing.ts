@@ -2,6 +2,8 @@ import {
   PaymentIntentStore,
   type PaymentIntent,
   type PaymentIntentStatus,
+  type PaymentProvider,
+  type PixCheckout,
 } from '../domain/payment-intent';
 
 /** In-memory PaymentIntentStore for unit tests. */
@@ -64,13 +66,35 @@ export class MemoryPaymentIntentStore extends PaymentIntentStore {
     this.rows.push({ ...intent });
     return Promise.resolve();
   }
-  markPaid(id: string, paidAt: Date) {
+  markPaid(id: string, paidAt: Date, checkout?: PixCheckout | null) {
     const row = this.rows.find((r) => r.id === id)!;
     if (!['pending', 'authorized', 'expired'].includes(row.status))
       return Promise.resolve(false);
     row.status = 'paid';
     row.paidAt = paidAt;
+    if (checkout !== undefined) row.checkout = checkout;
     return Promise.resolve(true);
+  }
+  findAnyById(id: string) {
+    return Promise.resolve(this.rows.find((r) => r.id === id) ?? null);
+  }
+  listByProvider(
+    provider: PaymentProvider,
+    statuses: PaymentIntentStatus[],
+    since: Date,
+    limit: number,
+  ) {
+    return Promise.resolve(
+      this.rows
+        .filter(
+          (r) =>
+            r.provider === provider &&
+            statuses.includes(r.status) &&
+            r.createdAt.getTime() >= since.getTime(),
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit),
+    );
   }
   setStatus(
     id: string,

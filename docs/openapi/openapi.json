@@ -11395,6 +11395,26 @@
       },
       "BillingPlan": {
         "properties": {
+          "payment_methods": {
+            "properties": {
+              "card": {
+                "type": "boolean"
+              },
+              "pix": {
+                "type": "boolean"
+              },
+              "pix_key": {
+                "description": "Static Pix QR to the account key: confirmed by the platform, usually within a business day.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "pix",
+              "card",
+              "pix_key"
+            ],
+            "type": "object"
+          },
           "plan": {
             "properties": {
               "daily_limit": {
@@ -11567,6 +11587,7 @@
           }
         },
         "required": [
+          "payment_methods",
           "plan",
           "subscription",
           "usage"

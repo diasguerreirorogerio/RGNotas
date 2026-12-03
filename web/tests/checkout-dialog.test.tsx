@@ -16,7 +16,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/checkout-dialog";
 import { ApiError } from "@/lib/api";
 
-const open = (target: CheckoutTarget, redirect = vi.fn(), extra: { onPaid?: () => void; pollMs?: number; onError?: (c: unknown) => void; resume?: { brCode: string | null; paymentLinkUrl: string } } = {}) =>
+const open = (target: CheckoutTarget, redirect = vi.fn(), extra: { onPaid?: () => void; pollMs?: number; onError?: (c: unknown) => void; resume?: { brCode: string | null; paymentLinkUrl: string }; methods?: { pix: boolean; card: boolean; pix_key: boolean } } = {}) =>
   render(
     <NextIntlClientProvider locale="pt" messages={pt}>
       <CheckoutDialog target={target} onClose={() => {}} onError={() => {}} redirect={redirect} {...extra} />
@@ -269,5 +269,39 @@ describe("CheckoutDialog", () => {
     expect(await screen.findByText("Pagamento confirmado")).toBeTruthy();
     expect(paymentStatus).toHaveBeenCalledWith("contract-1", expect.anything());
     expect(onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  describe("static Pix to the platform key (pix_key)", () => {
+    const methods = { pix: true, card: true, pix_key: true };
+
+    it("is a third choice only when offered, with no payer form", async () => {
+      open({ kind: "plan", slug: "solo", cycle: "monthly" }, vi.fn(), { methods });
+      expect(screen.getByTestId("method-pix_key")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("method-pix_key"));
+      expect(screen.queryByText("Nome completo ou razão social")).toBeNull();
+      cleanup();
+      open({ kind: "avulso", units: 5 });
+      expect(screen.queryByTestId("method-pix_key")).toBeNull();
+    });
+
+    it("hides what the server does not offer", () => {
+      open({ kind: "avulso", units: 5 }, vi.fn(), { methods: { pix: false, card: false, pix_key: true } });
+      expect(screen.getByTestId("method-pix_key").getAttribute("aria-checked")).toBe("true");
+      expect(screen.queryByTestId("method-pix")).toBeNull();
+      expect(screen.queryByTestId("method-card")).toBeNull();
+    });
+
+    it("shows the QR with the exact amount, explains the check and has no countdown or link", async () => {
+      purchase.mockResolvedValue({ method: "pix", brCode: "00020126330014br.gov.bcb.pix", qrCodeImage: null, paymentLinkUrl: "", expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(), paymentId: "pk-1", static: true, txid: "ABC", amountCents: 989 });
+      open({ kind: "avulso", units: 10 }, vi.fn(), { methods: { pix: false, card: false, pix_key: true } });
+      await proceed();
+      await screen.findByTestId("pix-static-note");
+      expect(purchase).toHaveBeenCalledWith({ kind: "avulso", units: 10, method: "pix_key", customer: undefined }, expect.any(String));
+      expect(screen.getByText("R$ 9,89")).toBeTruthy();
+      expect(screen.getByTestId("pix-static-note").textContent).toContain("R$ 0,01");
+      expect(screen.getByText("Aguardando a conferência do pagamento…")).toBeTruthy();
+      expect(screen.queryByText(/Expira em/)).toBeNull();
+      expect(screen.queryByText("Abrir link de pagamento")).toBeNull();
+    });
   });
 });

@@ -541,7 +541,7 @@ export interface PaymentRecord {
   cycle: "monthly" | "annual" | null;
   units: number | null;
   amountCents: number;
-  provider: "woovi" | "stripe";
+  provider: "woovi" | "stripe" | "pix_key";
   paidAt: string | null;
 }
 
@@ -563,6 +563,8 @@ export interface BillingSubscription {
 }
 
 export interface BillingPlan {
+  /** Ways to pay offered now; `pix_key` is a static QR the platform confirms. */
+  paymentMethods: { pix: boolean; card: boolean; pix_key: boolean };
   slug: string;
   name: string;
   monthlyPriceCents: number;

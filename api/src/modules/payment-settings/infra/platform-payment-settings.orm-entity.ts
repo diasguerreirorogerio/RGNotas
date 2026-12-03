@@ -37,6 +37,14 @@ export class PlatformPaymentSettingsOrmEntity {
     nullable: true,
   })
   checkoutDisplayName!: string | null;
+  @Column({ name: 'pix_key_enabled', type: 'boolean', nullable: true })
+  pixKeyEnabled!: boolean | null;
+  @Column({ name: 'pix_key', type: 'varchar', length: 77, nullable: true })
+  pixKey!: string | null;
+  @Column({ name: 'pix_key_name', type: 'varchar', length: 25, nullable: true })
+  pixKeyName!: string | null;
+  @Column({ name: 'pix_key_city', type: 'varchar', length: 15, nullable: true })
+  pixKeyCity!: string | null;
   @Column({ name: 'updated_at', type: 'timestamptz', nullable: true })
   updatedAt!: Date | null;
   @Column({

@@ -40,13 +40,30 @@ function build(opts: { invalidKey?: boolean } = {}) {
   const audit = {
     insert: jest.fn(async (_row: PlatformAuditInput) => ({}) as never),
   };
+  const pixKey = {
+    confirm: jest.fn(async (id: string) => ({
+      id,
+      tenantId: 't-1',
+      kind: 'avulso',
+      planSlug: null,
+      units: 10,
+      amountCents: 989,
+    })),
+    reject: jest.fn(async (id: string) => ({
+      id,
+      tenantId: 't-1',
+      amountCents: 989,
+    })),
+    reviewStatement: jest.fn(async () => ({ credits: 0, matches: [] })),
+  };
   const service = new PlatformPaymentSettingsService(
     settings as never,
     stripeSetup as never,
     wooviSetup as never,
     audit as never,
+    pixKey as never,
   );
-  return { service, settings, stripeSetup, wooviSetup, audit };
+  return { service, settings, stripeSetup, wooviSetup, audit, pixKey };
 }
 
 describe('PlatformPaymentSettingsService', () => {
@@ -127,6 +144,79 @@ describe('PlatformPaymentSettingsService', () => {
         action: 'pix_billing_setup',
         success: true,
         payload: { events: ['OPENPIX:CHARGE_COMPLETED'] },
+      }),
+    );
+  });
+});
+
+describe('PlatformPaymentSettingsService static Pix (pix_key)', () => {
+  it('stores the key as the Pix directory does, and name and city as the QR carries them', async () => {
+    const f = build();
+    await f.service.update(actor, {
+      pixKeyEnabled: true,
+      pixKey: '12.345.678/0001-95',
+      pixKeyName: 'Empresa Ação Ltda',
+      pixKeyCity: 'Goiânia',
+    });
+    expect(f.settings.save).toHaveBeenCalledWith(
+      {
+        pixKeyEnabled: true,
+        pixKey: '12345678000195',
+        pixKeyName: 'Empresa Acao Ltda',
+        pixKeyCity: 'Goiania',
+      },
+      'admin@example.com',
+    );
+  });
+
+  it('refuses a key that is none of the five kinds, and audits the failure', async () => {
+    const f = build();
+    await expect(
+      f.service.update(actor, { pixKey: 'not a key' }),
+    ).rejects.toMatchObject({ response: { code: 'PIX_KEY_INVALID' } });
+    expect(f.settings.save).not.toHaveBeenCalled();
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false }),
+    );
+  });
+
+  it('confirms and rejects with an audit naming the account', async () => {
+    const f = build();
+    await expect(
+      f.service.confirmPixKey(actor, 'p-1', 'fit-1'),
+    ).resolves.toEqual({ id: 'p-1', status: 'paid' });
+    expect(f.pixKey.confirm).toHaveBeenCalledWith('p-1', 'fit-1');
+    expect(f.audit.insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'pix_key_payment_confirmed',
+        targetTenantId: 't-1',
+        success: true,
+        payload: expect.objectContaining({
+          payment_id: 'p-1',
+          amount_cents: 989,
+          by_statement: true,
+        }),
+      }),
+    );
+    await f.service.rejectPixKey(actor, 'p-2');
+    expect(f.audit.insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: 'pix_key_payment_rejected',
+        targetTenantId: 't-1',
+      }),
+    );
+  });
+
+  it('audits a refused confirmation', async () => {
+    const f = build();
+    f.pixKey.confirm.mockRejectedValueOnce(
+      new BadRequestException({ code: 'PAYMENT_NOT_PENDING' }),
+    );
+    await expect(f.service.confirmPixKey(actor, 'p-1', null)).rejects.toThrow();
+    expect(f.audit.insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        success: false,
+        payload: { payment_id: 'p-1', error: 'PAYMENT_NOT_PENDING' },
       }),
     );
   });

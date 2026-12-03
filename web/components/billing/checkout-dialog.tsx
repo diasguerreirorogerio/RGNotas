@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
-import { Check, Copy, CreditCard, QrCode } from "lucide-react";
+import { Check, Copy, CreditCard, Landmark, QrCode } from "lucide-react";
 import { ApiError, billing as billingApi, companies as companiesApi, type CheckoutPlan, type PaymentMethod, type PurchaseResult } from "@/lib/api";
 import { AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, type BillingCycle } from "@/lib/plans-catalog";
 import { formatBRL } from "@/components/pricing/plan-picker";
@@ -165,6 +165,7 @@ function CheckoutDialogInner({
   onError,
   onPaid,
   resume,
+  methods = { pix: true, card: true, pix_key: false },
   pollMs = POLL_MS,
   redirect = (url: string) => window.location.assign(url),
 }: {
@@ -175,13 +176,16 @@ function CheckoutDialogInner({
   onPaid?: () => void;
   /** Opens a Pix that is already waiting (its QR again), instead of asking to buy. */
   resume?: { brCode: string | null; paymentLinkUrl: string; paymentId?: string };
+  /** Ways to pay offered now (from the plan endpoint). A renewal by static Pix passes only `pix_key`. */
+  methods?: Record<PaymentMethod, boolean>;
   pollMs?: number;
   redirect?: (url: string) => void;
 }) {
   const t = useTranslations("Billing");
   const apiError = useApiErrorText();
   const tp = useTranslations("Pricing");
-  const [method, setMethod] = useState<PaymentMethod>("pix");
+  const offered = (["pix", "pix_key", "card"] as const).filter((m) => methods[m]);
+  const [method, setMethod] = useState<PaymentMethod>(() => offered[0] ?? "pix");
   const [payer, setPayer] = useState({ name: "", taxID: "", email: "", phone: "" });
   const setField = (key: keyof typeof payer) => (e: React.ChangeEvent<HTMLInputElement>) => setPayer((current) => ({ ...current, [key]: e.target.value }));
   // Whoever buys credits receives the invoice: starts as the first company, and can be changed.
@@ -204,13 +208,15 @@ function CheckoutDialogInner({
   // One key per dialog opening: a retry replays the same charge instead of creating another.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const qr = usePixQr(pix?.brCode ?? null);
-  const remaining = useCountdown(pix?.expiresAt ?? null);
+  // A static Pix has no countdown: the QR keeps working, the platform confirms it by hand.
+  const remaining = useCountdown(pix?.static ? null : (pix?.expiresAt ?? null));
   const watch = usePaymentWatch(pix?.paymentId ?? null, pix?.expiresAt ?? null, pollMs, () => onPaid?.());
   const paid = watch === "paid";
 
   if (!target) return null;
   const plan = target.kind === "plan" ? PLANS.find((p) => p.slug === target.slug)! : null;
-  const total = plan ? chargeTotalCents(plan, (target as { cycle: BillingCycle }).cycle) : (target as { units: number }).units * AVULSO_UNIT_CENTS;
+  const listed = plan ? chargeTotalCents(plan, (target as { cycle: BillingCycle }).cycle) : (target as { units: number }).units * AVULSO_UNIT_CENTS;
+  const total = pix?.static && pix.amountCents ? pix.amountCents : listed;
   const needsPayer = method === "pix" && target.kind === "plan" && target.cycle === "monthly";
   const needsBuyer = method === "pix" && target.kind === "avulso";
   const digits = (value: string) => value.replace(/\D/g, "");
@@ -275,9 +281,10 @@ function CheckoutDialogInner({
 
         {!pix && (
           <>
-            <div role="radiogroup" aria-label={t("checkout.method")} className="grid grid-cols-2 gap-3">
-              <MethodCard value="pix" selected={method === "pix"} onSelect={() => setMethod("pix")} title={t("checkout.pix")} description={t("checkout.pixDesc")} icon={<QrCode size={18} aria-hidden />} />
-              <MethodCard value="card" selected={method === "card"} onSelect={() => setMethod("card")} title={t("checkout.card")} description={t("checkout.cardDesc")} icon={<CreditCard size={18} aria-hidden />} />
+            <div role="radiogroup" aria-label={t("checkout.method")} className={cn("grid gap-3", offered.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : offered.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
+              {methods.pix && <MethodCard value="pix" selected={method === "pix"} onSelect={() => setMethod("pix")} title={t("checkout.pix")} description={t("checkout.pixDesc")} icon={<QrCode size={18} aria-hidden />} />}
+              {methods.pix_key && <MethodCard value="pix_key" selected={method === "pix_key"} onSelect={() => setMethod("pix_key")} title={t("checkout.pixKey")} description={t("checkout.pixKeyDesc")} icon={<Landmark size={18} aria-hidden />} />}
+              {methods.card && <MethodCard value="card" selected={method === "card"} onSelect={() => setMethod("card")} title={t("checkout.card")} description={t("checkout.cardDesc")} icon={<CreditCard size={18} aria-hidden />} />}
             </div>
             {needsBuyer && (
               <div className="grid grid-cols-6 gap-3">
@@ -296,7 +303,7 @@ function CheckoutDialogInner({
               </div>
             )}
             {error && <p role="alert" className="rounded-[8px] border border-warn/40 bg-warn/10 px-3 py-2 text-[13px] text-warn">{error}</p>}
-            <Button variant="accent" size="lg" loading={busy} disabled={!payerOk} onClick={() => void submit()}>{t("checkout.pay")}</Button>
+            <Button variant="accent" size="lg" loading={busy} disabled={!payerOk || offered.length === 0} onClick={() => void submit()}>{t("checkout.pay")}</Button>
           </>
         )}
 
@@ -314,6 +321,11 @@ function CheckoutDialogInner({
                   )}
                 </div>
                 <p className="text-[12.5px] text-text-3">{t("checkout.pixOrCopy")}</p>
+                {pix.static && (
+                  <p data-testid="pix-static-note" className="max-w-[380px] text-[12.5px] leading-relaxed text-text-3">
+                    {listed > total ? t("checkout.pixKeyCents", { cents: formatBRL(listed - total) }) : null} {t("checkout.pixKeyNote")}
+                  </p>
+                )}
                 <div className="flex w-full items-center gap-2 rounded-[10px] border border-white/12 bg-white/[0.03] p-1.5 pl-3">
                   <input readOnly aria-label={t("checkout.pixCode")} value={pix.brCode} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 truncate bg-transparent font-mono text-[12px] text-text-2 focus:outline-none" />
                   <Button variant="secondary" size="sm" onClick={() => void copy()}>
@@ -344,11 +356,11 @@ function CheckoutDialogInner({
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/60" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
                   </span>
-                  {t("checkout.waiting")}
+                  {pix.static ? t("checkout.pixKeyWaiting") : t("checkout.waiting")}
                 </p>
               )}
               {remaining !== null && !ended && <p className="font-mono text-[12px] tabular-nums text-text-3">{t("checkout.expiresIn", { time: formatRemaining(remaining) })}</p>}
-              {pix.brCode && <a href={pix.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-text-3 underline underline-offset-4 hover:text-text">{t("checkout.pixOpenLink")}</a>}
+              {pix.brCode && pix.paymentLinkUrl && <a href={pix.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-text-3 underline underline-offset-4 hover:text-text">{t("checkout.pixOpenLink")}</a>}
             </div>
           </div>
         )}

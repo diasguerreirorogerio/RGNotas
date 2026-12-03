@@ -12,6 +12,9 @@ export type PaymentIntentStatus =
   /** Paid, then contested with the card issuer (Stripe dispute). */
   | 'disputed';
 
+/** `pix_key`: a static QR on the platform admin's own key, confirmed by hand or by statement. */
+export type PaymentProvider = 'woovi' | 'stripe' | 'pix_key';
+
 export interface PaymentIntent {
   id: string;
   tenantId: string;
@@ -20,8 +23,8 @@ export interface PaymentIntent {
   cycle: 'monthly' | 'annual' | null;
   units: number | null;
   amountCents: number;
-  provider: 'woovi' | 'stripe';
-  /** Woovi correlationID. */
+  provider: PaymentProvider;
+  /** Woovi correlationID; for `pix_key`, the txid printed in the static QR. */
   providerRef: string;
   idempotencyKey: string | null;
   status: PaymentIntentStatus;
@@ -43,6 +46,14 @@ export interface PixCheckout {
   providerId?: string | null;
   /** Our payment id, so the screen can ask whether this very payment was confirmed. */
   paymentId?: string;
+  /** A static Pix (`pix_key`): no provider confirms it, so it can take until the admin checks. */
+  static?: boolean;
+  /** Identifier printed in the static QR. */
+  txid?: string;
+  /** What the static QR charges: the price minus a few identifying cents. */
+  amountCents?: number;
+  /** The bank statement entry that settled a static Pix (so it is never used twice). */
+  statementRef?: string | null;
 }
 
 export abstract class PaymentIntentStore {
@@ -66,7 +77,20 @@ export abstract class PaymentIntentStore {
   /** Throws an error with code '23505' on a duplicate (provider, providerRef). */
   abstract insert(intent: PaymentIntent): Promise<void>;
   /** Atomic pending/authorized/expired -> paid (a correct late payment is honored). False if already paid. */
-  abstract markPaid(id: string, paidAt: Date): Promise<boolean>;
+  abstract markPaid(
+    id: string,
+    paidAt: Date,
+    checkout?: PixCheckout | null,
+  ): Promise<boolean>;
+  /** Any tenant's payment by id (platform admin review only). */
+  abstract findAnyById(id: string): Promise<PaymentIntent | null>;
+  /** Payments of one provider across tenants, newest first (platform admin review only). */
+  abstract listByProvider(
+    provider: PaymentProvider,
+    statuses: PaymentIntentStatus[],
+    since: Date,
+    limit: number,
+  ): Promise<PaymentIntent[]>;
   abstract setStatus(
     id: string,
     status: PaymentIntentStatus,

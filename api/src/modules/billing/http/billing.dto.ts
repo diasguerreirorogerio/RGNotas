@@ -45,10 +45,15 @@ export class CheckoutDto {
   @Max(100000)
   units?: number;
 
-  @ApiPropertyOptional({ enum: ['pix', 'card'], default: 'card' })
+  @ApiPropertyOptional({
+    enum: ['pix', 'card', 'pix_key'],
+    default: 'card',
+    description:
+      '`pix_key`: static Pix QR to the account key, confirmed by the platform within a business day',
+  })
   @IsOptional()
-  @IsIn(['pix', 'card'])
-  method?: 'pix' | 'card';
+  @IsIn(['pix', 'card', 'pix_key'])
+  method?: 'pix' | 'card' | 'pix_key';
 
   @ApiPropertyOptional({
     description:

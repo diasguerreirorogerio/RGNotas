@@ -9,6 +9,12 @@ export interface StoredPaymentSettings {
   wooviAppIdEnc: string | null;
   wooviWebhookTokenEnc: string | null;
   checkoutDisplayName: string | null;
+  /** Static Pix on the admin's own key (no provider API): confirmed by hand or by statement. */
+  pixKeyEnabled: boolean | null;
+  pixKey: string | null;
+  /** Receiver name and city printed in the QR (max 25 and 15 characters). */
+  pixKeyName: string | null;
+  pixKeyCity: string | null;
   updatedAt: Date | null;
   updatedByEmail: string | null;
 }
@@ -23,6 +29,10 @@ export const EMPTY_PAYMENT_SETTINGS: StoredPaymentSettings = {
   wooviAppIdEnc: null,
   wooviWebhookTokenEnc: null,
   checkoutDisplayName: null,
+  pixKeyEnabled: null,
+  pixKey: null,
+  pixKeyName: null,
+  pixKeyCity: null,
   updatedAt: null,
   updatedByEmail: null,
 };

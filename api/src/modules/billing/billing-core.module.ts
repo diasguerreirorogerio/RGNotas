@@ -12,6 +12,7 @@ import { EmailModule } from '@/modules/email/email.module';
 import { PaymentHistoryService } from './application/payment-history.service';
 import { StripePaymentsService } from './application/stripe-payments.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
+import { PixKeyPaymentsService } from './application/pix-key-payments.service';
 import { PaymentIntentStore } from './domain/payment-intent';
 import { PaymentIntentOrmEntity } from './infra/payment-intent.orm-entity';
 import { TypeOrmPaymentIntentStore } from './infra/typeorm-payment-intent.store';
@@ -57,6 +58,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     PaymentFulfillmentService,
     StripePaymentsService,
     WooviPaymentsService,
+    PixKeyPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
   ],
@@ -64,6 +66,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     BillingService,
     WooviPaymentsService,
     StripePaymentsService,
+    PixKeyPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
     PaymentOpsAlert,

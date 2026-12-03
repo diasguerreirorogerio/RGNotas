@@ -142,6 +142,7 @@ export const MOCK_INVOICES: Invoice[] = sampleInvoices.map((invoice) => ({ ...in
 // ── Billing ───────────────────────────────────────────────────────────────
 
 export const MOCK_BILLING: BillingPlan = {
+  paymentMethods: { pix: true, card: true, pix_key: false },
   slug: "developer",
   name: "Developer",
   monthlyPriceCents: 2990,

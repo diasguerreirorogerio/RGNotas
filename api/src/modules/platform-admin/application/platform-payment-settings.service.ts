@@ -1,4 +1,9 @@
-import { HttpException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import {
   PaymentSettingsService,
@@ -16,6 +21,11 @@ import {
   PlatformAdminAuditRepository,
   type PlatformAuditAction,
 } from '../infra/platform-admin-audit.repository';
+import {
+  PixKeyPaymentsService,
+  type StatementReview,
+} from '@/modules/billing/application/pix-key-payments.service';
+import { normalizePixKey, pixText } from '@/modules/billing/domain/pix-br-code';
 import type { PlatformPaymentSettings } from '../platform-admin.contract';
 import type { PlatformAdminActor } from '../platform-admin.guard';
 
@@ -45,6 +55,7 @@ export class PlatformPaymentSettingsService {
     private readonly stripeSetup: StripeSetupService,
     private readonly wooviSetup: WooviSetupService,
     private readonly audit: PlatformAdminAuditRepository,
+    private readonly pixKey: PixKeyPaymentsService,
   ) {}
 
   async get(): Promise<PlatformPaymentSettings> {
@@ -61,10 +72,11 @@ export class PlatformPaymentSettingsService {
 
   async update(
     actor: PlatformAdminActor,
-    input: PaymentSettingsInput,
+    raw: PaymentSettingsInput,
   ): Promise<PlatformPaymentSettings> {
-    const fields = changedFields(input);
+    const fields = changedFields(raw);
     try {
+      const input = this.cleanPixKey(raw);
       if (input.stripeSecretKey)
         await this.stripeSetup.validateKey(input.stripeSecretKey.trim());
       if (input.wooviAppId)
@@ -120,17 +132,94 @@ export class PlatformPaymentSettingsService {
     }
   }
 
+  /** The key as the Pix directory stores it; name and city as the QR can carry them. */
+  private cleanPixKey(input: PaymentSettingsInput): PaymentSettingsInput {
+    const out = { ...input };
+    if (input.pixKey) {
+      const key = normalizePixKey(input.pixKey);
+      if (!key)
+        throw new BadRequestException({
+          code: 'PIX_KEY_INVALID',
+          message: 'Use a CPF, CNPJ, e-mail, phone (+55...) or random Pix key',
+        });
+      out.pixKey = key.key;
+    }
+    if (input.pixKeyName) out.pixKeyName = pixText(input.pixKeyName, 25);
+    if (input.pixKeyCity) out.pixKeyCity = pixText(input.pixKeyCity, 15);
+    return out;
+  }
+
+  reviewStatement(content: string): Promise<StatementReview> {
+    return this.pixKey.reviewStatement(content);
+  }
+
+  async confirmPixKey(
+    actor: PlatformAdminActor,
+    id: string,
+    statementRef: string | null,
+  ): Promise<{ id: string; status: 'paid' }> {
+    try {
+      const intent = await this.pixKey.confirm(id, statementRef);
+      await this.record(
+        actor,
+        'pix_key_payment_confirmed',
+        true,
+        {
+          payment_id: id,
+          kind: intent.kind,
+          plan_slug: intent.planSlug,
+          units: intent.units,
+          amount_cents: intent.amountCents,
+          by_statement: !!statementRef,
+        },
+        intent.tenantId,
+      );
+      return { id, status: 'paid' };
+    } catch (error) {
+      await this.record(actor, 'pix_key_payment_confirmed', false, {
+        payment_id: id,
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
+  async rejectPixKey(
+    actor: PlatformAdminActor,
+    id: string,
+  ): Promise<{ id: string; status: 'cancelled' }> {
+    try {
+      const intent = await this.pixKey.reject(id);
+      await this.record(
+        actor,
+        'pix_key_payment_rejected',
+        true,
+        { payment_id: id, amount_cents: intent.amountCents },
+        intent.tenantId,
+      );
+      return { id, status: 'cancelled' };
+    } catch (error) {
+      await this.record(actor, 'pix_key_payment_rejected', false, {
+        payment_id: id,
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
   private async record(
     actor: PlatformAdminActor,
     action: PlatformAuditAction,
     success: boolean,
     payload: Record<string, unknown>,
+    targetTenantId: string | null = null,
   ): Promise<void> {
     try {
       await this.audit.insert({
         actorUserId: actor.authUserId,
         actorEmail: actor.email,
         action,
+        targetTenantId,
         payload,
         success,
         ipHash: actor.ipHash,
