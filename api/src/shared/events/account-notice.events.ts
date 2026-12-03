@@ -75,8 +75,8 @@ export type AccountNotice =
       kind: 'certificate-expiring';
       companyId: string;
       companyName: string;
-      /** 30 or 7 days left, or 0 once it has expired. */
-      stage: 30 | 7 | 0;
+      /** 30, 15 or 7 days left, or 0 once it has expired. */
+      stage: 30 | 15 | 7 | 0;
       validUntil: Date;
     }
   // What the national portal registered about an invoice after it was authorized.

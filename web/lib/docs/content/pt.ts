@@ -3278,6 +3278,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             ["`nfse_get`", "`nfse:read`", "`invoice_id` (UUID interno) ou `external_id` (sua referência, qualquer tipo)", "`{ invoice, events }` com a linha do tempo de status; com um `external_id` que mais de uma nota tem: `{ ambiguous: true, matches }`"],
             ["`company_fiscal_status`", "`nfse:read`", "`company_id` ou `tax_id`", "`{ company, fiscal_profile, service_tax_profiles, certificates (só status e validade), dps_sequence }`"],
             ["`cnpj_lookup`", "`nfse:read`", "`cnpj`", "`{ profile }` do cadastro público: nomes, endereço, `municipalityCode`, `simples`, `mei`, `active`"],
+            ["`certificate_expiring`", "`nfse:read`", "Sem parâmetros", "`{ companies: [{ company_id, company_name, valid_until, days_left, expired }] }`: empresas com certificado vencendo em até 30 dias ou já vencido"],
             [
               "`nfse_cancel`",
               "`nfse:write`",

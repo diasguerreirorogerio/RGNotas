@@ -190,6 +190,10 @@ import {
   createInvoicesOverviewHandler,
 } from './tools/invoices-overview.tool';
 import {
+  CERTIFICATE_EXPIRING_TOOL,
+  createCertificateExpiringHandler,
+} from './tools/certificate-expiring.tool';
+import {
   CREDITS_BALANCE_TOOL,
   createCreditsBalanceHandler,
 } from './tools/credits-balance.tool';
@@ -724,6 +728,10 @@ export class McpService {
         ),
       ],
       [CNPJ_LOOKUP_TOOL, createCnpjLookupHandler(this.cnpjRegistry)],
+      [
+        CERTIFICATE_EXPIRING_TOOL,
+        createCertificateExpiringHandler(this.certificates),
+      ],
     ] as const)
       this.server.registerTool(
         tool,

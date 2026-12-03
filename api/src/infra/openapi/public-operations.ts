@@ -835,6 +835,31 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
       },
     },
   },
+  'GET /certificates/expiring': {
+    id: 'certificates_expiring',
+    tag: 'Certificates',
+    description:
+      'The companies whose newest certificate expires within 30 days or has already expired, soonest first. `daysLeft` is negative once it expired. A company that already has a newer valid certificate is not listed.',
+    ok: {
+      200: list({
+        type: 'object',
+        required: [
+          'companyId',
+          'companyName',
+          'validUntil',
+          'daysLeft',
+          'expired',
+        ],
+        properties: {
+          companyId: { type: 'string', format: 'uuid' },
+          companyName: { type: 'string' },
+          validUntil: { type: 'string', format: 'date-time' },
+          daysLeft: { type: 'integer' },
+          expired: { type: 'boolean' },
+        },
+      }),
+    },
+  },
   'DELETE /companies/{companyId}/certificates/{certId}': {
     id: 'certificates_revoke',
     tag: 'Certificates',

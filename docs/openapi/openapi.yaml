@@ -187,6 +187,73 @@ paths:
         - Credits and billing
       x-required-permissions:
         - billing.view
+  /certificates/expiring:
+    get:
+      description: >-
+        The companies whose newest certificate expires within 30 days or has already expired,
+        soonest first. `daysLeft` is negative once it expired. A company that already has a newer
+        valid certificate is not listed.
+
+
+        Permission: `nfse.certificates.view`.
+      operationId: certificates_expiring
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      properties:
+                        companyId:
+                          format: uuid
+                          type: string
+                        companyName:
+                          type: string
+                        daysLeft:
+                          type: integer
+                        expired:
+                          type: boolean
+                        validUntil:
+                          format: date-time
+                          type: string
+                      required:
+                        - companyId
+                        - companyName
+                        - validUntil
+                        - daysLeft
+                        - expired
+                      type: object
+                    type: array
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Companies whose certificate expires within 30 days
+      tags:
+        - Certificates
+      x-required-permissions:
+        - nfse.certificates.view
   /cnpj/{cnpj}:
     get:
       description: >-

@@ -13,6 +13,7 @@ import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permi
 import { Topbar } from "@/components/dashboard/topbar";
 import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
+import { CertificateExpiryBanner } from "@/components/dashboard/certificate-expiry-banner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -138,6 +139,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
+            {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>

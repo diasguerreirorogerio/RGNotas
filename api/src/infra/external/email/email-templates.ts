@@ -721,7 +721,7 @@ export function memberJoinedEmail(input: {
 
 export function certificateExpiringEmail(input: {
   companyName: string;
-  stage: 30 | 7 | 0;
+  stage: 30 | 15 | 7 | 0;
   validUntil: string;
   certificateUrl: string;
 }): RenderedEmail {

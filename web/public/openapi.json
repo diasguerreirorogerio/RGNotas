@@ -217,6 +217,99 @@
         ]
       }
     },
+    "/certificates/expiring": {
+      "get": {
+        "description": "The companies whose newest certificate expires within 30 days or has already expired, soonest first. `daysLeft` is negative once it expired. A company that already has a newer valid certificate is not listed.\n\nPermission: `nfse.certificates.view`.",
+        "operationId": "certificates_expiring",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "companyId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "companyName": {
+                            "type": "string"
+                          },
+                          "daysLeft": {
+                            "type": "integer"
+                          },
+                          "expired": {
+                            "type": "boolean"
+                          },
+                          "validUntil": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "companyId",
+                          "companyName",
+                          "validUntil",
+                          "daysLeft",
+                          "expired"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Companies whose certificate expires within 30 days",
+        "tags": [
+          "Certificates"
+        ],
+        "x-required-permissions": [
+          "nfse.certificates.view"
+        ]
+      }
+    },
     "/cnpj/{cnpj}": {
       "get": {
         "description": "Public registry data of a CNPJ (names, address, Simples/MEI, situation, activities/CNAE and a suggested service code), to pre-fill a company or a customer. Answers 400 `CNPJ_INVALID` for a malformed CNPJ and 404 `CNPJ_NOT_FOUND` when the registry does not know the CNPJ and 503 `CNPJ_LOOKUP_UNAVAILABLE` when it has no answer right now. 20 requests per minute.\n\nPermission: `nfse.companies.manage` or `nfse.invoices.issue` or `nfe.documents.issue`.",

@@ -54,6 +54,15 @@ export abstract class ICertificateRepository {
     tenantId: string,
     days: number,
   ): Promise<ExpiringCertificate[]>;
+  /**
+   * Companies of one environment whose newest certificate (active or expired, not revoked)
+   * ends within `days` days or already ended. A company with a newer valid one is left out.
+   */
+  abstract findNeedingRenewal(
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    days: number,
+  ): Promise<ExpiringCertificate[]>;
 }
 
 export type ExpiringCertificate = {

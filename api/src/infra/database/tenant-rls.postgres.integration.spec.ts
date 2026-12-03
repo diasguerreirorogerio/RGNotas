@@ -624,6 +624,15 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     expect(await certificates.expireExpiredCertificates(tenantA)).toEqual([
       companyA,
     ]);
+    // The expired certificate is the newest of company A: it needs a renewal; B is not visible.
+    expect(
+      (await certificates.findNeedingRenewal(tenantA, 'test', 30)).map(
+        (row) => row.companyId,
+      ),
+    ).toEqual([companyA]);
+    expect(await certificates.findNeedingRenewal(tenantA, 'live', 30)).toEqual(
+      [],
+    );
     const events = new TypeOrmInvoiceEventRepository(
       new TypeOrmRepositoryHelper(runtime, new TypeOrmTransactionContext()),
     );

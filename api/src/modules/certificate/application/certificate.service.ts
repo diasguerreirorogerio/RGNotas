@@ -23,8 +23,42 @@ function formatCnpj(taxId: string): string {
     : taxId;
 }
 
+/** Certificates that need a new upload soon: the panel banner warns this far ahead. */
+export const RENEWAL_WARNING_DAYS = 30;
+
+export type CertificateRenewal = {
+  companyId: string;
+  companyName: string;
+  validUntil: Date;
+  /** Whole days until it ends (0 on the last day); negative once it has expired. */
+  daysLeft: number;
+  expired: boolean;
+};
+
+export function daysUntil(validUntil: Date, now: number = Date.now()): number {
+  return Math.floor((validUntil.getTime() - now) / 86_400_000);
+}
+
 @Injectable()
 export class CertificateService {
+  /** Companies of the environment whose certificate ends within 30 days or already ended. */
+  async needingRenewal(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    now: number = Date.now(),
+  ): Promise<CertificateRenewal[]> {
+    const rows = await this.certRepo.findNeedingRenewal(
+      tenantId,
+      environment,
+      RENEWAL_WARNING_DAYS,
+    );
+    return rows.map((row) => ({
+      ...row,
+      daysLeft: daysUntil(row.validUntil, now),
+      expired: row.validUntil.getTime() <= now,
+    }));
+  }
+
   async listPage(
     companyId: string,
     tenantId: string,

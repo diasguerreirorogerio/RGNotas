@@ -3957,6 +3957,15 @@
     },
     "failed": "Could not finish. Please try again."
   },
+  "CertificateExpiry": {
+    "title": "{count, plural, one {A digital certificate expires soon.} other {# digital certificates expire soon.}}",
+    "titleExpired": "A digital certificate has expired.",
+    "body": "Without a valid certificate the company cannot issue invoices. Upload the new one on the company page.",
+    "daysLeft": "{count, plural, one {expires tomorrow} other {expires in # days}}",
+    "today": "expires today",
+    "expiredOn": "expired on {date}",
+    "dismiss": "Dismiss"
+  },
   "PortalStatus": {
     "title": "The national NFS-e portal is not answering.",
     "titleSince": "The national NFS-e portal has not answered since {time}.",

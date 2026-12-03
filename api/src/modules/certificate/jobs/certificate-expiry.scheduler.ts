@@ -7,6 +7,16 @@ import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 
+const DAY_MS = 86_400_000;
+
+/** The closest warning stage (30, 15 or 7 days) a certificate that is still valid has reached. */
+export function expiryStage(validUntil: Date, now: number): 30 | 15 | 7 {
+  const left = validUntil.getTime() - now;
+  if (left <= 7 * DAY_MS) return 7;
+  if (left <= 15 * DAY_MS) return 15;
+  return 30;
+}
+
 /**
  * Daily cron that marks expired certificates and recomputes
  * company setup status in batch (2 queries total, no N+1).
@@ -46,17 +56,17 @@ export class CertificateExpiryScheduler {
     });
   }
 
-  /** 30 and 7 days before: the listener sends each stage of a company once. */
+  /** 30, 15 and 7 days before: the listener sends each stage of a company once. */
   private async warnExpiring(tenantId: string): Promise<void> {
     const soon = await this.certRepo.findExpiringSoon(tenantId, 30);
-    const week = Date.now() + 7 * 86_400_000;
+    const now = Date.now();
     for (const cert of soon)
       this.eventBus.publishBestEffort(
         accountNotice(tenantId, {
           kind: 'certificate-expiring',
           companyId: cert.companyId,
           companyName: cert.companyName,
-          stage: cert.validUntil.getTime() <= week ? 7 : 30,
+          stage: expiryStage(cert.validUntil, now),
           validUntil: cert.validUntil,
         }),
       );
