@@ -817,6 +817,21 @@ export function webhookDeliveryFailedEmail(input: {
   ]);
 }
 
+export function planGrantEndingEmail(input: {
+  planName: string;
+  until: string;
+  stage: 7 | 1;
+  billingUrl: string;
+}): RenderedEmail {
+  const when = input.stage === 1 ? 'amanhã' : 'em 7 dias';
+  return emailLayout(`Seu plano ${input.planName} termina ${when}`, [
+    paragraph(
+      `O plano ${input.planName} da sua conta foi liberado sem cobrança até ${input.until}. Depois dessa data, para continuar emitindo pelo plano, escolha uma assinatura.`,
+    ),
+    button(input.billingUrl, 'Ver planos'),
+  ]);
+}
+
 export function pixExpiredEmail(input: { billingUrl: string }): RenderedEmail {
   return emailLayout('Seu Pix expirou', [
     paragraph(

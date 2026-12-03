@@ -10,7 +10,7 @@ import messages from "@/messages/en.json";
 const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
 vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
-  platformAdmin: { paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
+  platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
 }));
 
 const t = messages.PaymentSettings;

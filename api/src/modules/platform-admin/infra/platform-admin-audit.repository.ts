@@ -9,6 +9,7 @@ export type PlatformAuditAction =
   | 'credit_grant'
   | 'plan_grant'
   | 'plan_grant_revoked'
+  | 'plan_grant_extended'
   | 'payment_settings_changed'
   | 'card_billing_setup'
   | 'pix_billing_setup'

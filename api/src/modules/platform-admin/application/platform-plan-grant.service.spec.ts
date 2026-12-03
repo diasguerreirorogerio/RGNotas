@@ -218,6 +218,54 @@ describe('PlatformPlanGrantService', () => {
     );
   });
 
+  it('extend pushes the end date and keeps the plan', async () => {
+    const until = new Date(Date.now() + 3 * DAY);
+    const f = build({
+      plan: 'empresa',
+      billing: {
+        complimentarySince: new Date(Date.now() - DAY),
+        complimentaryUntil: until,
+      },
+    });
+    const result = await f.service.extend(actor, TENANT, {
+      reason: 'renovação da parceria',
+      days: 30,
+    });
+    expect(f.state.billing.complimentaryUntil).toEqual(
+      new Date(until.getTime() + 30 * DAY),
+    );
+    expect(result).toMatchObject({ plan: 'empresa', complimentary: true });
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'plan_grant_extended',
+        success: true,
+        reason: 'renovação da parceria',
+      }),
+    );
+  });
+
+  it('extend counts from today when the grant already ended', async () => {
+    const f = build({
+      plan: 'solo',
+      billing: {
+        complimentarySince: new Date(Date.now() - 40 * DAY),
+        complimentaryUntil: new Date(Date.now() - 5 * DAY),
+      },
+    });
+    await f.service.extend(actor, TENANT, { reason: 'mais um mês', days: 30 });
+    const end = f.state.billing.complimentaryUntil!.getTime();
+    expect(end).toBeGreaterThan(Date.now() + 29 * DAY);
+    expect(end).toBeLessThanOrEqual(Date.now() + 30 * DAY);
+  });
+
+  it('extend refuses an account without a granted plan', async () => {
+    const f = build({ plan: 'solo' });
+    const error = await f.service
+      .extend(actor, TENANT, { reason: 'motivo', days: 30 })
+      .catch((e: unknown) => e);
+    expect(codeOf(error)).toBe('PLAN_GRANT_NOT_FOUND');
+  });
+
   it('revoke refuses an account without a granted plan', async () => {
     const f = build({ plan: 'solo' });
     const error = await f.service

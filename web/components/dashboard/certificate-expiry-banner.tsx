@@ -13,6 +13,7 @@ function dismissalKey(rows: CertificateRenewal[]): string {
 }
 
 function readDismissed(): string | null {
+  if (typeof window === "undefined") return null;
   try {
     return localStorage.getItem(DISMISS_KEY);
   } catch {
@@ -28,11 +29,10 @@ export function CertificateExpiryBanner({ environment }: { environment: string }
   const t = useTranslations("CertificateExpiry");
   const locale = useLocale();
   const [rows, setRows] = useState<CertificateRenewal[]>([]);
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(readDismissed);
 
   useEffect(() => {
     const abort = new AbortController();
-    setDismissed(readDismissed());
     certificates
       .expiring(abort.signal)
       .then((next) => { if (!abort.signal.aborted) setRows(next); })

@@ -35,6 +35,8 @@ export type AccountNotice =
     }
   | { kind: 'payment-failed' }
   | { kind: 'pix-expired' }
+  // A plan given at no charge ends soon: 7 days and 1 day before. `plan` is its display name.
+  | { kind: 'plan-grant-ending'; plan: string; until: Date; stage: 7 | 1 }
   | { kind: 'payment-mismatch' }
   | { kind: 'subscription-canceled' }
   | {

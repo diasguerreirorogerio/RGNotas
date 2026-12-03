@@ -12,6 +12,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { formatDate } from "@/lib/i18n-helpers";
 import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymentSettings, type SecretSource, type StripeCheckResult, type WooviCheckResult } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { BillingHealthCard } from "@/components/admin/billing-health-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
 function randomToken(): string {
@@ -167,6 +168,8 @@ export default function AdminBillingPage() {
 
       {settings.deploymentMode === "self_hosted" && <p role="status" className="banner banner-warn">{t("selfHosted")}</p>}
       {message && <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "banner banner-danger" : "banner banner-info"}>{message.text}</p>}
+
+      <BillingHealthCard stripeEnabled={settings.stripe.enabled} wooviEnabled={settings.woovi.enabled} />
 
       <Card className="flex flex-col gap-5 p-5">
         <div>

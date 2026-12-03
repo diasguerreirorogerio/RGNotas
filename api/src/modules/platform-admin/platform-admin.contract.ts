@@ -134,6 +134,31 @@ export type PlatformAttention = {
   }[];
 };
 
+/** Admin → Cobrança health: payment notices arriving, stuck Pix charges and grants ending soon. */
+export type PlatformBillingHealth = {
+  stripe: { lastEventAt: string | null; events24h: number };
+  woovi: {
+    lastPaidAt: string | null;
+    paid24h: number;
+    stuckCharges: {
+      tenantId: string;
+      userId: string;
+      email: string | null;
+      amountCents: number;
+      expiresAt: string;
+    }[];
+  };
+  pastDueSubscriptions: number;
+  endingGrants: {
+    tenantId: string;
+    userId: string;
+    email: string | null;
+    plan: string | null;
+    until: string;
+    ended: boolean;
+  }[];
+};
+
 /** One UF whose NF-e goes through the SVC right now. */
 export type PlatformSvcState = {
   uf: string;
@@ -150,6 +175,7 @@ export type PlatformAuditEvent = {
     | 'credit_grant'
     | 'plan_grant'
     | 'plan_grant_revoked'
+    | 'plan_grant_extended'
     | 'payment_settings_changed'
     | 'card_billing_setup'
     | 'pix_billing_setup'
