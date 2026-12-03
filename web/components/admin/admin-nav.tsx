@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -18,16 +17,13 @@ const TABS = [
 export function AdminNav() {
   const t = useTranslations("Admin");
   const pathname = usePathname();
-  // Without billing (self-hosted) there is nothing to configure on the Billing tab.
-  const billingEnabled = useBillingEnabled();
-  const tabs = TABS.filter(({ key }) => key !== "billing" || billingEnabled);
   const isActive = (href: string) =>
     href === "/app/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <nav aria-label={t("navLabel")} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ul className="flex w-max min-w-full gap-1.5 border-b border-border pb-3">
-        {tabs.map(({ key, href }) => {
+        {TABS.map(({ key, href }) => {
           const active = isActive(href);
           return (
             <li key={key} className="flex-none">

@@ -5148,7 +5148,7 @@
   "PaymentSettings": {
     "title": "Billing",
     "subtitle": "Set up how customers pay for subscriptions and single invoices. Keys are stored encrypted and never shown again on this page.",
-    "selfHosted": "This server runs without billing (DEPLOYMENT_MODE=self_hosted). The settings below only take effect in cloud mode.",
+    "selfHosted": "This server runs without billing (DEPLOYMENT_MODE=self_hosted): customers see no plans or payments. To turn billing on, set DEPLOYMENT_MODE=cloud in the server .env file and restart the services. You can already save the keys below; they take effect once the mode is cloud.",
     "save": "Save",
     "copy": "Copy",
     "copied": "Copied",
