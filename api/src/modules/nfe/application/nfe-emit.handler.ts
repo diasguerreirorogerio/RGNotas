@@ -31,7 +31,12 @@ import { draftFromDocument } from '../domain/nfe-draft-mapper';
 import { NFE_EMIT, type NfeMessagePayload } from '../domain/nfe-message-types';
 import { TypeormNfeContingencyStates } from '../infra/typeorm-nfe-contingency-states';
 import { TypeormNfeNumbering } from '../infra/typeorm-nfe-numbering';
-import { nfeIssuerOf, nfeRespTec, nfeVerProc } from './nfe-issuer';
+import {
+  nfeIssuerOf,
+  nfeCbsRatesByYear,
+  nfeRespTec,
+  nfeVerProc,
+} from './nfe-issuer';
 import { emitRetryMessage, reconcileMessage } from './nfe-messages';
 import {
   NO_ANSWER_CODE,
@@ -197,6 +202,7 @@ export class NfeEmitHandler implements OutboxHandler, OnModuleInit {
           .withTpAmb(tpAmb)
           .withVerProc(nfeVerProc(this.config))
           .withRespTec(nfeRespTec(this.config))
+          .withCbsRates(nfeCbsRatesByYear(this.config))
           .withContingency(
             emission
               ? {

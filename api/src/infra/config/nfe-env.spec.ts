@@ -27,4 +27,21 @@ describe('NF-e environment configuration', () => {
       parseEnvConfig({ NODE_ENV: 'test', NFE_TEST_PROVIDER: 'sefin' }),
     ).toThrow();
   });
+
+  it('takes the CBS of 2027 as a percent, empty meaning not published', () => {
+    expect(
+      parseEnvConfig({ NODE_ENV: 'test', NFE_GIBSCBS_PCBS_2027: '' })
+        .NFE_GIBSCBS_PCBS_2027,
+    ).toBeUndefined();
+    expect(
+      parseEnvConfig({ NODE_ENV: 'test', NFE_GIBSCBS_PCBS_2027: '11.2' })
+        .NFE_GIBSCBS_PCBS_2027,
+    ).toBe('11.2');
+    expect(() =>
+      parseEnvConfig({ NODE_ENV: 'test', NFE_GIBSCBS_PCBS_2027: '11,2' }),
+    ).toThrow();
+    expect(() =>
+      parseEnvConfig({ NODE_ENV: 'test', NFE_GIBSCBS_PCBS_2027: '0.112' }),
+    ).toThrow();
+  });
 });

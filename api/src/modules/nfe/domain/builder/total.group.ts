@@ -40,7 +40,11 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vTotTrib: approximateTaxesTotals(ctx.draft.items)?.vTotTrib,
     },
     IBSCBSTot: simples
-      ? simplesTotalGroup(ctx.draft.items, simples, gIbsCbsRatesFor(ctx.dhEmi))
+      ? simplesTotalGroup(
+          ctx.draft.items,
+          simples,
+          gIbsCbsRatesFor(ctx.dhEmi, ctx.cbsRatesByYear),
+        )
       : undefined,
   };
 }

@@ -27,6 +27,8 @@ export interface BuildContext {
   tpEmis: TpEmis;
   /** Present only with `tpEmis` 6, 7 or 9: `dhCont` and `xJust`. */
   contingency: NfeContingency | null;
+  /** CBS of `gIBSCBS` for years whose rate comes from the settings (IBS/CBS of the Simples). */
+  cbsRatesByYear: Readonly<Record<string, string>>;
 }
 
 /** The contingency of the emission: when it began (`dhCont`, with the UF offset) and why (`xJust`). */

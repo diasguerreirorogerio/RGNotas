@@ -10,7 +10,7 @@ import { randomCnf } from '../domain/access-key';
 import { INfeNumberPreview } from '../domain/nfe-number-preview';
 import type { NfeInput } from '../domain/nfe-input';
 import { NFE_SCHEMA_VALIDATOR } from '../nfe.tokens';
-import { nfeRespTec, nfeVerProc } from './nfe-issuer';
+import { nfeCbsRatesByYear, nfeRespTec, nfeVerProc } from './nfe-issuer';
 import { NfePreparation } from './nfe-preparation.service';
 import { nfeValidationFailed } from './nfe-errors';
 
@@ -60,6 +60,7 @@ export class NfeValidateService {
       .withIssuedAt(dhEmiFor(uf, new Date()))
       .withVerProc(nfeVerProc(this.config))
       .withRespTec(nfeRespTec(this.config))
+      .withCbsRates(nfeCbsRatesByYear(this.config))
       .build();
 
     const schemaResult = await this.schema.validate(

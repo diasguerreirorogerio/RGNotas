@@ -65,11 +65,24 @@ export interface TestPhaseRates {
 
 /**
  * Rates the SEFAZ requires in `gIBSCBS` by year of `dhEmi` (UB18-10, UB37-10, UB56-10; arts. 343 to
- * 346 of LC 214/25). The CBS of 2027 on is the reference rate still to be published.
- * [verificar: docs/fiscal/fiscal-dates.json]
+ * 346 of LC 214/25). [verificar: docs/fiscal/fiscal-dates.json]
  */
 export const GIBSCBS_RATES_BY_YEAR: Record<string, TestPhaseRates> = {
   '2026': { pIBSUF: '0.10', pIBSMun: '0.00', pCBS: '0.90' },
+};
+
+/**
+ * IBS of 2027 and 2028: 0.05% for the UF and 0.05% for the municipality (UB18-10, UB37-10; art. 344 of
+ * LC 214/25). The CBS of those years is the reference rate fixed by the Senate less 0.1 point (art.
+ * 346), and no rule fixes it in the layout: it comes from the settings (`NFE_GIBSCBS_PCBS_2027`), see
+ * `cbsRatesByYear` in the build context.
+ */
+export const GIBSCBS_IBS_RATES_BY_YEAR: Record<
+  string,
+  Omit<TestPhaseRates, 'pCBS'>
+> = {
+  '2027': { pIBSUF: '0.05', pIBSMun: '0.05' },
+  '2028': { pIBSUF: '0.05', pIBSMun: '0.05' },
 };
 
 export class NfeIbsCbsRatesUnknownError extends Error {
@@ -79,12 +92,24 @@ export class NfeIbsCbsRatesUnknownError extends Error {
   }
 }
 
-/** Rates of the year of `dhEmi` (its first 4 characters, civil time of the issuer). */
-export function gIbsCbsRatesFor(dhEmi: string): TestPhaseRates {
+/** CBS of a year from the settings, as `"11.2"`. Only for years without a fixed rate. */
+export type CbsRatesByYear = Readonly<Record<string, string>>;
+
+/**
+ * Rates of the year of `dhEmi` (its first 4 characters, civil time of the issuer): the fixed ones, or
+ * the IBS of the year with the CBS from the settings. Without both, the note is refused.
+ */
+export function gIbsCbsRatesFor(
+  dhEmi: string,
+  cbsRatesByYear: CbsRatesByYear = {},
+): TestPhaseRates {
   const year = dhEmi.slice(0, 4);
-  const rates = GIBSCBS_RATES_BY_YEAR[year];
-  if (!rates) throw new NfeIbsCbsRatesUnknownError(year);
-  return rates;
+  const fixed = GIBSCBS_RATES_BY_YEAR[year];
+  if (fixed) return fixed;
+  const ibs = GIBSCBS_IBS_RATES_BY_YEAR[year];
+  const cbs = cbsRatesByYear[year];
+  if (!ibs || !cbs) throw new NfeIbsCbsRatesUnknownError(year);
+  return { ...ibs, pCBS: new Decimal(cbs).toFixed(2) };
 }
 
 export interface GIbsCbsItemValues {

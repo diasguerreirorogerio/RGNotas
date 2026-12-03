@@ -126,7 +126,7 @@ function imposto(
 export function detGroup(ctx: BuildContext): XmlNode[] {
   const fixedText = ctx.draft.model === 65 && ctx.tpAmb === 2;
   const simples = ibsCbsSimplesOf(ctx);
-  const rates = simples ? gIbsCbsRatesFor(ctx.dhEmi) : null;
+  const rates = simples ? gIbsCbsRatesFor(ctx.dhEmi, ctx.cbsRatesByYear) : null;
   return ctx.draft.items.map((item) => ({
     '@_nItem': String(item.nItem),
     prod: prod(
