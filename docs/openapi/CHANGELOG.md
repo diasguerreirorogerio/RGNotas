@@ -8,6 +8,7 @@ Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs
 
 - **IBS/CBS of the Simples Nacional (NT 2026.005) in the NF-e and NFC-e:** `companies_updateNfeSettings` accepts `ibsCbsSimples` (off by default), `cAtivSN` (`01`, `02`, `03`, `04`, `90`; default `01`), `pIBSSN` and `pCBSSN` (effective rates, percent), and `companies_getNfeSettings` answers them. Turned on (CRT 1 only, test environment only for now), each item gets `cAtivSN` and the `IBSCBS` group (CST 000, cClassTrib 000001, `gTribSN`) and the note gets `IBSCBSTot/gTribSN`. Turning it on without both rates, or for a MEI, answers `422 NFE_IBS_CBS_SIMPLES_INCOMPLETE`. Additive.
 - **Inutilization in AC, BA and SP:** `POST /invoices/inutilizations` answers `422 INUTILIZATION_NOT_AVAILABLE_IN_UF` for issuers in those states, whose SEFAZ turned the service off on 2026-11-11 (Ajustes SINIEF 38/2026 and 40/2026, NT 2023.002 v1.02). New error code.
+- **NFS-e access key:** `accessKey` is still 50 characters, but from the NT 009 v1.02 layout (release 3, production on 2026-12-07) positions 46–49 are a random code that can have letters, besides the letters of an alphanumeric CNPJ. Description only; treat the key as a string.
 
 ## 0.4.0 (2026-11-28)
 

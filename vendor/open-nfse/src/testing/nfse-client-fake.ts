@@ -44,9 +44,10 @@ import type { PendingEmission, RetryStore } from '../retry/store.js';
 import { FakeState, type ProgrammedFailure } from './fake-state.js';
 import { FakeSeed } from './seed.js';
 import { synthChaveAcesso, synthNfse } from './synth.js';
+import { REGEX_CHAVE_ACESSO_NFSE } from '../nfse/chave-acesso.js';
 
-// Espelham TSChaveNFSe e TSIdDPS do bundle RTC v1.01-20260727 (CNPJ alfanumérico).
-const REGEX_CHAVE = /^[0-9]{6}[0-9A-Z]{14}[0-9]{30}$/;
+// O mesmo recorte da chave do cliente real; TSIdDPS do bundle RTC v1.01-20260727 (CNPJ alfanumérico).
+const REGEX_CHAVE = REGEX_CHAVE_ACESSO_NFSE;
 const REGEX_ID_DPS = /^DPS[0-9]{7}(?:1[0-9]{14}|2[0-9A-Z]{14})[0-9]{20}$/;
 
 /**

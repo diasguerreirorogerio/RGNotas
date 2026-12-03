@@ -1,12 +1,13 @@
 import { AmbienteGerador, SituacaoNfse, TipoEmissao } from '../nfse/enums.js';
 /** Chave de acesso sintética de 50 dígitos. Deterministicamente única por sequential. */
 export function synthChaveAcesso(sequential, cnpj) {
-    // Formato fake: UF(2) + AAAAMM(6) + CNPJ(14) + zeros(18) + seq(10)
+    // Segue o leiaute da chave (ver `nfse/chave-acesso.ts`): cMun fake 2111300 + ambGer 2 +
+    // tpInsc 2 (CNPJ) + CNPJ(14) + nNFSe(13) + AnoMes(4) + série 00001 + código 0000 + DV 0.
     const now = new Date();
-    const anoMes = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const cnpjPad = cnpj.replace(/\D/g, '').padStart(14, '0').slice(0, 14);
-    const seq = String(sequential).padStart(10, '0');
-    return `21${anoMes}${cnpjPad}000000000000000000${seq}`.slice(0, 50);
+    const anoMes = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const cnpjPad = cnpj.toUpperCase().replace(/[^0-9A-Z]/g, '').padStart(14, '0').slice(0, 14);
+    const seq = String(sequential).padStart(13, '0').slice(-13);
+    return `211130022${cnpjPad}${seq}${anoMes}0000100000`;
 }
 /**
  * Constrói um `NFSe` sintético mínimo a partir de uma DPS e uma chaveAcesso.

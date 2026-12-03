@@ -1,11 +1,13 @@
 import { ValidationError } from '../errors/validation.js';
+import { REGEX_CHAVE_ACESSO_NFSE } from '../nfse/chave-acesso.js';
 
 /**
  * Per Anexo II do SEFIN_ADN v1.01-20260122: `PRE` + chave(50) + tipoEvento(6)
  * = 59 chars. Pattern TSIdPedRegEvt (bundle RTC v1.01-20260727, CNPJ
  * alfanumérico): `PRE[0-9]{8}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{33}` — na chave,
  * posições 1–8 = cMun+ambGer, 9 = tpInsc (1=CPF, 2=CNPJ), 10–23 = inscrição
- * federal (alfanumérica quando CNPJ), 24–50 numéricas.
+ * federal (alfanumérica quando CNPJ), 24–45 e 50 numéricas; 46–49 alfanuméricas
+ * desde a NT 009 v1.02 item 2.17 (código aleatório de 4 posições, release 3).
  *
  * **Mudança breaking vs RTC v1.01 original**: o `nPedRegEvento` (3 dígitos)
  * foi removido tanto da composição do `Id` quanto do corpo de `infPedReg`.
@@ -27,9 +29,9 @@ export class InvalidEventoPedidoIdParamError extends ValidationError {
   }
 }
 
-// Derivado do TSIdPedRegEvt: a chave embutida no Id precisa casar com este
-// recorte (o Id composto é validado pelo XSD do pedRegEvento no envio).
-const REGEX_CHAVE = /^[0-9]{8}(?:1[0-9]{14}|2[0-9A-Z]{14})[0-9]{27}$/;
+// Derivado do TSIdPedRegEvt (o Id composto é validado pelo XSD do pedRegEvento no envio), com o
+// código aleatório alfanumérico da NT 009 v1.02 item 2.17 (ver `nfse/chave-acesso.ts`).
+const REGEX_CHAVE = REGEX_CHAVE_ACESSO_NFSE;
 const REGEX_TIPO_EVENTO = /^\d{6}$/;
 
 export function buildEventoPedidoId(params: BuildEventoPedidoIdParams): string {
@@ -38,7 +40,7 @@ export function buildEventoPedidoId(params: BuildEventoPedidoIdParams): string {
     throw new InvalidEventoPedidoIdParamError(
       'chaveAcesso',
       chaveAcesso,
-      'deve conter 50 caracteres no formato da chave de acesso (posição 9 = tpInsc 1|2; inscrição federal alfanumérica apenas quando tpInsc=2).',
+      'deve conter 50 caracteres no formato da chave de acesso (posição 9 = tpInsc 1|2; inscrição federal alfanumérica apenas quando tpInsc=2; código aleatório nas posições 46–49).',
     );
   }
   if (!REGEX_TIPO_EVENTO.test(tipoEvento)) {
