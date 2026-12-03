@@ -5,13 +5,22 @@ import type {
   RenderOptions,
 } from '@/modules/fiscal-core/domain/ports/renderer.port';
 import { code128Widths, encodeCode128C } from './code128c';
-import { toDanfeView, type DanfeItem, type DanfeView } from './danfe-view';
+import {
+  toDanfeView,
+  type DanfeCell,
+  type DanfeItem,
+  type DanfeTaxPair,
+  type DanfeView,
+} from './danfe-view';
 
 /**
  * The DANFE (Documento Auxiliar da NF-e), portrait A4, laid out after the Anexo II of the MOC:
  * receipt stub, issuer, Code 128C barcode of the key, nature of the operation, recipient, payment,
- * taxes (all zero in the Simples), transport, the items (page breaks repeat the column header)
- * and the additional data. The fonts are the ones the DANFSe already ships.
+ * totals, transport, the items (page breaks repeat the column header) and the additional data.
+ * The tax reform parts follow the NT 2026.010 (DANFE RTC, production on 2026-12-01): the CRT in
+ * the issuer block, the block "Total do IBS/CBS/IS" and, per item, the cClassTrib and the bases,
+ * rates and values of ICMS, IBS UF, IBS Municipal, CBS, IS and IPI. The fonts are the ones the
+ * DANFSe already ships.
  */
 
 const CM = 72 / 2.54;
@@ -276,37 +285,83 @@ function drawContinuation(doc: Doc, view: DanfeView, y: number): number {
   return y + h;
 }
 
+/** Two lines (or more) stacked in one cell of an item. */
+type Lines = string[];
+
 interface Column {
   label: string;
   width: number;
   align: 'left' | 'right' | 'center';
-  value: (item: DanfeItem) => string;
+  /** Plain lines, or the pairs of a tax column ("ICMS  0,00", two pairs a line). */
+  value: (item: DanfeItem) => Lines | DanfeTaxPair[][];
 }
 
+/** The columns of the NT 2026.010 model, portrait orientation. */
 const COLUMNS: Column[] = [
-  { label: 'CÓDIGO', width: 1.5, align: 'left', value: (i) => i.code },
   {
     label: 'DESCRIÇÃO DO PRODUTO / SERVIÇO',
-    width: 4.0,
+    width: 4.8,
     align: 'left',
-    value: (i) => i.description,
+    value: (i) => [descriptionOf(i)],
   },
-  { label: 'NCM/SH', width: 1.5, align: 'center', value: (i) => i.ncm },
-  { label: 'O/CSOSN', width: 1.0, align: 'center', value: (i) => i.cst },
-  { label: 'CFOP', width: 0.9, align: 'center', value: (i) => i.cfop },
-  { label: 'UN', width: 0.8, align: 'center', value: (i) => i.unit },
-  { label: 'QUANT.', width: 1.4, align: 'right', value: (i) => i.quantity },
-  { label: 'V. UNIT.', width: 1.4, align: 'right', value: (i) => i.unitPrice },
-  { label: 'V. TOTAL', width: 1.4, align: 'right', value: (i) => i.total },
-  { label: 'V. DESC.', width: 1.1, align: 'right', value: (i) => i.discount },
-  { label: 'BC ICMS', width: 1.3, align: 'right', value: (i) => i.icmsBase },
-  { label: 'V. ICMS', width: 1.1, align: 'right', value: (i) => i.icmsValue },
-  { label: 'V. IPI', width: 1.0, align: 'right', value: (i) => i.ipiValue },
-  { label: 'ALÍQ. ICMS', width: 0.8, align: 'right', value: (i) => i.icmsRate },
-  { label: 'ALÍQ. IPI', width: 0.8, align: 'right', value: (i) => i.ipiRate },
+  {
+    label: 'CST / CFOP',
+    width: 1.5,
+    align: 'left',
+    value: (i) => [`CST ${i.cst}`, `CFOP ${i.cfop}`],
+  },
+  {
+    label: 'QTD / UN',
+    width: 1.4,
+    align: 'right',
+    value: (i) => [i.quantity, i.unit],
+  },
+  {
+    label: 'VLR UNIT',
+    width: 1.5,
+    align: 'right',
+    value: (i) => [i.unitPrice],
+  },
+  {
+    label: 'VLR TOTAL',
+    width: 1.6,
+    align: 'right',
+    value: (i) =>
+      i.discount === '0,00' || i.discount === '-'
+        ? [i.total]
+        : [i.total, `Desc. ${i.discount}`],
+  },
+  {
+    label: 'BASES DE CÁLCULO',
+    width: 2.6,
+    align: 'right',
+    value: (i) => i.bases,
+  },
+  { label: 'ALÍQUOTAS', width: 3.2, align: 'right', value: (i) => i.rates },
+  {
+    label: 'VALOR DOS TRIBUTOS',
+    width: 3.4,
+    align: 'right',
+    value: (i) => i.values,
+  },
 ];
 
+const DESCRIPTION = COLUMNS[0];
+
+/** Code, description, the item's additional information, then NCM and cClassTrib. */
+function descriptionOf(item: DanfeItem): string {
+  const codes = [
+    `NCM ${item.ncm}`,
+    item.cClassTrib ? `cClassTrib ${item.cClassTrib}` : '',
+  ]
+    .filter(Boolean)
+    .join('   ');
+  return `${item.code} - ${item.description}\n${codes}`;
+}
+
 const TABLE_FONT = 6.3;
+const TAX_FONT = 5.4;
+const TAX_LINE = 7.2;
 const HEAD_H = 0.6;
 
 function drawTableHead(doc: Doc, y: number): number {
@@ -329,26 +384,73 @@ function drawTableHead(doc: Doc, y: number): number {
   return y + HEAD_H;
 }
 
+const isPairs = (value: Lines | DanfeTaxPair[][]): value is DanfeTaxPair[][] =>
+  value.length > 0 && Array.isArray(value[0]);
+
 function itemHeight(doc: Doc, item: DanfeItem): number {
-  const description = COLUMNS[1];
   doc.font('regular').fontSize(TABLE_FONT);
-  const wrapped = doc.heightOfString(item.description, {
-    width: cm(description.width) - 2,
+  const wrapped = doc.heightOfString(descriptionOf(item), {
+    width: cm(DESCRIPTION.width) - 2,
   });
-  return Math.max(0.5, (wrapped + 5) / CM);
+  const taxLines = Math.max(
+    ...COLUMNS.map((column) => column.value(item).length),
+  );
+  return Math.max(0.5, (wrapped + 5) / CM, (taxLines * TAX_LINE + 5) / CM);
+}
+
+/** One line of a tax column: each pair takes an equal share, label left and value right. */
+function drawPairs(
+  doc: Doc,
+  pairs: DanfeTaxPair[],
+  x: number,
+  y: number,
+  width: number,
+): void {
+  const share = width / pairs.length;
+  pairs.forEach(([label, value], index) => {
+    const at = x + index * share;
+    doc.font('bold').fontSize(TAX_FONT).fillColor(MUTED);
+    doc.text(label, at + 2, y, { width: share - 4, lineBreak: false });
+    doc.font('regular').fillColor(INK);
+    doc.text(value, at + 2, y, {
+      width: share - 4,
+      align: 'right',
+      lineBreak: false,
+    });
+  });
 }
 
 function drawItem(doc: Doc, item: DanfeItem, y: number, h: number): void {
   let x = LEFT;
-  doc.fillColor(INK).font('regular').fontSize(TABLE_FONT);
   for (const column of COLUMNS) {
     doc.lineWidth(0.3).rect(cm(x), cm(y), cm(column.width), cm(h)).stroke(LINE);
-    doc.text(column.value(item), cm(x) + 1, cm(y) + 2.5, {
-      width: cm(column.width) - 2,
-      height: cm(h) - 3,
-      align: column.align,
-      ...(column === COLUMNS[1] ? {} : { lineBreak: false }),
-    });
+    const content = column.value(item);
+    if (isPairs(content)) {
+      content.forEach((pairs, line) =>
+        drawPairs(
+          doc,
+          pairs,
+          cm(x),
+          cm(y) + 2.5 + line * TAX_LINE,
+          cm(column.width),
+        ),
+      );
+    } else if (column === DESCRIPTION) {
+      doc.fillColor(INK).font('regular').fontSize(TABLE_FONT);
+      doc.text(content.join('\n'), cm(x) + 1, cm(y) + 2.5, {
+        width: cm(column.width) - 2,
+        height: cm(h) - 3,
+      });
+    } else {
+      doc.fillColor(INK).font('regular').fontSize(TABLE_FONT);
+      content.forEach((line, index) =>
+        doc.text(line, cm(x) + 1, cm(y) + 2.5 + index * TAX_LINE, {
+          width: cm(column.width) - 3,
+          align: column.align,
+          lineBreak: false,
+        }),
+      );
+    }
     x += column.width;
   }
 }
@@ -370,7 +472,49 @@ function drawMarks(doc: Doc, marks: string[]): void {
   doc.fillOpacity(1).fillColor(INK);
 }
 
-/** Parties, payment, taxes and transport: everything above the items. Returns the y below it. */
+const RIGHT: CellStyle = { align: 'right' };
+
+/** A row of totals: the cells share the content width. */
+function totalsRow(doc: Doc, y: number, cells: DanfeCell[]): number {
+  return row(
+    doc,
+    y,
+    0.8,
+    cells.map((c): [number, string, string, CellStyle] => [
+      WIDTH / cells.length,
+      c.label,
+      c.value,
+      RIGHT,
+    ]),
+  );
+}
+
+/**
+ * The totals in the blocks of the NT 2026.010 model: products and the note, ICMS/IPI (with the
+ * FCP/DIFAL and monophasic rows only when the XML has them) and the new "Total do IBS/CBS/IS".
+ */
+function drawTotals(doc: Doc, view: DanfeView, start: number): number {
+  const t = view.totals;
+  let y = section(doc, start + 0.1, 'TOTAL DOS PRODUTOS E TOTAL DA NOTA');
+  y = row(doc, y, 0.8, [
+    ...t.products.map((c): [number, string, string, CellStyle] => [
+      3.2,
+      c.label,
+      c.value,
+      RIGHT,
+    ]),
+    [4, t.note.label, t.note.value, { ...RIGHT, bold: true, shaded: true }],
+  ]);
+  y = section(doc, y + 0.1, 'TOTAL DO ICMS / IPI');
+  y = totalsRow(doc, y, t.icmsIpi);
+  for (const extra of t.icmsExtra) y = totalsRow(doc, y, extra);
+  y = section(doc, y + 0.1, 'TOTAL DO IBS / CBS / IS');
+  y = totalsRow(doc, y, t.rtc);
+  if (t.rtcMono) y = totalsRow(doc, y, t.rtcMono);
+  return y;
+}
+
+/** Parties, payment, totals and transport: everything above the items. Returns the y below it. */
 function drawBody(doc: Doc, view: DanfeView, start: number): number {
   let y = row(doc, start, 0.85, [
     [12, 'NATUREZA DA OPERAÇÃO', view.natOp],
@@ -380,6 +524,11 @@ function drawBody(doc: Doc, view: DanfeView, start: number): number {
     [6.67, 'INSCRIÇÃO ESTADUAL', view.emitter.ie],
     [6.67, 'INSCRIÇÃO ESTADUAL DO SUBST. TRIBUT.', view.emitter.ieSt],
     [6.66, 'CNPJ / CPF', view.emitter.taxId],
+  ]);
+  y = row(doc, y, 0.85, [
+    [10, 'CÓDIGO DO REGIME TRIBUTÁRIO', view.emitter.crt],
+    // Reserved by the NT 2026.010 until its tag is published: nothing is printed in it.
+    [10, 'TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS', ''],
   ]);
 
   y = section(doc, y + 0.1, 'DESTINATÁRIO / REMETENTE');
@@ -413,33 +562,7 @@ function drawBody(doc: Doc, view: DanfeView, start: number): number {
       [6, 'VALOR (R$)', payment.value, { align: 'right' }],
     ]);
 
-  y = section(doc, y + 0.1, 'CÁLCULO DO IMPOSTO');
-  const right: CellStyle = { align: 'right' };
-  const total = view.taxes[10];
-  y = row(
-    doc,
-    y,
-    0.8,
-    view.taxes
-      .slice(0, 5)
-      .map((t): [number, string, string, CellStyle] => [
-        4,
-        t.label,
-        t.value,
-        right,
-      ]),
-  );
-  y = row(doc, y, 0.8, [
-    ...view.taxes
-      .slice(5, 10)
-      .map((t): [number, string, string, CellStyle] => [
-        3.2,
-        t.label,
-        t.value,
-        right,
-      ]),
-    [4, total.label, total.value, { ...right, bold: true, shaded: true }],
-  ]);
+  y = drawTotals(doc, view, y);
 
   y = section(doc, y + 0.1, 'TRANSPORTADOR / VOLUMES TRANSPORTADOS');
   const [freight, ...others] = view.transport;
