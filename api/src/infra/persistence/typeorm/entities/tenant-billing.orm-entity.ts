@@ -59,6 +59,14 @@ export class TenantBillingOrmEntity {
   @Column({ name: 'cancel_at_period_end', type: 'boolean', default: false })
   cancelAtPeriodEnd!: boolean;
 
+  /** Set when the platform admin granted the current plan without a charge. */
+  @Column({ name: 'complimentary_since', type: 'timestamptz', nullable: true })
+  complimentarySince!: Date | null;
+
+  /** End of the complimentary plan; null means it has no end. */
+  @Column({ name: 'complimentary_until', type: 'timestamptz', nullable: true })
+  complimentaryUntil!: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 

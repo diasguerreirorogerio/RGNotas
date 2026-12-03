@@ -47,6 +47,8 @@ export type PlatformUserDetail = {
     role: string;
     isOwn: boolean;
     plan: { slug: string; name: string } | null;
+    /** Plan granted without a charge; null when the account has none (or it ended). */
+    complimentary: { since: string; until: string | null } | null;
     usage: {
       included: number;
       authorized: number;
@@ -145,6 +147,8 @@ export type PlatformAuditEvent = {
   actorEmail: string;
   action:
     | 'credit_grant'
+    | 'plan_grant'
+    | 'plan_grant_revoked'
     | 'user_viewed'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
@@ -163,4 +167,11 @@ export type CreditGrantResult = {
   amount: number;
   balance: number;
   replayed: boolean;
+};
+
+export type PlanGrantResult = {
+  tenantId: string;
+  plan: string;
+  until: string | null;
+  complimentary: boolean;
 };

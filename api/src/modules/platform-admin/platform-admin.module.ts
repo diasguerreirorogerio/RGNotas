@@ -3,6 +3,7 @@ import { PlatformAttentionModule } from './platform-attention.module';
 import { PlatformAuditModule } from './platform-audit.module';
 import { PlatformContingencyModule } from './platform-contingency.module';
 import { PlatformCreditGrantModule } from './platform-credit-grant.module';
+import { PlatformPlanGrantModule } from './platform-plan-grant.module';
 import { PlatformOverviewModule } from './platform-overview.module';
 import { PlatformUserDetailModule } from './platform-user-detail.module';
 import { PlatformUsersModule } from './platform-users.module';
@@ -16,6 +17,7 @@ import { PlatformUsersModule } from './platform-users.module';
     PlatformAttentionModule,
     PlatformAuditModule,
     PlatformCreditGrantModule,
+    PlatformPlanGrantModule,
     PlatformContingencyModule,
   ],
 })

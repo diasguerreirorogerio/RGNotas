@@ -1,3 +1,5 @@
+import type { BillingState } from './billing.repository';
+
 export const PAYMENT_GRACE_MS = 7 * 86_400_000;
 
 export function usageSummary(
@@ -19,6 +21,34 @@ export function hasPaidAccess(
   if (!paidUntil || !['active', 'past_due'].includes(status ?? ''))
     return false;
   return now.getTime() < paidUntil.getTime() + PAYMENT_GRACE_MS;
+}
+
+/** A plan the platform admin granted without a charge, while it lasts (null `until` = no end). */
+export function hasComplimentaryAccess(
+  since: Date | null,
+  until: Date | null,
+  now = new Date(),
+): boolean {
+  if (!since) return false;
+  return !until || now.getTime() < until.getTime();
+}
+
+/** Paid access from a provider (grace included) or from a complimentary grant. */
+export function hasPlanAccess(
+  billing: Pick<
+    BillingState,
+    'stripeStatus' | 'paidUntil' | 'complimentarySince' | 'complimentaryUntil'
+  > | null,
+  now = new Date(),
+): boolean {
+  if (!billing) return false;
+  return (
+    hasComplimentaryAccess(
+      billing.complimentarySince,
+      billing.complimentaryUntil,
+      now,
+    ) || hasPaidAccess(billing.stripeStatus, billing.paidUntil, now)
+  );
 }
 
 export function calendarPeriod(now = new Date()) {

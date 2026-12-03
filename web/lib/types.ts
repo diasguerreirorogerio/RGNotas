@@ -557,6 +557,9 @@ export interface BillingSubscription {
   stripeSubscription: boolean;
   /** The account's Pix Automático contract: waiting for the payer to authorize, or active. */
   pixSubscription: PixSubscription | null;
+  /** The plan was given at no charge; `complimentaryUntil` null means it has no end date. */
+  complimentary: boolean;
+  complimentaryUntil: string | null;
 }
 
 export interface BillingPlan {

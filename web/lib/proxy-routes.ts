@@ -105,6 +105,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/(overview|users|attention|audit)$/, ["GET"]],
   [/^platform\/users\/[^/]+$/, ["GET"]],
   [/^platform\/tenants\/[^/]+\/credit-grants$/, ["POST"]],
+  [/^platform\/tenants\/[^/]+\/plan-grant(\/revoke)?$/, ["POST"]],
   [/^platform\/contingency$/, ["GET"]],
   [/^platform\/contingency\/[A-Za-z]{2}\/[12]\/exit$/, ["POST"]],
   [/^health\/(live|ready)$/, ["GET"]],
