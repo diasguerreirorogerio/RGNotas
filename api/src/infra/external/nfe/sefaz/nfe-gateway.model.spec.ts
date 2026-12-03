@@ -5,7 +5,7 @@ import type {
 import type { SigningContext } from '@/modules/fiscal-core/domain/ports/gateway.port';
 import { FakeNfeGateway } from './fake-nfe.gateway';
 import { NfeGateway } from './nfe-gateway';
-import type { SchemaValidator } from './schema-validator';
+import type { SchemaValidator } from '@/modules/fiscal-core/domain/ports/xml.port';
 import type { SefazSoapClient } from './soap-client';
 
 const KEY = '35261112345678000195650010000000011234567810';

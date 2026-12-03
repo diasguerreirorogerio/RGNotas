@@ -85,8 +85,11 @@ describe('Invoice overview HTTP contract', () => {
     );
     expect(doc.paths['/invoices/overview'].get?.responses['200']).toBeDefined();
     expect(
-      doc.components?.schemas?.InvoiceOverviewResponseDto.properties
-        ?.recentInvoices,
+      (
+        doc.components?.schemas?.InvoiceOverviewResponseDto as {
+          properties?: Record<string, unknown>;
+        }
+      ).properties?.recentInvoices,
     ).toMatchObject({ maxItems: 5 });
   });
 });

@@ -14,7 +14,7 @@ describe('DpsSequenceController', () => {
     raiseTo: jest.fn(),
     reserveNext: jest.fn(),
   };
-  const controller = new DpsSequenceController(sequences);
+  const controller = new DpsSequenceController(sequences as never);
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -45,7 +45,7 @@ describe('DpsSequenceController lowering', () => {
     raiseTo: jest.fn(),
     reserveNext: jest.fn(),
   };
-  const controller = new DpsSequenceController(sequences);
+  const controller = new DpsSequenceController(sequences as never);
 
   it('rejects a number lower than one already used, without touching the sequence', async () => {
     sequences.current.mockResolvedValue({ series: '1', lastNumber: 50 });

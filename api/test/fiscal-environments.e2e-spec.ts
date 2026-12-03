@@ -438,10 +438,11 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     try {
       await upgrade.query(`CREATE SCHEMA "${schema}"`);
       const all = upgrade.migrations;
-      upgrade.migrations = all.filter(
-        (m) =>
-          Number((m.name ?? m.constructor.name).slice(-13)) < 1791589200000,
-      );
+      (upgrade as unknown as { migrations: typeof all }).migrations =
+        all.filter(
+          (m) =>
+            Number((m.name ?? m.constructor.name).slice(-13)) < 1791589200000,
+        );
       await upgrade.runMigrations();
       const legacyCompany = randomUUID(),
         legacyInvoice = randomUUID();
@@ -456,7 +457,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         `INSERT INTO "${schema}".nfse_invoices(id,company_id,tenant_id,status,customer_snapshot,service_snapshot,tax_snapshot,amount,competence_date,idempotency_key) VALUES ($1,$2,$3,'authorized','{}','{}','{}',100,'2026-09-01','legacy-order')`,
         [legacyInvoice, legacyCompany, tenant],
       );
-      upgrade.migrations = all;
+      (upgrade as unknown as { migrations: typeof all }).migrations = all;
       const applied = await upgrade.runMigrations();
       expect(applied.map((m) => m.name)).toContain(
         'SeparateFiscalEnvironments1791589200000',
@@ -570,6 +571,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         url: 'https://example.invalid/webhooks',
         events: ['nfse.invoice.authorized', 'nfse.invoice.documents_ready'],
         secret: 'integration-only-secret',
+        environment: null,
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),

@@ -53,7 +53,7 @@ describe('PlatformUserDetailService', () => {
 
   it('usuário inexistente: 404 RESOURCE_NOT_FOUND e nenhum user_viewed', async () => {
     const { repo, audit, service } = setup();
-    repo.find.mockResolvedValueOnce(null);
+    repo.find.mockResolvedValueOnce(null as never);
     const error = await service.view(actor, userId).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NotFoundException);
     expect((error as NotFoundException).getResponse()).toMatchObject({

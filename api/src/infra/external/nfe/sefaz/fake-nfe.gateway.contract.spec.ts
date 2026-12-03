@@ -63,7 +63,7 @@ describe('FakeNfeGateway scenarios', () => {
     const issued = await make().issuer.issue(nfe('PROD-ANY'), ctx);
     expect(issued.kind).toBe('ok');
     if (issued.kind === 'ok')
-      expect(issued.value.protNFeXml).toContain(
+      expect((issued.value as { protNFeXml?: string }).protNFeXml).toContain(
         '<dhRecbto>2026-11-26T09:00:00-03:00</dhRecbto>',
       );
   });

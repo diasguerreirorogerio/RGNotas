@@ -530,7 +530,9 @@ describe('PortalSyncService', () => {
       });
 
       expect((await service.sync(TENANT, target, NOW)).status).toBe('failed');
-      expect(cursorOf(repository).lastError).toContain('Certificado inválido');
+      expect(
+        (cursorOf(repository) as { lastError?: string | null }).lastError,
+      ).toContain('Certificado inválido');
       expect(cursorOf(repository).lastNsu).toBe(0);
     });
 

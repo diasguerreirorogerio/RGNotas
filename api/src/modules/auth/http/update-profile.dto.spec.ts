@@ -21,7 +21,7 @@ describe('UpdateProfileDto', () => {
     [undefined, 'missing'],
     [42, 'not text'],
     ['x'.repeat(101), 'too long'],
-  ])('rejects %s (%s)', async (value) => {
+  ] as Array<[unknown, string]>)('rejects %s (%s)', async (value) => {
     expect((await check(value)).length).toBeGreaterThan(0);
   });
 });

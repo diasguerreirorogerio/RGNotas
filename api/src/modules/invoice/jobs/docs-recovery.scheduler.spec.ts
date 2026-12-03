@@ -27,7 +27,7 @@ describe('DocsRecoveryScheduler', () => {
     markDocumentsReady: jest.fn(),
     updateEmailStatus: jest.fn(),
     findAuthorizedWithoutDocuments,
-  };
+  } as unknown as IInvoiceRepository;
 
   const addMock = jest.fn().mockResolvedValue({
     id: 'job-id',

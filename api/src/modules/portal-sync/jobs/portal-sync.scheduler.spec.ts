@@ -95,10 +95,11 @@ describe('PortalSyncScheduler', () => {
 
   it('skips a company another worker is already reading', async () => {
     const { scheduler, sync, locks } = setup();
-    locks.acquire.mockImplementation((key: string) =>
-      Promise.resolve(
-        key.includes('a1') ? null : { key, token: 't', ttlMs: 1 },
-      ),
+    locks.acquire.mockImplementation(
+      (key: string) =>
+        Promise.resolve(
+          key.includes('a1') ? null : { key, token: 't', ttlMs: 1 },
+        ) as never,
     );
 
     await scheduler.handle();

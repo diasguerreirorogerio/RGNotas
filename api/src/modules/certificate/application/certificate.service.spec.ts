@@ -21,7 +21,7 @@ function createMockRepo() {
     findActiveByCompanyId: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
-  } as jest.Mocked<ICertificateRepository>;
+  } as unknown as jest.Mocked<ICertificateRepository>;
 }
 
 function createMockCompanyRepo() {
@@ -32,21 +32,21 @@ function createMockCompanyRepo() {
     save: jest.fn(),
     existsWithTaxId: jest.fn(),
     findAllActive: jest.fn(),
-  } as jest.Mocked<ICompanyRepository>;
+  } as unknown as jest.Mocked<ICompanyRepository>;
 }
 
 function createMockEncryptor() {
   return {
     encrypt: jest.fn(),
     decrypt: jest.fn(),
-  } as jest.Mocked<CertificateEncryptor>;
+  } as unknown as jest.Mocked<CertificateEncryptor>;
 }
 
 function createMockParser() {
   return {
     parseP12: jest.fn(),
     extractCNPJFromSubject: jest.fn(),
-  } as jest.Mocked<CertificateParserService>;
+  } as unknown as jest.Mocked<CertificateParserService>;
 }
 
 describe('CertificateService', () => {

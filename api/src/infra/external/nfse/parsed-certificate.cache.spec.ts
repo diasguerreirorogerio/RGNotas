@@ -22,7 +22,7 @@ describe('ParsedCertificateCache', () => {
 
   beforeEach(() => {
     now = Date.parse('2026-11-28T12:00:00Z');
-    parse = jest.fn(() => certificate());
+    parse = jest.fn((_pfx: Buffer, _password: string) => certificate());
   });
 
   it('opens the certificate once and serves the next notes from memory', () => {

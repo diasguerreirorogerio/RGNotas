@@ -11,7 +11,11 @@ function build() {
     createFromEmission: jest.fn().mockResolvedValue(schedule),
   };
   return {
-    router: new EmissionRouterService(invoices as never, schedules as never),
+    router: new EmissionRouterService(
+      invoices as never,
+      schedules as never,
+      { warningsFor: jest.fn().mockResolvedValue([]) } as never,
+    ),
     invoices,
     schedules,
     invoice,
