@@ -416,5 +416,89 @@ describeReal(
         ),
       ).toBe(1);
     });
+
+    it('suspender: a conta para de usar a API (só a sessão responde), aparece no filtro, ganha anotação e volta ao reativar', async () => {
+      const tenant = ctx.member.tenantId;
+      await http()
+        .post(`/v1/platform/tenants/${tenant}/suspend`)
+        .set(cookieHeaders(ctx.member))
+        .send({ reason: 'tentativa do próprio membro' })
+        .expect(404);
+      await http()
+        .post(`/v1/platform/tenants/${tenant}/suspend`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ reason: 'ok' })
+        .expect(400);
+      const suspended = await http()
+        .post(`/v1/platform/tenants/${tenant}/suspend`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ reason: 'pagamento contestado' })
+        .expect(200);
+      expect(suspended.body.data.reason).toBe('pagamento contestado');
+
+      const blocked = await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.member))
+        .expect(403);
+      expect(blocked.body.code).toBe('ERROR_ACCOUNT_SUSPENDED');
+      await http()
+        .get('/v1/auth/session')
+        .set(cookieHeaders(ctx.member))
+        .expect(200);
+
+      const list = await http()
+        .get('/v1/platform/users?filter=suspended')
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      const rows = list.body.data as Array<{ id: string; suspended: boolean }>;
+      expect(rows.map((r) => r.id)).toEqual([ctx.member.userId]);
+      expect(rows[0].suspended).toBe(true);
+      await http()
+        .get('/v1/platform/users?filter=outro')
+        .set(cookieHeaders(ctx.admin))
+        .expect(400);
+
+      await http()
+        .post(`/v1/platform/tenants/${tenant}/notes`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ body: '  Falou comigo no WhatsApp em 02/12  ' })
+        .expect(201);
+      await http()
+        .post(`/v1/platform/tenants/${randomUUID()}/notes`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ body: 'conta que não existe' })
+        .expect(404);
+      const detail = await http()
+        .get(`/v1/platform/users/${ctx.member.userId}`)
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      const own = (
+        detail.body.data.workspaces as Array<{
+          tenantId: string;
+          suspension: { reason: string } | null;
+          notes: Array<{ body: string; authorEmail: string }>;
+        }>
+      ).find((w) => w.tenantId === tenant)!;
+      expect(own.suspension?.reason).toBe('pagamento contestado');
+      expect(own.notes).toEqual([
+        expect.objectContaining({ body: 'Falou comigo no WhatsApp em 02/12' }),
+      ]);
+
+      await http()
+        .post(`/v1/platform/tenants/${tenant}/reactivate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ reason: 'pagamento regularizado' })
+        .expect(200);
+      await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.member))
+        .expect(200);
+      expect(
+        await auditCount(
+          `action IN ('account_suspended','account_reactivated','account_note') AND success`,
+          [],
+        ),
+      ).toBe(3);
+    });
   },
 );

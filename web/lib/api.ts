@@ -65,6 +65,9 @@ let csrfGeneration = 0;
 let csrfRefresh: Promise<void> | null = null;
 const unauthorizedListeners = new Set<() => void>();
 export function onUnauthorized(listener: () => void) { unauthorizedListeners.add(listener); return () => { unauthorizedListeners.delete(listener); }; }
+const suspendedListeners = new Set<() => void>();
+/** The platform team suspended the account: every call but the session answers ACCOUNT_SUSPENDED. */
+export function onAccountSuspended(listener: () => void) { suspendedListeners.add(listener); return () => { suspendedListeners.delete(listener); }; }
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
 const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
@@ -100,6 +103,7 @@ async function responseError(response: Response, publicRequest: boolean, generat
     if (response.status === 401 && !publicRequest) invalidateSession();
     if (response.status === 403 && typeof body?.message === "string" && /CSRF token/i.test(body.message)) setCsrfToken(null);
   }
+  if (response.status === 403 && typeof body?.code === "string" && /^(ERROR_)?ACCOUNT_SUSPENDED$/i.test(body.code)) for (const listener of suspendedListeners) listener();
   const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status})`;
   if (body?.code === "proxy_route_unavailable") reportRouteUnavailable(response.url);
   const details = Array.isArray(body?.details) ? (body.details as ApiErrorDetail[]).filter((d) => d && typeof d.field === "string") : undefined;

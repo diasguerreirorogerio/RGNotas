@@ -33,6 +33,8 @@ import { TypeormTenantSettingsRepository } from './infra/typeorm-tenant-settings
 import { ApiKeyGuard } from './api-key.guard';
 import { PermissionGuard } from './permission.guard';
 import { TenantContextGuard } from './tenant-context.guard';
+import { TenantSuspensionGuard } from './tenant-suspension.guard';
+import { TenantSuspensionService } from './infra/tenant-suspension.service';
 import { ApplicationEventsModule } from '@/shared/events/application-events.module';
 import { SecurityModule } from '@/modules/security/security.module';
 import { TurnstileProofGuard } from '@/modules/security/http/turnstile-proof.guard';
@@ -104,6 +106,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    TenantSuspensionService,
     TenantContextGuard,
     TypeormApiKeyRepository,
     {
@@ -143,6 +146,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
       provide: APP_GUARD,
       useClass: TenantContextGuard,
     },
+    { provide: APP_GUARD, useClass: TenantSuspensionGuard },
     {
       provide: APP_GUARD,
       useClass: PermissionGuard,
@@ -176,6 +180,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     PlatformAdminPolicy,
     TenantSettingsService,
     TenantContextGuard,
+    TenantSuspensionService,
     TypeOrmTenantRepository,
   ],
 })

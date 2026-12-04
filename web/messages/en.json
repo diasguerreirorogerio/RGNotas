@@ -1838,7 +1838,12 @@
     "actionFailed": "Could not complete the action. Try again.",
     "workspace": "Workspace",
     "noAccessTitle": "No access to this page",
-    "backToOverview": "Back to overview"
+    "backToOverview": "Back to overview",
+    "suspendedTitle": "Account suspended",
+    "suspendedBody": "Access to this account was suspended. Your data and invoices are still kept. Contact support to reactivate it.",
+    "suspendedEmail": "Email support",
+    "suspendedWhatsapp": "Chat on WhatsApp",
+    "suspendedLogout": "Sign out"
   },
   "CompanyForm": {
     "nfe": {
@@ -2631,7 +2636,8 @@
     "stripe_unreachable": "Stripe did not answer. Try again shortly.",
     "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL).",
     "woovi_app_id_missing": "Save the Woovi App ID first.",
-    "woovi_app_id_invalid": "Woovi rejected this App ID. Check that you copied all of it and that the API has webhook access."
+    "woovi_app_id_invalid": "Woovi rejected this App ID. Check that you copied all of it and that the API has webhook access.",
+    "account_suspended": "This account is suspended. Contact support to reactivate it."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4644,7 +4650,21 @@
       },
       "giveNotes": "Give invoices",
       "noPlan": "No plan",
-      "noResults": "No users found."
+      "noResults": "No users found.",
+      "filterLabel": "Filter accounts",
+      "filters": {
+        "all": "All",
+        "paying": "Paying",
+        "free": "Free plan",
+        "no_company": "No company",
+        "no_certificate": "No valid certificate",
+        "inactive_30d": "No invoices in 30 days",
+        "plan_expiring": "Plan ending (7 days)",
+        "suspended": "Suspended"
+      },
+      "export": "Export CSV",
+      "exportFailed": "Could not export the list.",
+      "suspended": "Suspended"
     },
     "detail": {
       "title": "User",
@@ -4687,7 +4707,9 @@
       "client": "App",
       "production": "Production",
       "test": "Test",
-      "noWorkspaces": "This user is not in any workspace."
+      "noWorkspaces": "This user is not in any workspace.",
+      "suspensionTitle": "Account status",
+      "notesTitle": "Internal notes"
     },
     "grant": {
       "title": "Give extra invoices",
@@ -4780,7 +4802,10 @@
         "card_billing_setup": "Set up card billing",
         "pix_key_payment_confirmed": "Confirmed a Pix to the key",
         "pix_key_payment_rejected": "Refused a Pix to the key",
-        "pix_billing_setup": "Registered the Pix webhooks"
+        "pix_billing_setup": "Registered the Pix webhooks",
+        "account_suspended": "Account suspended",
+        "account_reactivated": "Account reactivated",
+        "account_note": "Account note"
       },
       "success": "Done",
       "failure": "Failed"
@@ -4803,6 +4828,29 @@
       "errorReason": "The reason must have 5 to 500 characters.",
       "errorNotFound": "That state is no longer in contingency.",
       "errorGeneric": "Could not leave the contingency. Nothing was changed. Try again."
+    },
+    "suspension": {
+      "badge": "Suspended",
+      "active": "Active account: the customer uses the dashboard and the API normally.",
+      "since": "Suspended since {date}",
+      "reasonShown": "Reason: {reason}",
+      "suspendHelp": "The customer loses access to the dashboard, the API, MCP and schedules until the account is reactivated. No data is deleted.",
+      "reactivateHelp": "The customer can use the dashboard, the API and schedules again.",
+      "reason": "Reason (kept in the audit log)",
+      "cancel": "Cancel",
+      "confirmSuspend": "Confirm suspension",
+      "confirmReactivate": "Confirm reactivation",
+      "suspend": "Suspend account",
+      "reactivate": "Reactivate account",
+      "error": "Could not change the account status."
+    },
+    "notes": {
+      "new": "New note",
+      "placeholder": "Only the team sees it. E.g.: customer asked for help with the certificate.",
+      "add": "Add",
+      "empty": "No notes yet.",
+      "by": "{author} on {date}",
+      "error": "Could not save the note."
     }
   },
   "IntegrationsPage": {

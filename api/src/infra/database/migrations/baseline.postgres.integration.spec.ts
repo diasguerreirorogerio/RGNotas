@@ -315,9 +315,10 @@ describePostgres('RGNotas baseline PostgreSQL integration', () => {
       if (last[0].name.startsWith('AddCompanyServiceDefaults')) break;
     }
     const tenantId = randomUUID();
-    await new TypeOrmTenantRepository(
-      db.getRepository(TenantOrmEntity),
-    ).createIfNotExists(tenantId);
+    // Raw SQL: the entity maps columns of newer migrations that this old schema lacks.
+    await db.query(`INSERT INTO "${schema}".tenants(id) VALUES ($1)`, [
+      tenantId,
+    ]);
     const readyId = randomUUID();
     const blockedId = randomUUID();
     for (const [id, status, taxId] of [

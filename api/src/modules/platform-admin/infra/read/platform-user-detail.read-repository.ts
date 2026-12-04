@@ -36,7 +36,8 @@ type TenantLists = Record<
   | 'credits'
   | 'payments'
   | 'apiKeys'
-  | 'mcp',
+  | 'mcp'
+  | 'notes',
   Map<string, Row[]>
 >;
 
@@ -116,6 +117,13 @@ const toMcp = (c: Row): Workspace['mcpConnections'][number] => ({
   lastUsedAt: iso(c.last_used_at),
 });
 
+const toNote = (n: Row): Workspace['notes'][number] => ({
+  id: str(n.id),
+  authorEmail: str(n.actor_email),
+  body: str(n.reason),
+  createdAt: iso(n.created_at)!,
+});
+
 function toWorkspace(m: Row, userId: string, l: TenantLists): Workspace {
   const tenantId = str(m.tenant_id);
   const rows = (map: Map<string, Row[]>) => map.get(tenantId) ?? [];
@@ -133,6 +141,10 @@ function toWorkspace(m: Row, userId: string, l: TenantLists): Workspace {
     payments: rows(l.payments).map(toPayment),
     apiKeys: rows(l.apiKeys).map(toApiKey),
     mcpConnections: rows(l.mcp).map(toMcp),
+    suspension: m.suspended_at
+      ? { since: iso(m.suspended_at)!, reason: strOrNull(m.suspended_reason) }
+      : null,
+    notes: rows(l.notes).map(toNote),
   };
 }
 
@@ -169,7 +181,8 @@ export class PlatformUserDetailReadRepository {
 
     const memberships = await q(
       `SELECT m.tenant_id, m.role, p.slug AS plan_slug, p.name AS plan_name,
-              b.complimentary_since, b.complimentary_until
+              b.complimentary_since, b.complimentary_until,
+              t.suspended_at, t.suspended_reason
          FROM ${t('tenant_memberships')} m
          JOIN ${t('tenants')} t ON t.id = m.tenant_id
          LEFT JOIN ${t('plans')} p ON p.id = t.plan_id
@@ -265,6 +278,18 @@ export class PlatformUserDetailReadRepository {
       ),
     );
 
+    const notes = groupByTenant(
+      await q(
+        `SELECT target_tenant_id AS tenant_id, id, actor_email, reason, created_at FROM (
+           SELECT target_tenant_id, id, actor_email, reason, created_at,
+                  row_number() OVER (PARTITION BY target_tenant_id ORDER BY created_at DESC, id DESC) AS rn
+             FROM ${t('platform_admin_audit_events')}
+            WHERE target_tenant_id = ANY($1::uuid[]) AND action = 'account_note' AND success
+         ) x WHERE rn <= ${LIST_LIMIT} ORDER BY created_at DESC, id DESC`,
+        [tenantIds],
+      ),
+    );
+
     const lists: TenantLists = {
       usage,
       balances,
@@ -274,6 +299,7 @@ export class PlatformUserDetailReadRepository {
       payments,
       apiKeys,
       mcp,
+      notes,
     };
     const workspaces = memberships.map((m) => toWorkspace(m, userId, lists));
 

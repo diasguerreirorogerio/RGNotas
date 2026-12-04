@@ -27,8 +27,60 @@ export function searchDigits(term: string): string {
   return term.replace(/\D/g, '');
 }
 
+export const PLATFORM_USER_FILTERS = [
+  'paying',
+  'free',
+  'no_company',
+  'no_certificate',
+  'inactive_30d',
+  'plan_expiring',
+  'suspended',
+] as const;
+export type PlatformUserFilter = (typeof PLATFORM_USER_FILTERS)[number];
+
+/**
+ * SQL for each filter, over the workspaces the user administers (their own and the ones where
+ * they are an active admin). `m` is the membership and `t` the tenant inside the EXISTS.
+ */
+function filterSql(
+  filter: PlatformUserFilter,
+  t: (table: string) => string,
+): string {
+  const admin = (condition: string) =>
+    `EXISTS (SELECT 1 FROM ${t('tenant_memberships')} m JOIN ${t('tenants')} tn ON tn.id = m.tenant_id
+       LEFT JOIN ${t('tenant_billing')} b ON b.tenant_id = m.tenant_id
+       LEFT JOIN ${t('plans')} p ON p.id = tn.plan_id
+      WHERE m.auth_user_id = u.id AND m.role = 'admin' AND m.is_active AND (${condition}))`;
+  const paid = `b.paid_until > now() AND (b.complimentary_since IS NULL OR (b.complimentary_until IS NOT NULL AND b.complimentary_until <= now()))`;
+  const company = `SELECT 1 FROM ${t('nfse_companies')} c WHERE c.tenant_id = m.tenant_id AND c.deleted_at IS NULL`;
+  switch (filter) {
+    case 'paying':
+      return admin(paid);
+    case 'free':
+      return admin(`p.slug = 'free'`);
+    case 'no_company':
+      return admin(`NOT EXISTS (${company})`);
+    case 'no_certificate':
+      return admin(
+        `EXISTS (${company}) AND NOT EXISTS (SELECT 1 FROM ${t('nfse_companies')} c JOIN ${t('nfse_certificates')} k ON k.company_id = c.id
+           WHERE c.tenant_id = m.tenant_id AND c.deleted_at IS NULL AND k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until > now())`,
+      );
+    case 'inactive_30d':
+      return `(u.last_login_at IS NULL OR u.last_login_at < now() - interval '30 days') AND NOT ${admin(
+        `EXISTS (SELECT 1 FROM ${t('nfse_invoices')} i WHERE i.tenant_id = m.tenant_id AND i.created_at >= now() - interval '30 days')`,
+      )}`;
+    case 'plan_expiring':
+      return admin(
+        `(b.paid_until > now() AND b.paid_until <= now() + interval '7 days') OR (b.complimentary_until > now() AND b.complimentary_until <= now() + interval '7 days')`,
+      );
+    case 'suspended':
+      return admin(`tn.suspended_at IS NOT NULL`);
+  }
+}
+
 export type PlatformUsersListQuery = {
   search?: string;
+  filter?: PlatformUserFilter;
   limit?: number;
   cursor?: string;
 };
@@ -45,6 +97,7 @@ type DerivedRow = {
   avulso_balance: string | number;
   companies_count: string | number;
   last_activity_at: Date | null;
+  suspended_at: Date | null;
 };
 
 @Injectable()
@@ -63,10 +116,9 @@ export class PlatformUsersReadRepository {
   ): Promise<CursorPage<PlatformUserRow>> {
     const limit = Math.min(normalizeLimit(query.limit), MAX_PAGE);
     const search = query.search?.trim() || undefined;
-    const cursor = readKeysetCursor(query.cursor, [
-      'platform-users',
-      search ?? null,
-    ]);
+    const filter = query.filter;
+    const scope = ['platform-users', search ?? null, filter ?? null];
+    const cursor = readKeysetCursor(query.cursor, scope);
     if (
       cursor &&
       (typeof cursor.sort !== 'string' || !SORT_PATTERN.test(cursor.sort))
@@ -95,6 +147,7 @@ export class PlatformUsersReadRepository {
           );
         where.push(`(${parts.join(' OR ')})`);
       }
+      if (filter) where.push(filterSql(filter, this.t));
       if (cursor)
         where.push(
           `(u.created_at, u.id) < (${bind(cursor.sort)}::timestamptz, ${bind(cursor.id)}::uuid)`,
@@ -132,7 +185,7 @@ export class PlatformUsersReadRepository {
         nextCursor: hasMore
           ? encodeCursor({
               v: 1,
-              scope: cursorScope(['platform-users', search ?? null]),
+              scope: cursorScope(scope),
               sort: last.sort_key,
               id: last.id,
             })
@@ -156,6 +209,7 @@ function present(d: DerivedRow): PlatformUserRow {
     lastActivityAt: d.last_activity_at
       ? new Date(d.last_activity_at).toISOString()
       : null,
+    suspended: d.suspended_at !== null,
   };
 }
 
@@ -168,7 +222,8 @@ SELECT u.id, u.email, u.name, u.created_at,
        COALESCE(inv.live_count, 0) AS live_invoices,
        COALESCE(bal.balance, 0) AS avulso_balance,
        COALESCE(co.n, 0) AS companies_count,
-       GREATEST(inv.last_at, k.last_at, mc.last_at, u.last_login_at) AS last_activity_at
+       GREATEST(inv.last_at, k.last_at, mc.last_at, u.last_login_at) AS last_activity_at,
+       tn.suspended_at
   FROM ${t('auth_users')} u
   LEFT JOIN LATERAL (
     SELECT c.tid FROM (

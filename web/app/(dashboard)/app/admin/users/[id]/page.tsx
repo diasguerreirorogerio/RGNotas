@@ -11,6 +11,8 @@ import { formatBrl, platformAdmin, type PlatformUserDetail, type PlatformWorkspa
 import { useApiErrorText, useInvoiceErrorText } from "@/lib/use-api-error";
 import { GrantCreditsButton } from "@/components/admin/grant-credits-button";
 import { PlanGrantButton } from "@/components/admin/plan-grant-button";
+import { AccountNotes } from "@/components/admin/account-notes";
+import { AccountSuspension } from "@/components/admin/account-suspension";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -55,6 +57,10 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
             {billing && workspace.isOwn && <PlanGrantButton tenantId={workspace.tenantId} email={email} complimentary={workspace.complimentary} onChanged={onGranted} />}
           </div>
         </div>
+
+        <Section title={t("suspensionTitle")}>
+          <AccountSuspension workspace={workspace} onChanged={onGranted} />
+        </Section>
 
         {billing && (
           <div className="grid gap-4 sm:grid-cols-3">
@@ -129,6 +135,10 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
               rows={workspace.apiKeys.map((key) => [key.name, <code key={key.id}>{key.keyPrefix}</code>, environment(key.environment), date(key.lastUsedAt)])}
             />
           )}
+        </Section>
+
+        <Section title={t("notesTitle")}>
+          <AccountNotes key={workspace.notes[0]?.id ?? "none"} tenantId={workspace.tenantId} notes={workspace.notes} />
         </Section>
 
         <Section title={t("mcpConnections")}>

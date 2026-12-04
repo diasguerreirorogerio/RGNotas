@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, type FindOptionsWhere } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -161,7 +162,11 @@ export class TypeOrmInvoiceScheduleRepository extends InvoiceScheduleRepository 
         .select('s.tenant_id', 'tenantId')
         .distinct(true)
         .where("s.status = 'active'")
-        .andWhere('s.next_run_on <= :today', { today });
+        .andWhere('s.next_run_on <= :today', { today })
+        // A suspended account (Admin → Usuários) issues nothing until it is reactivated.
+        .andWhere(
+          `NOT EXISTS (SELECT 1 FROM ${this.manager().connection.getMetadata(TenantOrmEntity).tablePath} t WHERE t.id = s.tenant_id AND t.suspended_at IS NOT NULL)`,
+        );
       if (afterTenantId)
         query.andWhere('s.tenant_id > :afterTenantId', { afterTenantId });
       return query

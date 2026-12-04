@@ -1,9 +1,12 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { TenantSuspensionService } from '../auth/infra/tenant-suspension.service';
 import type { AuthContext } from '../auth/auth-context';
 import type { Request, Response } from 'express';
 import { McpAuthService } from './mcp-auth.service';
@@ -25,6 +28,7 @@ export class McpAuthGuard implements CanActivate {
   constructor(
     private readonly authService: McpAuthService,
     private readonly urls: McpUrlService,
+    @Optional() private readonly suspensions?: TenantSuspensionService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -55,6 +59,12 @@ export class McpAuthGuard implements CanActivate {
         );
       throw error;
     }
+    // A suspended account (Admin → Usuários) is blocked here too: /mcp skips the global guards.
+    if (this.suspensions?.isSuspended(payload.tenant_id))
+      throw new ForbiddenException({
+        code: 'ACCOUNT_SUSPENDED',
+        message: 'This account is suspended. Contact support to reactivate it.',
+      });
     req.authContext = buildMcpAuthContext(payload); // maps JWT payload → minimal AuthContext
     req.deferredRateLimitReady = true;
     return true;

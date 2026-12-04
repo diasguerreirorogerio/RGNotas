@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import {
@@ -94,7 +95,13 @@ export class TypeOrmIntegrationConnectionRepository extends IIntegrationConnecti
   findByPublicId(publicId: string): Promise<IntegrationConnection | null> {
     return runAsSystem('integration-inbound', async () => {
       const row = await this.repo.findOne({ where: { publicId } });
-      return row ? this.toDomain(row) : null;
+      if (!row) return null;
+      // A suspended account (Admin → Usuários) takes no inbound events: the webhook looks unknown.
+      const suspended = await this.repo.manager.query<unknown[]>(
+        `SELECT 1 FROM ${this.repo.manager.connection.getMetadata(TenantOrmEntity).tablePath} WHERE id = $1 AND suspended_at IS NOT NULL`,
+        [row.tenantId],
+      );
+      return suspended.length > 0 ? null : this.toDomain(row);
     });
   }
 

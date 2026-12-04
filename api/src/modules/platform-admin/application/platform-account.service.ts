@@ -1,0 +1,113 @@
+import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { TenantSuspensionService } from '@/modules/auth/infra/tenant-suspension.service';
+import { PlatformAdminAuditRepository } from '../infra/platform-admin-audit.repository';
+import type { PlatformAdminActor } from '../platform-admin.guard';
+import type { PlatformAccountNote } from '../platform-admin.contract';
+
+const notFound = () =>
+  new NotFoundException({
+    code: 'RESOURCE_NOT_FOUND',
+    message: 'Resource not found',
+  });
+
+function errorCode(error: unknown): string {
+  if (error instanceof HttpException) {
+    const body = error.getResponse();
+    if (typeof body === 'object' && body && 'code' in body)
+      return String(body.code);
+  }
+  return 'INTERNAL_ERROR';
+}
+
+/**
+ * Admin → Usuários: suspend or reactivate an account, and keep internal notes about it. Every
+ * action, and every failed attempt, goes to the platform audit trail; the notes live there too.
+ */
+@Injectable()
+export class PlatformAccountService {
+  constructor(
+    private readonly suspensions: TenantSuspensionService,
+    private readonly audit: PlatformAdminAuditRepository,
+  ) {}
+
+  async suspend(
+    actor: PlatformAdminActor,
+    tenantId: string,
+    reason: string,
+  ): Promise<{ suspendedAt: string; reason: string | null }> {
+    try {
+      if (!(await this.suspensions.suspend(tenantId, reason))) throw notFound();
+      const now = await this.suspensions.find(tenantId);
+      await this.record(actor, 'account_suspended', tenantId, true, reason);
+      return {
+        suspendedAt: (now?.since ?? new Date()).toISOString(),
+        reason: now?.reason ?? reason,
+      };
+    } catch (error) {
+      await this.record(actor, 'account_suspended', tenantId, false, reason, {
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
+  async reactivate(
+    actor: PlatformAdminActor,
+    tenantId: string,
+    reason: string,
+  ): Promise<{ suspendedAt: null }> {
+    try {
+      if (!(await this.suspensions.reactivate(tenantId))) throw notFound();
+      await this.record(actor, 'account_reactivated', tenantId, true, reason);
+      return { suspendedAt: null };
+    } catch (error) {
+      await this.record(actor, 'account_reactivated', tenantId, false, reason, {
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
+  async addNote(
+    actor: PlatformAdminActor,
+    tenantId: string,
+    body: string,
+  ): Promise<PlatformAccountNote> {
+    if (!(await this.suspensions.exists(tenantId))) throw notFound();
+    const event = await this.audit.insert({
+      actorUserId: actor.authUserId,
+      actorEmail: actor.email,
+      action: 'account_note',
+      targetTenantId: tenantId,
+      reason: body,
+      success: true,
+      ipHash: actor.ipHash,
+    });
+    return {
+      id: event.id,
+      authorEmail: event.actorEmail,
+      body,
+      createdAt: event.createdAt.toISOString(),
+    };
+  }
+
+  private async record(
+    actor: PlatformAdminActor,
+    action: 'account_suspended' | 'account_reactivated',
+    tenantId: string,
+    success: boolean,
+    reason: string,
+    payload: Record<string, unknown> = {},
+  ): Promise<void> {
+    await this.audit.insert({
+      actorUserId: actor.authUserId,
+      actorEmail: actor.email,
+      action,
+      targetTenantId: tenantId,
+      reason,
+      payload,
+      success,
+      ipHash: actor.ipHash,
+    });
+  }
+}

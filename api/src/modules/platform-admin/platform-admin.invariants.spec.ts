@@ -155,6 +155,7 @@ describe('route table invariant', () => {
   it('todo controller sob "platform" é admin-only com PlatformAdminGuard e sem permissão de tenant', () => {
     const platform = controllers().filter(isPlatform);
     expect(platform.map((c) => c.name).sort()).toEqual([
+      'PlatformAccountController',
       'PlatformAttentionController',
       'PlatformAuditController',
       'PlatformContingencyController',
