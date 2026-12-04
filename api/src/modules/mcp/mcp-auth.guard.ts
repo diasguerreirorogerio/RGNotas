@@ -1,3 +1,5 @@
+import { PlatformCommunicationService } from '@/modules/platform-communication/infra/platform-communication.service';
+import { maintenanceError } from '@/modules/platform-communication/maintenance.guard';
 import {
   CanActivate,
   ExecutionContext,
@@ -29,6 +31,7 @@ export class McpAuthGuard implements CanActivate {
     private readonly authService: McpAuthService,
     private readonly urls: McpUrlService,
     @Optional() private readonly suspensions?: TenantSuspensionService,
+    @Optional() private readonly communication?: PlatformCommunicationService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -65,6 +68,8 @@ export class McpAuthGuard implements CanActivate {
         code: 'ACCOUNT_SUSPENDED',
         message: 'This account is suspended. Contact support to reactivate it.',
       });
+    const maintenance = this.communication?.maintenance();
+    if (maintenance?.enabled) throw maintenanceError(maintenance.message);
     req.authContext = buildMcpAuthContext(payload); // maps JWT payload → minimal AuthContext
     req.deferredRateLimitReady = true;
     return true;

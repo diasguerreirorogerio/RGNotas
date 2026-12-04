@@ -340,3 +340,16 @@ describe("suspended account", () => {
     unsubscribe();
   });
 });
+describe("maintenance mode", () => {
+  it("tells the listeners the message when the API answers MAINTENANCE", async () => {
+    const { onMaintenance } = await import("@/lib/api");
+    const listener = vi.fn(); const unsubscribe = onMaintenance(listener);
+    fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_SERVICE_UNAVAILABLE", message: "x" }, 503));
+    await expect(companies.list()).rejects.toMatchObject({ status: 503 });
+    expect(listener).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_MAINTENANCE", message: "Voltamos às 23h." }, 503));
+    await expect(companies.list()).rejects.toMatchObject({ status: 503, code: "ERROR_MAINTENANCE" });
+    expect(listener).toHaveBeenCalledWith("Voltamos às 23h.");
+    unsubscribe();
+  });
+});

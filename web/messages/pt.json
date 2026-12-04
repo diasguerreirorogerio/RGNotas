@@ -2637,7 +2637,10 @@
     "public_api_url_missing": "Falta o endereço público da API (PUBLIC_API_URL) no servidor.",
     "woovi_app_id_missing": "Salve o App ID da Woovi primeiro.",
     "woovi_app_id_invalid": "A Woovi recusou este App ID. Confira se copiou inteiro e se a API tem acesso a webhooks.",
-    "account_suspended": "Esta conta está suspensa. Fale com o suporte para reativá-la."
+    "account_suspended": "Esta conta está suspensa. Fale com o suporte para reativá-la.",
+    "maintenance": "O serviço está em manutenção. Tente de novo em instantes.",
+    "broadcast_too_many_recipients": "O grupo tem endereços demais para um envio. Escolha um grupo menor.",
+    "broadcast_recipients_changed": "O grupo mudou desde a prévia. Confira o número de novo antes de enviar."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4596,7 +4599,8 @@
       "audit": "Histórico",
       "plans": "Planos",
       "coupons": "Cupons",
-      "billing": "Cobrança"
+      "billing": "Cobrança",
+      "communication": "Comunicação"
     },
     "common": {
       "loadFailed": "Não foi possível carregar. Tente de novo.",
@@ -4805,7 +4809,9 @@
         "pix_billing_setup": "Cadastrou os webhooks do Pix",
         "account_suspended": "Conta suspensa",
         "account_reactivated": "Conta reativada",
-        "account_note": "Anotação na conta"
+        "account_note": "Anotação na conta",
+        "communication_changed": "Comunicação alterada",
+        "broadcast_sent": "E-mail para grupo enviado"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -4881,6 +4887,62 @@
         "revenueCents": "Receita",
         "signups": "Cadastros",
         "liveInvoices": "Notas de produção"
+      }
+    },
+    "communication": {
+      "title": "Comunicação",
+      "subtitle": "Fale com todos os clientes: aviso no painel, modo de manutenção e e-mail para um grupo.",
+      "saved": "Salvo.",
+      "saveFailed": "Não foi possível salvar.",
+      "cancel": "Cancelar",
+      "banner": {
+        "title": "Aviso no painel",
+        "description": "Uma faixa no topo do painel de todos os clientes. Cada cliente pode fechá-la; ela volta se o texto mudar.",
+        "message": "Texto do aviso",
+        "placeholder": "Ex.: Manutenção programada no domingo, das 22h às 23h.",
+        "level": "Tipo",
+        "levels": {
+          "info": "Informativo",
+          "warning": "Alerta"
+        },
+        "until": "Some em (opcional)",
+        "publish": "Publicar aviso",
+        "remove": "Tirar aviso",
+        "removed": "Aviso removido."
+      },
+      "maintenance": {
+        "title": "Modo de manutenção",
+        "description": "Ligado, os clientes veem a tela de manutenção no painel e a API responde 503 a eles. O login, os webhooks de pagamento e os processos em segundo plano continuam. Você continua usando tudo.",
+        "on": "Manutenção ligada: os clientes estão bloqueados.",
+        "off": "Manutenção desligada.",
+        "message": "Mensagem para os clientes (opcional)",
+        "placeholder": "Ex.: Estamos atualizando o sistema. Voltamos às 23h.",
+        "turnOn": "Ligar manutenção",
+        "turnOff": "Desligar manutenção",
+        "updateMessage": "Atualizar mensagem",
+        "confirm": "Todos os clientes param de usar o painel e a API até você desligar. Confirmar?",
+        "confirmOn": "Ligar agora"
+      },
+      "broadcast": {
+        "title": "E-mail para um grupo",
+        "description": "Vai para os administradores das contas do grupo, com e-mail confirmado. Contas suspensas ficam de fora. Use para avisos do serviço.",
+        "segment": "Grupo",
+        "segments": {
+          "all": "Todos os clientes",
+          "paying": "Pagantes",
+          "free": "Plano Free",
+          "plan_expiring": "Plano vencendo em 7 dias"
+        },
+        "subject": "Assunto",
+        "body": "Mensagem",
+        "bodyHint": "Deixe uma linha em branco entre os parágrafos.",
+        "preview": "Ver quantos vão receber",
+        "recipients": "{count, plural, =1 {# pessoa vai receber.} other {# pessoas vão receber.}}",
+        "tooMany": "O grupo passa de {count} endereços: escolha um grupo menor.",
+        "send": "Enviar para {count, plural, =1 {# pessoa} other {# pessoas}}",
+        "sent": "{count, plural, =1 {# pessoa recebeu} other {# pessoas receberam}} o e-mail.",
+        "failed": "Não foi possível enviar.",
+        "recipientsNone": "Ninguém neste grupo."
       }
     }
   },
@@ -5615,5 +5677,13 @@
       "dailyLimit": "De 1 a 1.000.000, ou vazio.",
       "sortOrder": "De 0 a 100.000."
     }
+  },
+  "PlatformBanner": {
+    "close": "Fechar aviso"
+  },
+  "Maintenance": {
+    "title": "Estamos em manutenção",
+    "body": "O painel volta em instantes. Seus dados e notas estão guardados.",
+    "retry": "Tentar de novo"
   }
 }

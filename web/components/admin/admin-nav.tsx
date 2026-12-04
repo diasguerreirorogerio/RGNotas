@@ -12,6 +12,7 @@ const TABS = [
   { key: "audit", href: "/app/admin/audit" },
   { key: "plans", href: "/app/admin/plans" },
   { key: "coupons", href: "/app/admin/coupons" },
+  { key: "communication", href: "/app/admin/communication" },
   { key: "billing", href: "/app/admin/billing" },
 ] as const;
 

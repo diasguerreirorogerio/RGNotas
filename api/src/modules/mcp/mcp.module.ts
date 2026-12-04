@@ -1,3 +1,4 @@
+import { PlatformCommunicationModule } from '@/modules/platform-communication/platform-communication.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { MCP_CONNECTION_REPOSITORY } from './domain/mcp-connection.repository';
 import { HttpApiRateLimitGuard } from '@/shared/http/rate-limit.guard';
@@ -45,6 +46,7 @@ import { McpNfe } from './tools/nfe-access';
       AuthSessionOrmEntity,
     ]),
     InvoiceModule,
+    PlatformCommunicationModule,
     MeiLimitModule,
     WebhooksConfigModule,
     InvoiceScheduleModule,

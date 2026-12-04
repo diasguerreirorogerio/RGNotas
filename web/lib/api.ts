@@ -68,6 +68,9 @@ export function onUnauthorized(listener: () => void) { unauthorizedListeners.add
 const suspendedListeners = new Set<() => void>();
 /** The platform team suspended the account: every call but the session answers ACCOUNT_SUSPENDED. */
 export function onAccountSuspended(listener: () => void) { suspendedListeners.add(listener); return () => { suspendedListeners.delete(listener); }; }
+const maintenanceListeners = new Set<(message: string | null) => void>();
+/** The platform is in maintenance mode: signed-in calls answer 503 MAINTENANCE with the team's message. */
+export function onMaintenance(listener: (message: string | null) => void) { maintenanceListeners.add(listener); return () => { maintenanceListeners.delete(listener); }; }
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
 const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
@@ -104,6 +107,7 @@ async function responseError(response: Response, publicRequest: boolean, generat
     if (response.status === 403 && typeof body?.message === "string" && /CSRF token/i.test(body.message)) setCsrfToken(null);
   }
   if (response.status === 403 && typeof body?.code === "string" && /^(ERROR_)?ACCOUNT_SUSPENDED$/i.test(body.code)) for (const listener of suspendedListeners) listener();
+  if (response.status === 503 && typeof body?.code === "string" && /^(ERROR_)?MAINTENANCE$/i.test(body.code)) for (const listener of maintenanceListeners) listener(typeof body.message === "string" ? body.message : null);
   const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status})`;
   if (body?.code === "proxy_route_unavailable") reportRouteUnavailable(response.url);
   const details = Array.isArray(body?.details) ? (body.details as ApiErrorDetail[]).filter((d) => d && typeof d.field === "string") : undefined;

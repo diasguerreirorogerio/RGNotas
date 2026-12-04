@@ -258,6 +258,8 @@ export type PlatformAuditEvent = {
     | 'account_suspended'
     | 'account_reactivated'
     | 'account_note'
+    | 'communication_changed'
+    | 'broadcast_sent'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'

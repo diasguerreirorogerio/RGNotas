@@ -84,7 +84,8 @@ describePostgres('invoice externalId indexes', () => {
   });
 
   it('down then up again: the indexes go and come back', async () => {
-    // Newest first: the account suspension, the stored deployment mode, the coupons, the plan catalog, the renewal notices, the Pix key settings, the payment settings, the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    // Newest first: the banner and maintenance mode, the account suspension, the stored deployment mode, the coupons, the plan catalog, the renewal notices, the Pix key settings, the payment settings, the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();

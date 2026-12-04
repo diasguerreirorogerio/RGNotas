@@ -35,6 +35,8 @@ import { PermissionGuard } from './permission.guard';
 import { TenantContextGuard } from './tenant-context.guard';
 import { TenantSuspensionGuard } from './tenant-suspension.guard';
 import { TenantSuspensionService } from './infra/tenant-suspension.service';
+import { PlatformCommunicationModule } from '@/modules/platform-communication/platform-communication.module';
+import { MaintenanceGuard } from '@/modules/platform-communication/maintenance.guard';
 import { ApplicationEventsModule } from '@/shared/events/application-events.module';
 import { SecurityModule } from '@/modules/security/security.module';
 import { TurnstileProofGuard } from '@/modules/security/http/turnstile-proof.guard';
@@ -63,6 +65,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
 
 @Module({
   imports: [
+    PlatformCommunicationModule,
     TypeOrmModule.forFeature([
       ApiKeyOrmEntity,
       TenantSettingsOrmEntity,
@@ -147,6 +150,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
       useClass: TenantContextGuard,
     },
     { provide: APP_GUARD, useClass: TenantSuspensionGuard },
+    { provide: APP_GUARD, useClass: MaintenanceGuard },
     {
       provide: APP_GUARD,
       useClass: PermissionGuard,
