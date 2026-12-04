@@ -16,6 +16,16 @@ export interface PlatformBusinessMetrics {
   months: { month: string; signups: number; revenueCents: number; liveInvoices: number }[];
 }
 
+/** Admin → Comunicação (mirrors PlatformCommunicationSettings in the API). */
+export interface PlatformCommunicationSettings {
+  banner: { message: string | null; level: "info" | "warning"; until: string | null };
+  maintenance: { enabled: boolean; message: string | null };
+  updatedAt: string | null;
+  updatedByEmail: string | null;
+}
+export const BROADCAST_SEGMENTS = ["all", "paying", "free", "plan_expiring"] as const;
+export type BroadcastSegment = (typeof BROADCAST_SEGMENTS)[number];
+
 export interface PlatformOverview {
   users: { total: number; new7d: number; new30d: number };
   invoices: { live: PlatformWindows; test: PlatformWindows };
@@ -63,7 +73,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -196,6 +206,13 @@ export const platformAdmin = {
   createPlan: async (body: PlanCreateBody) =>
     unwrap(await request<Envelope<PlatformPlanSaveResult>>("/platform/plans", { method: "POST", body: JSON.stringify(body) })),
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
+  communication: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCommunicationSettings>>("/platform/communication", { signal })),
+  saveCommunication: async (body: { banner?: { message: string | null; level: "info" | "warning"; until: string | null }; maintenance?: { enabled: boolean; message: string | null } }) =>
+    unwrap(await request<Envelope<PlatformCommunicationSettings>>("/platform/communication", { method: "PUT", body: JSON.stringify(body) })),
+  broadcastPreview: async (segment: BroadcastSegment) =>
+    unwrap(await request<Envelope<{ recipients: number; tooMany: boolean }>>("/platform/communication/broadcast/preview", { method: "POST", body: JSON.stringify({ segment }) })),
+  broadcast: async (body: { segment: BroadcastSegment; subject: string; body: string; expectedRecipients: number }) =>
+    unwrap(await request<Envelope<{ sent: number }>>("/platform/communication/broadcast", { method: "POST", body: JSON.stringify(body) })),
   businessMetrics: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBusinessMetrics>>("/platform/overview/business", { signal })),
   users: async (params: PageParams & { search?: string; filter?: PlatformUserFilter } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),

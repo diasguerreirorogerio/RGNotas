@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { EmailService } from '@/modules/email/application/email.service';
 import {
   bootPlatformAdminApp,
   ORIGIN,
@@ -499,6 +500,129 @@ describeReal(
           [],
         ),
       ).toBe(3);
+    });
+
+    it('comunicação: aviso no painel, manutenção bloqueia o cliente (não o admin) e e-mail para um grupo confere o número', async () => {
+      await http()
+        .put('/v1/platform/communication')
+        .set(cookieHeaders(ctx.member))
+        .send({ maintenance: { enabled: true, message: null } })
+        .expect(404);
+      await http()
+        .put('/v1/platform/communication')
+        .set(cookieHeaders(ctx.admin))
+        .send({ banner: { message: 'x', level: 'urgente', until: null } })
+        .expect(400);
+
+      const saved = await http()
+        .put('/v1/platform/communication')
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          banner: {
+            message: '  Manutenção no domingo às 22h  ',
+            level: 'warning',
+            until: null,
+          },
+        })
+        .expect(200);
+      expect(saved.body.data.banner).toEqual({
+        message: 'Manutenção no domingo às 22h',
+        level: 'warning',
+        until: null,
+      });
+      const status = await http().get('/v1/status').expect(200);
+      expect(status.body).toEqual({
+        banner: { message: 'Manutenção no domingo às 22h', level: 'warning' },
+        maintenance: { enabled: false, message: null },
+      });
+
+      await http()
+        .put('/v1/platform/communication')
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          maintenance: { enabled: true, message: 'Voltamos às 23h.' },
+        })
+        .expect(200);
+      const blocked = await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.member))
+        .expect(503);
+      expect(blocked.body.code).toBe('ERROR_MAINTENANCE');
+      await http()
+        .get('/v1/auth/session')
+        .set(cookieHeaders(ctx.member))
+        .expect(200);
+      await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      expect(
+        (await http().get('/v1/status').expect(200)).body.maintenance,
+      ).toEqual({
+        enabled: true,
+        message: 'Voltamos às 23h.',
+      });
+      await http()
+        .put('/v1/platform/communication')
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          banner: { message: '', level: 'info', until: null },
+          maintenance: { enabled: false, message: null },
+        })
+        .expect(200);
+      await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.member))
+        .expect(200);
+      expect(
+        (await http().get('/v1/status').expect(200)).body.banner,
+      ).toBeNull();
+
+      const enqueue = jest
+        .spyOn(ctx.app.get(EmailService), 'enqueueNotice')
+        .mockResolvedValue();
+      try {
+        const preview = await http()
+          .post('/v1/platform/communication/broadcast/preview')
+          .set(cookieHeaders(ctx.admin))
+          .send({ segment: 'all' })
+          .expect(200);
+        // The admin and the member (verified); the unverified admin is left out.
+        expect(preview.body.data).toEqual({ recipients: 2, tooMany: false });
+        const changed = await http()
+          .post('/v1/platform/communication/broadcast')
+          .set(cookieHeaders(ctx.admin))
+          .send({
+            segment: 'all',
+            subject: 'Novidade',
+            body: 'Agora dá para emitir NFC-e.',
+            expectedRecipients: 3,
+          })
+          .expect(409);
+        expect(changed.body.code).toBe('ERROR_BROADCAST_RECIPIENTS_CHANGED');
+        expect(enqueue).not.toHaveBeenCalled();
+        const sent = await http()
+          .post('/v1/platform/communication/broadcast')
+          .set(cookieHeaders(ctx.admin))
+          .send({
+            segment: 'all',
+            subject: 'Novidade',
+            body: 'Agora dá para emitir NFC-e.\n\nQualquer dúvida, responda.',
+            expectedRecipients: 2,
+          })
+          .expect(202);
+        expect(sent.body.data).toEqual({ sent: 2 });
+        expect(enqueue).toHaveBeenCalledTimes(2);
+        expect(enqueue.mock.calls[0][1].subject).toBe('Novidade');
+      } finally {
+        enqueue.mockRestore();
+      }
+      expect(
+        await auditCount(
+          `action IN ('communication_changed','broadcast_sent') AND success`,
+          [],
+        ),
+      ).toBe(4);
     });
   },
 );

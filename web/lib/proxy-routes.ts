@@ -6,6 +6,7 @@
 export const proxyRoutes: [RegExp, string[]][] = [
   [/^auth\/magic-link\/(request|verify)$/, ["POST"]],
   [/^auth\/session$/, ["GET"]],
+  [/^status$/, ["GET"]],
   [/^auth\/oauth\/providers$/, ["GET"]],
   [/^auth\/oauth\/(google|github)\/(authorize|callback)$/, ["GET"]],
   [/^auth\/session\/(logout|tenant)$/, ["POST"]],
@@ -111,6 +112,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/tenants\/[^/]+\/plan-grant(\/revoke|\/extend)?$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/(suspend|reactivate|notes)$/, ["POST"]],
   [/^platform\/contingency$/, ["GET"]],
+  [/^platform\/communication$/, ["GET", "PUT"]],
+  [/^platform\/communication\/broadcast(\/preview)?$/, ["POST"]],
   [/^platform\/plans$/, ["GET", "POST"]],
   [/^platform\/plans\/[^/]+$/, ["PUT"]],
   [/^platform\/coupons$/, ["GET", "POST"]],

@@ -53,6 +53,10 @@ const platformAdminExemptions: Record<string, string[]> = {
   'platform-admin/application/platform-account.service.ts': [
     '../infra/platform-admin-audit.repository',
   ],
+  'platform-admin/application/platform-communication-admin.service.ts': [
+    '../infra/platform-admin-audit.repository',
+    '../infra/read/platform-broadcast-recipients.read-repository',
+  ],
   'platform-admin/application/platform-contingency.service.ts': [
     '../infra/platform-admin-audit.repository',
   ],

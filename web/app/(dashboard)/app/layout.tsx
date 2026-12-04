@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
-import { onAccountSuspended } from "@/lib/api";
+import { onAccountSuspended, onMaintenance } from "@/lib/api";
 import { shouldResumeInvite } from "@/lib/invite-token";
 import { useCompleteRegistration } from "@/lib/use-complete-registration";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { NoAccess } from "@/components/dashboard/no-access";
 import { AccountSuspended } from "@/components/dashboard/account-suspended";
+import { MaintenanceScreen } from "@/components/dashboard/maintenance-screen";
+import { PlatformBanner } from "@/components/dashboard/platform-banner";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
@@ -21,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations();
-  const { isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment } = useAuth();
+  const { isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment, isPlatformAdmin } = useAuth();
   useCompleteRegistration();
 
   // The drawer is tied to the path it was opened on, so navigating closes it
@@ -85,6 +87,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => onAccountSuspended(() => setSuspendedIn(tenantId)), [tenantId]);
   const suspended = suspendedIn !== null && suspendedIn === tenantId;
 
+  // Maintenance mode (Admin → Comunicação): the platform admin keeps working to turn it off.
+  const [maintenance, setMaintenance] = useState<{ message: string | null } | null>(null);
+  useEffect(() => onMaintenance((message) => setMaintenance({ message })), []);
+  const inMaintenance = maintenance !== null && !isPlatformAdmin;
+
   // Auth gate
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -146,9 +153,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           className="relative flex-1 outline-none"
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+            <PlatformBanner onMaintenance={(message) => setMaintenance({ message })} />
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{suspended ? <AccountSuspended /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{inMaintenance ? <MaintenanceScreen message={maintenance.message} onRetry={() => window.location.reload()} /> : suspended ? <AccountSuspended /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>

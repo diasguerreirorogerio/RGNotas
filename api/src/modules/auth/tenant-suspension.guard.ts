@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { PUBLIC_ROUTE_KEY } from './application/public-route.decorator';
 import { TenantSuspensionService } from './infra/tenant-suspension.service';
+import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import type { RequestWithAuthContext } from './auth-context';
 
 /** Session routes stay open, so the dashboard can say why and the person can sign out. */
@@ -20,10 +21,11 @@ const OPEN_PATH = /^\/v\d+\/auth\//;
 export class TenantSuspensionGuard implements CanActivate {
   constructor(
     private readonly suspensions: TenantSuspensionService,
+    private readonly policy: PlatformAdminPolicy,
     private readonly reflector: Reflector = new Reflector(),
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     if (
       this.reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE_KEY, [
         context.getHandler(),
@@ -41,6 +43,9 @@ export class TenantSuspensionGuard implements CanActivate {
     if (!this.suspensions.isSuspended(auth.activeTenantId)) return true;
     const path = request.originalUrl ?? request.url ?? '';
     if (OPEN_PATH.test(path)) return true;
+    // Only asked while blocking: the platform admin keeps working to reactivate it.
+    if (auth.authUserId && (await this.policy.resolve(auth.authUserId)).isAdmin)
+      return true;
     throw new ForbiddenException({
       code: 'ACCOUNT_SUSPENDED',
       message: 'This account is suspended. Contact support to reactivate it.',

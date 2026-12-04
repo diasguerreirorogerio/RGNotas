@@ -2637,7 +2637,10 @@
     "public_api_url_missing": "The server lacks the public API address (PUBLIC_API_URL).",
     "woovi_app_id_missing": "Save the Woovi App ID first.",
     "woovi_app_id_invalid": "Woovi rejected this App ID. Check that you copied all of it and that the API has webhook access.",
-    "account_suspended": "This account is suspended. Contact support to reactivate it."
+    "account_suspended": "This account is suspended. Contact support to reactivate it.",
+    "maintenance": "The service is under maintenance. Please try again shortly.",
+    "broadcast_too_many_recipients": "The group has too many addresses for one send. Pick a smaller group.",
+    "broadcast_recipients_changed": "The group changed since the preview. Check the number again before sending."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4596,7 +4599,8 @@
       "audit": "History",
       "plans": "Plans",
       "coupons": "Coupons",
-      "billing": "Billing"
+      "billing": "Billing",
+      "communication": "Communication"
     },
     "common": {
       "loadFailed": "Could not load. Try again.",
@@ -4805,7 +4809,9 @@
         "pix_billing_setup": "Registered the Pix webhooks",
         "account_suspended": "Account suspended",
         "account_reactivated": "Account reactivated",
-        "account_note": "Account note"
+        "account_note": "Account note",
+        "communication_changed": "Communication changed",
+        "broadcast_sent": "E-mail to a group sent"
       },
       "success": "Done",
       "failure": "Failed"
@@ -4881,6 +4887,62 @@
         "revenueCents": "Revenue",
         "signups": "Signups",
         "liveInvoices": "Production invoices"
+      }
+    },
+    "communication": {
+      "title": "Communication",
+      "subtitle": "Talk to every customer: a dashboard banner, maintenance mode and e-mail to a group.",
+      "saved": "Saved.",
+      "saveFailed": "Could not save.",
+      "cancel": "Cancel",
+      "banner": {
+        "title": "Dashboard banner",
+        "description": "A strip on top of every customer's dashboard. Each customer can close it; it comes back when the text changes.",
+        "message": "Banner text",
+        "placeholder": "E.g.: Scheduled maintenance on Sunday, 10 to 11 pm.",
+        "level": "Type",
+        "levels": {
+          "info": "Information",
+          "warning": "Warning"
+        },
+        "until": "Hide at (optional)",
+        "publish": "Publish banner",
+        "remove": "Remove banner",
+        "removed": "Banner removed."
+      },
+      "maintenance": {
+        "title": "Maintenance mode",
+        "description": "On, customers see the maintenance screen in the dashboard and the API answers them 503. Sign-in, payment webhooks and background jobs keep running. You keep using everything.",
+        "on": "Maintenance is on: customers are blocked.",
+        "off": "Maintenance is off.",
+        "message": "Message to customers (optional)",
+        "placeholder": "E.g.: We are updating the system. Back at 11 pm.",
+        "turnOn": "Turn maintenance on",
+        "turnOff": "Turn maintenance off",
+        "updateMessage": "Update message",
+        "confirm": "Every customer stops using the dashboard and the API until you turn it off. Confirm?",
+        "confirmOn": "Turn on now"
+      },
+      "broadcast": {
+        "title": "E-mail to a group",
+        "description": "Goes to the administrators of the accounts in the group, with a confirmed e-mail. Suspended accounts are left out. Use it for service notices.",
+        "segment": "Group",
+        "segments": {
+          "all": "All customers",
+          "paying": "Paying",
+          "free": "Free plan",
+          "plan_expiring": "Plan ending in 7 days"
+        },
+        "subject": "Subject",
+        "body": "Message",
+        "bodyHint": "Leave a blank line between paragraphs.",
+        "preview": "See how many will receive it",
+        "recipients": "{count, plural, =1 {# person will receive it.} other {# people will receive it.}}",
+        "tooMany": "The group has more than {count} addresses: pick a smaller group.",
+        "send": "Send to {count, plural, =1 {# person} other {# people}}",
+        "sent": "{count, plural, =1 {# person got} other {# people got}} the e-mail.",
+        "failed": "Could not send.",
+        "recipientsNone": "Nobody in this group."
       }
     }
   },
@@ -5615,5 +5677,13 @@
       "dailyLimit": "1 to 1,000,000, or empty.",
       "sortOrder": "0 to 100,000."
     }
+  },
+  "PlatformBanner": {
+    "close": "Close banner"
+  },
+  "Maintenance": {
+    "title": "We are under maintenance",
+    "body": "The dashboard will be back shortly. Your data and invoices are kept.",
+    "retry": "Try again"
   }
 }
