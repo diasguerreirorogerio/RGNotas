@@ -1,7 +1,11 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, PrimaryColumn } from 'typeorm';
 
 /** Instance-wide payment settings (one row, id 1). Global like `nfe_contingency_states`: no RLS. */
 @Entity('platform_payment_settings')
+@Check(
+  'ck_platform_payment_settings_deployment_mode',
+  `"deployment_mode" IS NULL OR "deployment_mode" IN ('cloud', 'self_hosted')`,
+)
 export class PlatformPaymentSettingsOrmEntity {
   @PrimaryColumn({ type: 'smallint' }) id!: number;
   @Column({ name: 'stripe_enabled', type: 'boolean', nullable: true })
@@ -56,6 +60,13 @@ export class PlatformPaymentSettingsOrmEntity {
   renewalNoticeDays!: string | null;
   @Column({ name: 'payment_grace_days', type: 'smallint', nullable: true })
   paymentGraceDays!: number | null;
+  @Column({
+    name: 'deployment_mode',
+    type: 'varchar',
+    length: 12,
+    nullable: true,
+  })
+  deploymentMode!: 'cloud' | 'self_hosted' | null;
   @Column({ name: 'updated_at', type: 'timestamptz', nullable: true })
   updatedAt!: Date | null;
   @Column({

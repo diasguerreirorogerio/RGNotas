@@ -15,6 +15,7 @@ import { TenantPlanService } from './application/tenant-plan.service';
 import { QuotaService } from './application/quota.service';
 import { UnlimitedQuotaService } from './application/unlimited-quota.service';
 import { SelfHostedPlanAssigner } from './application/self-hosted-plan-assigner.service';
+import { SelfHostedPlanReleaser } from './application/self-hosted-plan-releaser.service';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { FreeAbuseChecker } from './application/free-abuse-checker.service';
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
@@ -57,7 +58,9 @@ import { SecurityModule } from '@/modules/security/security.module';
       ? { provide: QuotaService, useClass: UnlimitedQuotaService }
       : QuotaService,
     RedisRateLimiter,
-    ...(IS_SELF_HOSTED ? [SelfHostedPlanAssigner] : [FreeAbuseChecker]),
+    ...(IS_SELF_HOSTED
+      ? [SelfHostedPlanAssigner]
+      : [FreeAbuseChecker, SelfHostedPlanReleaser]),
   ],
   exports: [
     IPlanRepository,

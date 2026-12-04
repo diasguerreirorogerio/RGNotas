@@ -44,7 +44,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -53,8 +53,15 @@ export interface CreditGrantResult { tenantId: string; amount: number; balance: 
 export interface CreditGrantBody { amount: number; reason: string; notifyUser: boolean }
 export type SecretSource = "panel" | "env" | "none";
 /** Mirrors `PlatformPaymentSettings` of the API contract. Secrets never come back, only their source. */
+export type DeploymentMode = "cloud" | "self_hosted";
 export interface PlatformPaymentSettings {
-  deploymentMode: "cloud" | "self_hosted";
+  /** The mode the API is running in now. */
+  deploymentMode: DeploymentMode;
+  /** Saved in the admin (wins over the .env); null: the .env decides. */
+  deploymentModeSaved: DeploymentMode | null;
+  deploymentModeEnv: DeploymentMode;
+  /** The saved mode differs from the running one: the API and the worker are restarting. */
+  deploymentModeRestarting: boolean;
   stripe: {
     enabled: boolean; enabledSource: "panel" | "env";
     secretKey: { source: SecretSource; last4: string | null; live: boolean };
@@ -188,6 +195,9 @@ export const platformAdmin = {
   extendPlan: async (tenantId: string, body: { reason: string; days: number }) =>
     unwrap(await request<Envelope<PlanGrantResult>>(`/platform/tenants/${idPath(tenantId)}/plan-grant/extend`, { method: "POST", body: JSON.stringify(body) })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
+  /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
+  setDeploymentMode: async (mode: DeploymentMode) =>
+    unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings/deployment-mode", { method: "PUT", body: JSON.stringify({ mode }) })),
   paymentSettings: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { signal })),
   savePaymentSettings: async (body: PaymentSettingsBody) =>
     unwrap(await request<Envelope<PlatformPaymentSettings>>("/platform/payment-settings", { method: "PUT", body: JSON.stringify(body) })),

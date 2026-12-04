@@ -1,3 +1,4 @@
+import './boot/stored-deployment-mode';
 import pino from 'pino';
 import { bootstrap } from './main';
 import { bootstrapWorker } from './main.worker';

@@ -15,7 +15,7 @@ export const SELF_HOSTED_PLAN_SLUG = 'self-hosted';
 /**
  * Registered only in `self_hosted`. Moving an instance from `cloud` to `self_hosted` leaves
  * tenants on Free or a paid plan; on startup they are all linked to the `self-hosted` plan.
- * The way back is not supported.
+ * The way back (to cloud) moves them to Free: SelfHostedPlanReleaser.
  */
 @Injectable()
 export class SelfHostedPlanAssigner implements OnApplicationBootstrap {

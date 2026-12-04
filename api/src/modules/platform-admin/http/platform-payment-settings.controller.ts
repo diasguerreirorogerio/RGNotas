@@ -27,6 +27,7 @@ import {
   PixKeyPaymentParams,
   PixKeyStatementDto,
   PlatformPaymentSettingsDto,
+  PlatformDeploymentModeDto,
 } from './platform-payment-settings.dto';
 
 /** Admin → Cobrança. Keys go in, never out: the answer only says where a secret comes from. */
@@ -49,6 +50,17 @@ export class PlatformPaymentSettingsController {
     @Body() body: PlatformPaymentSettingsDto,
   ): Promise<DataEnvelope<PlatformPaymentSettings>> {
     return data(await this.settings.update(req.platformAdmin!, { ...body }));
+  }
+
+  /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
+  @Put('deployment-mode')
+  async deploymentMode(
+    @Req() req: RequestWithPlatformAdmin,
+    @Body() body: PlatformDeploymentModeDto,
+  ): Promise<DataEnvelope<PlatformPaymentSettings>> {
+    return data(
+      await this.settings.setDeploymentMode(req.platformAdmin!, body.mode),
+    );
   }
 
   @Post('stripe/check')

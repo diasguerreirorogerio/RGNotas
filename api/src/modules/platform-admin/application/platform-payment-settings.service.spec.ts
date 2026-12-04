@@ -5,10 +5,15 @@ import { PlatformPaymentSettingsService } from './platform-payment-settings.serv
 const actor = { authUserId: 'u-1', email: 'admin@example.com', ipHash: 'h' };
 
 function build(opts: { invalidKey?: boolean } = {}) {
+  const mode: { stored: 'cloud' | 'self_hosted' | null } = { stored: null };
   const settings = {
     refresh: jest.fn(async () => undefined),
     view: jest.fn(() => ({ stripe: {}, woovi: {} })),
     save: jest.fn(async () => undefined),
+    storedDeploymentMode: jest.fn(() => mode.stored),
+    saveDeploymentMode: jest.fn(async (next: 'cloud' | 'self_hosted') => {
+      mode.stored = next;
+    }),
   };
   const stripeSetup = {
     validateKey: jest.fn(async () => {
@@ -56,14 +61,24 @@ function build(opts: { invalidKey?: boolean } = {}) {
     })),
     reviewStatement: jest.fn(async () => ({ credits: 0, matches: [] })),
   };
+  const modeWatcher = { checkSoon: jest.fn() };
   const service = new PlatformPaymentSettingsService(
     settings as never,
     stripeSetup as never,
     wooviSetup as never,
     audit as never,
     pixKey as never,
+    modeWatcher as never,
   );
-  return { service, settings, stripeSetup, wooviSetup, audit, pixKey };
+  return {
+    service,
+    settings,
+    stripeSetup,
+    wooviSetup,
+    audit,
+    pixKey,
+    modeWatcher,
+  };
 }
 
 describe('PlatformPaymentSettingsService', () => {
@@ -219,5 +234,37 @@ describe('PlatformPaymentSettingsService static Pix (pix_key)', () => {
         payload: { payment_id: 'p-1', error: 'PAYMENT_NOT_PENDING' },
       }),
     );
+  });
+});
+
+describe('PlatformPaymentSettingsService deployment mode', () => {
+  it('saves the mode, audits from and to, and restarts this process into it', async () => {
+    const f = build();
+    // Tests run in cloud (no DEPLOYMENT_MODE): switching to self_hosted needs a restart.
+    const view = await f.service.setDeploymentMode(actor, 'self_hosted');
+    expect(f.settings.saveDeploymentMode).toHaveBeenCalledWith(
+      'self_hosted',
+      actor.email,
+    );
+    expect(view).toMatchObject({
+      deploymentMode: 'cloud',
+      deploymentModeSaved: 'self_hosted',
+      deploymentModeRestarting: true,
+    });
+    expect(f.modeWatcher.checkSoon).toHaveBeenCalled();
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'deployment_mode_changed',
+        success: true,
+        payload: { from: 'cloud', to: 'self_hosted' },
+      }),
+    );
+  });
+
+  it('saving the running mode restarts nothing', async () => {
+    const f = build();
+    const view = await f.service.setDeploymentMode(actor, 'cloud');
+    expect(view.deploymentModeRestarting).toBe(false);
+    expect(f.modeWatcher.checkSoon).not.toHaveBeenCalled();
   });
 });

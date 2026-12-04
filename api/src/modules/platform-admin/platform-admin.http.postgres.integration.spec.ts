@@ -377,5 +377,44 @@ describeReal(
         .send({ code: 'INVASOR', percentOff: 90 })
         .expect(404);
     });
+
+    it('modo da instalação: o admin salva, o processo vê que precisa reiniciar, e a auditoria guarda de e para', async () => {
+      const saved = await http()
+        .put('/v1/platform/payment-settings/deployment-mode')
+        .set(cookieHeaders(ctx.admin))
+        .send({ mode: 'self_hosted' })
+        .expect(200);
+      expect(saved.body.data).toMatchObject({
+        deploymentMode: 'cloud',
+        deploymentModeSaved: 'self_hosted',
+        deploymentModeRestarting: true,
+      });
+      const row: Array<{ deployment_mode: string }> = await ctx.owner.query(
+        `SELECT deployment_mode FROM ${ctx.table('platform_payment_settings')} WHERE id = 1`,
+      );
+      expect(row[0].deployment_mode).toBe('self_hosted');
+      await http()
+        .put('/v1/platform/payment-settings/deployment-mode')
+        .set(cookieHeaders(ctx.admin))
+        .send({ mode: 'outro' })
+        .expect(400);
+      await http()
+        .put('/v1/platform/payment-settings/deployment-mode')
+        .set(cookieHeaders(ctx.member))
+        .send({ mode: 'cloud' })
+        .expect(404);
+      const back = await http()
+        .put('/v1/platform/payment-settings/deployment-mode')
+        .set(cookieHeaders(ctx.admin))
+        .send({ mode: 'cloud' })
+        .expect(200);
+      expect(back.body.data.deploymentModeRestarting).toBe(false);
+      expect(
+        await auditCount(
+          `action='deployment_mode_changed' AND success=true AND payload->>'to'='self_hosted'`,
+          [],
+        ),
+      ).toBe(1);
+    });
   },
 );

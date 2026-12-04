@@ -15,6 +15,7 @@ import { useApiErrorText } from "@/lib/use-api-error";
 import { BillingHealthCard } from "@/components/admin/billing-health-card";
 import { PixKeyCard } from "@/components/admin/pix-key-card";
 import { RenewalNoticesCard } from "@/components/admin/renewal-notices-card";
+import { DeploymentModeCard } from "@/components/admin/deployment-mode-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
 function randomToken(): string {
@@ -170,6 +171,8 @@ export default function AdminBillingPage() {
 
       {settings.deploymentMode === "self_hosted" && <p role="status" className="banner banner-warn">{t("selfHosted")}</p>}
       {message && <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "banner banner-danger" : "banner banner-info"}>{message.text}</p>}
+
+      <DeploymentModeCard settings={settings} onChanged={apply} />
 
       <BillingHealthCard stripeEnabled={settings.stripe.enabled} wooviEnabled={settings.woovi.enabled} />
 

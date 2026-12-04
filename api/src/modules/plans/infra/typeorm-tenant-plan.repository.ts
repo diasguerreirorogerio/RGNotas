@@ -51,6 +51,21 @@ export class TypeOrmTenantPlanRepository implements ITenantPlanRepository {
     });
   }
 
+  async moveTenantsBetween(
+    fromPlanId: string,
+    toPlanId: string,
+  ): Promise<number> {
+    return runAsSystem('workspace-bootstrap', async () => {
+      const result = await this.tenants
+        .createQueryBuilder()
+        .update()
+        .set({ planId: toPlanId })
+        .where('plan_id = :fromPlanId', { fromPlanId })
+        .execute();
+      return result.affected ?? 0;
+    });
+  }
+
   async save(
     assignment: TenantPlanAssignment,
     tenantId: string,
