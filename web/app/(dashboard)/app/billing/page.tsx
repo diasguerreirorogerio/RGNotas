@@ -60,7 +60,6 @@ export default function BillingPage() {
   const { can, fiscalEnvironment } = useAuth();
   const { success, error: toastError } = useToast();
   const canManage = can("billing.manage");
-  const billingEnabled = fiscalEnvironment === "live";
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +93,7 @@ export default function BillingPage() {
   };
   const redirect = (url: string) => { window.location.assign(url); };
   const changePlan = async (slug: PlanSlug, direction: "upgrade" | "downgrade") => {
-    if (!billingEnabled || !canManage || busy) return; setBusy(slug);
+    if (!canManage || busy) return; setBusy(slug);
     try {
       const result = await billingApi.changePlan(slug, direction);
       if (posthogConfigured) posthog.capture("billing_plan_changed", { plan: slug, direction });
@@ -104,13 +103,13 @@ export default function BillingPage() {
     finally { setBusy(null); }
   };
   const cancelPix = async () => {
-    if (!billingEnabled || !canManage || busy) return; setBusy("cancel-pix");
+    if (!canManage || busy) return; setBusy("cancel-pix");
     try { await billingApi.cancelPix(); success(t("pixCancelled")); setBilling(await billingApi.plan()); }
     catch (cause) { fail(cause); }
     finally { setBusy(null); }
   };
   const openPortal = async () => {
-    if (!billingEnabled || !canManage || busy) return; setBusy("portal");
+    if (!canManage || busy) return; setBusy("portal");
     try { redirect((await billingApi.portal()).url); }
     catch (cause) { fail(cause); setBusy(null); }
   };
@@ -147,7 +146,7 @@ export default function BillingPage() {
 
   const sub = billing.subscription;
   const renewalInfo = renewalView?.info ?? null;
-  const canRenew = !!renewalInfo?.renewable && renewalInfo.planSlug === billing.slug && canManage && billingEnabled;
+  const canRenew = !!renewalInfo?.renewable && renewalInfo.planSlug === billing.slug && canManage;
   const payRenewal = () => {
     if (!renewalInfo) return;
     setRenewal(true);
@@ -158,7 +157,7 @@ export default function BillingPage() {
     <div className="flex max-w-[1000px] flex-col gap-6">
       {header}
 
-      {!billingEnabled && <p role="status" className="banner banner-info">{t("liveOnly")}</p>}
+      {fiscalEnvironment === "test" && <p role="status" className="banner banner-info">{t("testRealPayment")}</p>}
       {sub.complimentary && (
         <p role="status" className="banner banner-info">
           {sub.complimentaryUntil ? t("complimentaryUntil", { date: formatDate(sub.complimentaryUntil, locale) }) : t("complimentary")}
@@ -170,7 +169,8 @@ export default function BillingPage() {
       <BillingSummary
         billing={billing}
         canManage={canManage}
-        billingEnabled={billingEnabled}
+        // Plans and notes are bought the same way in Teste or Produção: the payment is real either way.
+        billingEnabled
         busy={busy}
         onPortal={() => void openPortal()}
         onCancelPix={() => void cancelPix()}
@@ -198,14 +198,14 @@ export default function BillingPage() {
             if (!canManage) return null;
             if (!plan)
               return (
-                <Button variant="accent" size="lg" disabled={!billingEnabled} onClick={() => setTarget({ kind: "avulso", units: avulsoUnits })}>{t("avulso.buy")}</Button>
+                <Button variant="accent" size="lg" onClick={() => setTarget({ kind: "avulso", units: avulsoUnits })}>{t("avulso.buy")}</Button>
               );
             // Annual is always a fresh purchase; monthly changes on an existing subscription are scheduled.
             const onCurrentSubscription = sub.stripeSubscription && billing.slug !== "free" && billing.slug !== "self-hosted";
             const action = !onCurrentSubscription || cycle === "annual" ? "subscribe"
               : plan.monthlyCents > (current?.monthlyCents ?? 0) ? "upgrade" : "downgrade";
             return (
-              <Button variant={action === "downgrade" ? "secondary" : "accent"} size="lg" loading={busy === plan.slug} disabled={!billingEnabled || (busy !== null && busy !== plan.slug)}
+              <Button variant={action === "downgrade" ? "secondary" : "accent"} size="lg" loading={busy === plan.slug} disabled={busy !== null && busy !== plan.slug}
                 onClick={() => (action === "subscribe" ? setTarget({ kind: "plan", slug: plan.slug, cycle }) : void changePlan(plan.slug, action))}>{t(action === "subscribe" ? "choose" : action)}</Button>
             );
           }}

@@ -1688,7 +1688,7 @@
     "upgrade": "Upgrade",
     "downgrade": "Downgrade",
     "manage": "Manage billing",
-    "liveOnly": "To subscribe, change your plan or manage billing, switch to the production environment.",
+    "testRealPayment": "You are in the test environment, but plans and notes bought here are charged for real.",
     "complimentary": "Your plan was given at no charge. You do not need to subscribe.",
     "complimentaryUntil": "Your plan was given at no charge until {date}. You do not need to subscribe until then.",
     "allowance": "{count} invoices / month",
