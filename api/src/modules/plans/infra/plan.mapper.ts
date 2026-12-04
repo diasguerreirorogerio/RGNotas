@@ -1,11 +1,11 @@
-import { Plan, PlanSlug } from '../domain/plan';
+import { Plan } from '../domain/plan';
 import { PlanOrmEntity } from './plan.orm-entity';
 
 export class PlanMapper {
   toDomain(orm: PlanOrmEntity): Plan {
     return Plan.reconstitute({
       id: orm.id,
-      slug: orm.slug as PlanSlug,
+      slug: orm.slug,
       name: orm.name,
       description: orm.description ?? '',
       monthlyCreditAllowance: orm.monthlyCreditAllowance,

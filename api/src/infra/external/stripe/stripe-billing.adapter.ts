@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import type Stripe from 'stripe';
 import { PricingService } from '@/modules/plans/application/pricing.service';
-import type { PlanSlug } from '@/modules/plans/domain/plan';
 import {
   BillingProvider,
   type ProviderCheckout,
@@ -84,7 +83,7 @@ export class StripeBillingAdapter extends BillingProvider {
     return null;
   }
   private async prices(slug: string) {
-    const quote = this.pricing.calculateQuote(slug as PlanSlug, 'monthly');
+    const quote = this.pricing.calculateQuote(slug, 'monthly');
     if (!quote.basePriceCents)
       throw new BadRequestException({
         code: 'FREE_PLAN_NO_CHECKOUT',
