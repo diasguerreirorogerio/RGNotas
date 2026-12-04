@@ -6,6 +6,7 @@ import { CreditsService } from '@/modules/credits/application/credits.service';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { planPaymentConfirmed } from '../domain/plan-payment-confirmed.event';
+import { catalogPlan } from '@/modules/plans/domain/plan-catalog';
 import type { BillingCycle } from '@/modules/plans/domain/plan';
 import {
   AccountAuditRecorder,
@@ -92,7 +93,18 @@ export class PaymentFulfillmentService {
           ? running
           : now;
       await this.billing.setPlan(tenantId, plan.id);
+      // A new plan is bought at today's catalog price and keeps it; a renewal keeps the old one.
+      const keepLock =
+        from === plan.slug &&
+        (state.billing?.lockedMonthlyCents ?? null) !== null;
+      const catalog = catalogPlan(plan.slug);
       await this.billing.saveBilling(tenantId, {
+        ...(keepLock || !catalog
+          ? {}
+          : {
+              lockedMonthlyCents: catalog.monthlyPriceCents,
+              lockedAnnualMonthlyCents: catalog.annualMonthlyCents,
+            }),
         // Entitlement now comes from this payment; a stale Stripe subscription must not overwrite it.
         stripeSubscriptionId: null,
         stripeStatus: 'active',

@@ -35,6 +35,7 @@ function build(
     from?: string;
     audit?: AccountAuditRecorder;
     paidUntil?: Date | null;
+    lockedMonthlyCents?: number | null;
   } = {},
 ) {
   const credits = {
@@ -46,7 +47,10 @@ function build(
     plan: jest.fn(async (slug: string) => ({ id: `id-${slug}`, slug })),
     current: jest.fn(async () => ({
       plan: { id: 'id-from', slug: opts.from ?? 'free' },
-      billing: { paidUntil: opts.paidUntil ?? null },
+      billing: {
+        paidUntil: opts.paidUntil ?? null,
+        lockedMonthlyCents: opts.lockedMonthlyCents ?? null,
+      },
     })),
     setPlan: jest.fn().mockResolvedValue(undefined),
     saveBilling: jest.fn().mockResolvedValue(undefined),
@@ -143,6 +147,29 @@ describe('PaymentFulfillmentService audit', () => {
       f.service.activatePlan(TENANT, 'solo', 'monthly'),
     ).resolves.toBeUndefined();
     expect(f.billing.setPlan).toHaveBeenCalled();
+  });
+});
+
+describe('PaymentFulfillmentService price lock', () => {
+  const saved = (f: ReturnType<typeof build>) =>
+    (f.billing.saveBilling.mock.calls as unknown[][])[0][1] as Record<
+      string,
+      unknown
+    >;
+
+  it("a new plan locks today's catalog prices", async () => {
+    const f = build({ from: 'free' });
+    await f.service.activatePlan(TENANT, 'solo', 'monthly');
+    expect(saved(f)).toMatchObject({
+      lockedMonthlyCents: 5990,
+      lockedAnnualMonthlyCents: 4190,
+    });
+  });
+
+  it('a renewal of the same plan keeps the price it had', async () => {
+    const f = build({ from: 'solo', lockedMonthlyCents: 4990 });
+    await f.service.activatePlan(TENANT, 'solo', 'monthly');
+    expect(saved(f)).not.toHaveProperty('lockedMonthlyCents');
   });
 });
 

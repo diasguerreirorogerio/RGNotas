@@ -11,9 +11,13 @@ import { EmailService } from '@/modules/email/application/email.service';
 import { TenantRecipientsService } from '@/modules/credits-alerts/tenant-recipients.service';
 import { LifecycleEmailLedger } from '@/modules/lifecycle-emails/infra/lifecycle-email.ledger';
 import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
-import { PricingService } from '@/modules/plans/application/pricing.service';
+import {
+  PricingService,
+  type PriceLock,
+} from '@/modules/plans/application/pricing.service';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
 import { BillingRepository } from '../domain/billing.repository';
+import { priceLockFor } from '../domain/price-lock';
 import { addUtcMonths, hasComplimentaryAccess } from '../domain/billing-policy';
 import {
   PaymentIntentStore,
@@ -303,7 +307,7 @@ export class RenewalInvoiceService {
     const method = await this.method(tenantId, billing.stripeSubscriptionId);
     const cycle: BillingCycle =
       method === 'card' ? 'monthly' : (lastPaid?.cycle ?? 'monthly');
-    const slug = plan.slug as PlanSlug;
+    const slug = plan.slug;
     const recipients = await this.to(tenantId, billing.billingEmail);
     return {
       planSlug: slug,
@@ -311,7 +315,12 @@ export class RenewalInvoiceService {
       cycle,
       paidUntil: billing.paidUntil,
       method,
-      amountCents: this.price(slug, cycle, lastPaid),
+      amountCents: this.price(
+        slug,
+        cycle,
+        lastPaid,
+        priceLockFor(billing, plan.slug, slug),
+      ),
       recipients,
       customerName: recipients[0]
         ? await this.customerName(tenantId, recipients[0])
@@ -333,9 +342,10 @@ export class RenewalInvoiceService {
     slug: PlanSlug,
     cycle: BillingCycle,
     lastPaid: PaymentIntent | undefined,
+    lock: PriceLock | null,
   ): number {
     try {
-      return this.pricing.calculateQuote(slug, cycle).chargeTotalCents;
+      return this.pricing.calculateQuote(slug, cycle, lock).chargeTotalCents;
     } catch {
       return lastPaid?.amountCents ?? 0;
     }

@@ -109,6 +109,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/tenants\/[^/]+\/credit-grants$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/plan-grant(\/revoke|\/extend)?$/, ["POST"]],
   [/^platform\/contingency$/, ["GET"]],
+  [/^platform\/plans$/, ["GET", "POST"]],
+  [/^platform\/plans\/[^/]+$/, ["PUT"]],
   [/^platform\/payment-settings$/, ["GET", "PUT"]],
   [/^platform\/payment-settings\/(stripe|woovi)\/(check|provision)$/, ["POST"]],
   [/^platform\/payment-settings\/pix-key\/payments$/, ["GET"]],

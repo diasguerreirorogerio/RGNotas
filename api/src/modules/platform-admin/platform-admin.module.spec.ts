@@ -70,6 +70,7 @@ describe('PlatformAdminModule', () => {
       'PlatformOverviewModule',
       'PlatformPaymentSettingsModule',
       'PlatformPlanGrantModule',
+      'PlatformPlansModule',
       'PlatformUserDetailModule',
       'PlatformUsersModule',
     ]);
@@ -77,7 +78,7 @@ describe('PlatformAdminModule', () => {
 
   it('todo controller do módulo tem PLATFORM_ADMIN_ONLY e PlatformAdminGuard em __guards__', () => {
     const { controllers, guard } = load('cloud');
-    expect(controllers).toHaveLength(9);
+    expect(controllers).toHaveLength(10);
     for (const controller of controllers) {
       expect(Reflect.getMetadata(PLATFORM_ADMIN_ONLY, controller)).toBe(true);
       expect(Reflect.getMetadata('__guards__', controller)).toContain(guard);
@@ -87,12 +88,13 @@ describe('PlatformAdminModule', () => {
     }
   });
 
-  it('no self-hosted só as concessões somem: os demais controllers continuam', () => {
+  it('no self-hosted só as concessões e os planos somem: os demais controllers continuam', () => {
     const cloud = names(load('cloud').controllers);
     const self = names(load('self_hosted').controllers);
     expect(cloud.filter((n) => !self.includes(n))).toEqual([
       'PlatformCreditGrantController',
       'PlatformPlanGrantController',
+      'PlatformPlansController',
     ]);
     expect(self).toHaveLength(7);
   });

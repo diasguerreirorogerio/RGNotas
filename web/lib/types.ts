@@ -10,7 +10,8 @@ export type PhoneStatus = "pending" | "verified" | "registered";
 export type QualityRating = "GREEN" | "YELLOW" | "RED" | "NA";
 export type MemberRole = "Owner" | "Admin" | "Developer" | "Billing";
 /** `free` is the internal "no plan" placeholder. */
-export type PlanSlug = "free" | "solo" | "equipe" | "empresa" | "escala";
+/** "free", "self-hosted" or a paid plan of the catalog (Admin → Planos). */
+export type PlanSlug = string;
 export type CreditTransactionType = "purchase" | "message_sent" | "refund" | "adjustment" | "bonus";
 export type CreditSource = "avulso" | "subscription" | "bonus";
 
@@ -573,7 +574,8 @@ export interface BillingPlan {
 }
 
 export interface PlanQuote {
-  slug: PlanSlug; name: string; monthlyAllowance: number; basePriceCents: number;
+  slug: PlanSlug; name: string; description: string; monthlyAllowance: number; maxActiveCompanies: number;
+  supportTier: "community" | "email" | "priority"; featured: boolean; basePriceCents: number;
   monthlyEquivalentCents: number; chargeTotalCents: number; currency: "BRL";
 }
 export type PlanTier = PlanQuote;

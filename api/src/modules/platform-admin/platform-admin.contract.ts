@@ -196,6 +196,8 @@ export type PlatformAuditEvent = {
     | 'plan_grant_revoked'
     | 'plan_grant_extended'
     | 'payment_settings_changed'
+    | 'plan_created'
+    | 'plan_updated'
     | 'card_billing_setup'
     | 'pix_billing_setup'
     | 'pix_key_payment_confirmed'
@@ -231,4 +233,35 @@ export type PlanGrantResult = {
 export type PlatformPaymentSettings = PaymentSettingsView & {
   deploymentMode: 'cloud' | 'self_hosted';
   webhookUrls: { stripe: string | null; woovi: string | null };
+};
+
+/** Admin → Planos: one plan of the catalog with its subscribers. */
+export type PlatformPlan = {
+  slug: string;
+  name: string;
+  description: string;
+  /** Null: a legacy plan without a price (off sale until one is set). */
+  monthlyPriceCents: number | null;
+  annualMonthlyCents: number | null;
+  /** How much cheaper a month is in the annual cycle, rounded (0 to 100). */
+  annualDiscountPercent: number;
+  allowance: number;
+  maxActiveCompanies: number;
+  dailyLimit: number | null;
+  supportTier: 'community' | 'email' | 'priority';
+  sellable: boolean;
+  visibility: 'public' | 'unlisted';
+  featured: boolean;
+  sortOrder: number;
+  priceVersion: number;
+  subscribers: { total: number; paying: number; complimentary: number };
+};
+
+/** What happened to the card price after a change (Stripe). */
+export type PlatformPlanStripeStatus =
+  'updated' | 'not_configured' | 'not_for_sale' | 'failed' | 'unchanged';
+
+export type PlatformPlanSaveResult = {
+  plan: PlatformPlan;
+  stripe: PlatformPlanStripeStatus;
 };

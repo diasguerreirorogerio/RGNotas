@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, perMonthCents, recommendForNotes } from "@/lib/plans-catalog";
+import { AVULSO_UNIT_CENTS, DEFAULT_PLANS as PLANS, annualSavingPercent, chargeTotalCents, perMonthCents, recommendForNotes } from "@/lib/plans-catalog";
 import { readPricingCatalog } from "./helpers/pricing-catalog";
 
 describe("plan catalog", () => {
-  it("matches the billing catalog in the API (slugs, quota, monthly and annual price)", () => {
+  it("the fallback matches the built-in catalog of the API (slugs, quota, monthly and annual price)", () => {
     const catalog = readPricingCatalog();
+    expect(catalog).toHaveLength(4);
     expect(catalog.map((e) => e.slug)).toEqual(PLANS.map((p) => p.slug));
     for (const entry of catalog) {
       const plan = PLANS.find((p) => p.slug === entry.slug)!;
@@ -16,6 +17,7 @@ describe("plan catalog", () => {
     for (const plan of PLANS) {
       expect(Math.abs(plan.annualMonthlyCents / plan.monthlyCents - 0.7)).toBeLessThan(0.005);
     }
+    expect(annualSavingPercent(PLANS)).toBe(30);
     const solo = PLANS[0];
     expect(perMonthCents(solo, "annual")).toBe(4190);
     expect(chargeTotalCents(solo, "annual")).toBe(50280);

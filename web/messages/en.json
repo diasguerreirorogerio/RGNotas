@@ -1011,63 +1011,23 @@
       "label": "Billing cycle",
       "monthly": "Monthly",
       "annual": "Annual",
-      "annualBadge": "30% discount"
+      "annualBadge": "{percent}% discount"
     },
     "perMonth": "/month",
     "notesPerMonth": "{count} invoices a month",
     "billedOnce": "{total} billed once a year",
     "currentPlan": "Your plan",
     "ctaPaid": "Choose plan",
-    "plans": {
-      "solo": {
-        "name": "SOLO",
-        "bestFor": "Up to 100 invoices a month.",
-        "includes": {
-          "nfse": "NFS-e emission via API",
-          "companies": "Unlimited companies",
-          "email": "Email delivery",
-          "mcp": "AI agents via MCP",
-          "webhooks": "Alert when the invoice status changes (webhook)",
-          "downloads": "Download the XML and PDF"
-        }
-      },
-      "equipe": {
-        "name": "EQUIPE",
-        "bestFor": "Up to 250 invoices a month.",
-        "includes": {
-          "nfse": "NFS-e emission via API",
-          "companies": "Unlimited companies",
-          "email": "Email delivery",
-          "mcp": "AI agents via MCP",
-          "webhooks": "Alert when the invoice status changes (webhook)",
-          "downloads": "Download the XML and PDF"
-        },
-        "badge": "Most popular"
-      },
-      "empresa": {
-        "name": "EMPRESA",
-        "bestFor": "Up to 600 invoices a month.",
-        "includes": {
-          "nfse": "NFS-e emission via API",
-          "companies": "Unlimited companies",
-          "email": "Email delivery",
-          "mcp": "AI agents via MCP",
-          "webhooks": "Alert when the invoice status changes (webhook)",
-          "downloads": "Download the XML and PDF"
-        }
-      },
-      "escala": {
-        "name": "ESCALA",
-        "bestFor": "Up to 1,200 invoices a month.",
-        "includes": {
-          "nfse": "NFS-e emission via API",
-          "companies": "Unlimited companies",
-          "email": "Email delivery",
-          "mcp": "AI agents via MCP",
-          "webhooks": "Alert when the invoice status changes (webhook)",
-          "downloads": "Download the XML and PDF"
-        }
-      }
+    "planBadge": "Most popular",
+    "planBestFor": "Up to {count} invoices a month.",
+    "planIncludes": {
+      "nfse": "NFS-e emission via API",
+      "companies": "Unlimited companies",
+      "companiesUpTo": "Up to {count} companies",
+      "email": "Email delivery",
+      "mcp": "AI agents via MCP",
+      "webhooks": "Alert when the invoice status changes (webhook)",
+      "downloads": "Download the XML and PDF"
     },
     "included": {
       "label": "Every plan includes",
@@ -2637,6 +2597,16 @@
     "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
     "subscription_active": "This account pays a subscription. Cancel it before giving a plan at no charge.",
     "plan_grant_not_found": "This account has no given plan.",
+    "plan_not_available": "This plan is no longer for sale. Choose another plan.",
+    "plan_slug_invalid": "Use 2 to 20 lower-case letters, digits or hyphens, starting with a letter.",
+    "plan_slug_taken": "A plan with this id already exists.",
+    "plan_name_invalid": "The plan name needs 2 to 50 characters.",
+    "plan_description_invalid": "The description can have up to 500 characters.",
+    "plan_price_invalid": "Prices start at R$ 1.00, and the annual month cannot cost more than the monthly price.",
+    "plan_limits_invalid": "Check the limits: notes per month, companies and daily limit.",
+    "plan_visibility_invalid": "Choose whether the plan is on the price list or sold by link only.",
+    "plan_order_invalid": "The order goes from 0 to 100000.",
+    "plan_last_on_sale": "Keep at least one plan for sale on the price list.",
     "plan_grant_until_invalid": "Choose a date after today.",
     "plan_invalid": "Choose a paid plan that is on sale.",
     "stripe_key_invalid": "Stripe rejected this key. Check that you copied the whole secret key (sk_live_ or sk_test_).",
@@ -4601,6 +4571,7 @@
       "users": "Users",
       "attention": "Needs attention",
       "audit": "History",
+      "plans": "Plans",
       "billing": "Billing"
     },
     "common": {
@@ -4746,12 +4717,7 @@
       "errorUntil": "Choose a date after today.",
       "errorNotFound": "This workspace was not found.",
       "errorGeneric": "The plan could not be changed. Nothing was saved. Try again.",
-      "plans": {
-        "solo": "Solo (100 invoices a month)",
-        "equipe": "Team (250 invoices a month)",
-        "empresa": "Business (600 invoices a month)",
-        "escala": "Scale (1,200 invoices a month)"
-      },
+      "planOption": "{name} ({count} invoices a month)",
       "badge": "No charge",
       "badgeUntil": "No charge until {date}"
     },
@@ -4787,6 +4753,8 @@
         "plan_grant": "Gave a plan at no charge",
         "plan_grant_revoked": "Ended a given plan",
         "plan_grant_extended": "Extended a given plan",
+        "plan_created": "Created a plan",
+        "plan_updated": "Changed a plan",
         "payment_settings_changed": "Changed the billing settings",
         "card_billing_setup": "Set up card billing",
         "pix_key_payment_confirmed": "Confirmed a Pix to the key",
@@ -5366,6 +5334,89 @@
       },
       "allReady": "All set. Woovi now tells this system about payments.",
       "notReady": "Something is still missing. Click Register webhooks."
+    }
+  },
+  "AdminPlans": {
+    "title": "Plans",
+    "subtitle": "Prices, limits and what is for sale.",
+    "howItWorks": "A new price applies to new purchases. Current subscribers keep what they paid: on card Stripe keeps charging the old price, on Pix Automático the amount is in the contract, and on manual renewals (Pix and annual) we charge the lower of the locked and the new price. Taking a plan off sale changes nothing for those who have it.",
+    "new": "New plan",
+    "edit": "Edit",
+    "takeOffSale": "Take off sale",
+    "putOnSale": "Put back on sale",
+    "unlimited": "Unlimited",
+    "noLimit": "No limit",
+    "subscribers": "{total, plural, =0 {No account on this plan.} one {1 account on this plan} other {# accounts on this plan}}{total, plural, =0 {} other {: {paying} paying, {complimentary} granted.}}",
+    "linkHint": "Sold by link only:",
+    "badges": {
+      "onSale": "For sale",
+      "offSale": "Off sale",
+      "unlisted": "Link only",
+      "featured": "Featured"
+    },
+    "visibility": {
+      "public": "On the price list",
+      "unlisted": "Link only"
+    },
+    "support": {
+      "community": "Community",
+      "email": "Email",
+      "priority": "Priority"
+    },
+    "fields": {
+      "slug": "Id",
+      "slugHint": "Lower-case letters, digits and hyphens. It cannot change later.",
+      "name": "Name",
+      "description": "Description",
+      "descriptionHint": "Shown on the price list. Empty: \"Up to N invoices a month\".",
+      "monthly": "Monthly price",
+      "monthlyHint": "In reais, per month.",
+      "annual": "Month on the annual plan",
+      "annualHint": "Price per month when the year is paid at once.",
+      "annualHintDiscount": "{percent}% off: {total} a year.",
+      "allowance": "Invoices per month",
+      "allowanceHint": "Included every month.",
+      "companies": "Companies",
+      "companiesHint": "Empty: unlimited.",
+      "dailyLimit": "Daily limit",
+      "dailyLimitHint": "Empty: no limit.",
+      "support": "Support",
+      "visibility": "Where it shows",
+      "sortOrder": "Order",
+      "sortOrderHint": "Lower shows first.",
+      "sellable": "For sale",
+      "sellableHint": "Off: nobody new buys it; current subscribers keep it.",
+      "featured": "Featured",
+      "featuredHint": "Shows \"Most popular\" on the price list."
+    },
+    "editTitle": "Edit {name}",
+    "createTitle": "New plan",
+    "save": "Save",
+    "create": "Create plan",
+    "cancel": "Cancel",
+    "confirmSave": "Confirm new price",
+    "confirmPrice": "{total, plural, one {1 account has} other {# accounts have}} this plan ({paying} paying). They keep paying the current price; the new price applies to new purchases only.",
+    "saved": "{name} saved.",
+    "created": "{name} created.",
+    "stripe": {
+      "updated": "Card price updated in Stripe.",
+      "not_configured": "",
+      "not_for_sale": "",
+      "unchanged": "",
+      "failed": "Stripe could not be updated now: use \"Set up Stripe\" in Admin → Billing."
+    },
+    "billingDisabled": "Billing is off on this installation (DEPLOYMENT_MODE=self_hosted).",
+    "loadFailed": "The plans could not be loaded.",
+    "errors": {
+      "generic": "The plan could not be saved.",
+      "slug": "Use 2 to 20 lower-case letters, digits or hyphens, starting with a letter.",
+      "name": "2 to 50 characters.",
+      "monthly": "Enter a price from R$ 1.00.",
+      "annual": "From R$ 1.00, and at most the monthly price.",
+      "allowance": "0 to 1,000,000.",
+      "companies": "1 to 999,999, or empty.",
+      "dailyLimit": "1 to 1,000,000, or empty.",
+      "sortOrder": "0 to 100,000."
     }
   }
 }

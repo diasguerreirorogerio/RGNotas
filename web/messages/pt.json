@@ -1011,63 +1011,23 @@
       "label": "Ciclo de cobrança",
       "monthly": "Mensal",
       "annual": "Anual",
-      "annualBadge": "30% de desconto"
+      "annualBadge": "{percent}% de desconto"
     },
     "perMonth": "/mês",
     "notesPerMonth": "{count} notas por mês",
     "billedOnce": "{total} cobrados uma vez por ano",
     "currentPlan": "Seu plano",
     "ctaPaid": "Escolher plano",
-    "plans": {
-      "solo": {
-        "name": "SOLO",
-        "bestFor": "Até 100 notas por mês.",
-        "includes": {
-          "nfse": "Emissão de NFS-e via API",
-          "companies": "Empresas ilimitadas",
-          "email": "Envio por e-mail",
-          "mcp": "Agentes de IA via MCP",
-          "webhooks": "Aviso quando a nota muda de status (webhook)",
-          "downloads": "Baixe o XML e o PDF"
-        }
-      },
-      "equipe": {
-        "name": "EQUIPE",
-        "bestFor": "Até 250 notas por mês.",
-        "includes": {
-          "nfse": "Emissão de NFS-e via API",
-          "companies": "Empresas ilimitadas",
-          "email": "Envio por e-mail",
-          "mcp": "Agentes de IA via MCP",
-          "webhooks": "Aviso quando a nota muda de status (webhook)",
-          "downloads": "Baixe o XML e o PDF"
-        },
-        "badge": "Mais popular"
-      },
-      "empresa": {
-        "name": "EMPRESA",
-        "bestFor": "Até 600 notas por mês.",
-        "includes": {
-          "nfse": "Emissão de NFS-e via API",
-          "companies": "Empresas ilimitadas",
-          "email": "Envio por e-mail",
-          "mcp": "Agentes de IA via MCP",
-          "webhooks": "Aviso quando a nota muda de status (webhook)",
-          "downloads": "Baixe o XML e o PDF"
-        }
-      },
-      "escala": {
-        "name": "ESCALA",
-        "bestFor": "Até 1.200 notas por mês.",
-        "includes": {
-          "nfse": "Emissão de NFS-e via API",
-          "companies": "Empresas ilimitadas",
-          "email": "Envio por e-mail",
-          "mcp": "Agentes de IA via MCP",
-          "webhooks": "Aviso quando a nota muda de status (webhook)",
-          "downloads": "Baixe o XML e o PDF"
-        }
-      }
+    "planBadge": "Mais popular",
+    "planBestFor": "Até {count} notas por mês.",
+    "planIncludes": {
+      "nfse": "Emissão de NFS-e via API",
+      "companies": "Empresas ilimitadas",
+      "companiesUpTo": "Até {count} empresas",
+      "email": "Envio por e-mail",
+      "mcp": "Agentes de IA via MCP",
+      "webhooks": "Aviso quando a nota muda de status (webhook)",
+      "downloads": "Baixe o XML e o PDF"
     },
     "included": {
       "label": "Todos os planos incluem",
@@ -2637,6 +2597,16 @@
     "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
     "subscription_active": "Esta conta paga uma assinatura. Cancele a assinatura antes de dar um plano sem cobrança.",
     "plan_grant_not_found": "Esta conta não tem plano cedido.",
+    "plan_not_available": "Este plano não está mais à venda. Escolha outro plano.",
+    "plan_slug_invalid": "Use de 2 a 20 letras minúsculas, números ou hífens, começando por uma letra.",
+    "plan_slug_taken": "Já existe um plano com esse identificador.",
+    "plan_name_invalid": "O nome do plano precisa ter de 2 a 50 caracteres.",
+    "plan_description_invalid": "A descrição pode ter até 500 caracteres.",
+    "plan_price_invalid": "Os preços começam em R$ 1,00, e o mês no anual não pode custar mais que o mensal.",
+    "plan_limits_invalid": "Confira os limites: notas por mês, empresas e limite diário.",
+    "plan_visibility_invalid": "Escolha se o plano aparece na lista de preços ou só por link.",
+    "plan_order_invalid": "A ordem vai de 0 a 100000.",
+    "plan_last_on_sale": "Mantenha pelo menos um plano à venda na lista de preços.",
     "plan_grant_until_invalid": "Escolha uma data depois de hoje.",
     "plan_invalid": "Escolha um plano pago que esteja à venda.",
     "stripe_key_invalid": "A Stripe recusou esta chave. Confira se copiou a chave secreta (sk_live_ ou sk_test_) inteira.",
@@ -4601,6 +4571,7 @@
       "users": "Usuários",
       "attention": "Precisa de atenção",
       "audit": "Histórico",
+      "plans": "Planos",
       "billing": "Cobrança"
     },
     "common": {
@@ -4746,12 +4717,7 @@
       "errorUntil": "Escolha uma data depois de hoje.",
       "errorNotFound": "Este espaço não foi encontrado.",
       "errorGeneric": "Não foi possível mudar o plano. Nada foi gravado. Tente de novo.",
-      "plans": {
-        "solo": "Solo (100 notas por mês)",
-        "equipe": "Equipe (250 notas por mês)",
-        "empresa": "Empresa (600 notas por mês)",
-        "escala": "Escala (1.200 notas por mês)"
-      },
+      "planOption": "{name} ({count} notas por mês)",
       "badge": "Sem cobrança",
       "badgeUntil": "Sem cobrança até {date}"
     },
@@ -4787,6 +4753,8 @@
         "plan_grant": "Deu plano sem cobrança",
         "plan_grant_revoked": "Encerrou plano cedido",
         "plan_grant_extended": "Prorrogou plano cedido",
+        "plan_created": "Criou um plano",
+        "plan_updated": "Alterou um plano",
         "payment_settings_changed": "Mudou a configuração de cobrança",
         "card_billing_setup": "Preparou a cobrança por cartão",
         "pix_key_payment_confirmed": "Confirmou um Pix na chave",
@@ -5366,6 +5334,89 @@
       },
       "allReady": "Tudo pronto. A Woovi já avisa este sistema sobre os pagamentos.",
       "notReady": "Ainda falta algo. Clique em Cadastrar webhooks."
+    }
+  },
+  "AdminPlans": {
+    "title": "Planos",
+    "subtitle": "Preços, limites e o que está à venda.",
+    "howItWorks": "Preço novo vale para novas compras. Quem já assina mantém o preço que pagou: no cartão a Stripe continua cobrando o preço antigo, no Pix Automático o valor está no contrato, e nas renovações manuais (Pix e anual) cobramos o menor entre o preço travado e o novo. Tirar um plano de venda não muda nada para quem já o tem.",
+    "new": "Novo plano",
+    "edit": "Editar",
+    "takeOffSale": "Tirar de venda",
+    "putOnSale": "Voltar à venda",
+    "unlimited": "Ilimitadas",
+    "noLimit": "Sem limite",
+    "subscribers": "{total, plural, =0 {Nenhuma conta neste plano.} one {1 conta neste plano} other {# contas neste plano}}{total, plural, =0 {} other {: {paying} pagando, {complimentary} cedidas.}}",
+    "linkHint": "Vendido só por link:",
+    "badges": {
+      "onSale": "À venda",
+      "offSale": "Fora de venda",
+      "unlisted": "Só por link",
+      "featured": "Destaque"
+    },
+    "visibility": {
+      "public": "Na lista de preços",
+      "unlisted": "Só por link"
+    },
+    "support": {
+      "community": "Comunidade",
+      "email": "E-mail",
+      "priority": "Prioritário"
+    },
+    "fields": {
+      "slug": "Identificador",
+      "slugHint": "Letras minúsculas, números e hífen. Não muda depois.",
+      "name": "Nome",
+      "description": "Descrição",
+      "descriptionHint": "Aparece na lista de preços. Vazio: \"Até N notas por mês\".",
+      "monthly": "Preço mensal",
+      "monthlyHint": "Em reais, por mês.",
+      "annual": "Mês no plano anual",
+      "annualHint": "Preço por mês quando o ano é pago de uma vez.",
+      "annualHintDiscount": "{percent}% de desconto: {total} por ano.",
+      "allowance": "Notas por mês",
+      "allowanceHint": "Incluídas a cada mês.",
+      "companies": "Empresas",
+      "companiesHint": "Vazio: ilimitadas.",
+      "dailyLimit": "Limite diário",
+      "dailyLimitHint": "Vazio: sem limite.",
+      "support": "Suporte",
+      "visibility": "Onde aparece",
+      "sortOrder": "Ordem",
+      "sortOrderHint": "Menor aparece primeiro.",
+      "sellable": "À venda",
+      "sellableHint": "Desligado: ninguém novo compra; quem tem continua.",
+      "featured": "Destaque",
+      "featuredHint": "Mostra \"Mais popular\" na lista de preços."
+    },
+    "editTitle": "Editar {name}",
+    "createTitle": "Novo plano",
+    "save": "Salvar",
+    "create": "Criar plano",
+    "cancel": "Cancelar",
+    "confirmSave": "Confirmar novo preço",
+    "confirmPrice": "{total, plural, one {1 conta tem} other {# contas têm}} este plano ({paying} pagando). Elas continuam pagando o preço atual; o novo preço vale só para novas compras.",
+    "saved": "{name} salvo.",
+    "created": "{name} criado.",
+    "stripe": {
+      "updated": "Preço do cartão atualizado na Stripe.",
+      "not_configured": "",
+      "not_for_sale": "",
+      "unchanged": "",
+      "failed": "Não foi possível atualizar a Stripe agora: use \"Preparar Stripe\" em Admin → Cobrança."
+    },
+    "billingDisabled": "A cobrança está desligada nesta instalação (DEPLOYMENT_MODE=self_hosted).",
+    "loadFailed": "Não foi possível carregar os planos.",
+    "errors": {
+      "generic": "Não foi possível salvar o plano.",
+      "slug": "Use de 2 a 20 letras minúsculas, números ou hífens, começando por uma letra.",
+      "name": "De 2 a 50 caracteres.",
+      "monthly": "Informe um preço a partir de R$ 1,00.",
+      "annual": "A partir de R$ 1,00, e no máximo o preço mensal.",
+      "allowance": "De 0 a 1.000.000.",
+      "companies": "De 1 a 999.999, ou vazio.",
+      "dailyLimit": "De 1 a 1.000.000, ou vazio.",
+      "sortOrder": "De 0 a 100.000."
     }
   }
 }

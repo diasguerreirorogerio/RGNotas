@@ -20,6 +20,7 @@ import {
   type PixCheckout,
 } from '../domain/payment-intent';
 import { BillingRepository } from '../domain/billing.repository';
+import { currentPriceLock } from '../domain/price-lock';
 import { hasComplimentaryAccess } from '../domain/billing-policy';
 import { buildStaticBrCode, newPixTxid } from '../domain/pix-br-code';
 import {
@@ -170,8 +171,11 @@ export class PixKeyPaymentsService {
     const base =
       purchase.kind === 'avulso'
         ? purchase.units * AVULSO_UNIT_CENTS
-        : this.pricing.calculateQuote(purchase.planSlug, purchase.cycle)
-            .chargeTotalCents;
+        : this.pricing.calculateQuote(
+            purchase.planSlug,
+            purchase.cycle,
+            await currentPriceLock(this.billing, tenantId, purchase.planSlug),
+          ).chargeTotalCents;
     const taken = new Set(waiting.map((w) => w.amountCents));
     let amountCents = base;
     for (let cents = 1; cents <= MAX_IDENTIFYING_CENTS; cents++)

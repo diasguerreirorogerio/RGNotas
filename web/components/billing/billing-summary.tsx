@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { PLANS } from "@/lib/plans-catalog";
+import { usePlan } from "@/components/pricing/plans-context";
 import type { BillingPlan, PixSubscription } from "@/lib/types";
 import { availableNotes } from "@/components/dashboard/notes-balance";
 import { Button } from "@/components/ui/button";
@@ -35,10 +35,10 @@ export function BillingSummary({
   onResumePix: (pix: PixSubscription) => void;
 }) {
   const t = useTranslations("Billing");
-  const tp = useTranslations("Pricing");
   const intl = useLocale() === "pt" ? "pt-BR" : "en-US";
   const { usage, subscription: sub } = billing;
-  const hasPlan = PLANS.some((p) => p.slug === billing.slug);
+  const hasPlan = billing.slug !== "free" && billing.slug !== "self-hosted";
+  const scheduled = usePlan(sub.scheduledPlan);
   const available = availableNotes(billing);
   const total = usage.monthlyAllowance;
   const planLeft = sub.blocked ? 0 : usage.creditsRemaining;
@@ -59,8 +59,7 @@ export function BillingSummary({
     new Intl.NumberFormat(intl, { style: "currency", currency: "BRL" }).format(
       cents / 100,
     );
-  const planName = (slug: string) =>
-    PLANS.some((p) => p.slug === slug) ? tp(`plans.${slug}.name`) : slug;
+  const planName = (slug: string) => (slug === scheduled?.slug ? scheduled.name : slug);
 
   // One notice, the most important first.
   const notice: {

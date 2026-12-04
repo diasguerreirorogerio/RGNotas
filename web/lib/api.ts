@@ -175,7 +175,11 @@ export const credits = {
   balance: async () => unwrap(await request<Envelope<CreditBalance>>("/credits")),
   history: async (params: PageParams = {}, signal?: AbortSignal) => toPage(await request<ListBody<CreditTransaction>>(`/credits/history${query(params)}`, { signal })),
 };
-export const plans = { list: async (cycle: "monthly" | "annual" = "monthly", params: PageParams = {}) => toPage(await request<ListBody<PlanQuote>>(`/plans${query({ cycle, ...params })}`)) };
+export const plans = {
+  list: async (cycle: "monthly" | "annual" = "monthly", params: PageParams = {}) => toPage(await request<ListBody<PlanQuote>>(`/plans${query({ cycle, ...params })}`)),
+  /** One plan, also an unlisted (sold by link) or retired one. */
+  get: async (slug: string, cycle: "monthly" | "annual" = "monthly") => unwrap(await request<Envelope<PlanQuote>>(`/plans/${encodeURIComponent(slug)}${query({ cycle })}`)),
+};
 /** Public registry data of a CNPJ (same shape the API returns), used to pre-fill forms. */
 export interface CnpjProfile {
   legalName: string; tradeName: string;
@@ -343,7 +347,8 @@ export const billing = {
   cancelPix: async () => { unwrap(await request<Envelope<{ cancelled: boolean }>>("/billing/pix/cancel", json({}))); },
   changePlan: async (planSlug: PlanSlug, direction: "upgrade" | "downgrade") => { const d = unwrap(await request<Envelope<{ scheduled_plan: string | null; effective_at: string | null }>>(`/billing/${direction}`, json({ plan_slug: planSlug }))); return { scheduledPlan: d.scheduled_plan, effectiveAt: d.effective_at }; },
 };
-export type CheckoutPlan = "solo" | "equipe" | "empresa" | "escala";
+/** A paid plan of the catalog (Admin → Planos). */
+export type CheckoutPlan = string;
 /** `card` and `pix_auto` charge by themselves; `pix_key` and `manual` are paid by hand. */
 export interface RenewalInfo {
   planSlug: string; cycle: "monthly" | "annual"; dueDate: string; amountCents: number;

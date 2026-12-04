@@ -15,6 +15,10 @@ import type {
   WooviCustomer,
 } from '@/infra/external/woovi/woovi.client';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
+import {
+  isCatalogPlan,
+  isSellablePlan,
+} from '@/modules/plans/domain/plan-catalog';
 import { WOOVI_CONFIG } from '../http/woovi-webhook.controller';
 import { BillingService } from './billing.service';
 import { StripePaymentsService } from './stripe-payments.service';
@@ -96,6 +100,18 @@ export class CheckoutRouterService {
         code: 'IDEMPOTENCY_KEY_INVALID',
         message: 'Idempotency-Key must contain 1 to 200 characters',
       });
+    // Only plans on sale (Admin → Planos); a retired plan can still be renewed by its subscribers.
+    if (request.kind === 'plan' && !isSellablePlan(request.planSlug)) {
+      const renewal =
+        isCatalogPlan(request.planSlug) &&
+        (request.method === 'pix_key' || request.cycle === 'annual') &&
+        (await this.pixKey.renewalAllowed(tenantId, request.planSlug));
+      if (!renewal)
+        throw new BadRequestException({
+          code: 'PLAN_NOT_AVAILABLE',
+          message: 'This plan is not on sale',
+        });
+    }
     // Plans change at renewal (no mid-period switch between providers, no double billing).
     if (
       request.kind === 'plan' &&

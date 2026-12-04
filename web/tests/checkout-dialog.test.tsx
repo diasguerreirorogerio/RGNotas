@@ -165,7 +165,7 @@ describe("CheckoutDialog", () => {
     open({ kind: "plan", slug: "equipe", cycle: "annual" }, vi.fn(), { pollMs: 5 });
     await proceed();
     expect(await screen.findByText("Pagamento confirmado")).toBeTruthy();
-    expect(screen.getByText("Seu plano EQUIPE está ativo.")).toBeTruthy();
+    expect(screen.getByText("Seu plano Equipe está ativo.")).toBeTruthy();
   });
 
   it("an expired charge says so and offers a new Pix, which asks for a fresh purchase", async () => {

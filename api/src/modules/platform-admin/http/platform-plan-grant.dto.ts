@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
-  IsIn,
+  Matches,
   IsInt,
   Max,
   Min,
@@ -10,13 +10,13 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import { PLAN_SLUG_PATTERN } from '@/modules/plans/domain/plan-catalog';
 
 const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 export class PlatformPlanGrantDto {
-  @IsIn(PAID_PLAN_SLUGS as readonly string[])
+  @Matches(PLAN_SLUG_PATTERN)
   planSlug!: string;
 
   @Transform(trimmed)

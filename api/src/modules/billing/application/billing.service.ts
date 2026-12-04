@@ -19,7 +19,10 @@ import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
 import { PaymentReversalService } from './payment-reversal.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import {
+  isCatalogPlan,
+  isSellablePlan,
+} from '@/modules/plans/domain/plan-catalog';
 
 @Injectable()
 export class BillingService {
@@ -185,7 +188,7 @@ export class BillingService {
     // Only a current plan counts: an account left on a retired plan (or on no plan)
     // must be able to buy one, whatever its old subscription still says.
     const { plan } = await this.repository.current(tenantId);
-    if (!(PAID_PLAN_SLUGS as string[]).includes(plan.slug)) return false;
+    if (!isCatalogPlan(plan.slug)) return false;
     // A complimentary plan counts too: the account must not be offered a checkout on top of it.
     return hasPlanAccess(await this.repository.billing(tenantId));
   }
@@ -193,7 +196,8 @@ export class BillingService {
   async changePlan(tenantId: string, slug: string) {
     return this.repository.locked(tenantId, async () => {
       const plan = await this.repository.plan(slug);
-      if (!plan?.active)
+      // A plan taken off sale in Admin → Planos cannot be switched to.
+      if (!plan?.active || (slug !== 'free' && !isSellablePlan(slug)))
         throw new BillingRuleError(
           'invalid_plan',
           'An active plan is required',

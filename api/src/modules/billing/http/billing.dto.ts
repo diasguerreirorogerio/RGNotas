@@ -1,5 +1,6 @@
 import {
   IsIn,
+  Matches,
   IsInt,
   IsOptional,
   IsString,
@@ -12,7 +13,7 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-const PAID_PLANS = ['solo', 'equipe', 'empresa', 'escala'] as const;
+import { PLAN_SLUG_PATTERN } from '@/modules/plans/domain/plan-catalog';
 
 export class PayerDto {
   @IsString() @MaxLength(120) name!: string;
@@ -28,10 +29,11 @@ export class CheckoutDto {
   @IsIn(['plan', 'avulso'])
   kind?: 'plan' | 'avulso';
 
-  @ApiPropertyOptional({ enum: PAID_PLANS })
+  /** A plan of the catalog (Admin → Planos); whether it is on sale is checked by the service. */
+  @ApiPropertyOptional({ example: 'solo' })
   @IsOptional()
-  @IsIn(PAID_PLANS)
-  plan_slug?: (typeof PAID_PLANS)[number];
+  @Matches(PLAN_SLUG_PATTERN)
+  plan_slug?: string;
 
   @ApiPropertyOptional({ enum: ['monthly', 'annual'], default: 'monthly' })
   @IsOptional()
@@ -65,8 +67,8 @@ export class CheckoutDto {
   customer?: PayerDto;
 }
 export class ChangePlanDto {
-  @ApiProperty({ enum: ['free', ...PAID_PLANS] })
-  @IsIn(['free', ...PAID_PLANS])
+  @ApiProperty({ example: 'equipe' })
+  @Matches(PLAN_SLUG_PATTERN)
   plan_slug!: string;
 }
 export class PaymentStatusParams {

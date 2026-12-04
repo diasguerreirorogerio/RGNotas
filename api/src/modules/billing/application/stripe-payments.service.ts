@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { BillingProvider } from '../domain/billing-provider.port';
 import { BillingRepository } from '../domain/billing.repository';
+import { currentPriceLock } from '../domain/price-lock';
 import {
   PaymentIntentStore,
   type PaymentIntent,
@@ -97,7 +98,11 @@ export class StripePaymentsService {
           message:
             'Monthly plans are subscriptions: use the subscription checkout',
         });
-      const quote = this.pricing.calculateQuote(purchase.planSlug, 'annual');
+      const quote = this.pricing.calculateQuote(
+        purchase.planSlug,
+        'annual',
+        await currentPriceLock(this.billing, tenantId, purchase.planSlug),
+      );
       amountCents = quote.chargeTotalCents;
       name = `RGNotas ${quote.name} (anual)`;
     }

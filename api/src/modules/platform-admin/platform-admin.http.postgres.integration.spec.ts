@@ -38,6 +38,7 @@ describeReal(
       },
       { method: 'get', path: () => '/v1/platform/attention' },
       { method: 'get', path: () => '/v1/platform/audit' },
+      { method: 'get', path: () => '/v1/platform/plans' },
       {
         method: 'post',
         path: () => `/v1/platform/tenants/${ctx.member.tenantId}/credit-grants`,
@@ -222,6 +223,68 @@ describeReal(
         .set('Idempotency-Key', randomUUID())
         .send({ amount: 501, reason: 'cortesia de teste' })
         .expect(400);
+    });
+
+    it('planos: lista com assinantes, preço novo vale para a lista pública, auditoria guarda antes e depois', async () => {
+      const list = await http()
+        .get('/v1/platform/plans')
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      const slugs = (list.body.data as Array<{ slug: string }>).map(
+        (p) => p.slug,
+      );
+      expect(slugs).toEqual(['solo', 'equipe', 'empresa', 'escala']);
+      const saved = await http()
+        .put('/v1/platform/plans/solo')
+        .set(cookieHeaders(ctx.admin))
+        .send({ monthlyPriceCents: 6990, annualMonthlyCents: 4890 })
+        .expect(200);
+      expect(saved.body.data).toMatchObject({
+        plan: { slug: 'solo', monthlyPriceCents: 6990, priceVersion: 2 },
+      });
+      // The test key reaches no Stripe account: the save still succeeds and says so.
+      expect(['not_configured', 'failed']).toContain(saved.body.data.stripe);
+      const quote = await http().get('/v1/plans/solo').expect(200);
+      expect(quote.body.data.basePriceCents).toBe(6990);
+      const row: Array<{ monthly_price_cents: number }> = await ctx.owner.query(
+        `SELECT monthly_price_cents FROM ${ctx.table('plans')} WHERE slug='solo'`,
+      );
+      expect(row[0].monthly_price_cents).toBe(6990);
+      expect(
+        await auditCount(
+          `action='plan_updated' AND success=true AND payload->'before'->>'monthlyPriceCents'='5990'`,
+          [],
+        ),
+      ).toBe(1);
+
+      await http()
+        .post('/v1/platform/plans')
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          slug: 'contador',
+          name: 'Contador',
+          monthlyPriceCents: 19990,
+          annualMonthlyCents: 14990,
+          allowance: 500,
+          visibility: 'unlisted',
+        })
+        .expect(201);
+      const publicList = await http().get('/v1/plans').expect(200);
+      expect(
+        (publicList.body.data as Array<{ slug: string }>).map((p) => p.slug),
+      ).not.toContain('contador');
+      await http().get('/v1/plans/contador').expect(200);
+
+      await http()
+        .put('/v1/platform/plans/free')
+        .set(cookieHeaders(ctx.admin))
+        .send({ name: 'Grátis' })
+        .expect(404);
+      await http()
+        .put('/v1/platform/plans/equipe')
+        .set(cookieHeaders(ctx.member))
+        .send({ name: 'Invasor' })
+        .expect(404);
     });
   },
 );

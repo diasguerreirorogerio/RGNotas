@@ -171,6 +171,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
         currentPeriodEnd,
         billingEmail,
         checkoutState,
+        lockedMonthlyCents,
+        lockedAnnualMonthlyCents,
       } = patch;
       await this.manager.upsert(
         TenantBillingOrmEntity,
@@ -187,6 +189,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
           currentPeriodEnd,
           billingEmail,
           checkoutState,
+          lockedMonthlyCents,
+          lockedAnnualMonthlyCents,
           tenantId,
         },
         ['tenantId'],

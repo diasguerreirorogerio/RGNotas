@@ -1,3 +1,8 @@
+import {
+  DEFAULT_CATALOG,
+  resetPlanCatalog,
+  setPlanCatalog,
+} from '../domain/plan-catalog';
 import { PricingService } from './pricing.service';
 import type { BillingCycle } from '../domain/plan';
 
@@ -110,5 +115,67 @@ describe('PricingService.recommendForNotes', () => {
         ...service.recommendForNotes(n, 'monthly').alternatives,
       ])
         expect(o.avulsoUnits === 0 || o.avulsoUnits >= 3).toBe(true);
+  });
+});
+
+describe('PricingService with an edited catalog', () => {
+  const service = new PricingService();
+  afterEach(() => resetPlanCatalog());
+
+  it('a renewal keeps the price the workspace bought, and passes on a lower one', () => {
+    setPlanCatalog(
+      DEFAULT_CATALOG.map((p) =>
+        p.slug === 'solo'
+          ? { ...p, monthlyPriceCents: 6990, annualMonthlyCents: 4890 }
+          : p,
+      ),
+    );
+    const lock = { monthlyCents: 5990, annualMonthlyCents: 4190 };
+    expect(service.calculateQuote('solo', 'monthly').chargeTotalCents).toBe(
+      6990,
+    );
+    expect(
+      service.calculateQuote('solo', 'monthly', lock).chargeTotalCents,
+    ).toBe(5990);
+    expect(
+      service.calculateQuote('solo', 'annual', lock).chargeTotalCents,
+    ).toBe(4190 * 12);
+    expect(
+      service.calculateQuote('solo', 'monthly', {
+        monthlyCents: 9990,
+        annualMonthlyCents: null,
+      }).chargeTotalCents,
+    ).toBe(6990);
+  });
+
+  it('lists only public plans on sale, in the admin order; unlisted ones sell by link', () => {
+    setPlanCatalog([
+      ...DEFAULT_CATALOG.map((p) =>
+        p.slug === 'escala' ? { ...p, sellable: false } : p,
+      ),
+      {
+        ...DEFAULT_CATALOG[0],
+        slug: 'contador',
+        name: 'Contador',
+        visibility: 'unlisted',
+        sortOrder: 5,
+      },
+    ]);
+    expect(service.listAllQuotes('monthly').map((q) => q.slug)).toEqual([
+      'solo',
+      'equipe',
+      'empresa',
+    ]);
+    expect(service.listSellableQuotes('monthly').map((q) => q.slug)).toEqual([
+      'contador',
+      'solo',
+      'equipe',
+      'empresa',
+    ]);
+    expect(service.isSellable('escala')).toBe(false);
+    expect(service.isPaidPlan('escala')).toBe(true);
+    expect(service.calculateQuote('escala', 'monthly').basePriceCents).toBe(
+      39990,
+    );
   });
 });
