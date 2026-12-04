@@ -63,7 +63,7 @@ export interface PlatformWorkspace {
   notes: PlatformAccountNote[];
 }
 export interface PlatformUserDetail {
-  user: { id: string; email: string; name: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null };
+  user: { id: string; email: string; name: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null; deletedAt?: string | null };
   workspaces: PlatformWorkspace[];
 }
 export interface PlatformAttention {
@@ -73,7 +73,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -238,6 +238,12 @@ export const platformAdmin = {
     unwrap(await request<Envelope<{ suspendedAt: string; reason: string | null }>>(`/platform/tenants/${idPath(tenantId)}/suspend`, { method: "POST", body: JSON.stringify(body) })),
   reactivateAccount: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<{ suspendedAt: null }>>(`/platform/tenants/${idPath(tenantId)}/reactivate`, { method: "POST", body: JSON.stringify(body) })),
+  /** "Ver como o cliente": opens the customer's dashboard read-only for 30 minutes (cookie set by the API). */
+  impersonate: async (userId: string, body: { tenantId: string; reason: string }) =>
+    unwrap(await request<Envelope<{ expiresAt: string }>>(`/platform/users/${idPath(userId)}/impersonate`, { method: "POST", body: JSON.stringify(body) })),
+  /** "Excluir conta (LGPD)": erases the person's data and closes their account for good. */
+  deleteAccount: async (userId: string, body: { reason: string; confirmEmail: string }) =>
+    unwrap(await request<Envelope<AccountDeletionResult>>(`/platform/users/${idPath(userId)}/delete`, { method: "POST", body: JSON.stringify(body) })),
   /** An internal note about the account (kept in the audit trail, never shown to it). */
   addAccountNote: async (tenantId: string, body: { body: string }) =>
     unwrap(await request<Envelope<PlatformAccountNote>>(`/platform/tenants/${idPath(tenantId)}/notes`, { method: "POST", body: JSON.stringify(body) })),
@@ -274,3 +280,13 @@ export const platformAdmin = {
 export function formatBrl(cents: number, locale: string): string {
   return new Intl.NumberFormat(locale === "pt" ? "pt-BR" : locale, { style: "currency", currency: "BRL" }).format(cents / 100);
 }
+
+export type AccountDeletionResult = {
+  deletedAt: string;
+  sessionsRevoked: number;
+  apiKeysDeleted: number;
+  mcpConnectionsRevoked: number;
+  certificatesErased: number;
+  customersDeleted: number;
+  memberships: number;
+};

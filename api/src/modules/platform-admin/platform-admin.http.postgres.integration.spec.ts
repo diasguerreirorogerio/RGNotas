@@ -45,6 +45,14 @@ describeReal(
         method: 'post',
         path: () => `/v1/platform/tenants/${ctx.member.tenantId}/credit-grants`,
       },
+      {
+        method: 'post',
+        path: () => `/v1/platform/users/${ctx.member.userId}/impersonate`,
+      },
+      {
+        method: 'post',
+        path: () => `/v1/platform/users/${ctx.member.userId}/delete`,
+      },
     ];
     const call = (
       route: (typeof routes)[number],
@@ -623,6 +631,188 @@ describeReal(
           [],
         ),
       ).toBe(4);
+    });
+
+    it('ver como o cliente: só leitura, ao lado da sessão do admin, e sair devolve o admin', async () => {
+      await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/impersonate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ tenantId: ctx.member.tenantId, reason: 'x' })
+        .expect(400);
+      await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/impersonate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          tenantId: ctx.admin.tenantId,
+          reason: 'workspace de outra pessoa',
+        })
+        .expect(404);
+      const refused = await http()
+        .post(`/v1/platform/users/${ctx.admin.userId}/impersonate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ tenantId: ctx.admin.tenantId, reason: 'a mim mesmo' })
+        .expect(409);
+      expect(refused.body.code).toBe('ERROR_CANNOT_IMPERSONATE_PLATFORM_ADMIN');
+
+      const started = await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/impersonate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ tenantId: ctx.member.tenantId, reason: 'cliente relatou erro' })
+        .expect(200);
+      const setCookie = ([] as string[]).concat(
+        started.headers['set-cookie'] ?? [],
+      );
+      const pair = setCookie
+        .map((c) => c.split(';')[0])
+        .find((c) => c.startsWith('gf_impersonation_dev='))!;
+      expect(pair).toBeDefined();
+      expect(setCookie.join(';')).toMatch(/HttpOnly/i);
+
+      const viewing = { cookie: `${ctx.admin.cookie}; ${pair}` };
+      // Alone the cookie is worth nothing.
+      await http()
+        .get('/v1/auth/session')
+        .set({ Cookie: pair, Origin: ORIGIN })
+        .expect(401);
+      const session = await http()
+        .get('/v1/auth/session')
+        .set(cookieHeaders(viewing))
+        .expect(200);
+      expect(session.body.data.isPlatformAdmin).toBe(false);
+      expect(session.body.data.profile.email).toBe(
+        (
+          await ctx.owner.query(
+            `SELECT email FROM ${ctx.table('auth_users')} WHERE id = $1`,
+            [ctx.member.userId],
+          )
+        )[0].email,
+      );
+      expect(session.body.data.impersonation).toMatchObject({
+        reason: 'cliente relatou erro',
+      });
+      const csrf = session.body.data.csrfToken as string;
+      await http().get('/v1/companies').set(cookieHeaders(viewing)).expect(200);
+      // The admin area is not the customer's.
+      await http()
+        .get('/v1/platform/overview')
+        .set(cookieHeaders(viewing))
+        .expect(404);
+      const blocked = await http()
+        .post('/v1/auth/session/tenant')
+        .set(cookieHeaders({ ...viewing, csrf }))
+        .send({ tenantId: ctx.member.tenantId })
+        .expect(403);
+      expect(blocked.body.code).toBe('ERROR_IMPERSONATION_READ_ONLY');
+      // The customer's own session was not signed out.
+      await http()
+        .get('/v1/companies')
+        .set(cookieHeaders(ctx.member))
+        .expect(200);
+
+      await http()
+        .post('/v1/auth/session/logout')
+        .set(cookieHeaders({ ...viewing, csrf }))
+        .expect(204);
+      const back = await http()
+        .get('/v1/auth/session')
+        .set(cookieHeaders(viewing))
+        .expect(200);
+      expect(back.body.data.isPlatformAdmin).toBe(true);
+      expect(back.body.data.impersonation).toBeNull();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(
+        await auditCount(
+          `action IN ('impersonation_started','impersonation_ended') AND success AND target_user_id = $1`,
+          [ctx.member.userId],
+        ),
+      ).toBe(2);
+    });
+
+    it('excluir conta (LGPD): confere o e-mail, apaga os dados, bloqueia para sempre e não reativa', async () => {
+      const [{ email }] = await ctx.owner.query(
+        `SELECT email FROM ${ctx.table('auth_users')} WHERE id = $1`,
+        [ctx.member.userId],
+      );
+      // The own workspace has the person's id (as at sign-up).
+      await ctx.owner.query(
+        `INSERT INTO ${ctx.table('tenants')} (id) VALUES ($1)`,
+        [ctx.member.userId],
+      );
+      await ctx.owner.query(
+        `INSERT INTO ${ctx.table('tenant_memberships')} (auth_user_id,tenant_id,role) VALUES ($1,$1,'admin')`,
+        [ctx.member.userId],
+      );
+      const mismatch = await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/delete`)
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          reason: 'pedido do titular',
+          confirmEmail: 'outro@example.com',
+        })
+        .expect(400);
+      expect(mismatch.body.code).toBe('ERROR_DELETION_CONFIRMATION_MISMATCH');
+      const adminRefused = await http()
+        .post(`/v1/platform/users/${ctx.admin.userId}/delete`)
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          reason: 'pedido do titular',
+          confirmEmail: (
+            await ctx.owner.query(
+              `SELECT email FROM ${ctx.table('auth_users')} WHERE id = $1`,
+              [ctx.admin.userId],
+            )
+          )[0].email,
+        })
+        .expect(409);
+      expect(adminRefused.body.code).toBe('ERROR_CANNOT_DELETE_PLATFORM_ADMIN');
+
+      const deleted = await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/delete`)
+        .set(cookieHeaders(ctx.admin))
+        .send({
+          reason: 'pedido do titular por e-mail',
+          confirmEmail: String(email).toUpperCase(),
+        })
+        .expect(200);
+      expect(deleted.body.data.deletedAt).toEqual(expect.any(String));
+
+      // The person's session ended with the deletion.
+      await http()
+        .get('/v1/auth/session')
+        .set(cookieHeaders(ctx.member))
+        .expect(401);
+      const detail = await http()
+        .get(`/v1/platform/users/${ctx.member.userId}`)
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      expect(detail.body.data.user.email).toMatch(/@excluido\.invalid$/);
+      expect(detail.body.data.user.deletedAt).toEqual(expect.any(String));
+      expect(detail.body.data.workspaces).toEqual([]);
+
+      const again = await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/delete`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ reason: 'de novo', confirmEmail: 'x@y.z' })
+        .expect(409);
+      expect(again.body.code).toBe('ERROR_ACCOUNT_ALREADY_DELETED');
+      const reactivate = await http()
+        .post(`/v1/platform/tenants/${ctx.member.userId}/reactivate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ reason: 'tentar reabrir' })
+        .expect(409);
+      expect(reactivate.body.code).toBe('ERROR_ACCOUNT_ALREADY_DELETED');
+      await http()
+        .post(`/v1/platform/users/${ctx.member.userId}/impersonate`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ tenantId: ctx.member.tenantId, reason: 'ver a conta excluída' })
+        .expect(409);
+      const audit: Array<{ payload: Record<string, unknown>; reason: string }> =
+        await ctx.owner.query(
+          `SELECT payload, reason FROM ${ctx.table('platform_admin_audit_events')} WHERE action = 'account_deleted' AND success`,
+        );
+      expect(audit).toHaveLength(1);
+      expect(audit[0].reason).toBe('pedido do titular por e-mail');
+      expect(JSON.stringify(audit[0].payload)).not.toContain(String(email));
     });
   },
 );

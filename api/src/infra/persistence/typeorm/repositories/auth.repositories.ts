@@ -427,6 +427,8 @@ function toAuthSession(row: AuthSessionOrmEntity): AuthSession {
     expiresAt: row.expiresAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    impersonatorUserId: row.impersonatorUserId ?? null,
+    impersonationReason: row.impersonationReason ?? null,
   };
 }
 

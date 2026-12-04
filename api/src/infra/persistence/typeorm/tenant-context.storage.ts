@@ -18,7 +18,8 @@ export type SystemPurpose =
   | 'platform-admin'
   | 'data_retention'
   | 'download-link'
-  | 'tenant-suspension';
+  | 'tenant-suspension'
+  | 'account-deletion';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

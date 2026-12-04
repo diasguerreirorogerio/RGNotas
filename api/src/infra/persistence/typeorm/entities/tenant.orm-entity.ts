@@ -31,6 +31,10 @@ export class TenantOrmEntity {
   })
   suspendedReason!: string | null;
 
+  /** "Excluir conta (LGPD)": the account is closed for good (it stays suspended). */
+  @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

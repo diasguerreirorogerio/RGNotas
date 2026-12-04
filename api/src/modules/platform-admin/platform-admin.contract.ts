@@ -80,6 +80,8 @@ export type PlatformUserDetail = {
     emailVerifiedAt: string | null;
     createdAt: string;
     lastLoginAt: string | null;
+    /** "Excluir conta (LGPD)": when the person's data was erased; null otherwise. */
+    deletedAt: string | null;
   };
   workspaces: {
     tenantId: string;
@@ -260,6 +262,9 @@ export type PlatformAuditEvent = {
     | 'account_note'
     | 'communication_changed'
     | 'broadcast_sent'
+    | 'account_deleted'
+    | 'impersonation_started'
+    | 'impersonation_ended'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'

@@ -2640,7 +2640,13 @@
     "account_suspended": "Esta conta está suspensa. Fale com o suporte para reativá-la.",
     "maintenance": "O serviço está em manutenção. Tente de novo em instantes.",
     "broadcast_too_many_recipients": "O grupo tem endereços demais para um envio. Escolha um grupo menor.",
-    "broadcast_recipients_changed": "O grupo mudou desde a prévia. Confira o número de novo antes de enviar."
+    "broadcast_recipients_changed": "O grupo mudou desde a prévia. Confira o número de novo antes de enviar.",
+    "impersonation_read_only": "Você está vendo a conta como o cliente: nada pode ser alterado. Saia desse modo para fazer mudanças.",
+    "cannot_impersonate_platform_admin": "Não é possível ver como o cliente a conta de um administrador da plataforma.",
+    "account_already_deleted": "Esta conta já foi excluída.",
+    "deletion_confirmation_mismatch": "O e-mail digitado não confere com o da conta.",
+    "cannot_delete_platform_admin": "A conta de um administrador da plataforma não pode ser excluída aqui.",
+    "active_subscription": "A conta tem assinatura no cartão que ainda renova. Cancele a assinatura antes de excluir."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4811,7 +4817,10 @@
         "account_reactivated": "Conta reativada",
         "account_note": "Anotação na conta",
         "communication_changed": "Comunicação alterada",
-        "broadcast_sent": "E-mail para grupo enviado"
+        "broadcast_sent": "E-mail para grupo enviado",
+        "account_deleted": "Conta excluída (LGPD)",
+        "impersonation_started": "Entrou em ver como o cliente",
+        "impersonation_ended": "Saiu de ver como o cliente"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -4944,6 +4953,25 @@
         "failed": "Não foi possível enviar.",
         "recipientsNone": "Ninguém neste grupo."
       }
+    },
+    "viewAs": {
+      "open": "Ver como o cliente",
+      "help": "Abre o painel desta conta como o cliente vê, só para leitura, por 30 minutos. Nada pode ser alterado e tudo fica registrado na auditoria.",
+      "reason": "Motivo (fica na auditoria)",
+      "cancel": "Cancelar",
+      "confirm": "Abrir painel do cliente",
+      "error": "Não foi possível abrir o painel do cliente."
+    },
+    "deletion": {
+      "title": "Excluir conta (LGPD)",
+      "description": "A pedido do titular: apaga nome, e-mail, acessos, chaves de API, conexões MCP, certificados e clientes salvos, e encerra a conta para sempre. As notas emitidas (XML e PDF) ficam guardadas só pelo prazo legal, sem acesso pelo painel. Não dá para desfazer.",
+      "done": "Conta excluída em {date}. Os dados pessoais foram apagados; as notas ficam guardadas só pelo prazo legal.",
+      "reason": "Motivo (fica na auditoria)",
+      "typeEmail": "Para confirmar, digite o e-mail da conta: {email}",
+      "cancel": "Cancelar",
+      "confirm": "Excluir conta para sempre",
+      "open": "Excluir conta",
+      "error": "Não foi possível excluir a conta."
     }
   },
   "IntegrationsPage": {
@@ -5685,5 +5713,10 @@
     "title": "Estamos em manutenção",
     "body": "O painel volta em instantes. Seus dados e notas estão guardados.",
     "retry": "Tentar de novo"
+  },
+  "Impersonation": {
+    "viewing": "Você está vendo esta conta como o cliente, só para leitura, até as {until}.",
+    "reason": "Motivo: {reason}",
+    "exit": "Sair do modo cliente"
   }
 }

@@ -33,13 +33,17 @@ export class TenantSuspensionGuard implements CanActivate {
       ])
     )
       return true;
-    const request = context
-      .switchToHttp()
-      .getRequest<
-        RequestWithAuthContext & { originalUrl?: string; url?: string }
-      >();
+    const request = context.switchToHttp().getRequest<
+      RequestWithAuthContext & {
+        originalUrl?: string;
+        url?: string;
+        authSession?: { impersonatorUserId?: string | null };
+      }
+    >();
     const auth = request.authContext;
     if (!auth || auth.isPlatformAdmin) return true;
+    // "Ver como o cliente": the admin's read-only view of the account still opens.
+    if (request.authSession?.impersonatorUserId) return true;
     if (!this.suspensions.isSuspended(auth.activeTenantId)) return true;
     const path = request.originalUrl ?? request.url ?? '';
     if (OPEN_PATH.test(path)) return true;

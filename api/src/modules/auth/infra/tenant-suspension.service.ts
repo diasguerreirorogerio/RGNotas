@@ -108,6 +108,8 @@ export class TenantSuspensionService implements OnModuleInit, OnModuleDestroy {
         .update()
         .set({ suspendedAt: null, suspendedReason: null })
         .where('id = :tenantId', { tenantId })
+        // A deleted account (LGPD) stays closed for good.
+        .andWhere('deleted_at IS NULL')
         .execute(),
     );
     await this.refresh();

@@ -26,6 +26,8 @@ import { SwitchTenantDto } from '../application/auth.dto';
 import { NfeEmissionPreconditions } from '@/modules/fiscal-core/application/nfe-emission-preconditions';
 import { PlatformAdminPolicy } from '../application/platform-admin.policy';
 import type { AuthSession } from '../domain/auth-session';
+import { ApplicationEventBus } from '@/shared/events/application-event-bus';
+import { impersonationEnded } from '../application/impersonation.events';
 
 type HttpRequest = Request & {
   headers: Record<string, string | string[] | undefined>;
@@ -45,6 +47,7 @@ export class SessionController {
     private readonly users: AuthUserService,
     private readonly platformAdmin: PlatformAdminPolicy,
     private readonly nfe: NfeEmissionPreconditions,
+    private readonly events: ApplicationEventBus,
   ) {}
 
   /**
@@ -86,7 +89,19 @@ export class SessionController {
       features: this.features(),
       expiresAt: session.expiresAt.toISOString(),
       csrfToken: this.sessions.generateCsrfToken(session.id),
+      impersonation: await this.impersonation(session),
     });
+  }
+
+  /** "Ver como o cliente": who opened this read-only session, so the dashboard can say it. */
+  private async impersonation(session: AuthSession) {
+    if (!session.impersonatorUserId) return null;
+    const admin = await this.users.findById(session.impersonatorUserId);
+    return {
+      adminEmail: admin?.email ?? '',
+      reason: session.impersonationReason ?? '',
+      expiresAt: session.expiresAt.toISOString(),
+    };
   }
 
   @Post('logout')
@@ -99,7 +114,21 @@ export class SessionController {
   ) {
     const session = await requireSession(req, this.cookies, this.sessions);
     await this.sessions.revokeSession(session.id);
+    if (session.impersonatorUserId) {
+      // Leaving "ver como o cliente": the admin stays signed in to their own session.
+      this.cookies.clear(res, 'impersonation');
+      this.events.publishBestEffort(
+        impersonationEnded({
+          sessionId: session.id,
+          impersonatorUserId: session.impersonatorUserId,
+          authUserId: session.authUserId,
+          tenantId: session.activeTenantId,
+        }),
+      );
+      return;
+    }
     this.cookies.clear(res, 'session');
+    this.cookies.clear(res, 'impersonation');
   }
 
   @Post('tenant')

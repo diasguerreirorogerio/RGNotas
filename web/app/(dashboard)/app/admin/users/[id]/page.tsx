@@ -13,6 +13,8 @@ import { GrantCreditsButton } from "@/components/admin/grant-credits-button";
 import { PlanGrantButton } from "@/components/admin/plan-grant-button";
 import { AccountNotes } from "@/components/admin/account-notes";
 import { AccountSuspension } from "@/components/admin/account-suspension";
+import { AccountDeletion } from "@/components/admin/account-deletion";
+import { ViewAsCustomer } from "@/components/admin/view-as-customer";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
@@ -32,7 +34,7 @@ function Rows({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   );
 }
 
-function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWorkspace; email: string; onGranted: () => void }) {
+function WorkspaceBlock({ workspace, userId, email, onGranted }: { workspace: PlatformWorkspace; userId: string; email: string; onGranted: () => void }) {
   const t = useTranslations("Admin.detail");
   const ts = useTranslations("Invoices.status");
   const tc = useTranslations("Admin.common");
@@ -53,6 +55,7 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
             <p className="text-sm text-text-3">{t("role")}: <span>{workspace.role}</span>{workspace.isOwn && <> · {t("own")}</>}</p>
           </div>
           <div className="flex flex-wrap items-start gap-3">
+            <ViewAsCustomer userId={userId} tenantId={workspace.tenantId} />
             {billing && workspace.isOwn && <GrantCreditsButton tenantId={workspace.tenantId} email={email} onGranted={onGranted} />}
             {billing && workspace.isOwn && <PlanGrantButton tenantId={workspace.tenantId} email={email} complimentary={workspace.complimentary} onChanged={onGranted} />}
           </div>
@@ -203,7 +206,8 @@ export default function AdminUserDetailPage() {
       <h2 className="text-lg font-medium">{t("workspaces")}</h2>
       {workspaces.length === 0
         ? <p className="text-sm text-text-3">{t("noWorkspaces")}</p>
-        : workspaces.map((workspace) => <WorkspaceBlock key={workspace.tenantId} workspace={workspace} email={user.email} onGranted={() => setRevision((value) => value + 1)} />)}
+        : workspaces.map((workspace) => <WorkspaceBlock key={workspace.tenantId} workspace={workspace} userId={user.id} email={user.email} onGranted={() => setRevision((value) => value + 1)} />)}
+      <AccountDeletion userId={user.id} email={user.email} deletedAt={user.deletedAt ?? null} onDeleted={() => setRevision((value) => value + 1)} />
     </div>
   );
 }

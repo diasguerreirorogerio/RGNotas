@@ -12,6 +12,7 @@ import { NoAccess } from "@/components/dashboard/no-access";
 import { AccountSuspended } from "@/components/dashboard/account-suspended";
 import { MaintenanceScreen } from "@/components/dashboard/maintenance-screen";
 import { PlatformBanner } from "@/components/dashboard/platform-banner";
+import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
@@ -23,7 +24,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations();
-  const { isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment, isPlatformAdmin } = useAuth();
+  const { isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment, isPlatformAdmin, session } = useAuth();
+  const impersonation = session?.impersonation ?? null;
   useCompleteRegistration();
 
   // The drawer is tied to the path it was opened on, so navigating closes it
@@ -90,7 +92,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Maintenance mode (Admin → Comunicação): the platform admin keeps working to turn it off.
   const [maintenance, setMaintenance] = useState<{ message: string | null } | null>(null);
   useEffect(() => onMaintenance((message) => setMaintenance({ message })), []);
-  const inMaintenance = maintenance !== null && !isPlatformAdmin;
+  // The admin viewing an account as the customer still sees it during maintenance.
+  const inMaintenance = maintenance !== null && !isPlatformAdmin && !impersonation;
 
   // Auth gate
   useEffect(() => {
@@ -153,6 +156,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           className="relative flex-1 outline-none"
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+            {impersonation && session && <ImpersonationBanner impersonation={impersonation} authUserId={session.context.authUserId} />}
             <PlatformBanner onMaintenance={(message) => setMaintenance({ message })} />
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}

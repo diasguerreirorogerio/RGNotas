@@ -50,6 +50,37 @@ export class CookieSessionService {
     return { sessionToken, session };
   }
 
+  /**
+   * "Ver como o cliente": a read-only browser session of the customer for the platform admin. It
+   * leaves the customer's own sessions alone and lives in its own cookie, next to the admin's.
+   */
+  async createImpersonationSession(input: {
+    authUserId: string;
+    activeTenantId: string;
+    impersonatorUserId: string;
+    reason: string;
+    expiresAt: Date;
+  }): Promise<{ sessionToken: string; session: AuthSession }> {
+    const sessionToken = randomBytes(32).toString('base64url');
+    const now = new Date();
+    const session = await this.sessions.save({
+      id: crypto.randomUUID(),
+      authUserId: input.authUserId,
+      clientId: 'rgnotas-web',
+      refreshTokenHash: null,
+      kind: 'web',
+      sessionTokenHash: CookieSessionService.hashToken(sessionToken),
+      activeTenantId: input.activeTenantId,
+      revokedAt: null,
+      expiresAt: input.expiresAt,
+      createdAt: now,
+      updatedAt: now,
+      impersonatorUserId: input.impersonatorUserId,
+      impersonationReason: input.reason,
+    });
+    return { sessionToken, session };
+  }
+
   async validateSession(sessionToken: string): Promise<AuthSession | null> {
     const hash = CookieSessionService.hashToken(sessionToken);
     return this.sessions.findActiveBySessionTokenHash(hash);

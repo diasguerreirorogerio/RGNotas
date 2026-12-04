@@ -2640,7 +2640,13 @@
     "account_suspended": "This account is suspended. Contact support to reactivate it.",
     "maintenance": "The service is under maintenance. Please try again shortly.",
     "broadcast_too_many_recipients": "The group has too many addresses for one send. Pick a smaller group.",
-    "broadcast_recipients_changed": "The group changed since the preview. Check the number again before sending."
+    "broadcast_recipients_changed": "The group changed since the preview. Check the number again before sending.",
+    "impersonation_read_only": "You are viewing the account as the customer: nothing can be changed. Leave this mode to make changes.",
+    "cannot_impersonate_platform_admin": "A platform admin account cannot be viewed as the customer.",
+    "account_already_deleted": "This account was already deleted.",
+    "deletion_confirmation_mismatch": "The e-mail typed does not match the account's.",
+    "cannot_delete_platform_admin": "A platform admin account cannot be deleted here.",
+    "active_subscription": "The account has a card subscription that still renews. Cancel it before deleting."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4811,7 +4817,10 @@
         "account_reactivated": "Account reactivated",
         "account_note": "Account note",
         "communication_changed": "Communication changed",
-        "broadcast_sent": "E-mail to a group sent"
+        "broadcast_sent": "E-mail to a group sent",
+        "account_deleted": "Account deleted (LGPD)",
+        "impersonation_started": "Started viewing as the customer",
+        "impersonation_ended": "Stopped viewing as the customer"
       },
       "success": "Done",
       "failure": "Failed"
@@ -4944,6 +4953,25 @@
         "failed": "Could not send.",
         "recipientsNone": "Nobody in this group."
       }
+    },
+    "viewAs": {
+      "open": "View as the customer",
+      "help": "Opens this account's dashboard as the customer sees it, read-only, for 30 minutes. Nothing can be changed and everything is kept in the audit trail.",
+      "reason": "Reason (kept in the audit trail)",
+      "cancel": "Cancel",
+      "confirm": "Open the customer's dashboard",
+      "error": "The customer's dashboard could not be opened."
+    },
+    "deletion": {
+      "title": "Delete account (LGPD)",
+      "description": "At the person's request: erases name, e-mail, sign-ins, API keys, MCP connections, certificates and saved customers, and closes the account for good. Issued invoices (XML and PDF) are kept only for the legal period, with no access through the dashboard. This cannot be undone.",
+      "done": "Account deleted on {date}. The personal data was erased; the invoices are kept only for the legal period.",
+      "reason": "Reason (kept in the audit trail)",
+      "typeEmail": "To confirm, type the account's e-mail: {email}",
+      "cancel": "Cancel",
+      "confirm": "Delete the account for good",
+      "open": "Delete account",
+      "error": "The account could not be deleted."
     }
   },
   "IntegrationsPage": {
@@ -5685,5 +5713,10 @@
     "title": "We are under maintenance",
     "body": "The dashboard will be back shortly. Your data and invoices are kept.",
     "retry": "Try again"
+  },
+  "Impersonation": {
+    "viewing": "You are viewing this account as the customer, read-only, until {until}.",
+    "reason": "Reason: {reason}",
+    "exit": "Leave customer view"
   }
 }
