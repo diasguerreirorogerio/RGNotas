@@ -7,13 +7,14 @@ describe("fetchDeploymentConfig", () => {
   beforeEach(() => { vi.stubEnv("API_BASE_URL", "http://api.test"); });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-  it("reads GET /v1/config from the API, cached for 60 seconds", async () => {
+  it("reads GET /v1/config from the API on every request (the admin switches the mode at runtime)", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(selfHosted), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(fetchDeploymentConfig()).resolves.toEqual(selfHosted);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("http://api.test/v1/config");
-    expect(init.next).toEqual({ revalidate: 60 });
+    expect(init.cache).toBe("no-store");
+    expect(init.next).toBeUndefined();
   });
 
   it("falls back to cloud with billing when the request fails", async () => {

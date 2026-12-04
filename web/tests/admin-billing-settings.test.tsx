@@ -7,11 +7,13 @@ import { ApiError } from "@/lib/api";
 import type { PlatformPaymentSettings } from "@/lib/platform-admin";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ setMode: vi.fn(), get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
+const mocks = vi.hoisted(() => ({ reload: vi.fn(), setMode: vi.fn(), get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
 vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
   platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), pixKeyPayments: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, setDeploymentMode: mocks.setMode, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
 }));
+
+vi.mock("@/lib/reload-page", () => ({ reloadPage: mocks.reload }));
 
 const t = messages.PaymentSettings;
 
@@ -151,7 +153,9 @@ describe("Admin billing settings page", () => {
     await screen.findByText(t.mode.doneCloud, undefined, { timeout: 10_000 });
     expect(screen.getByText(t.mode.nowCloud)).toBeTruthy();
     expect(screen.getByText(t.mode.sourcePanel)).toBeTruthy();
-  }, 15_000);
+    // Menus and pages follow the mode read at page load: the page reloads to show plans and coupons.
+    await waitFor(() => expect(mocks.reload).toHaveBeenCalledTimes(1), { timeout: 5_000 });
+  }, 20_000);
 
   it("names the .env keys when the server refuses a mode it cannot start", async () => {
     mocks.get.mockResolvedValue(settings({ deploymentMode: "self_hosted", deploymentModeEnv: "self_hosted" }));

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { platformAdmin, type DeploymentMode, type PlatformPaymentSettings } from "@/lib/platform-admin";
+import { reloadPage } from "@/lib/reload-page";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 const POLL_MS = 3000;
@@ -18,7 +19,10 @@ const GIVE_UP_MS = 3 * 60_000;
  * billing). Saving restarts the API and the worker; the card waits until the API answers in the
  * new mode.
  */
-export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { settings: PlatformPaymentSettings; onChanged: (next: PlatformPaymentSettings) => void; pollMs?: number }) {
+/** The whole dashboard reads the mode once per page load (root layout): reload to show the new one. */
+const RELOAD_AFTER_MS = 2000;
+
+export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS, reload = reloadPage }: { settings: PlatformPaymentSettings; onChanged: (next: PlatformPaymentSettings) => void; pollMs?: number; reload?: () => void }) {
   const t = useTranslations("PaymentSettings.mode");
   const apiError = useApiErrorText();
   const running = settings.deploymentMode;
@@ -29,6 +33,10 @@ export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { 
   const [result, setResult] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const onChangedRef = useRef(onChanged);
   useEffect(() => { onChangedRef.current = onChanged; }, [onChanged]);
+  const reloadRef = useRef(reload);
+  useEffect(() => { reloadRef.current = reload; }, [reload]);
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reloadTimer.current), []);
 
   useEffect(() => {
     if (!waitingFor) return;
@@ -49,6 +57,8 @@ export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { 
           setWaitingFor(null);
           setResult({ kind: "ok", text: t(waitingFor === "cloud" ? "doneCloud" : "doneSelfHosted") });
           onChangedRef.current(next);
+          // Menus and pages (plans, coupons, billing) follow the mode read at page load.
+          reloadTimer.current = setTimeout(() => reloadRef.current(), RELOAD_AFTER_MS);
           return;
         }
       } catch {
