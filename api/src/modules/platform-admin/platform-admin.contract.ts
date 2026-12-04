@@ -32,6 +32,8 @@ export type PlatformUserRow = {
   avulsoBalance: number;
   companiesCount: number;
   lastActivityAt: string | null;
+  /** The workspace is suspended (Admin → Usuários). */
+  suspended: boolean;
 };
 
 export type PlatformUserDetail = {
@@ -101,7 +103,18 @@ export type PlatformUserDetail = {
       clientName: string;
       lastUsedAt: string | null;
     }[];
+    /** Suspended in Admin → Usuários: the account is blocked. Null when active. */
+    suspension: { since: string; reason: string | null } | null;
+    /** Internal notes of the team about the account, newest first (never shown to it). */
+    notes: PlatformAccountNote[];
   }[];
+};
+
+export type PlatformAccountNote = {
+  id: string;
+  authorEmail: string;
+  body: string;
+  createdAt: string;
 };
 
 export type PlatformAttention = {
@@ -206,6 +219,9 @@ export type PlatformAuditEvent = {
     | 'pix_key_payment_confirmed'
     | 'pix_key_payment_rejected'
     | 'user_viewed'
+    | 'account_suspended'
+    | 'account_reactivated'
+    | 'account_note'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'

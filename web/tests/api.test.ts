@@ -327,3 +327,16 @@ describe("overview with every kind of note", () => {
     expect(overview.recentInvoices[1]).toMatchObject({ type: "nfse", id: invoice.id });
   });
 });
+describe("suspended account", () => {
+  it("tells the listeners when the API answers ACCOUNT_SUSPENDED, and only then", async () => {
+    const { onAccountSuspended } = await import("@/lib/api");
+    const listener = vi.fn(); const unsubscribe = onAccountSuspended(listener);
+    fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_FORBIDDEN", message: "no" }, 403));
+    await expect(companies.list()).rejects.toMatchObject({ status: 403 });
+    expect(listener).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_ACCOUNT_SUSPENDED", message: "suspended" }, 403));
+    await expect(companies.list()).rejects.toMatchObject({ status: 403, code: "ERROR_ACCOUNT_SUSPENDED" });
+    expect(listener).toHaveBeenCalledOnce();
+    unsubscribe();
+  });
+});

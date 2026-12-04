@@ -19,6 +19,18 @@ export class TenantOrmEntity {
   @Column({ name: 'plan_id', type: 'uuid', nullable: true })
   planId!: string | null;
 
+  /** Suspended by the platform admin: the account is blocked until reactivated. */
+  @Column({ name: 'suspended_at', type: 'timestamptz', nullable: true })
+  suspendedAt!: Date | null;
+
+  @Column({
+    name: 'suspended_reason',
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  suspendedReason!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

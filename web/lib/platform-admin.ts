@@ -19,7 +19,13 @@ export interface PlatformUserRow {
   tenantId: string | null;
   createdAt: string; planSlug: string | null;
   liveInvoicesThisMonth: number; avulsoBalance: number; companiesCount: number; lastActivityAt: string | null;
+  /** The workspace is suspended (blocked until reactivated). */
+  suspended: boolean;
 }
+/** Narrows Admin → Usuários. Mirrors PLATFORM_USER_FILTERS of the API. */
+export const PLATFORM_USER_FILTERS = ["paying", "free", "no_company", "no_certificate", "inactive_30d", "plan_expiring", "suspended"] as const;
+export type PlatformUserFilter = (typeof PLATFORM_USER_FILTERS)[number];
+export interface PlatformAccountNote { id: string; authorEmail: string; body: string; createdAt: string }
 export interface PlatformWorkspace {
   tenantId: string; role: string; isOwn: boolean; plan: { slug: string; name: string } | null;
   /** Plan granted without a charge; null when the workspace has none (or it ended). */
@@ -32,6 +38,10 @@ export interface PlatformWorkspace {
   payments: { id: string; kind: string; provider: string; amountCents: number; status: string; paidAt: string | null }[];
   apiKeys: { id: string; name: string; keyPrefix: string; environment: string; lastUsedAt: string | null }[];
   mcpConnections: { id: string; clientName: string; lastUsedAt: string | null }[];
+  /** Suspended in Admin → Usuários; null when the account is active. */
+  suspension: { since: string; reason: string | null } | null;
+  /** Internal notes of the team, newest first; the account never sees them. */
+  notes: PlatformAccountNote[];
 }
 export interface PlatformUserDetail {
   user: { id: string; email: string; name: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null };
@@ -44,7 +54,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -177,7 +187,7 @@ export const platformAdmin = {
   createPlan: async (body: PlanCreateBody) =>
     unwrap(await request<Envelope<PlatformPlanSaveResult>>("/platform/plans", { method: "POST", body: JSON.stringify(body) })),
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
-  users: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
+  users: async (params: PageParams & { search?: string; filter?: PlatformUserFilter } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),
   user: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<PlatformUserDetail>>(`/platform/users/${idPath(id)}`, { signal })),
   attention: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformAttention>>("/platform/attention", { signal })),
@@ -196,6 +206,14 @@ export const platformAdmin = {
   /** Pushes the end of a plan given at no charge (from today when it already ended). */
   extendPlan: async (tenantId: string, body: { reason: string; days: number }) =>
     unwrap(await request<Envelope<PlanGrantResult>>(`/platform/tenants/${idPath(tenantId)}/plan-grant/extend`, { method: "POST", body: JSON.stringify(body) })),
+  /** Blocks the account (dashboard, API keys, MCP, schedules) until it is reactivated. */
+  suspendAccount: async (tenantId: string, body: { reason: string }) =>
+    unwrap(await request<Envelope<{ suspendedAt: string; reason: string | null }>>(`/platform/tenants/${idPath(tenantId)}/suspend`, { method: "POST", body: JSON.stringify(body) })),
+  reactivateAccount: async (tenantId: string, body: { reason: string }) =>
+    unwrap(await request<Envelope<{ suspendedAt: null }>>(`/platform/tenants/${idPath(tenantId)}/reactivate`, { method: "POST", body: JSON.stringify(body) })),
+  /** An internal note about the account (kept in the audit trail, never shown to it). */
+  addAccountNote: async (tenantId: string, body: { body: string }) =>
+    unwrap(await request<Envelope<PlatformAccountNote>>(`/platform/tenants/${idPath(tenantId)}/notes`, { method: "POST", body: JSON.stringify(body) })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
   setDeploymentMode: async (mode: DeploymentMode) =>

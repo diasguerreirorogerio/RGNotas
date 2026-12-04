@@ -1838,7 +1838,12 @@
     "actionFailed": "Não foi possível concluir a ação. Tente novamente.",
     "workspace": "Workspace",
     "noAccessTitle": "Sem acesso a esta página",
-    "backToOverview": "Voltar ao início"
+    "backToOverview": "Voltar ao início",
+    "suspendedTitle": "Conta suspensa",
+    "suspendedBody": "O acesso a esta conta foi suspenso. Seus dados e notas continuam guardados. Fale com o suporte para reativá-la.",
+    "suspendedEmail": "Enviar e-mail ao suporte",
+    "suspendedWhatsapp": "Falar no WhatsApp",
+    "suspendedLogout": "Sair"
   },
   "CompanyForm": {
     "nfe": {
@@ -2631,7 +2636,8 @@
     "stripe_unreachable": "A Stripe não respondeu. Tente de novo em instantes.",
     "public_api_url_missing": "Falta o endereço público da API (PUBLIC_API_URL) no servidor.",
     "woovi_app_id_missing": "Salve o App ID da Woovi primeiro.",
-    "woovi_app_id_invalid": "A Woovi recusou este App ID. Confira se copiou inteiro e se a API tem acesso a webhooks."
+    "woovi_app_id_invalid": "A Woovi recusou este App ID. Confira se copiou inteiro e se a API tem acesso a webhooks.",
+    "account_suspended": "Esta conta está suspensa. Fale com o suporte para reativá-la."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4644,7 +4650,21 @@
       },
       "giveNotes": "Dar notas",
       "noPlan": "Sem plano",
-      "noResults": "Nenhum usuário encontrado."
+      "noResults": "Nenhum usuário encontrado.",
+      "filterLabel": "Filtrar contas",
+      "filters": {
+        "all": "Todas",
+        "paying": "Pagantes",
+        "free": "Plano Free",
+        "no_company": "Sem empresa",
+        "no_certificate": "Sem certificado válido",
+        "inactive_30d": "Sem notas em 30 dias",
+        "plan_expiring": "Plano vencendo (7 dias)",
+        "suspended": "Suspensas"
+      },
+      "export": "Exportar CSV",
+      "exportFailed": "Não foi possível exportar a lista.",
+      "suspended": "Suspensa"
     },
     "detail": {
       "title": "Usuário",
@@ -4687,7 +4707,9 @@
       "client": "Aplicativo",
       "production": "Produção",
       "test": "Teste",
-      "noWorkspaces": "Este usuário não participa de nenhum espaço."
+      "noWorkspaces": "Este usuário não participa de nenhum espaço.",
+      "suspensionTitle": "Situação da conta",
+      "notesTitle": "Anotações internas"
     },
     "grant": {
       "title": "Dar notas avulsas",
@@ -4780,7 +4802,10 @@
         "card_billing_setup": "Preparou a cobrança por cartão",
         "pix_key_payment_confirmed": "Confirmou um Pix na chave",
         "pix_key_payment_rejected": "Recusou um Pix na chave",
-        "pix_billing_setup": "Cadastrou os webhooks do Pix"
+        "pix_billing_setup": "Cadastrou os webhooks do Pix",
+        "account_suspended": "Conta suspensa",
+        "account_reactivated": "Conta reativada",
+        "account_note": "Anotação na conta"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -4803,6 +4828,29 @@
       "errorReason": "O motivo precisa ter de 5 a 500 caracteres.",
       "errorNotFound": "Esse estado já não está na contingência.",
       "errorGeneric": "Não foi possível sair da contingência. Nada foi mudado. Tente de novo."
+    },
+    "suspension": {
+      "badge": "Suspensa",
+      "active": "Conta ativa: o cliente usa o painel e a API normalmente.",
+      "since": "Suspensa desde {date}",
+      "reasonShown": "Motivo: {reason}",
+      "suspendHelp": "O cliente perde o acesso ao painel, à API, ao MCP e aos agendamentos até a conta ser reativada. Nenhum dado é apagado.",
+      "reactivateHelp": "O cliente volta a usar o painel, a API e os agendamentos.",
+      "reason": "Motivo (fica na auditoria)",
+      "cancel": "Cancelar",
+      "confirmSuspend": "Confirmar suspensão",
+      "confirmReactivate": "Confirmar reativação",
+      "suspend": "Suspender conta",
+      "reactivate": "Reativar conta",
+      "error": "Não foi possível alterar a situação da conta."
+    },
+    "notes": {
+      "new": "Nova anotação",
+      "placeholder": "Só a equipe vê. Ex.: cliente pediu ajuda com o certificado.",
+      "add": "Adicionar",
+      "empty": "Nenhuma anotação ainda.",
+      "by": "{author} em {date}",
+      "error": "Não foi possível salvar a anotação."
     }
   },
   "IntegrationsPage": {

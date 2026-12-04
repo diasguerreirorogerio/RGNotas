@@ -38,6 +38,7 @@ function workspace(over: Partial<PlatformWorkspace> = {}): PlatformWorkspace {
     payments: [{ id: "p1", kind: "plan", provider: "stripe", amountCents: 9900, status: "paid", paidAt: "2026-11-01T10:00:00Z" }],
     apiKeys: [{ id: "k1", name: "Prod key", keyPrefix: "cv_live_ab12", environment: "live", lastUsedAt: null }],
     mcpConnections: [{ id: "m1", clientName: "Claude Desktop", lastUsedAt: "2026-11-18T10:00:00Z" }],
+    suspension: null, notes: [],
     ...over,
   };
 }

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PlatformAccountModule } from './platform-account.module';
 import { PlatformAttentionModule } from './platform-attention.module';
 import { PlatformAuditModule } from './platform-audit.module';
 import { PlatformContingencyModule } from './platform-contingency.module';
@@ -17,6 +18,7 @@ import { PlatformUsersModule } from './platform-users.module';
     PlatformOverviewModule,
     PlatformUsersModule,
     PlatformUserDetailModule,
+    PlatformAccountModule,
     PlatformAttentionModule,
     PlatformAuditModule,
     PlatformCreditGrantModule,

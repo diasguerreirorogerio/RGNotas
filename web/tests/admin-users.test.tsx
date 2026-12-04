@@ -14,7 +14,7 @@ vi.mock("@/lib/platform-admin", async (original) => ({
   platformAdmin: { users: mocks.users, grantCredits: mocks.grant },
 }));
 
-const ana: PlatformUserRow = { id: "u-1", email: "ana@example.com", name: "Ana Souza", tenantId: "t-1", createdAt: "2026-11-01T12:00:00Z", planSlug: "pro", liveInvoicesThisMonth: 7, avulsoBalance: 12, companiesCount: 2, lastActivityAt: "2026-11-20T12:00:00Z" };
+const ana: PlatformUserRow = { id: "u-1", email: "ana@example.com", name: "Ana Souza", tenantId: "t-1", createdAt: "2026-11-01T12:00:00Z", planSlug: "pro", liveInvoicesThisMonth: 7, avulsoBalance: 12, companiesCount: 2, lastActivityAt: "2026-11-20T12:00:00Z", suspended: false };
 const bia: PlatformUserRow = { ...ana, id: "u-2", tenantId: null, email: "bia@example.com", name: "Bia Lima", planSlug: null, lastActivityAt: null };
 const page = (items: PlatformUserRow[], nextCursor: string | null = null) => ({ items, hasMore: nextCursor !== null, nextCursor });
 const t = messages.Admin.users;

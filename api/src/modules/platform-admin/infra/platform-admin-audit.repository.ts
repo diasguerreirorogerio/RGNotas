@@ -21,6 +21,9 @@ export type PlatformAuditAction =
   | 'pix_key_payment_confirmed'
   | 'pix_key_payment_rejected'
   | 'user_viewed'
+  | 'account_suspended'
+  | 'account_reactivated'
+  | 'account_note'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'
   | 'nfce_access_set'

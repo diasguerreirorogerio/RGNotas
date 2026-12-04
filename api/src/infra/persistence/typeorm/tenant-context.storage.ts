@@ -17,7 +17,8 @@ export type SystemPurpose =
   | 'integration-inbound'
   | 'platform-admin'
   | 'data_retention'
-  | 'download-link';
+  | 'download-link'
+  | 'tenant-suspension';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

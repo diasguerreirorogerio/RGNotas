@@ -16,6 +16,7 @@ export class PlatformUsersController {
   ): Promise<CursorPage<PlatformUserRow>> {
     return this.users.list({
       search: query.search,
+      filter: query.filter,
       limit: query.limit,
       cursor: query.cursor,
     });

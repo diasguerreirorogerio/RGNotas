@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
+import { onAccountSuspended } from "@/lib/api";
 import { shouldResumeInvite } from "@/lib/invite-token";
 import { useCompleteRegistration } from "@/lib/use-complete-registration";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { NoAccess } from "@/components/dashboard/no-access";
+import { AccountSuspended } from "@/components/dashboard/account-suspended";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
@@ -77,6 +79,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => window.removeEventListener("fiscal-environment-change", onEnvironmentChange);
   }, [router]);
 
+  // The account was suspended by the platform team: every page shows why instead of failing.
+  // Tied to the workspace it happened in, so switching to another one clears it.
+  const [suspendedIn, setSuspendedIn] = useState<string | null>(null);
+  useEffect(() => onAccountSuspended(() => setSuspendedIn(tenantId)), [tenantId]);
+  const suspended = suspendedIn !== null && suspendedIn === tenantId;
+
   // Auth gate
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -140,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{suspended ? <AccountSuspended /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>
