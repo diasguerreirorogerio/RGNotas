@@ -1,5 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { PlanSlug, PaidPlanSlug, BillingCycle } from '../domain/plan';
+import type {
+  PlanSlug,
+  PaidPlanSlug,
+  BillingCycle,
+  SupportTier,
+} from '../domain/plan';
+import {
+  catalogPlan,
+  isCatalogPlan,
+  isSellablePlan,
+  planCatalog,
+} from '../domain/plan-catalog';
 import {
   AVULSO_MIN_UNITS,
   AVULSO_UNIT_CENTS,
@@ -8,7 +19,12 @@ import {
 export interface PriceQuote {
   slug: PlanSlug;
   name: string;
+  description: string;
   monthlyAllowance: number;
+  maxActiveCompanies: number;
+  supportTier: SupportTier;
+  /** Highlighted on the price list ("Mais popular"). */
+  featured: boolean;
   /** Full monthly price. */
   basePriceCents: number;
   /** Price per month in the chosen cycle (annual is discounted). */
@@ -17,15 +33,6 @@ export interface PriceQuote {
   chargeTotalCents: number;
   currency: 'BRL';
 }
-
-type PricingEntry = {
-  basePriceCents: number;
-  annualMonthlyCents: number;
-  name: string;
-  allowance: number;
-  maxCompanies: number;
-  support: 'community' | 'email' | 'priority';
-};
 
 export interface NotesOption {
   /** null = no plan, avulso notes only. */
@@ -37,74 +44,69 @@ export interface NotesOption {
 
 export const MAX_RECOMMEND_NOTES = 1_000_000;
 
-export const PAID_PLAN_SLUGS: PaidPlanSlug[] = [
-  'solo',
-  'equipe',
-  'empresa',
-  'escala',
-];
+/** The prices a workspace bought its plan at: kept when Admin → Planos changes the catalog. */
+export interface PriceLock {
+  monthlyCents: number | null;
+  annualMonthlyCents: number | null;
+}
+
+/** The paid plans of the price list, in the admin's order (kept for callers that list them). */
+export function paidPlanSlugs(): string[] {
+  return planCatalog()
+    .filter((p) => p.sellable && p.visibility === 'public')
+    .map((p) => p.slug);
+}
 
 @Injectable()
 export class PricingService {
-  private readonly PRICING: Record<PaidPlanSlug, PricingEntry> = {
-    solo: {
-      basePriceCents: 5990,
-      annualMonthlyCents: 4190,
-      name: 'Solo',
-      allowance: 100,
-      maxCompanies: 999999,
-      support: 'email',
-    },
-    equipe: {
-      basePriceCents: 11990,
-      annualMonthlyCents: 8390,
-      name: 'Equipe',
-      allowance: 250,
-      maxCompanies: 999999,
-      support: 'email',
-    },
-    empresa: {
-      basePriceCents: 23990,
-      annualMonthlyCents: 16790,
-      name: 'Empresa',
-      allowance: 600,
-      maxCompanies: 999999,
-      support: 'priority',
-    },
-    escala: {
-      basePriceCents: 39990,
-      annualMonthlyCents: 27990,
-      name: 'Escala',
-      allowance: 1200,
-      maxCompanies: 999999,
-      support: 'priority',
-    },
-  };
-
-  /** True for the four sellable plans; false for the no-plan placeholder and retired slugs. */
-  isPaidPlan(slug: string): slug is PaidPlanSlug {
-    return (PAID_PLAN_SLUGS as string[]).includes(slug);
+  /** A paid plan of the catalog, on sale or retired; false for the no-plan placeholder. */
+  isPaidPlan(slug: string): boolean {
+    return isCatalogPlan(slug);
   }
 
-  /** Monthly price of a plan, or 0 when it is not sellable (no plan, or a retired plan). */
+  /** Can be bought now (listed or by direct link). */
+  isSellable(slug: string): boolean {
+    return isSellablePlan(slug);
+  }
+
+  /** Monthly price of a plan, or 0 when it is not in the catalog. */
   monthlyPriceCents(slug: string): number {
-    return this.isPaidPlan(slug) ? this.PRICING[slug].basePriceCents : 0;
+    return this.isPaidPlan(slug)
+      ? (catalogPlan(slug)?.monthlyPriceCents ?? 0)
+      : 0;
   }
 
-  calculateQuote(planSlug: PlanSlug, cycle: BillingCycle): PriceQuote {
-    const entry = (this.PRICING as Record<string, PricingEntry | undefined>)[
-      planSlug
-    ];
+  /**
+   * What a plan costs in a cycle. `lock`: the prices this workspace bought the plan at; a renewal
+   * of the same plan never costs more than that (a lower new price is passed on).
+   */
+  calculateQuote(
+    planSlug: PlanSlug,
+    cycle: BillingCycle,
+    lock?: PriceLock | null,
+  ): PriceQuote {
+    const entry = isCatalogPlan(planSlug) ? catalogPlan(planSlug) : undefined;
     if (!entry) throw new Error(`Unknown plan: ${planSlug}`);
     if (cycle !== 'monthly' && cycle !== 'annual')
       throw new Error(`Unsupported billing cycle: ${String(cycle)}`);
+    const keep = (current: number, locked: number | null | undefined) =>
+      typeof locked === 'number' && locked > 0
+        ? Math.min(current, locked)
+        : current;
+    const base = keep(entry.monthlyPriceCents, lock?.monthlyCents);
     const monthlyEquivalent =
-      cycle === 'annual' ? entry.annualMonthlyCents : entry.basePriceCents;
+      cycle === 'annual'
+        ? keep(entry.annualMonthlyCents, lock?.annualMonthlyCents)
+        : base;
     return {
       slug: planSlug,
       name: entry.name,
+      description: entry.description,
       monthlyAllowance: entry.allowance,
-      basePriceCents: entry.basePriceCents,
+      maxActiveCompanies: entry.maxCompanies,
+      supportTier: entry.support,
+      featured: entry.featured,
+      basePriceCents: base,
       monthlyEquivalentCents: monthlyEquivalent,
       chargeTotalCents:
         cycle === 'annual' ? monthlyEquivalent * 12 : monthlyEquivalent,
@@ -134,7 +136,7 @@ export class PricingService {
         avulsoUnits: buyable(notesPerMonth),
         totalCents: buyable(notesPerMonth) * AVULSO_UNIT_CENTS,
       },
-      ...PAID_PLAN_SLUGS.map((slug) => {
+      ...paidPlanSlugs().map((slug) => {
         const quote = this.calculateQuote(slug, cycle);
         const avulsoUnits = buyable(
           Math.max(0, notesPerMonth - quote.monthlyAllowance),
@@ -150,7 +152,15 @@ export class PricingService {
     return { option: options[0], alternatives: options.slice(1, 4) };
   }
 
+  /** The public price list: plans on sale and listed, in the admin's order. */
   listAllQuotes(cycle: BillingCycle): PriceQuote[] {
-    return PAID_PLAN_SLUGS.map((slug) => this.calculateQuote(slug, cycle));
+    return paidPlanSlugs().map((slug) => this.calculateQuote(slug, cycle));
+  }
+
+  /** Every plan on sale, listed or by link (the card prices are created for these). */
+  listSellableQuotes(cycle: BillingCycle): PriceQuote[] {
+    return planCatalog()
+      .filter((p) => isSellablePlan(p.slug))
+      .map((p) => this.calculateQuote(p.slug, cycle));
   }
 }

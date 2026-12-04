@@ -1547,7 +1547,8 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   Plan: obj({
     id: uuid(),
     slug: str({
-      enum: ['free', 'self-hosted', 'solo', 'equipe', 'empresa', 'escala'],
+      description:
+        "Plan id: 'free' (no plan), 'self-hosted', or a paid plan of the catalog (e.g. 'solo').",
     }),
     name: str(),
     description: str(),
@@ -1573,9 +1574,13 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     totalCents: int(),
   }),
   PlanPrice: obj({
-    slug: str({ enum: ['solo', 'equipe', 'empresa', 'escala'] }),
+    slug: str({ description: "Paid plan id, e.g. 'solo'." }),
     name: str(),
+    description: str(),
     monthlyAllowance: int({ description: 'Notes included per month.' }),
+    maxActiveCompanies: int(),
+    supportTier: str({ enum: ['community', 'email', 'priority'] }),
+    featured: bool({ description: 'Highlighted on the price list.' }),
     basePriceCents: int({ description: 'Full monthly price, in centavos.' }),
     monthlyEquivalentCents: int({
       description:
@@ -1597,7 +1602,8 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     plan: obj({
       slug: str({
-        enum: ['free', 'self-hosted', 'solo', 'equipe', 'empresa', 'escala'],
+        description:
+          "Plan id: 'free' (no plan), 'self-hosted', or a paid plan of the catalog (e.g. 'solo').",
       }),
       name: str(),
       monthly_allowance: int(),

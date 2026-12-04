@@ -35,6 +35,9 @@ export interface BillingState {
   currentPeriodEnd: Date | null;
   billingEmail: string | null;
   checkoutState: CheckoutState | null;
+  /** The prices the plan was bought at (Admin → Planos changes reach new buyers only). */
+  lockedMonthlyCents?: number | null;
+  lockedAnnualMonthlyCents?: number | null;
 }
 
 export abstract class BillingRepository {

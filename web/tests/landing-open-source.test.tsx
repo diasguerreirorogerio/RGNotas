@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Footer } from "@/components/landing/footer";
 import { Nav } from "@/components/landing/nav";
 import { OpenSourceSection } from "@/components/landing/open-source-section";
-import { PLANS } from "@/lib/plans-catalog";
+import { DEFAULT_PLANS as PLANS } from "@/lib/plans-catalog";
 import { REPO_URL, SELF_HOSTING_URL } from "@/lib/repo";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";

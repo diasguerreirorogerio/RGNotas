@@ -135,6 +135,40 @@ export class StripeSetupService {
     return this.check();
   }
 
+  /**
+   * After Admin → Planos changes a plan: its card price with the new amount (existing
+   * subscriptions keep the old price). Never throws: the result says what happened, and
+   * "Preparar Stripe" in Admin → Cobrança does the same later.
+   */
+  async provisionOne(
+    slug: string,
+  ): Promise<'updated' | 'not_configured' | 'not_for_sale' | 'failed'> {
+    const { enabled, secretKey } = this.settings.stripeConfig();
+    // Card payments off: the prices are created when it is turned on ("Preparar Stripe").
+    if (!enabled || !secretKey) return 'not_configured';
+    const quote = this.quotes().find((q) => q.slug === slug);
+    if (!quote) return 'not_for_sale';
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      // The admin is waiting on the save: a slow Stripe answers "failed", not a hung page.
+      await Promise.race([
+        this.provisionPlan(
+          this.client(),
+          quote,
+          this.settings.checkoutDisplayName(),
+        ),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), 15_000);
+        }),
+      ]);
+      return 'updated';
+    } catch {
+      return 'failed';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private client(): Stripe {
     const { secretKey } = this.settings.stripeConfig();
     if (!secretKey)
@@ -175,7 +209,7 @@ export class StripeSetupService {
 
   private quotes() {
     return this.pricing
-      .listAllQuotes('monthly')
+      .listSellableQuotes('monthly')
       .filter((quote) => quote.basePriceCents > 0);
   }
 

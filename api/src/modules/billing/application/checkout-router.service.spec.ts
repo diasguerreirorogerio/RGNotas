@@ -5,6 +5,11 @@ import {
 } from '@nestjs/common';
 import { CheckoutRouterService } from './checkout-router.service';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
+import {
+  DEFAULT_CATALOG,
+  resetPlanCatalog,
+  setPlanCatalog,
+} from '@/modules/plans/domain/plan-catalog';
 
 const tenant = '11111111-1111-4111-8111-111111111111';
 const pixResult = { method: 'pix', brCode: 'BR', paymentLinkUrl: 'u' };
@@ -248,6 +253,37 @@ describe('CheckoutRouterService static Pix (pix_key)', () => {
     await expect(
       f.service.start(tenant, { ...plan, method: 'pix' }, 'k3'),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refuses a plan taken off sale, but lets its subscriber renew it', async () => {
+    setPlanCatalog(
+      DEFAULT_CATALOG.map((p) =>
+        p.slug === 'solo' ? { ...p, sellable: false } : p,
+      ),
+    );
+    try {
+      const f = setup();
+      const plan = {
+        kind: 'plan' as const,
+        planSlug: 'solo' as const,
+        cycle: 'monthly' as const,
+      };
+      await expect(
+        f.service.start(tenant, { ...plan, method: 'pix' }, 'k1'),
+      ).rejects.toMatchObject({
+        response: { code: 'PLAN_NOT_AVAILABLE' },
+      });
+      await expect(
+        f.service.start(tenant, { ...plan, method: 'card' }, 'k2'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      f.billing.hasLiveEntitlement.mockResolvedValue(true);
+      f.pixKey.renewalAllowed.mockResolvedValue(true);
+      await expect(
+        f.service.start(tenant, { ...plan, method: 'pix_key' }, 'k3'),
+      ).resolves.toMatchObject({ static: true });
+    } finally {
+      resetPlanCatalog();
+    }
   });
 
   it('lists the ways to pay', () => {

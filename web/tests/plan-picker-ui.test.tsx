@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlanPicker } from "@/components/pricing/plan-picker";
-import { PLANS } from "@/lib/plans-catalog";
+import { DEFAULT_PLANS as PLANS } from "@/lib/plans-catalog";
 import { paidPlanOffers } from "@/lib/pricing-jsonld";
 import pt from "@/messages/pt.json";
 import en from "@/messages/en.json";
@@ -156,7 +156,7 @@ describe("plan picker", () => {
 
 describe("pricing JSON-LD", () => {
   it.each(["pt", "en"] as const)("%s: one Offer per plan with its monthly price and quota", (locale) => {
-    const offers = paidPlanOffers(locale);
+    const offers = paidPlanOffers(locale, PLANS);
     expect(offers).toHaveLength(PLANS.length);
     offers.forEach((offer, i) => {
       expect(offer.price).toBe((PLANS[i].monthlyCents / 100).toFixed(2));

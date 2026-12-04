@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { Check, Copy, CreditCard, Landmark, QrCode } from "lucide-react";
 import { ApiError, billing as billingApi, companies as companiesApi, type CheckoutPlan, type PaymentMethod, type PurchaseResult } from "@/lib/api";
-import { AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, type BillingCycle } from "@/lib/plans-catalog";
+import { AVULSO_UNIT_CENTS, chargeTotalCents, type BillingCycle } from "@/lib/plans-catalog";
+import { usePlan } from "@/components/pricing/plans-context";
 import { formatBRL } from "@/components/pricing/plan-picker";
 import { maskPhone, maskTaxId } from "@/lib/masks";
 import { Modal } from "@/components/ui/modal";
@@ -14,7 +15,8 @@ import { cn } from "@/lib/utils";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 export type CheckoutTarget =
-  | { kind: "plan"; slug: CheckoutPlan; cycle: BillingCycle }
+  /** `amountCents`: what a renewal costs (the price this account keeps), when known. */
+  | { kind: "plan"; slug: CheckoutPlan; cycle: BillingCycle; amountCents?: number }
   | { kind: "avulso"; units: number };
 
 type PixResult = Extract<PurchaseResult, { method: "pix" }>;
@@ -183,7 +185,6 @@ function CheckoutDialogInner({
 }) {
   const t = useTranslations("Billing");
   const apiError = useApiErrorText();
-  const tp = useTranslations("Pricing");
   const offered = (["pix", "pix_key", "card"] as const).filter((m) => methods[m]);
   const [method, setMethod] = useState<PaymentMethod>(() => offered[0] ?? "pix");
   const [payer, setPayer] = useState({ name: "", taxID: "", email: "", phone: "" });
@@ -208,14 +209,16 @@ function CheckoutDialogInner({
   // One key per dialog opening: a retry replays the same charge instead of creating another.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const qr = usePixQr(pix?.brCode ?? null);
+  // Also a plan sold by link only, or a retired plan this account renews.
+  const catalogPlan = usePlan(target?.kind === "plan" ? target.slug : null);
   // A static Pix has no countdown: the QR keeps working, the platform confirms it by hand.
   const remaining = useCountdown(pix?.static ? null : (pix?.expiresAt ?? null));
   const watch = usePaymentWatch(pix?.paymentId ?? null, pix?.expiresAt ?? null, pollMs, () => onPaid?.());
   const paid = watch === "paid";
 
   if (!target) return null;
-  const plan = target.kind === "plan" ? PLANS.find((p) => p.slug === target.slug)! : null;
-  const listed = plan ? chargeTotalCents(plan, (target as { cycle: BillingCycle }).cycle) : (target as { units: number }).units * AVULSO_UNIT_CENTS;
+  const plan = target.kind === "plan" ? (catalogPlan ?? null) : null;
+  const listed = target.kind === "plan" ? (target.amountCents ?? (plan ? chargeTotalCents(plan, target.cycle) : 0)) : target.units * AVULSO_UNIT_CENTS;
   const total = pix?.static && pix.amountCents ? pix.amountCents : listed;
   const needsPayer = method === "pix" && target.kind === "plan" && target.cycle === "monthly";
   const needsBuyer = method === "pix" && target.kind === "avulso";
@@ -234,7 +237,7 @@ function CheckoutDialogInner({
   const summary =
     target.kind === "avulso"
       ? t("checkout.summaryAvulso", { count: target.units })
-      : t(target.cycle === "annual" ? "checkout.summaryPlanAnnual" : "checkout.summaryPlanMonthly", { name: tp(`plans.${target.slug}.name`) });
+      : t(target.cycle === "annual" ? "checkout.summaryPlanAnnual" : "checkout.summaryPlanMonthly", { name: plan?.name ?? target.slug });
 
   async function submit() {
     if (!target || busy || !payerOk) return;
@@ -323,7 +326,7 @@ function CheckoutDialogInner({
                 <p className="text-[12.5px] text-text-3">{t("checkout.pixOrCopy")}</p>
                 {pix.static && (
                   <p data-testid="pix-static-note" className="max-w-[380px] text-[12.5px] leading-relaxed text-text-3">
-                    {listed > total ? t("checkout.pixKeyCents", { cents: formatBRL(listed - total) }) : null} {t("checkout.pixKeyNote")}
+                    {listed > total && listed - total < 100 ? t("checkout.pixKeyCents", { cents: formatBRL(listed - total) }) : null} {t("checkout.pixKeyNote")}
                   </p>
                 )}
                 <div className="flex w-full items-center gap-2 rounded-[10px] border border-white/12 bg-white/[0.03] p-1.5 pl-3">
@@ -371,7 +374,7 @@ function CheckoutDialogInner({
             <div>
               <p className="text-[18px] font-semibold text-text">{t("checkout.confirmed")}</p>
               <p className="mt-1 text-[13.5px] text-text-2">
-                {target.kind === "avulso" ? t("checkout.confirmedAvulso", { count: target.units }) : t("checkout.confirmedPlan", { name: tp(`plans.${target.slug}.name`) })}
+                {target.kind === "avulso" ? t("checkout.confirmedAvulso", { count: target.units }) : t("checkout.confirmedPlan", { name: plan?.name ?? target.slug })}
               </p>
             </div>
             <Button variant="accent" size="lg" className="w-full" onClick={onClose}>{t("checkout.done")}</Button>

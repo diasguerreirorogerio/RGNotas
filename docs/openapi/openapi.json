@@ -9486,14 +9486,6 @@
             "name": "slug",
             "required": true,
             "schema": {
-              "enum": [
-                "free",
-                "self-hosted",
-                "solo",
-                "equipe",
-                "empresa",
-                "escala"
-              ],
               "type": "string"
             }
           },
@@ -11434,14 +11426,7 @@
                 "type": "string"
               },
               "slug": {
-                "enum": [
-                  "free",
-                  "self-hosted",
-                  "solo",
-                  "equipe",
-                  "empresa",
-                  "escala"
-                ],
+                "description": "Plan id: 'free' (no plan), 'self-hosted', or a paid plan of the catalog (e.g. 'solo').",
                 "type": "string"
               }
             },
@@ -17466,14 +17451,7 @@
             "type": "string"
           },
           "slug": {
-            "enum": [
-              "free",
-              "self-hosted",
-              "solo",
-              "equipe",
-              "empresa",
-              "escala"
-            ],
+            "description": "Plan id: 'free' (no plan), 'self-hosted', or a paid plan of the catalog (e.g. 'solo').",
             "type": "string"
           },
           "supportTier": {
@@ -17529,6 +17507,16 @@
             ],
             "type": "string"
           },
+          "description": {
+            "type": "string"
+          },
+          "featured": {
+            "description": "Highlighted on the price list.",
+            "type": "boolean"
+          },
+          "maxActiveCompanies": {
+            "type": "integer"
+          },
           "monthlyAllowance": {
             "description": "Notes included per month.",
             "type": "integer"
@@ -17541,11 +17529,14 @@
             "type": "string"
           },
           "slug": {
+            "description": "Paid plan id, e.g. 'solo'.",
+            "type": "string"
+          },
+          "supportTier": {
             "enum": [
-              "solo",
-              "equipe",
-              "empresa",
-              "escala"
+              "community",
+              "email",
+              "priority"
             ],
             "type": "string"
           }
@@ -17553,7 +17544,11 @@
         "required": [
           "slug",
           "name",
+          "description",
           "monthlyAllowance",
+          "maxActiveCompanies",
+          "supportTier",
+          "featured",
           "basePriceCents",
           "monthlyEquivalentCents",
           "chargeTotalCents",

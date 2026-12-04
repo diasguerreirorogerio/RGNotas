@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n-helpers";
 import posthog from "posthog-js";
 import { ApiError, billing as billingApi, type CheckoutPlan, type RenewalInfo } from "@/lib/api";
 import type { BillingPlan } from "@/lib/types";
-import { PlanPicker, PLANS, type PlanSlug } from "@/components/pricing/plan-picker";
+import { PlanPicker, type PlanSlug } from "@/components/pricing/plan-picker";
+import { usePlan, usePlans } from "@/components/pricing/plans-context";
 import { BillingSummary } from "@/components/billing/billing-summary";
 import { PaymentHistory } from "@/components/billing/payment-history";
 import { RenewalNotice, renewalState } from "@/components/billing/renewal-notice";
@@ -36,6 +37,10 @@ function renewalMethods(info: RenewalInfo, methods: BillingPlan["paymentMethods"
   if (info.method === "pix_key" || info.cycle !== "annual") return { pix: false, card: false, pix_key: methods.pix_key };
   return methods;
 }
+
+/** `?plan=slug`: a plan sold by link only (Admin → Planos, "só por link"). */
+const linkedPlanSlug = () => new URLSearchParams(window.location.search).get("plan");
+const noSubscription = () => () => undefined;
 
 export default function BillingPage() {
   const t = useTranslations("Billing");
@@ -110,6 +115,14 @@ export default function BillingPage() {
     catch (cause) { fail(cause); setBusy(null); }
   };
 
+  const linkSlug = useSyncExternalStore(noSubscription, linkedPlanSlug, () => null);
+  const catalog = usePlans();
+  const linked = usePlan(linkSlug);
+  const current = usePlan(billing?.slug);
+  // The plan opened by link joins the list; so does a retired plan the account still has.
+  const extra = [linked, current].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((q) => q?.slug === p.slug) === i && !catalog.some((c) => c.slug === p.slug));
+  const pickerPlans = extra.length > 0 ? [...catalog, ...extra] : catalog;
+
   const header = <PageHeader title={t("title")} subtitle={t("subtitle")} />;
 
   if (failed) {
@@ -138,7 +151,7 @@ export default function BillingPage() {
   const payRenewal = () => {
     if (!renewalInfo) return;
     setRenewal(true);
-    setTarget({ kind: "plan", slug: renewalInfo.planSlug as CheckoutPlan, cycle: renewalInfo.cycle });
+    setTarget({ kind: "plan", slug: renewalInfo.planSlug, cycle: renewalInfo.cycle, amountCents: renewalInfo.amountCents });
   };
 
   return (
@@ -173,6 +186,7 @@ export default function BillingPage() {
           <h2 id="plans-heading" className="text-[14.5px] font-medium text-text">{t("plans")}</h2>
         </div>
         <PlanPicker
+          plans={pickerPlans}
           currentSlug={billing.slug as PlanSlug}
           currentCycle={paidCycle(billing.subscription.paidUntil)}
           renderAction={({ plan, cycle, avulsoUnits, isCurrent }) => {
@@ -186,9 +200,8 @@ export default function BillingPage() {
               return (
                 <Button variant="accent" size="lg" disabled={!billingEnabled} onClick={() => setTarget({ kind: "avulso", units: avulsoUnits })}>{t("avulso.buy")}</Button>
               );
-            const current = PLANS.find((p) => p.slug === billing.slug);
             // Annual is always a fresh purchase; monthly changes on an existing subscription are scheduled.
-            const onCurrentSubscription = sub.stripeSubscription && PLANS.some((p) => p.slug === billing.slug);
+            const onCurrentSubscription = sub.stripeSubscription && billing.slug !== "free" && billing.slug !== "self-hosted";
             const action = !onCurrentSubscription || cycle === "annual" ? "subscribe"
               : plan.monthlyCents > (current?.monthlyCents ?? 0) ? "upgrade" : "downgrade";
             return (

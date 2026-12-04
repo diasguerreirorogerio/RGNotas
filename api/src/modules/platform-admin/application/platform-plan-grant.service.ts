@@ -18,7 +18,7 @@ import {
   AccountAuditRecorder,
   SYSTEM_ACTOR,
 } from '@/modules/account-audit/domain/account-audit';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import { isCatalogPlan } from '@/modules/plans/domain/plan-catalog';
 import { PlatformAdminAuditRepository } from '../infra/platform-admin-audit.repository';
 import type { PlanGrantResult } from '../platform-admin.contract';
 import type { PlatformAdminActor } from '../platform-admin.guard';
@@ -77,7 +77,7 @@ export class PlatformPlanGrantService {
       until: input.until?.toISOString() ?? null,
     };
     try {
-      if (!(PAID_PLAN_SLUGS as string[]).includes(input.planSlug))
+      if (!isCatalogPlan(input.planSlug))
         throw new BadRequestException({
           code: 'PLAN_INVALID',
           message: 'Choose a paid plan',

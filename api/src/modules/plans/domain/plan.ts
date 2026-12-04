@@ -1,9 +1,15 @@
 import { randomUUID } from 'crypto';
 
-/** `free` is the internal "no plan" placeholder (0 notes, not purchasable). */
-export type PaidPlanSlug = 'solo' | 'equipe' | 'empresa' | 'escala';
-/** `self-hosted` is the single plan of a self-hosted instance: it exists for the link, not for limits. */
-export type PlanSlug = 'free' | 'self-hosted' | PaidPlanSlug;
+/**
+ * A paid plan's slug: the catalog lives in the database (Admin → Planos), so any slug of it. The
+ * built-in ones are solo, equipe, empresa and escala.
+ */
+export type PaidPlanSlug = string;
+/**
+ * `free` is the internal "no plan" placeholder (0 notes, not purchasable); `self-hosted` is the
+ * single plan of a self-hosted instance: it exists for the link, not for limits.
+ */
+export type PlanSlug = string;
 
 export type SupportTier = 'community' | 'email' | 'priority';
 export type BillingCycle = 'monthly' | 'annual';

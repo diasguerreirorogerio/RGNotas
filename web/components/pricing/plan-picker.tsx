@@ -7,7 +7,7 @@ import {
   AVULSO_MIN_UNITS,
   AVULSO_UNIT_CENTS,
   MAX_CALCULATOR_NOTES,
-  PLANS,
+  annualSavingPercent,
   chargeTotalCents,
   perMonthCents,
   recommendForNotes,
@@ -15,9 +15,11 @@ import {
   type NotesOption,
   type PlanSlug,
   type PlanTier,
+  UNLIMITED_COMPANIES,
 } from "@/lib/plans-catalog";
+import { usePlans } from "@/components/pricing/plans-context";
 
-export { PLANS, type PlanSlug, type PlanTier, type BillingCycle };
+export { type PlanSlug, type PlanTier, type BillingCycle };
 
 /** "R$ 1.234,56". Same format in both locales: prices are always in BRL. */
 export function formatBRL(cents: number): string {
@@ -25,8 +27,6 @@ export function formatBRL(cents: number): string {
   return `R$ ${int.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec}`;
 }
 
-export const BADGED_PLANS: ReadonlySet<PlanSlug> = new Set(["equipe"]);
-export const HIGHLIGHTED_PLAN: PlanSlug = "equipe";
 
 export interface PickerActionContext {
   /** null = no plan: single notes only. */
@@ -41,7 +41,6 @@ export const DEFAULT_NOTES = 100;
 export const DEFAULT_CYCLE: BillingCycle = "annual";
 
 const INCLUDES = ["nfse", "companies", "email", "mcp", "webhooks", "downloads"] as const;
-const planTitle = (slug: PlanSlug) => slug.charAt(0).toUpperCase() + slug.slice(1);
 const zoneKey = (slug: PlanSlug | null) => slug ?? "avulso";
 
 /** Cost of one note, rounded to the cent (R$ 0,42). */
@@ -50,7 +49,7 @@ export function formatBRLPerNote(cents: number): string {
   return `R$ ${reais.toFixed(2).replace(".", ",")}`;
 }
 
-function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: BillingCycle) => void }) {
+function CycleToggle({ cycle, onChange, saving }: { cycle: BillingCycle; onChange: (c: BillingCycle) => void; saving: number }) {
   const t = useTranslations("Pricing");
   return (
     <div role="radiogroup" aria-label={t("cycle.label")} className="mx-auto inline-flex rounded-full border border-white/10 p-1">
@@ -68,7 +67,7 @@ function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: B
           )}
         >
           {t(`cycle.${value}`)}
-          {value === "annual" && <span className="font-mono text-[10px] font-semibold">{t("cycle.annualBadge")}</span>}
+          {value === "annual" && saving > 0 && <span className="font-mono text-[10px] font-semibold">{t("cycle.annualBadge", { percent: saving })}</span>}
         </button>
       ))}
     </div>
@@ -96,10 +95,10 @@ function notesToPos(notes: number): number {
 const thumbOffset = (p: number) => `calc(${p * 100}% + ${(0.5 - p) * THUMB}px)`;
 
 /** First volume where each option becomes the cheapest: drives the zones on the track. */
-function buildZones(cycle: BillingCycle) {
+function buildZones(cycle: BillingCycle, plans: PlanTier[]) {
   const starts: { slug: PlanSlug | null; from: number }[] = [];
   for (let n = SLIDER_MIN; n <= SLIDER_MAX; n++) {
-    const slug = recommendForNotes(n, cycle)!.option.planSlug;
+    const slug = recommendForNotes(n, cycle, plans)!.option.planSlug;
     if (starts.length === 0 || starts[starts.length - 1].slug !== slug) starts.push({ slug, from: n });
   }
   return starts.map((z, i) => ({
@@ -113,12 +112,14 @@ function buildZones(cycle: BillingCycle) {
 
 function FeaturedOption({
   option,
+  plan,
   notes,
   cycle,
   isCurrent,
   action,
 }: {
   option: NotesOption;
+  plan: PlanTier | null;
   notes: number;
   cycle: BillingCycle;
   isCurrent: boolean;
@@ -127,7 +128,6 @@ function FeaturedOption({
   const t = useTranslations("Pricing");
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
-  const plan = option.planSlug ? PLANS.find((p) => p.slug === option.planSlug)! : null;
   const avulsoCents = option.avulsoUnits * AVULSO_UNIT_CENTS;
   const planCents = plan ? perMonthCents(plan, cycle) : 0;
   const strike = cycle === "annual" && plan ? plan.monthlyCents + avulsoCents : null;
@@ -136,15 +136,15 @@ function FeaturedOption({
   return (
     <div data-testid="featured-plan" className="relative rounded-[16px] border border-accent/40 bg-accent-surface p-6 @lg:p-9">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="whitespace-nowrap font-mono text-[12px] tracking-[0.14em] text-text">{plan ? t(`plans.${plan.slug}.name`) : t("featured.avulsoName")}</span>
-        {plan && BADGED_PLANS.has(plan.slug) && (
-          <span className="whitespace-nowrap rounded-full border border-accent/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{t(`plans.${plan.slug}.badge`)}</span>
+        <span className="whitespace-nowrap font-mono text-[12px] tracking-[0.14em] text-text">{plan ? plan.name.toUpperCase() : t("featured.avulsoName")}</span>
+        {plan?.featured && (
+          <span className="whitespace-nowrap rounded-full border border-accent/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{t("planBadge")}</span>
         )}
         {isCurrent && (<span className="shrink-0 whitespace-nowrap rounded-full bg-accent px-2.5 py-1 font-mono text-[10px] font-semibold tracking-[0.08em] text-[#0a0a0a]">
           {t("currentPlan")}
         </span>)}
       </div>
-      <p className="mt-3 text-[14px] text-text-3">{plan ? t(`plans.${plan.slug}.bestFor`) : t("featured.avulsoBestFor")}</p>
+      <p className="mt-3 text-[14px] text-text-3">{plan ? plan.description || t("planBestFor", { count: nf.format(plan.credits) }) : t("featured.avulsoBestFor")}</p>
 
       <div className="mt-8 flex flex-wrap items-end gap-x-3 gap-y-1">
         {strike !== null && <s className="mb-2 text-[20px] text-text-3 tabular-nums">{formatBRL(strike)}</s>}
@@ -185,7 +185,11 @@ function FeaturedOption({
               <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M3 8.5l3.2 3L13 4.5" />
               </svg>
-              {t(`plans.${plan.slug}.includes.${key}`)}
+              {key === "companies"
+                ? plan.maxCompanies >= UNLIMITED_COMPANIES
+                  ? t("planIncludes.companies")
+                  : t("planIncludes.companiesUpTo", { count: nf.format(plan.maxCompanies) })
+                : t(`planIncludes.${key}`)}
             </li>
           ))}
         </ul>
@@ -197,7 +201,7 @@ function FeaturedOption({
 
 /* ── Ladder: every option, click to jump the slider ──────────── */
 
-function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; cycle: BillingCycle; currentSlug?: string; onPick: (notes: number) => void }) {
+function Ladder({ plans, activeKey, cycle, currentSlug, onPick }: { plans: PlanTier[]; activeKey: string; cycle: BillingCycle; currentSlug?: string; onPick: (notes: number) => void }) {
   const t = useTranslations("Pricing");
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
@@ -214,12 +218,12 @@ function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; 
           </span>
           <span className="text-right text-[15px] font-semibold text-text tabular-nums">{formatBRL(AVULSO_UNIT_CENTS)}<span className="block text-[11px] font-normal text-text-3">{t("featured.perNote")}</span></span>
         </button>
-        {PLANS.map((plan) => (
+        {plans.map((plan) => (
           <button key={plan.slug} type="button" data-plan={plan.slug} aria-current={activeKey === plan.slug} onClick={() => onPick(plan.credits)} className={rowCls(activeKey === plan.slug)}>
             <span>
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[12px] tracking-[0.14em] text-text">{t(`plans.${plan.slug}.name`)}</span>
-                {BADGED_PLANS.has(plan.slug) && <span className="rounded-full border border-accent/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{t(`plans.${plan.slug}.badge`)}</span>}
+                <span className="font-mono text-[12px] tracking-[0.14em] text-text">{plan.name.toUpperCase()}</span>
+                {plan.featured && <span className="rounded-full border border-accent/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{t("planBadge")}</span>}
                 {plan.slug === currentSlug && <span className="text-[11px] text-accent">{t("currentPlan")}</span>}
               </span>
               <span className="mt-1 block text-[13px] text-text-3">{t("notesPerMonth", { count: nf.format(plan.credits) })}</span>
@@ -236,10 +240,13 @@ function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; 
 }
 
 export function PlanPicker({
+  plans,
   currentSlug,
   currentCycle,
   renderAction,
 }: {
+  /** The price list; defaults to the catalog of the page (or the API). */
+  plans?: PlanTier[];
   /** Plan the account is on today: the picker opens on it. */
   currentSlug?: string;
   /** Cycle that plan is paid on (defaults to the annual one when unknown). */
@@ -249,18 +256,20 @@ export function PlanPicker({
   const t = useTranslations("Pricing");
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
-    // An account that already has a plan opens on it; everyone else on 100 notes, annual.
-  const currentPlan = PLANS.find((p) => p.slug === currentSlug);
+  const fromCatalog = usePlans();
+  const catalog = plans ?? fromCatalog;
+  // An account that already has a plan opens on it; everyone else on 100 notes, annual.
+  const currentPlan = catalog.find((p) => p.slug === currentSlug);
   const [cycle, setCycle] = useState<BillingCycle>(currentPlan ? (currentCycle ?? DEFAULT_CYCLE) : DEFAULT_CYCLE);
   const [notes, setNotes] = useState(currentPlan ? currentPlan.credits : DEFAULT_NOTES);
   const [draft, setDraft] = useState<string | null>(null);
-  const zones = useMemo(() => buildZones(cycle), [cycle]);
-  const result = recommendForNotes(notes, cycle)!;
+  const zones = useMemo(() => buildZones(cycle, catalog), [cycle, catalog]);
+  const result = recommendForNotes(notes, cycle, catalog)!;
   const active = zoneKey(result.option.planSlug);
-  const plan = result.option.planSlug ? PLANS.find((p) => p.slug === result.option.planSlug)! : null;
+  const plan = result.option.planSlug ? (catalog.find((p) => p.slug === result.option.planSlug) ?? null) : null;
   const pos = notesToPos(notes);
   const shown = draft ?? nf.format(notes);
-  const zoneName = (slug: PlanSlug | null) => (slug ? planTitle(slug).toUpperCase() : t("calculator.zoneAvulso"));
+  const zoneName = (slug: PlanSlug | null) => (slug ? (catalog.find((p) => p.slug === slug)?.name ?? slug).toUpperCase() : t("calculator.zoneAvulso"));
 
   function onType(value: string) {
     const digits = value.replace(/\D/g, "");
@@ -272,7 +281,7 @@ export function PlanPicker({
   return (
     <div className="@container">
       <div className="text-center">
-        <CycleToggle cycle={cycle} onChange={setCycle} />
+        <CycleToggle cycle={cycle} onChange={setCycle} saving={annualSavingPercent(catalog)} />
       </div>
 
       <div className="mx-auto mt-10 max-w-[820px]">
@@ -356,12 +365,13 @@ export function PlanPicker({
       <div className="mt-12 grid gap-4 @4xl:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
         <FeaturedOption
           option={result.option}
+          plan={plan}
           notes={notes}
           cycle={cycle}
           isCurrent={plan?.slug === currentSlug}
           action={renderAction({ plan, cycle, avulsoUnits: result.option.avulsoUnits, isCurrent: plan?.slug === currentSlug })}
         />
-        <Ladder activeKey={active} cycle={cycle} currentSlug={currentSlug} onPick={(n) => { setDraft(null); setNotes(n); }} />
+        <Ladder plans={catalog} activeKey={active} cycle={cycle} currentSlug={currentSlug} onPick={(n) => { setDraft(null); setNotes(n); }} />
       </div>
     </div>
   );

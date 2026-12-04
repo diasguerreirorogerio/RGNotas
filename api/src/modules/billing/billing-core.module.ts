@@ -1,3 +1,4 @@
+import { PlanCatalogModule } from '@/modules/plans/plan-catalog.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CreditsModule } from '@/modules/credits/credits.module';
@@ -29,6 +30,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
 @Module({
   imports: [
     BillingUsageModule,
+    PlanCatalogModule,
     CreditsModule,
     EmailModule,
     PaymentSettingsModule,

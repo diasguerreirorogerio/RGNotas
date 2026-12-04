@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api";
 import { useBillingEnabled } from "@/lib/deployment-config-context";
-import { platformAdmin, type PlanGrantSlug } from "@/lib/platform-admin";
+import { platformAdmin, type PlanGrantSlug, type PlatformPlan } from "@/lib/platform-admin";
 import { formatDate } from "@/lib/i18n-helpers";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 
-const PLANS: PlanGrantSlug[] = ["solo", "equipe", "empresa", "escala"];
 const REASON_MIN = 5;
 const REASON_MAX = 500;
 
@@ -39,7 +38,8 @@ export function PlanGrantButton({ tenantId, email, complimentary, onChanged }: P
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"grant" | "revoke">("grant");
   const [step, setStep] = useState<Step>("form");
-  const [plan, setPlan] = useState<PlanGrantSlug>("empresa");
+  const [plan, setPlan] = useState<PlanGrantSlug>("");
+  const [plans, setPlans] = useState<PlatformPlan[] | null>(null);
   const [until, setUntil] = useState("");
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
@@ -50,9 +50,16 @@ export function PlanGrantButton({ tenantId, email, complimentary, onChanged }: P
   if (!billingEnabled) return null;
 
   function openModal(next: "grant" | "revoke") {
-    setMode(next); setStep("form"); setPlan("empresa"); setUntil(""); setReason("");
+    setMode(next); setStep("form"); setUntil(""); setReason("");
     setReasonError(null); setUntilError(null); setError(null);
     setOpen(true);
+    if (next === "grant")
+      void platformAdmin.plans().then((list) => {
+        // Any priced plan, also one off sale: a grant is the admin's choice.
+        const priced = list.filter((p) => p.monthlyPriceCents !== null);
+        setPlans(priced);
+        setPlan((current) => (priced.some((p) => p.slug === current) ? current : (priced.find((p) => p.featured) ?? priced[0])?.slug ?? ""));
+      }, () => setPlans([]));
   }
 
   const trimmedReason = reason.trim();
@@ -63,6 +70,7 @@ export function PlanGrantButton({ tenantId, email, complimentary, onChanged }: P
     event.preventDefault();
     setReasonError(reasonValid ? null : t("errorReason"));
     setUntilError(mode === "revoke" || untilValid ? null : t("errorUntil"));
+    if (mode === "grant" && !plan) { setError(t("errorGeneric")); return; }
     if (reasonValid && (mode === "revoke" || untilValid)) { setError(null); setStep("confirm"); }
   }
 
@@ -81,7 +89,10 @@ export function PlanGrantButton({ tenantId, email, complimentary, onChanged }: P
     }
   }
 
-  const planName = t(`plans.${plan}`);
+  const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
+  const label = (p: PlatformPlan) => t("planOption", { name: p.name, count: nf.format(p.allowance) });
+  const selected = plans?.find((p) => p.slug === plan);
+  const planName = selected ? label(selected) : plan;
   const title = mode === "grant" ? t("title") : t("revokeTitle");
 
   return (
@@ -96,8 +107,8 @@ export function PlanGrantButton({ tenantId, email, complimentary, onChanged }: P
               <>
                 <Field label={t("plan")} required>
                   {(control) => (
-                    <Select {...control} value={plan} onChange={(event) => setPlan(event.target.value as PlanGrantSlug)}>
-                      {PLANS.map((slug) => <option key={slug} value={slug}>{t(`plans.${slug}`)}</option>)}
+                    <Select {...control} value={plan} disabled={!plans} onChange={(event) => setPlan(event.target.value)}>
+                      {(plans ?? []).map((p) => <option key={p.slug} value={p.slug}>{label(p)}</option>)}
                     </Select>
                   )}
                 </Field>

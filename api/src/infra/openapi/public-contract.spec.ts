@@ -236,12 +236,13 @@ describe('public OpenAPI contract', () => {
         'cancelled',
       ].sort(),
     );
-    expect(document.components.schemas.Plan.properties.slug.enum).toEqual(
-      expect.arrayContaining(['free', 'solo', 'equipe', 'empresa', 'escala']),
-    );
-    expect(document.components.schemas.Plan.properties.slug.enum).not.toEqual(
-      expect.arrayContaining(['growth']),
-    );
+    // Admin → Planos creates plans: the slug is an open string, never a fixed list.
+    expect(
+      document.components.schemas.Plan.properties.slug.enum,
+    ).toBeUndefined();
+    expect(
+      document.components.schemas.PlanPrice.properties.slug.enum,
+    ).toBeUndefined();
     expect(document.components.schemas.WebhookEventType.enum).toEqual(
       expect.arrayContaining([
         'nfse.invoice.authorized',

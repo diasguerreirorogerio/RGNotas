@@ -44,7 +44,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "plan_created" | "plan_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -106,7 +106,8 @@ export interface WooviCheckResult {
   events: { event: string; registered: boolean; active: boolean; error?: string }[];
   ready: boolean;
 }
-export type PlanGrantSlug = "solo" | "equipe" | "empresa" | "escala";
+/** A paid plan of the catalog (Admin → Planos). */
+export type PlanGrantSlug = string;
 export interface PlanGrantResult { tenantId: string; plan: string; until: string | null; complimentary: boolean }
 export interface PlatformBillingHealth {
   stripe: { lastEventAt: string | null; events24h: number };
@@ -116,7 +117,34 @@ export interface PlatformBillingHealth {
 }
 export interface PlanGrantBody { planSlug: PlanGrantSlug; reason: string; until: string | null }
 
+/** Mirrors `PlatformPlan` of the API contract: one plan of Admin → Planos with its subscribers. */
+export interface PlatformPlan {
+  slug: string; name: string; description: string;
+  /** Null: a legacy plan without a price (off sale until one is set). */
+  monthlyPriceCents: number | null; annualMonthlyCents: number | null; annualDiscountPercent: number;
+  allowance: number; maxActiveCompanies: number; dailyLimit: number | null;
+  supportTier: "community" | "email" | "priority";
+  sellable: boolean; visibility: "public" | "unlisted"; featured: boolean; sortOrder: number; priceVersion: number;
+  subscribers: { total: number; paying: number; complimentary: number };
+}
+export type PlatformPlanStripeStatus = "updated" | "not_configured" | "not_for_sale" | "failed" | "unchanged";
+export interface PlatformPlanSaveResult { plan: PlatformPlan; stripe: PlatformPlanStripeStatus }
+export interface PlanEditBody {
+  name?: string; description?: string; monthlyPriceCents?: number; annualMonthlyCents?: number;
+  allowance?: number; maxActiveCompanies?: number; dailyLimit?: number | null;
+  supportTier?: PlatformPlan["supportTier"]; sellable?: boolean; visibility?: PlatformPlan["visibility"];
+  featured?: boolean; sortOrder?: number;
+}
+export interface PlanCreateBody extends PlanEditBody { slug: string; name: string; monthlyPriceCents: number; annualMonthlyCents: number; allowance: number }
+
 export const platformAdmin = {
+  /** Admin → Planos: every paid plan with its subscribers. */
+  plans: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPlan[]>>("/platform/plans", { signal })),
+  /** New prices apply to new purchases; current subscribers keep theirs. */
+  updatePlan: async (slug: string, body: PlanEditBody) =>
+    unwrap(await request<Envelope<PlatformPlanSaveResult>>(`/platform/plans/${idPath(slug)}`, { method: "PUT", body: JSON.stringify(body) })),
+  createPlan: async (body: PlanCreateBody) =>
+    unwrap(await request<Envelope<PlatformPlanSaveResult>>("/platform/plans", { method: "POST", body: JSON.stringify(body) })),
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
   users: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),

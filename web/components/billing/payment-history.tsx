@@ -2,21 +2,21 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { PaymentRecord } from "@/lib/types";
-import { PLANS } from "@/lib/plans-catalog";
+import { usePlans } from "@/components/pricing/plans-context";
 import { formatBRL } from "@/components/pricing/plan-picker";
 import { Card } from "@/components/ui/card";
 
 /** What was actually paid, at the end of the Billing page: collapsed, so it never competes with the plan. */
 export function PaymentHistory({ payments, failed }: { payments: PaymentRecord[] | null; failed: boolean }) {
   const t = useTranslations("Billing.history");
-  const tp = useTranslations("Pricing");
+  const plans = usePlans();
   const intl = useLocale() === "pt" ? "pt-BR" : "en-US";
   const date = (value: string | null) => (value ? new Date(value).toLocaleDateString(intl, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }) : "—");
 
   if (failed) return <p className="text-[12.5px] text-text-3">{t("loadFailed")}</p>;
   if (payments === null) return null;
 
-  const planName = (slug: string | null) => (PLANS.some((p) => p.slug === slug) ? tp(`plans.${slug}.name`).charAt(0) + tp(`plans.${slug}.name`).slice(1).toLowerCase() : (slug ?? ""));
+  const planName = (slug: string | null) => plans.find((p) => p.slug === slug)?.name ?? (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : "");
   const describe = (p: PaymentRecord) =>
     p.kind === "avulso" ? t("avulso", { count: p.units ?? 0 }) : t("plan", { name: planName(p.planSlug), cycle: t(p.cycle ?? "monthly") });
 

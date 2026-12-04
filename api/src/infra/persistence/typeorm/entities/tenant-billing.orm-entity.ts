@@ -60,6 +60,13 @@ export class TenantBillingOrmEntity {
   cancelAtPeriodEnd!: boolean;
 
   /** Set when the platform admin granted the current plan without a charge. */
+  /** The prices this workspace bought its plan at (Admin → Planos changes reach new buyers only). */
+  @Column({ name: 'locked_monthly_cents', type: 'int', nullable: true })
+  lockedMonthlyCents!: number | null;
+
+  @Column({ name: 'locked_annual_monthly_cents', type: 'int', nullable: true })
+  lockedAnnualMonthlyCents!: number | null;
+
   @Column({ name: 'complimentary_since', type: 'timestamptz', nullable: true })
   complimentarySince!: Date | null;
 

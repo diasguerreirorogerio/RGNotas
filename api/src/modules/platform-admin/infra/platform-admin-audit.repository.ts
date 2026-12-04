@@ -11,6 +11,8 @@ export type PlatformAuditAction =
   | 'plan_grant_revoked'
   | 'plan_grant_extended'
   | 'payment_settings_changed'
+  | 'plan_created'
+  | 'plan_updated'
   | 'card_billing_setup'
   | 'pix_billing_setup'
   | 'pix_key_payment_confirmed'

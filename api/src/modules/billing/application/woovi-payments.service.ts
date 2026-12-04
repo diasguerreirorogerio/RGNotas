@@ -16,6 +16,7 @@ import {
 } from '../domain/payment-intent';
 import { assertReplayMatches, type ExpectedPurchase } from './checkout-replay';
 import { BillingRepository } from '../domain/billing.repository';
+import { currentPriceLock } from '../domain/price-lock';
 import { PaymentFulfillmentService } from './payment-fulfillment.service';
 import {
   AVULSO_UNIT_CENTS,
@@ -129,7 +130,11 @@ export class WooviPaymentsService {
     idempotencyKey: string,
     customer: Partial<WooviCustomer> | undefined,
   ): Promise<PixCheckout> {
-    const quote = this.pricing.calculateQuote(planSlug, cycle);
+    const quote = this.pricing.calculateQuote(
+      planSlug,
+      cycle,
+      await currentPriceLock(this.billing, tenantId, planSlug),
+    );
     if (cycle === 'monthly') this.assertPayer(customer);
     const replay = await this.replay(tenantId, idempotencyKey, {
       kind: 'plan',
