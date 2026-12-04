@@ -23,6 +23,17 @@ describe('DeploymentModeWatcher', () => {
     expect(f.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('does not restart into a saved mode that startup refused (it would loop)', async () => {
+    process.env.RGNOTAS_BLOCKED_DEPLOYMENT_MODE = 'cloud:STRIPE_SECRET_KEY';
+    try {
+      const f = setup('cloud');
+      await expect(f.watcher.check()).resolves.toBe(false);
+      expect(f.stop).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.RGNOTAS_BLOCKED_DEPLOYMENT_MODE;
+    }
+  });
+
   it('keeps running with the same mode, no saved mode, or no database', async () => {
     for (const f of [setup('self_hosted'), setup(null), setup('cloud', true)]) {
       await expect(f.watcher.check()).resolves.toBe(false);

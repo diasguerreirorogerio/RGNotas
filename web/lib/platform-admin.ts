@@ -62,6 +62,8 @@ export interface PlatformPaymentSettings {
   deploymentModeEnv: DeploymentMode;
   /** The saved mode differs from the running one: the API and the worker are restarting. */
   deploymentModeRestarting: boolean;
+  /** The saved mode the server could not start in (it kept the .env mode), with the .env keys it lacks. */
+  deploymentModeBlocked: { mode: DeploymentMode; missing: string[] } | null;
   stripe: {
     enabled: boolean; enabledSource: "panel" | "env";
     secretKey: { source: SecretSource; last4: string | null; live: boolean };

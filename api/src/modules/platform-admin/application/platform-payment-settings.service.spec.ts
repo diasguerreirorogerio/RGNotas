@@ -267,4 +267,60 @@ describe('PlatformPaymentSettingsService deployment mode', () => {
     expect(view.deploymentModeRestarting).toBe(false);
     expect(f.modeWatcher.checkSoon).not.toHaveBeenCalled();
   });
+
+  it('shows a saved mode that startup refused, without claiming a restart', async () => {
+    const f = build();
+    await f.service.setDeploymentMode(actor, 'self_hosted');
+    process.env.RGNOTAS_BLOCKED_DEPLOYMENT_MODE =
+      'self_hosted:STORAGE_PROVIDER';
+    try {
+      const view = await f.service.get();
+      expect(view).toMatchObject({
+        deploymentModeSaved: 'self_hosted',
+        deploymentModeRestarting: false,
+        deploymentModeBlocked: {
+          mode: 'self_hosted',
+          missing: ['STORAGE_PROVIDER'],
+        },
+      });
+    } finally {
+      delete process.env.RGNOTAS_BLOCKED_DEPLOYMENT_MODE;
+    }
+  });
+
+  it('refuses a mode the .env cannot start, saving and restarting nothing', async () => {
+    const f = build();
+    f.service.issuesForMode = jest.fn(() => [
+      'STRIPE_SECRET_KEY',
+      'STRIPE_PLATFORM_WEBHOOK_SECRET',
+    ]);
+    await expect(
+      f.service.setDeploymentMode(actor, 'self_hosted'),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'DEPLOYMENT_MODE_CONFIG_INVALID',
+        details: [
+          expect.objectContaining({ field: 'STRIPE_SECRET_KEY' }),
+          expect.objectContaining({ field: 'STRIPE_PLATFORM_WEBHOOK_SECRET' }),
+        ],
+      },
+    });
+    expect(f.service.issuesForMode).toHaveBeenCalledWith(
+      process.env,
+      'self_hosted',
+    );
+    expect(f.settings.saveDeploymentMode).not.toHaveBeenCalled();
+    expect(f.modeWatcher.checkSoon).not.toHaveBeenCalled();
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'deployment_mode_changed',
+        success: false,
+        payload: {
+          from: 'cloud',
+          to: 'self_hosted',
+          error: 'DEPLOYMENT_MODE_CONFIG_INVALID',
+        },
+      }),
+    );
+  });
 });

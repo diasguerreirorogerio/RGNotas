@@ -1,11 +1,16 @@
 import {
   BadRequestException,
   HttpException,
+  UnprocessableEntityException,
   Injectable,
   Logger,
 } from '@nestjs/common';
 import { IS_SELF_HOSTED, type DeploymentMode } from '@/shared/deployment-mode';
-import { ENV_DEPLOYMENT_MODE_KEY } from '@/shared/deployment-mode-env';
+import {
+  ENV_DEPLOYMENT_MODE_KEY,
+  blockedDeploymentMode,
+} from '@/shared/deployment-mode-env';
+import { configIssuesForMode } from '@/infra/config/env.schema';
 import { DeploymentModeWatcher } from '@/modules/payment-settings/application/deployment-mode-watcher.service';
 import {
   PaymentSettingsService,
@@ -61,10 +66,14 @@ export class PlatformPaymentSettingsService {
     private readonly modeWatcher: DeploymentModeWatcher,
   ) {}
 
+  /** The .env keys that would stop the app in a mode; tests replace it. */
+  issuesForMode = configIssuesForMode;
+
   async get(): Promise<PlatformPaymentSettings> {
     await this.settings.refresh();
     const running: DeploymentMode = IS_SELF_HOSTED ? 'self_hosted' : 'cloud';
     const saved = this.settings.storedDeploymentMode();
+    const blocked = blockedDeploymentMode();
     return {
       deploymentMode: running,
       deploymentModeSaved: saved,
@@ -73,7 +82,9 @@ export class PlatformPaymentSettingsService {
           process.env.DEPLOYMENT_MODE) === 'self_hosted'
           ? 'self_hosted'
           : 'cloud',
-      deploymentModeRestarting: saved !== null && saved !== running,
+      deploymentModeRestarting:
+        saved !== null && saved !== running && blocked?.mode !== saved,
+      deploymentModeBlocked: blocked?.mode === saved ? blocked : null,
       ...this.settings.view(),
       webhookUrls: {
         stripe: this.stripeSetup.webhookUrl(),
@@ -230,6 +241,18 @@ export class PlatformPaymentSettingsService {
     const from = this.settings.storedDeploymentMode();
     const running: DeploymentMode = IS_SELF_HOSTED ? 'self_hosted' : 'cloud';
     try {
+      // The API restarts into the new mode: refuse a mode the .env cannot start, or it loops.
+      const missing = this.issuesForMode(process.env, mode);
+      if (missing.length > 0)
+        throw new UnprocessableEntityException({
+          code: 'DEPLOYMENT_MODE_CONFIG_INVALID',
+          message: `The server cannot start in ${mode} with this .env: ${missing.join(', ')}`,
+          details: missing.map((field) => ({
+            field,
+            code: 'DEPLOYMENT_MODE_CONFIG_INVALID',
+            message: `${field} is missing or invalid for ${mode}`,
+          })),
+        });
       await this.settings.saveDeploymentMode(mode, actor.email);
     } catch (error) {
       await this.record(actor, 'deployment_mode_changed', false, {

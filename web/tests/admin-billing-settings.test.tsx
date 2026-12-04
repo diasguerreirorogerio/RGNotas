@@ -21,6 +21,7 @@ function settings(over: Partial<PlatformPaymentSettings> = {}): PlatformPaymentS
     deploymentModeSaved: null,
     deploymentModeEnv: "cloud",
     deploymentModeRestarting: false,
+    deploymentModeBlocked: null,
     stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
     woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
     pixKey: { enabled: false, ready: false, key: null, name: null, city: null },
@@ -151,4 +152,27 @@ describe("Admin billing settings page", () => {
     expect(screen.getByText(t.mode.nowCloud)).toBeTruthy();
     expect(screen.getByText(t.mode.sourcePanel)).toBeTruthy();
   }, 15_000);
+
+  it("names the .env keys when the server refuses a mode it cannot start", async () => {
+    mocks.get.mockResolvedValue(settings({ deploymentMode: "self_hosted", deploymentModeEnv: "self_hosted" }));
+    mocks.setMode.mockRejectedValue(new ApiError(422, "cannot start", "DEPLOYMENT_MODE_CONFIG_INVALID", undefined, [
+      { field: "STRIPE_SECRET_KEY", code: "DEPLOYMENT_MODE_CONFIG_INVALID", message: "missing" },
+      { field: "STRIPE_PLATFORM_WEBHOOK_SECRET", code: "DEPLOYMENT_MODE_CONFIG_INVALID", message: "missing" },
+    ]));
+    setup();
+    await screen.findByText(t.mode.title);
+    fireEvent.click(screen.getByRole("button", { name: t.mode.switchToCloud }));
+    fireEvent.click(screen.getByRole("button", { name: t.mode.confirmCloud }));
+    const alert = await screen.findByText(/STRIPE_SECRET_KEY, STRIPE_PLATFORM_WEBHOOK_SECRET/);
+    expect(alert.textContent).toContain("PAYMENT_ALLOWED_PROVIDERS");
+    expect(screen.queryByText(t.mode.restarting)).toBeNull();
+  });
+
+  it("warns when the saved mode could not start and the server kept the .env mode", async () => {
+    mocks.get.mockResolvedValue(settings({ deploymentMode: "self_hosted", deploymentModeEnv: "self_hosted", deploymentModeSaved: "cloud", deploymentModeBlocked: { mode: "cloud", missing: ["STRIPE_SECRET_KEY"] } }));
+    setup();
+    await screen.findByText(t.mode.title);
+    expect(screen.getByText(/STRIPE_SECRET_KEY/).textContent).toContain(t.mode.cloud);
+    expect(screen.queryByText(t.mode.restarting)).toBeNull();
+  });
 });

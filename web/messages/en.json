@@ -2625,6 +2625,7 @@
     "plan_last_on_sale": "Keep at least one plan for sale on the price list.",
     "plan_grant_until_invalid": "Choose a date after today.",
     "plan_invalid": "Choose a paid plan that is on sale.",
+    "deployment_mode_config_invalid": "The server cannot start in this mode with the current .env. Nothing was changed.",
     "stripe_key_invalid": "Stripe rejected this key. Check that you copied the whole secret key (sk_live_ or sk_test_).",
     "stripe_key_missing": "Save the Stripe secret key first.",
     "stripe_unreachable": "Stripe did not answer. Try again shortly.",
@@ -5202,7 +5203,9 @@
       "doneCloud": "Done: billing is on.",
       "doneSelfHosted": "Done: the instance has no billing.",
       "slow": "The server is not back in the new mode yet. Check that the services restart automatically (restart: unless-stopped), or restart the API and the worker.",
-      "error": "Could not change the mode."
+      "error": "Could not change the mode.",
+      "configInvalid": "The server cannot start in this mode with the current .env. Missing or invalid: {keys}. Fix the .env (for example, PAYMENT_ALLOWED_PROVIDERS) and try again. Nothing was changed.",
+      "blocked": "The {mode} mode is saved here, but the server cannot start in it with the current .env (missing or invalid: {keys}). It keeps running in the .env mode. Fix the .env and restart, or switch the choice back to the current mode."
     },
     "save": "Save",
     "copy": "Copy",

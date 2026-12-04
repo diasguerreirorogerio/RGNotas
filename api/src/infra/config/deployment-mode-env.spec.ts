@@ -1,4 +1,4 @@
-import { parseEnvConfig } from './env.schema';
+import { configIssuesForMode, parseEnvConfig } from './env.schema';
 
 describe('DEPLOYMENT_MODE', () => {
   const base = { NODE_ENV: 'production' };
@@ -31,11 +31,33 @@ describe('DEPLOYMENT_MODE', () => {
     ).toBe('cloud');
   });
 
-  it('keeps requiring Stripe in cloud', () => {
-    expect(() => parseEnvConfig(production)).toThrow(/STRIPE_SECRET_KEY/);
+  it('starts cloud without Stripe in the .env (Pix key or keys saved in the panel)', () => {
+    const config = parseEnvConfig({ ...production, DEPLOYMENT_MODE: 'cloud' });
+    expect(config.DEPLOYMENT_MODE).toBe('cloud');
+    expect(config.PAYMENT_ALLOWED_PROVIDERS).toBe('');
+  });
+
+  it('still requires the Stripe keys when Stripe is listed or half configured', () => {
     expect(() =>
-      parseEnvConfig({ ...production, DEPLOYMENT_MODE: 'cloud' }),
+      parseEnvConfig({ ...production, PAYMENT_ALLOWED_PROVIDERS: 'stripe' }),
     ).toThrow(/STRIPE_SECRET_KEY/);
+    expect(() =>
+      parseEnvConfig({ ...production, STRIPE_SECRET_KEY: 'sk' }),
+    ).toThrow(/STRIPE_PLATFORM_WEBHOOK_SECRET/);
+  });
+
+  it('names the .env keys that would stop a mode from starting', () => {
+    const stripeListed = {
+      ...production,
+      DEPLOYMENT_MODE: 'self_hosted',
+      PAYMENT_ALLOWED_PROVIDERS: 'stripe',
+    };
+    expect(configIssuesForMode(stripeListed, 'cloud')).toEqual([
+      'STRIPE_SECRET_KEY',
+      'STRIPE_PLATFORM_WEBHOOK_SECRET',
+    ]);
+    expect(configIssuesForMode(production, 'cloud')).toEqual([]);
+    expect(configIssuesForMode(production, 'self_hosted')).toEqual([]);
   });
 
   it('keeps stripe as the default payment provider in cloud', () => {

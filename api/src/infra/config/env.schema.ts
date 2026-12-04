@@ -9,14 +9,20 @@ function optionalNonEmptyString() {
   );
 }
 
+/**
+ * Without PAYMENT_ALLOWED_PROVIDERS, cloud bills with Stripe only when its keys are in the .env:
+ * the Pix key and the keys saved in Admin → Cobrança live in the database, so a cloud instance
+ * that uses only those must still start.
+ */
 function effectivePaymentProviders(env: {
   DEPLOYMENT_MODE: 'cloud' | 'self_hosted';
   PAYMENT_ALLOWED_PROVIDERS?: string;
+  STRIPE_SECRET_KEY?: string;
 }): string {
-  return (
-    env.PAYMENT_ALLOWED_PROVIDERS ??
-    (env.DEPLOYMENT_MODE === 'self_hosted' ? '' : 'stripe')
-  );
+  if (env.PAYMENT_ALLOWED_PROVIDERS !== undefined)
+    return env.PAYMENT_ALLOWED_PROVIDERS;
+  if (env.DEPLOYMENT_MODE === 'self_hosted') return '';
+  return env.STRIPE_SECRET_KEY ? 'stripe' : '';
 }
 
 export const envSchema = z
@@ -804,6 +810,33 @@ export const envSchema = z
 export type EnvConfig = z.infer<typeof envSchema>;
 
 export function parseEnvConfig(config: Record<string, unknown>): EnvConfig {
+  return parseWithTestDefaults(config);
+}
+
+/**
+ * The .env keys that would stop the app from starting in `mode` (names only, never values).
+ * Empty when the app starts. Used before switching the instance mode, so the switch cannot
+ * leave the API in a restart loop.
+ */
+export function configIssuesForMode(
+  config: Record<string, unknown>,
+  mode: 'cloud' | 'self_hosted',
+): string[] {
+  try {
+    parseWithTestDefaults({ ...config, DEPLOYMENT_MODE: mode });
+    return [];
+  } catch (error) {
+    if (error instanceof z.ZodError)
+      return [
+        ...new Set(
+          error.issues.map((issue) => issue.path.join('.') || issue.message),
+        ),
+      ];
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
+function parseWithTestDefaults(config: Record<string, unknown>): EnvConfig {
   const configWithTestDefaults =
     config.NODE_ENV === 'test'
       ? {

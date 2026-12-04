@@ -5,6 +5,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { IS_SELF_HOSTED, type DeploymentMode } from '@/shared/deployment-mode';
+import { blockedDeploymentMode } from '@/shared/deployment-mode-env';
 import { PaymentSettingsRepository } from '../domain/payment-settings';
 
 const CHECK_MS = 30_000;
@@ -61,6 +62,8 @@ export class DeploymentModeWatcher implements OnModuleInit, OnModuleDestroy {
       return false;
     }
     if (!saved || saved === this.bootMode) return false;
+    // Startup refused the saved mode (this .env cannot run it): restarting would only loop.
+    if (blockedDeploymentMode()?.mode === saved) return false;
     this.restarting = true;
     this.logger.warn({
       event: 'deployment_mode_restart',
