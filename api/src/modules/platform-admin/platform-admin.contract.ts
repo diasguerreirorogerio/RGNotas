@@ -20,6 +20,42 @@ export type PlatformOverview = {
   adminGrants: { units7d: number; units30d: number };
 };
 
+/** Admin → Visão geral → Números do negócio. */
+export type PlatformBusinessMetrics = {
+  subscriptions: {
+    /** Monthly recurring revenue of the paying accounts (annual plans divided by 12). */
+    mrrCents: number;
+    paying: number;
+    averageTicketCents: number | null;
+    /** Paid period ended this month (São Paulo) and was not renewed. */
+    lapsedThisMonth: number;
+    /** Still paid, but asked to stop at the end of the period. */
+    cancellingAtPeriodEnd: number;
+  };
+  /** Signups of the last `days` days and how far each got. */
+  funnel: {
+    days: number;
+    signups: number;
+    withCompany: number;
+    withCertificate: number;
+    withInvoice: number;
+    paid: number;
+  };
+  coupons: {
+    days: number;
+    redemptions: number;
+    discountCents: number;
+    top: { code: string; redemptions: number; discountCents: number }[];
+  };
+  /** Oldest first; `month` is YYYY-MM in São Paulo time. */
+  months: {
+    month: string;
+    signups: number;
+    revenueCents: number;
+    liveInvoices: number;
+  }[];
+};
+
 export type PlatformUserRow = {
   id: string;
   email: string;

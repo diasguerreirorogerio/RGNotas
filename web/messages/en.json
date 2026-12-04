@@ -4851,6 +4851,37 @@
       "empty": "No notes yet.",
       "by": "{author} on {date}",
       "error": "Could not save the note."
+    },
+    "business": {
+      "subscriptions": "Subscriptions",
+      "subscriptionsNote": "Paying: a paid period running and no complimentary plan. The monthly value is the last plan payment (annual divided by 12) or, with no recorded payment, the price locked on the account.",
+      "mrr": "Monthly recurring revenue (MRR)",
+      "paying": "Paying customers",
+      "averageTicket": "Average ticket",
+      "lapsed": "Did not renew this month",
+      "lapsedHint": "Paid period ended this month",
+      "cancelling": "Cancel at period end",
+      "cancellingHint": "Still paid",
+      "funnel": "Activation funnel (signups of the last {days} days)",
+      "funnelNote": "Each step counts the signups that reached it in some account they manage.",
+      "steps": {
+        "signups": "Signed up",
+        "withCompany": "Added a company",
+        "withCertificate": "Uploaded a certificate",
+        "withInvoice": "Issued the first invoice",
+        "paid": "Paid"
+      },
+      "coupons": "Coupons (last {days} days)",
+      "redemptions": "Uses",
+      "discount": "Discount given",
+      "code": "Coupon",
+      "months": "Last 12 months",
+      "seriesLabel": "What the chart shows",
+      "series": {
+        "revenueCents": "Revenue",
+        "signups": "Signups",
+        "liveInvoices": "Production invoices"
+      }
     }
   },
   "IntegrationsPage": {
