@@ -13,6 +13,8 @@ export type PlatformAuditAction =
   | 'payment_settings_changed'
   | 'plan_created'
   | 'plan_updated'
+  | 'coupon_created'
+  | 'coupon_updated'
   | 'card_billing_setup'
   | 'pix_billing_setup'
   | 'pix_key_payment_confirmed'

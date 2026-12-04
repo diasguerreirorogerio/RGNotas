@@ -97,6 +97,45 @@ describe('StripePaymentsService.start', () => {
       }),
     );
   });
+  it('takes our coupon off the annual plan and turns off Stripe promotion codes', async () => {
+    const f = setup('cus_1');
+    await f.service.start(
+      tenant,
+      {
+        kind: 'plan',
+        planSlug: 'solo',
+        cycle: 'annual',
+        coupon: {
+          id: 'c-1',
+          code: 'BEMVINDO',
+          description: null,
+          percentOff: 10,
+          amountOffCents: null,
+          planSlugs: [],
+          cycles: 'any',
+          maxRedemptions: null,
+          expiresAt: null,
+          active: true,
+          createdAt: new Date(),
+        },
+      },
+      'k-coupon',
+    );
+    expect(f.provider.createPaymentCheckout).toHaveBeenCalledWith(
+      'cus_1',
+      tenant,
+      expect.objectContaining({
+        amountCents: 45252,
+        allowPromotionCodes: false,
+      }),
+    );
+    expect(f.store.rows[0]).toMatchObject({
+      amountCents: 45252,
+      couponId: 'c-1',
+      discountCents: 5028,
+    });
+  });
+
   it('rejects fewer than 3 notes and monthly plans (those are subscriptions)', async () => {
     const f = setup('cus_1');
     await expect(

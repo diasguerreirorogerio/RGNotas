@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
-import { Check, Copy, CreditCard, Landmark, QrCode } from "lucide-react";
-import { ApiError, billing as billingApi, companies as companiesApi, type CheckoutPlan, type PaymentMethod, type PurchaseResult } from "@/lib/api";
+import { Check, Copy, CreditCard, Landmark, QrCode, Tag, X } from "lucide-react";
+import { ApiError, billing as billingApi, companies as companiesApi, type CheckoutPlan, type CouponPreview, type PaymentMethod, type PurchaseResult } from "@/lib/api";
 import { AVULSO_UNIT_CENTS, chargeTotalCents, type BillingCycle } from "@/lib/plans-catalog";
 import { usePlan } from "@/components/pricing/plans-context";
 import { formatBRL } from "@/components/pricing/plan-picker";
@@ -186,7 +186,18 @@ function CheckoutDialogInner({
   const t = useTranslations("Billing");
   const apiError = useApiErrorText();
   const offered = (["pix", "pix_key", "card"] as const).filter((m) => methods[m]);
-  const [method, setMethod] = useState<PaymentMethod>(() => offered[0] ?? "pix");
+  const [method, setMethodState] = useState<PaymentMethod>(() => offered[0] ?? "pix");
+  // Coupon (Admin → Cupons): checked before paying; a different way to pay asks for it again.
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const setMethod = (next: PaymentMethod) => {
+    setMethodState(next);
+    if (coupon) { setCoupon(null); setKey(crypto.randomUUID()); }
+    setCouponError(null);
+  };
   const [payer, setPayer] = useState({ name: "", taxID: "", email: "", phone: "" });
   const setField = (key: keyof typeof payer) => (e: React.ChangeEvent<HTMLInputElement>) => setPayer((current) => ({ ...current, [key]: e.target.value }));
   // Whoever buys credits receives the invoice: starts as the first company, and can be changed.
@@ -218,7 +229,10 @@ function CheckoutDialogInner({
 
   if (!target) return null;
   const plan = target.kind === "plan" ? (catalogPlan ?? null) : null;
-  const listed = target.kind === "plan" ? (target.amountCents ?? (plan ? chargeTotalCents(plan, target.cycle) : 0)) : target.units * AVULSO_UNIT_CENTS;
+  const price = target.kind === "plan" ? (target.amountCents ?? (plan ? chargeTotalCents(plan, target.cycle) : 0)) : target.units * AVULSO_UNIT_CENTS;
+  const listed = coupon ? coupon.totalCents : price;
+  // A coupon discounts one charge: never an automatic monthly one (card subscription, Pix Automático).
+  const couponAllowed = target.kind === "plan" && (target.cycle === "annual" || method === "pix_key");
   const total = pix?.static && pix.amountCents ? pix.amountCents : listed;
   const needsPayer = method === "pix" && target.kind === "plan" && target.cycle === "monthly";
   const needsBuyer = method === "pix" && target.kind === "avulso";
@@ -245,7 +259,7 @@ function CheckoutDialogInner({
     setError(null);
     try {
       const base = target.kind === "avulso" ? ({ kind: "avulso", units: target.units, method, customer: needsBuyer ? { name: payer.name.trim(), taxID: digits(payer.taxID) } : undefined } as const)
-        : ({ kind: "plan", planSlug: target.slug, cycle: target.cycle, method, customer: needsPayer ? buildPayer(payer) : undefined } as const);
+        : ({ kind: "plan", planSlug: target.slug, cycle: target.cycle, method, customer: needsPayer ? buildPayer(payer) : undefined, couponCode: coupon && couponAllowed ? coupon.code : undefined } as const);
       const result = await billingApi.purchase(base, key);
       if (result.method === "card") redirect(result.url);
       else setPix(result);
@@ -256,6 +270,28 @@ function CheckoutDialogInner({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function applyCoupon() {
+    if (!target || target.kind !== "plan" || couponBusy || !couponCode.trim()) return;
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      setCoupon(await billingApi.couponPreview(couponCode.trim().toUpperCase(), target.slug, target.cycle, method));
+      setKey(crypto.randomUUID());
+    } catch (cause) {
+      setCoupon(null);
+      setCouponError(apiError(cause, t("checkout.couponInvalid")));
+    } finally {
+      setCouponBusy(false);
+    }
+  }
+
+  function removeCoupon() {
+    setCoupon(null);
+    setCouponCode("");
+    setCouponError(null);
+    setKey(crypto.randomUUID());
   }
 
   /** A fresh charge: new idempotency key, back to the form. */
@@ -277,6 +313,7 @@ function CheckoutDialogInner({
         <div className="flex items-end justify-between gap-4 rounded-[12px] border border-white/10 px-4 py-3.5">
           <p className="text-[14px] text-text-2">{summary}</p>
           <p className="text-right">
+            {coupon && !pix && <span className="block text-[12.5px] tabular-nums text-text-3 line-through">{formatBRL(price)}</span>}
             <span className="block text-[22px] font-semibold leading-none tabular-nums text-text">{formatBRL(total)}</span>
             {target.kind === "plan" && target.cycle === "annual" && <span className="mt-1 block text-[11.5px] text-text-3">{t("checkout.totalAnnualNote")}</span>}
           </p>
@@ -303,6 +340,41 @@ function CheckoutDialogInner({
                 <Field className="col-span-6 sm:col-span-3" label={t("checkout.payerPhone")} value={payer.phone} onChange={(e) => setPayer((c) => ({ ...c, phone: maskPhone(e.target.value) }))} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 99999-9999" maxLength={15} />
                 <Field className="col-span-6" label={t("checkout.payerEmail")} value={payer.email} onChange={setField("email")} type="email" inputMode="email" autoComplete="email" placeholder="voce@empresa.com" />
                 <p className="col-span-6 text-[12px] text-text-3">{t("checkout.payerHint")}</p>
+              </div>
+            )}
+            {target.kind === "plan" && (
+              <div className="flex flex-col gap-2" data-testid="coupon">
+                {coupon ? (
+                  <div className="flex items-center justify-between gap-3 rounded-[10px] border border-accent/40 bg-accent-surface px-3 py-2.5">
+                    <span className="flex min-w-0 items-center gap-2 text-[13px] text-text">
+                      <Tag size={14} className="flex-none text-accent" aria-hidden />
+                      <span className="truncate">{t("checkout.couponApplied", { code: coupon.code, discount: formatBRL(coupon.discountCents) })}</span>
+                    </span>
+                    <button type="button" onClick={removeCoupon} aria-label={t("checkout.couponRemove")} className="flex-none rounded p-1 text-text-3 hover:text-text"><X size={14} aria-hidden /></button>
+                  </div>
+                ) : couponOpen ? (
+                  <>
+                    <div className="flex gap-2">
+                      <input
+                        aria-label={t("checkout.couponLabel")}
+                        value={couponCode}
+                        maxLength={30}
+                        spellCheck={false}
+                        autoCapitalize="characters"
+                        placeholder={t("checkout.couponPlaceholder")}
+                        disabled={!couponAllowed}
+                        onChange={(e) => { setCouponCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "")); setCouponError(null); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }}
+                        className="min-w-0 flex-1 rounded-[8px] border border-white/15 bg-transparent px-3 py-2 font-mono text-[13.5px] uppercase text-text placeholder:font-sans placeholder:normal-case placeholder:text-text-4 focus:border-accent focus:outline-none disabled:opacity-50"
+                      />
+                      <Button variant="secondary" size="sm" loading={couponBusy} disabled={!couponAllowed || couponCode.trim().length < 3} onClick={() => void applyCoupon()}>{t("checkout.couponApply")}</Button>
+                    </div>
+                    {!couponAllowed && <p className="text-[12px] text-text-3">{t("checkout.couponNotHere")}</p>}
+                    {couponError && <p role="alert" className="text-[12.5px] text-warn">{couponError}</p>}
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setCouponOpen(true)} className="self-start text-[12.5px] text-text-3 underline underline-offset-4 hover:text-text">{t("checkout.couponOpen")}</button>
+                )}
               </div>
             )}
             {error && <p role="alert" className="rounded-[8px] border border-warn/40 bg-warn/10 px-3 py-2 text-[13px] text-warn">{error}</p>}

@@ -39,6 +39,7 @@ describeReal(
       { method: 'get', path: () => '/v1/platform/attention' },
       { method: 'get', path: () => '/v1/platform/audit' },
       { method: 'get', path: () => '/v1/platform/plans' },
+      { method: 'get', path: () => '/v1/platform/coupons' },
       {
         method: 'post',
         path: () => `/v1/platform/tenants/${ctx.member.tenantId}/credit-grants`,
@@ -284,6 +285,96 @@ describeReal(
         .put('/v1/platform/plans/equipe')
         .set(cookieHeaders(ctx.member))
         .send({ name: 'Invasor' })
+        .expect(404);
+    });
+
+    it('cupons: o admin cria, o cliente confere antes de pagar, uso e desativação valem na hora', async () => {
+      const created = await http()
+        .post('/v1/platform/coupons')
+        .set(cookieHeaders(ctx.admin))
+        .send({ code: 'bemvindo10', percentOff: 10, planSlugs: ['solo'] })
+        .expect(201);
+      expect(created.body.data).toMatchObject({
+        code: 'BEMVINDO10',
+        percentOff: 10,
+        planSlugs: ['solo'],
+        cycles: 'any',
+        active: true,
+        redemptions: 0,
+      });
+      const id = created.body.data.id as string;
+      const taken = await http()
+        .post('/v1/platform/coupons')
+        .set(cookieHeaders(ctx.admin))
+        .send({ code: 'BEMVINDO10', amountOffCents: 500 })
+        .expect(409);
+      expect(taken.body.code).toBe('ERROR_COUPON_CODE_TAKEN');
+      await http()
+        .post('/v1/platform/coupons')
+        .set(cookieHeaders(ctx.admin))
+        .send({ code: 'DOIS', percentOff: 10, amountOffCents: 500 })
+        .expect(400);
+      const list = await http()
+        .get('/v1/platform/coupons')
+        .set(cookieHeaders(ctx.admin))
+        .expect(200);
+      expect(
+        (list.body.data as Array<{ code: string }>).map((c) => c.code),
+      ).toContain('BEMVINDO10');
+
+      const preview = (query: string) =>
+        http()
+          .get(`/v1/billing/coupons/bemvindo10?${query}`)
+          .set(cookieHeaders(ctx.member));
+      const ok = await preview('plan_slug=solo&cycle=annual&method=pix').expect(
+        200,
+      );
+      expect(ok.body.data).toMatchObject({ code: 'BEMVINDO10' });
+      expect(ok.body.data.discountCents).toBe(
+        Math.round(ok.body.data.priceCents * 0.1),
+      );
+      expect(ok.body.data.totalCents).toBe(
+        ok.body.data.priceCents - ok.body.data.discountCents,
+      );
+      expect(
+        (await preview('plan_slug=solo&cycle=monthly&method=card').expect(422))
+          .body.code,
+      ).toBe('ERROR_COUPON_METHOD_UNSUPPORTED');
+      expect(
+        (await preview('plan_slug=equipe&cycle=annual&method=pix').expect(422))
+          .body.code,
+      ).toBe('ERROR_COUPON_NOT_FOR_PLAN');
+
+      // A use recorded for this account (as the payment confirmation does) blocks a second one.
+      await ctx.owner.query(
+        `INSERT INTO ${ctx.table('coupon_redemptions')} (id, coupon_id, tenant_id, discount_cents) VALUES ($1, $2, $3, 100)`,
+        [randomUUID(), id, ctx.member.tenantId],
+      );
+      expect(
+        (await preview('plan_slug=solo&cycle=annual&method=pix').expect(422))
+          .body.code,
+      ).toBe('ERROR_COUPON_ALREADY_USED');
+
+      const off = await http()
+        .put(`/v1/platform/coupons/${id}`)
+        .set(cookieHeaders(ctx.admin))
+        .send({ active: false })
+        .expect(200);
+      expect(off.body.data).toMatchObject({ active: false, redemptions: 1 });
+      expect(
+        (await preview('plan_slug=solo&cycle=annual&method=pix').expect(404))
+          .body.code,
+      ).toBe('ERROR_COUPON_NOT_FOUND');
+      expect(
+        await auditCount(
+          `action IN ('coupon_created', 'coupon_updated') AND success=true`,
+          [],
+        ),
+      ).toBe(2);
+      await http()
+        .post('/v1/platform/coupons')
+        .set(cookieHeaders(ctx.member))
+        .send({ code: 'INVASOR', percentOff: 90 })
         .expect(404);
     });
   },

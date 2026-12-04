@@ -325,9 +325,12 @@ export const billing = {
   purchase: async (req: PurchaseRequest, idempotencyKey: string): Promise<PurchaseResult> => {
     const body = req.kind === "avulso"
       ? { kind: "avulso", units: req.units, method: req.method, customer: req.customer }
-      : { kind: "plan", plan_slug: req.planSlug, cycle: req.cycle, method: req.method, customer: req.customer };
+      : { kind: "plan", plan_slug: req.planSlug, cycle: req.cycle, method: req.method, customer: req.customer, ...(req.couponCode ? { coupon_code: req.couponCode } : {}) };
     return unwrap(await request<Envelope<PurchaseResult>>("/billing/checkout", { ...json(body), headers: { "idempotency-key": idempotencyKey } }));
   },
+  /** Checks a coupon against this plan, cycle and way to pay; nothing is reserved. */
+  couponPreview: async (code: string, planSlug: CheckoutPlan, cycle: "monthly" | "annual", method: PaymentMethod) =>
+    unwrap(await request<Envelope<CouponPreview>>(`/billing/coupons/${idPath(code)}${query({ plan_slug: planSlug, cycle, method })}`)),
   payments: async (signal?: AbortSignal): Promise<PaymentRecord[]> => {
     const rows = unwrap(await request<Envelope<Array<{ id: string; kind: "plan" | "avulso"; plan_slug: string | null; cycle: "monthly" | "annual" | null; units: number | null; amount_cents: number; provider: "woovi" | "stripe"; paid_at: string | null }>>>("/billing/payments", { signal }));
     return rows.map((r) => ({ id: r.id, kind: r.kind, planSlug: r.plan_slug, cycle: r.cycle, units: r.units, amountCents: r.amount_cents, provider: r.provider, paidAt: r.paid_at }));
@@ -358,8 +361,11 @@ export interface RenewalInfo {
 export type PaymentMethod = "pix" | "card" | "pix_key";
 export type Payer = { name: string; taxID: string; email: string; phone: string };
 export type PurchaseRequest =
-  | { kind: "plan"; planSlug: CheckoutPlan; cycle: "monthly" | "annual"; method: PaymentMethod; customer?: Payer }
+  /** `couponCode`: Admin → Cupons; valid on the annual plan or Pix to the account key. */
+  | { kind: "plan"; planSlug: CheckoutPlan; cycle: "monthly" | "annual"; method: PaymentMethod; customer?: Payer; couponCode?: string }
   | { kind: "avulso"; units: number; method: PaymentMethod; customer?: { name: string; taxID: string } };
+/** What a coupon takes off a plan before paying. */
+export interface CouponPreview { code: string; description: string | null; percentOff: number | null; amountOffCents: number | null; priceCents: number; discountCents: number; totalCents: number }
 export interface PaymentStatus { id: string; status: "pending" | "paid" | "expired" | "failed"; kind: "plan" | "avulso"; units: number | null; planSlug: string | null; paidAt: string | null }
 export type PurchaseResult =
   | { method: "card"; url: string }

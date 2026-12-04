@@ -8,9 +8,10 @@ const purchase = vi.fn();
 const plan = vi.fn();
 const companiesList = vi.fn();
 const paymentStatus = vi.fn();
+const couponPreview = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, companies: { ...actual.companies, list: (...args: unknown[]) => companiesList(...args) }, billing: { ...actual.billing, purchase: (...args: unknown[]) => purchase(...args), plan: (...args: unknown[]) => plan(...args), paymentStatus: (...args: unknown[]) => paymentStatus(...args) } };
+  return { ...actual, companies: { ...actual.companies, list: (...args: unknown[]) => companiesList(...args) }, billing: { ...actual.billing, purchase: (...args: unknown[]) => purchase(...args), plan: (...args: unknown[]) => plan(...args), paymentStatus: (...args: unknown[]) => paymentStatus(...args), couponPreview: (...args: unknown[]) => couponPreview(...args) } };
 });
 
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/checkout-dialog";
@@ -303,5 +304,37 @@ describe("CheckoutDialog", () => {
       expect(screen.queryByText(/Expira em/)).toBeNull();
       expect(screen.queryByText("Abrir link de pagamento")).toBeNull();
     });
+  });
+
+  it("coupon: checks it, shows the new total and sends it with the annual purchase", async () => {
+    couponPreview.mockReset();
+    couponPreview.mockResolvedValue({ code: "BEMVINDO", description: null, percentOff: 10, amountOffCents: null, priceCents: 50280, discountCents: 5028, totalCents: 45252 });
+    purchase.mockResolvedValue({ method: "pix", brCode: "BR", qrCodeImage: null, paymentLinkUrl: "https://woovi.test/p", expiresAt: null });
+    open({ kind: "plan", slug: "solo", cycle: "annual", amountCents: 50280 });
+    fireEvent.click(screen.getByText("Tenho um cupom"));
+    fireEvent.change(screen.getByLabelText("Cupom de desconto"), { target: { value: "bemvindo" } });
+    fireEvent.click(screen.getByText("Aplicar"));
+    await waitFor(() => expect(screen.getByText("R$ 452,52")).toBeTruthy());
+    expect(couponPreview).toHaveBeenCalledWith("BEMVINDO", "solo", "annual", "pix");
+    expect(screen.getByText(/Cupom BEMVINDO/)).toBeTruthy();
+    await proceed();
+    await waitFor(() => expect(purchase).toHaveBeenCalled());
+    expect(purchase.mock.calls[0][0]).toMatchObject({ kind: "plan", cycle: "annual", method: "pix", couponCode: "BEMVINDO" });
+  });
+
+  it("coupon: not offered on an automatic monthly charge, and an invalid code says why", async () => {
+    couponPreview.mockReset();
+    couponPreview.mockRejectedValue(new ApiError(404, "Coupon not found", "COUPON_NOT_FOUND"));
+    open({ kind: "plan", slug: "solo", cycle: "monthly" }, vi.fn(), { methods: { pix: true, card: true, pix_key: true } });
+    fireEvent.click(screen.getByText("Tenho um cupom"));
+    expect((screen.getByLabelText("Cupom de desconto") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText("Cupom vale no plano anual ou no Pix na chave.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("method-pix_key"));
+    const input = screen.getByLabelText("Cupom de desconto") as HTMLInputElement;
+    expect(input.disabled).toBe(false);
+    fireEvent.change(input, { target: { value: "NADA" } });
+    fireEvent.click(screen.getByText("Aplicar"));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(couponPreview).toHaveBeenCalledWith("NADA", "solo", "monthly", "pix_key");
   });
 });

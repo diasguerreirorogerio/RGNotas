@@ -12,6 +12,7 @@ import {
   BadRequestException,
   Headers,
   Param,
+  Query,
   Logger,
   Res,
   StreamableFile,
@@ -33,6 +34,8 @@ import {
   ChangePlanDto,
   CheckoutSessionParams,
   PaymentStatusParams,
+  CouponPreviewParams,
+  CouponPreviewQuery,
 } from './http/billing.dto';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { IPlanRepository } from '@/modules/plans/domain/plan.repository';
@@ -263,9 +266,28 @@ export class BillingController {
           cycle: body.cycle ?? 'monthly',
           method,
           customer: body.customer,
+          ...(body.coupon_code ? { couponCode: body.coupon_code } : {}),
         },
         key,
       ),
+    );
+  }
+
+  /** What a coupon takes off this plan before paying; nothing is reserved. */
+  @Get('coupons/:code')
+  @RequirePermission('billing.manage')
+  async couponPreview(
+    @Param() params: CouponPreviewParams,
+    @Query() query: CouponPreviewQuery,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.checkoutRouter.couponPreview(req.authContext!.activeTenantId, {
+        code: params.code,
+        planSlug: query.plan_slug,
+        cycle: query.cycle,
+        method: query.method ?? 'card',
+      }),
     );
   }
 

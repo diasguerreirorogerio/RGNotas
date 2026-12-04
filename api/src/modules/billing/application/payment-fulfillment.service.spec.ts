@@ -58,14 +58,17 @@ function build(
   };
   const audit = opts.audit ?? new FakeAccountAudit();
   const events = { publishBestEffort: jest.fn() };
+  const coupons = { redeem: jest.fn().mockResolvedValue(undefined) };
   const service = new PaymentFulfillmentService(
     credits as never,
     billing as never,
     events as never,
     audit,
+    coupons as never,
   );
   return {
     service,
+    coupons,
     credits,
     billing,
     events,
@@ -230,5 +233,36 @@ describe('PaymentFulfillmentService renewal', () => {
     const card = build({ from: 'solo' });
     await card.service.apply(plan('stripe'));
     expect(card.events.publishBestEffort).not.toHaveBeenCalled();
+  });
+});
+
+describe('PaymentFulfillmentService coupons', () => {
+  it('records the coupon as used when a plan payment with a coupon is delivered', async () => {
+    const f = build();
+    await f.service.apply(
+      intent({
+        kind: 'plan',
+        planSlug: 'solo',
+        cycle: 'annual',
+        units: null,
+        amountCents: 45252,
+        couponId: 'c-1',
+        discountCents: 5028,
+      }),
+    );
+    expect(f.coupons.redeem).toHaveBeenCalledWith({
+      couponId: 'c-1',
+      tenantId: TENANT,
+      paymentIntentId: 'pay-1',
+      discountCents: 5028,
+    });
+  });
+
+  it('records nothing for a payment without a coupon', async () => {
+    const f = build();
+    await f.service.apply(
+      intent({ kind: 'plan', planSlug: 'solo', cycle: 'annual', units: null }),
+    );
+    expect(f.coupons.redeem).not.toHaveBeenCalled();
   });
 });

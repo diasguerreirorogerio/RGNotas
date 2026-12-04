@@ -96,6 +96,50 @@ describe('PixKeyPaymentsService', () => {
     expect(checkout.brCode).not.toMatch(/rg ?notas/i);
   });
 
+  it('takes the coupon off the price and keeps it on the payment', async () => {
+    const f = setup();
+    const price = new PricingService().calculateQuote(
+      'solo',
+      'monthly',
+    ).chargeTotalCents;
+    const checkout = await f.service.start(
+      TENANT,
+      {
+        kind: 'plan',
+        planSlug: 'solo',
+        cycle: 'monthly',
+        coupon: {
+          id: 'c-1',
+          code: 'BEMVINDO',
+          description: null,
+          percentOff: null,
+          amountOffCents: 1000,
+          planSlugs: [],
+          cycles: 'any',
+          maxRedemptions: null,
+          expiresAt: null,
+          active: true,
+          createdAt: NOW,
+        },
+      },
+      'k1',
+      NOW,
+    );
+    expect(checkout.amountCents).toBe(price - 1000 - 1);
+    expect(f.store.rows[0]).toMatchObject({
+      couponId: 'c-1',
+      discountCents: 1000,
+    });
+    // The same purchase without the coupon is a different QR.
+    const plain = await f.service.start(
+      TENANT,
+      { kind: 'plan', planSlug: 'solo', cycle: 'monthly' },
+      'k2',
+      NOW,
+    );
+    expect(plain.paymentId).not.toBe(checkout.paymentId);
+  });
+
   it('gives each waiting payment its own amount, across tenants', async () => {
     const f = setup();
     await f.service.start(TENANT, { kind: 'avulso', units: 10 }, 'k1', NOW);

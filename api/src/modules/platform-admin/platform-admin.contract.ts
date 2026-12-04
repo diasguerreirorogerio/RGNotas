@@ -198,6 +198,8 @@ export type PlatformAuditEvent = {
     | 'payment_settings_changed'
     | 'plan_created'
     | 'plan_updated'
+    | 'coupon_created'
+    | 'coupon_updated'
     | 'card_billing_setup'
     | 'pix_billing_setup'
     | 'pix_key_payment_confirmed'
@@ -264,4 +266,21 @@ export type PlatformPlanStripeStatus =
 export type PlatformPlanSaveResult = {
   plan: PlatformPlan;
   stripe: PlatformPlanStripeStatus;
+};
+
+/** Admin → Cupons: a discount on the first payment of a plan. */
+export type PlatformCoupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  percentOff: number | null;
+  amountOffCents: number | null;
+  /** Empty: every plan. */
+  planSlugs: string[];
+  cycles: 'any' | 'monthly' | 'annual';
+  maxRedemptions: number | null;
+  expiresAt: string | null;
+  active: boolean;
+  redemptions: number;
+  createdAt: string;
 };
