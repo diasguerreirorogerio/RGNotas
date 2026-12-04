@@ -89,4 +89,14 @@ describe('PlatformAccountService', () => {
       }),
     );
   });
+
+  it('a deleted account (LGPD) is never reactivated: 409', async () => {
+    const f = build();
+    f.suspensions.reactivate.mockResolvedValueOnce(false);
+    await expect(
+      f.service.reactivate(actor, 't1', 'tentar reabrir'),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'ACCOUNT_ALREADY_DELETED' }),
+    });
+  });
 });

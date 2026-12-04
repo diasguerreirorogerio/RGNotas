@@ -34,7 +34,9 @@ export interface Profile { name: string; email: string; weeklySummary?: boolean 
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
 /** What the app needs about the product: whether NF-e and NFC-e can be issued in production (the one release switch). */
 export interface SessionFeatures { nfeProduction: boolean }
-export interface SessionPayload { status: "authenticated"; context: AuthContext; profile?: Profile; activeTenantId: string; availableTenants: AvailableTenant[]; permissions: string[]; isPlatformAdmin?: boolean; features?: SessionFeatures; expiresAt: string; csrfToken: string }
+export interface SessionPayload { status: "authenticated"; context: AuthContext; profile?: Profile; activeTenantId: string; availableTenants: AvailableTenant[]; permissions: string[]; isPlatformAdmin?: boolean; features?: SessionFeatures; expiresAt: string; csrfToken: string; impersonation?: Impersonation | null }
+/** "Ver como o cliente" (Admin → Usuários): the platform admin's read-only view of this account. */
+export interface Impersonation { adminEmail: string; reason: string; expiresAt: string }
 export interface MagicLinkChallenge { challengeId: string; expiresAt: string; resendAvailableAt: string }
 export type OAuthProvider = "google" | "github";
 export type OAuthProviders = Record<OAuthProvider, boolean>;

@@ -34,6 +34,10 @@ export class AuthUserOrmEntity {
   @Column({ name: 'weekly_summary_enabled', type: 'boolean', default: true })
   weeklySummaryEnabled!: boolean;
 
+  /** "Excluir conta (LGPD)": when the person's data was erased. */
+  @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
@@ -56,7 +60,7 @@ export class AuthUserOrmEntity {
 @Index('idx_auth_sessions_client_id', ['clientId'])
 @Index('uq_auth_sessions_one_active_web_per_user', ['authUserId'], {
   unique: true,
-  where: `"kind" = 'web' AND "revoked_at" IS NULL`,
+  where: `"kind" = 'web' AND "revoked_at" IS NULL AND "impersonator_user_id" IS NULL`,
 })
 @Index(
   'idx_auth_sessions_active_user_kind',
@@ -101,6 +105,17 @@ export class AuthSessionOrmEntity {
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  @Column({ name: 'impersonator_user_id', type: 'uuid', nullable: true })
+  impersonatorUserId!: string | null;
+
+  @Column({
+    name: 'impersonation_reason',
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  impersonationReason!: string | null;
 }
 
 @Entity({ name: 'auth_oauth_clients' })

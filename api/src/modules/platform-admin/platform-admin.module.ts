@@ -11,6 +11,7 @@ import { PlatformPlanGrantModule } from './platform-plan-grant.module';
 import { PlatformPlansModule } from './platform-plans.module';
 import { PlatformOverviewModule } from './platform-overview.module';
 import { PlatformUserDetailModule } from './platform-user-detail.module';
+import { PlatformUserLifecycleModule } from './platform-user-lifecycle.module';
 import { PlatformUsersModule } from './platform-users.module';
 
 /** Platform owner area (`/v1/platform/*`). API only: the worker never loads it. */
@@ -20,6 +21,7 @@ import { PlatformUsersModule } from './platform-users.module';
     PlatformUsersModule,
     PlatformUserDetailModule,
     PlatformAccountModule,
+    PlatformUserLifecycleModule,
     PlatformCommunicationAdminModule,
     PlatformAttentionModule,
     PlatformAuditModule,

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
 // Same names the proxy forwards (web/app/api/proxy/[...path]/route.ts).
-const SESSION_COOKIES = ["gf_session_dev", "__Host-gf_session"];
+const SESSION_COOKIES = ["gf_session_dev", "__Host-gf_session", "gf_impersonation_dev", "__Host-gf_impersonation"];
 
 /**
  * Asks the API whether the current cookie session belongs to a platform admin.

@@ -43,13 +43,17 @@ export class MaintenanceGuard implements CanActivate {
       ])
     )
       return true;
-    const request = context
-      .switchToHttp()
-      .getRequest<
-        RequestWithAuthContext & { originalUrl?: string; url?: string }
-      >();
+    const request = context.switchToHttp().getRequest<
+      RequestWithAuthContext & {
+        originalUrl?: string;
+        url?: string;
+        authSession?: { impersonatorUserId?: string | null };
+      }
+    >();
     const auth = request.authContext;
     if (!auth || auth.isPlatformAdmin) return true;
+    // "Ver como o cliente": the admin's read-only view of the account still opens.
+    if (request.authSession?.impersonatorUserId) return true;
     if (OPEN_PATH.test(request.originalUrl ?? request.url ?? '')) return true;
     // Only asked while blocking: the platform admin keeps working to turn it off.
     if (auth.authUserId && (await this.policy.resolve(auth.authUserId)).isAdmin)

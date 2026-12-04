@@ -1,4 +1,9 @@
-import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { TenantSuspensionService } from '@/modules/auth/infra/tenant-suspension.service';
 import { PlatformAdminAuditRepository } from '../infra/platform-admin-audit.repository';
 import type { PlatformAdminActor } from '../platform-admin.guard';
@@ -57,7 +62,13 @@ export class PlatformAccountService {
     reason: string,
   ): Promise<{ suspendedAt: null }> {
     try {
-      if (!(await this.suspensions.reactivate(tenantId))) throw notFound();
+      if (!(await this.suspensions.reactivate(tenantId))) {
+        if (!(await this.suspensions.exists(tenantId))) throw notFound();
+        throw new ConflictException({
+          code: 'ACCOUNT_ALREADY_DELETED',
+          message: 'This account was deleted and cannot be reactivated.',
+        });
+      }
       await this.record(actor, 'account_reactivated', tenantId, true, reason);
       return { suspendedAt: null };
     } catch (error) {

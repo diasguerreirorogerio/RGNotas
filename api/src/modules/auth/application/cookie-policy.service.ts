@@ -4,6 +4,7 @@ import type { CookieOptions, Response } from 'express';
 
 export type AuthCookieKind =
   | 'session'
+  | 'impersonation'
   | 'human_login'
   | 'human_signup'
   | 'human_booking'
@@ -28,6 +29,7 @@ export class CookiePolicyService {
   name(kind: AuthCookieKind): string {
     const suffix: Record<AuthCookieKind, string> = {
       session: 'session',
+      impersonation: 'impersonation',
       human_login: 'human_login',
       human_signup: 'human_signup',
       human_booking: 'human_booking',

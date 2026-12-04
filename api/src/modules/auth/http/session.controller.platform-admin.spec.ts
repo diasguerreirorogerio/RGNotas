@@ -40,6 +40,7 @@ function build(isAdmin: boolean, nfeProduction = false) {
     users as unknown as AuthUserService,
     policy as unknown as PlatformAdminPolicy,
     nfe as unknown as NfeEmissionPreconditions,
+    { publishBestEffort: jest.fn() } as never,
   );
   return { controller, policy };
 }

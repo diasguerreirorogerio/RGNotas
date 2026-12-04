@@ -10,4 +10,7 @@ export type AuthSession = {
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
+  /** "Ver como o cliente": the platform admin who opened this read-only session. */
+  impersonatorUserId?: string | null;
+  impersonationReason?: string | null;
 };

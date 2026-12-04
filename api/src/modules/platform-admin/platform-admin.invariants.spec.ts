@@ -167,6 +167,7 @@ describe('route table invariant', () => {
       'PlatformPlanGrantController',
       'PlatformPlansController',
       'PlatformUserDetailController',
+      'PlatformUserLifecycleController',
       'PlatformUsersController',
     ]);
     for (const cls of platform) {

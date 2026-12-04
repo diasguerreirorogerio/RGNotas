@@ -66,7 +66,10 @@ describe("admin user detail page", () => {
     expect(mocks.user).toHaveBeenCalledWith("u-1", expect.anything());
     expect(screen.getByText(t.lastLogin).nextElementSibling?.textContent).toBe(messages.Admin.common.never);
     expect(screen.getByText(t.emailVerified).nextElementSibling?.textContent).not.toBe(messages.Admin.common.no);
-    const blocks = screen.getAllByRole("region");
+    const regions = screen.getAllByRole("region");
+    // One block per workspace, then "Excluir conta (LGPD)".
+    expect(regions.at(-1)?.getAttribute("aria-label")).toBe(messages.Admin.deletion.title);
+    const blocks = regions.slice(0, -1);
     expect(blocks).toHaveLength(2);
     const own = within(blocks[0]);
     expect(own.getByText("owner")).toBeTruthy();

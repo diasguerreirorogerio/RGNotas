@@ -108,6 +108,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^mcp\/connections\/[^/]+$/, ["DELETE"]],
   [/^platform\/(overview|overview\/business|users|attention|audit|billing-health)$/, ["GET"]],
   [/^platform\/users\/[^/]+$/, ["GET"]],
+  [/^platform\/users\/[^/]+\/(impersonate|delete)$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/credit-grants$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/plan-grant(\/revoke|\/extend)?$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/(suspend|reactivate|notes)$/, ["POST"]],
