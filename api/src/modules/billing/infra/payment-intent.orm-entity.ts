@@ -41,6 +41,10 @@ export class PaymentIntentOrmEntity {
   @Column({ name: 'paid_at', type: 'timestamptz', nullable: true })
   paidAt!: Date | null;
   @Column({ type: 'jsonb', nullable: true }) checkout!: PixCheckout | null;
+  @Column({ name: 'coupon_id', type: 'uuid', nullable: true })
+  couponId!: string | null;
+  @Column({ name: 'discount_cents', type: 'integer', nullable: true })
+  discountCents!: number | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

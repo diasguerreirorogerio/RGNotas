@@ -65,6 +65,28 @@ export class CheckoutDto {
   @ValidateNested()
   @Type(() => PayerDto)
   customer?: PayerDto;
+
+  @ApiPropertyOptional({
+    example: 'BEMVINDO10',
+    description:
+      'Discount coupon on the first payment of a plan (annual plan, or Pix to the account key)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  coupon_code?: string;
+}
+
+/** Checkout screen: what a coupon takes off before paying. */
+export class CouponPreviewParams {
+  @IsString() @MaxLength(30) code!: string;
+}
+export class CouponPreviewQuery {
+  @Matches(PLAN_SLUG_PATTERN) plan_slug!: string;
+  @IsIn(['monthly', 'annual']) cycle!: 'monthly' | 'annual';
+  @IsOptional()
+  @IsIn(['pix', 'card', 'pix_key'])
+  method?: 'pix' | 'card' | 'pix_key';
 }
 export class ChangePlanDto {
   @ApiProperty({ example: 'equipe' })

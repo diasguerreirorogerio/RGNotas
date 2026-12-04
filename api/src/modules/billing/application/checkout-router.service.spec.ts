@@ -38,6 +38,24 @@ function setup(wooviEnabled = true) {
     checkout: jest.fn().mockResolvedValue({ url: 'https://s/sub' }),
     hasLiveEntitlement: jest.fn().mockResolvedValue(false),
   };
+  const coupons = {
+    resolve: jest.fn().mockResolvedValue({
+      id: 'c-1',
+      code: 'BEMVINDO',
+      description: null,
+      percentOff: 10,
+      amountOffCents: null,
+      planSlugs: [],
+      cycles: 'any',
+      maxRedemptions: null,
+      expiresAt: null,
+      active: true,
+      createdAt: new Date(),
+    }),
+  };
+  const pricing = {
+    calculateQuote: jest.fn().mockReturnValue({ chargeTotalCents: 120000 }),
+  };
   const service = new CheckoutRouterService(
     woovi as never,
     stripe as never,
@@ -50,9 +68,16 @@ function setup(wooviEnabled = true) {
     },
     audit,
     pixKey as never,
+    coupons as never,
+    pricing as never,
+    {
+      current: jest
+        .fn()
+        .mockResolvedValue({ plan: { slug: 'free' }, billing: null }),
+    } as never,
     { enabled: true } as never,
   );
-  return { service, woovi, stripe, billing, audit, pixKey };
+  return { service, woovi, stripe, billing, audit, pixKey, coupons };
 }
 
 describe('CheckoutRouterService audit', () => {
@@ -134,6 +159,7 @@ describe('CheckoutRouterService', () => {
       'monthly',
       'k',
       customer,
+      undefined,
     );
   });
   it('card + avulso and card + annual -> Stripe one-time payment', async () => {
@@ -291,6 +317,87 @@ describe('CheckoutRouterService static Pix (pix_key)', () => {
       pix: false,
       card: true,
       pix_key: true,
+    });
+  });
+});
+
+describe('CheckoutRouterService coupons', () => {
+  const plan = {
+    kind: 'plan' as const,
+    planSlug: 'solo' as const,
+    couponCode: 'bemvindo',
+  };
+
+  it('passes the checked coupon to the annual Pix, the annual card and the static Pix', async () => {
+    const f = setup();
+    await f.service.start(
+      tenant,
+      { ...plan, cycle: 'annual', method: 'pix' },
+      'k1',
+    );
+    expect(f.woovi.startPlan).toHaveBeenCalledWith(
+      tenant,
+      'solo',
+      'annual',
+      'k1',
+      undefined,
+      expect.objectContaining({ id: 'c-1' }),
+    );
+    await f.service.start(
+      tenant,
+      { ...plan, cycle: 'annual', method: 'card' },
+      'k2',
+    );
+    expect(f.stripe.start).toHaveBeenCalledWith(
+      tenant,
+      expect.objectContaining({
+        coupon: expect.objectContaining({ id: 'c-1' }),
+      }),
+      'k2',
+    );
+    await f.service.start(
+      tenant,
+      { ...plan, cycle: 'monthly', method: 'pix_key' },
+      'k3',
+    );
+    expect(f.pixKey.start).toHaveBeenCalledWith(
+      tenant,
+      expect.objectContaining({
+        coupon: expect.objectContaining({ id: 'c-1' }),
+      }),
+      'k3',
+    );
+    expect(f.coupons.resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'bemvindo', tenantId: tenant }),
+    );
+  });
+
+  it('refuses a coupon on an automatic monthly charge', async () => {
+    const f = setup();
+    for (const method of ['card', 'pix'] as const)
+      await expect(
+        f.service.start(tenant, { ...plan, cycle: 'monthly', method }, 'k'),
+      ).rejects.toMatchObject({
+        response: { code: 'COUPON_METHOD_UNSUPPORTED' },
+      });
+    expect(f.billing.checkout).not.toHaveBeenCalled();
+    expect(f.woovi.startPlan).not.toHaveBeenCalled();
+  });
+
+  it('previews the discount on the current price', async () => {
+    const f = setup();
+    await expect(
+      f.service.couponPreview(tenant, {
+        code: 'bemvindo',
+        planSlug: 'solo',
+        cycle: 'annual',
+        method: 'pix',
+      }),
+    ).resolves.toMatchObject({
+      code: 'BEMVINDO',
+      priceCents: 120000,
+      discountCents: 12000,
+      totalCents: 108000,
     });
   });
 });

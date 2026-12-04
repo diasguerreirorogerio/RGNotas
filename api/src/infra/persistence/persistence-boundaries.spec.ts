@@ -47,6 +47,9 @@ const platformAdminExemptions: Record<string, string[]> = {
   'platform-admin/application/platform-plans.service.ts': [
     '../infra/platform-admin-audit.repository',
   ],
+  'platform-admin/application/platform-coupons.service.ts': [
+    '../infra/platform-admin-audit.repository',
+  ],
   'platform-admin/application/platform-contingency.service.ts': [
     '../infra/platform-admin-audit.repository',
   ],

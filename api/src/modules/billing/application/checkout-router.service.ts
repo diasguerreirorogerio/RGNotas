@@ -5,7 +5,13 @@ import {
   Injectable,
   Optional,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { CouponService } from '@/modules/coupons/application/coupon.service';
+import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
+import { PricingService } from '@/modules/plans/application/pricing.service';
+import { BillingRepository } from '../domain/billing.repository';
+import { currentPriceLock } from '../domain/price-lock';
 import { StripeGateway } from '@/infra/external/stripe/stripe.gateway';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { AVULSO_UNIT_CENTS } from '@/modules/credits/domain/avulso';
@@ -41,6 +47,8 @@ export type CheckoutRequest =
       cycle: BillingCycle;
       method: CheckoutMethod;
       customer?: Partial<WooviCustomer>;
+      /** Admin → Cupons; first payment only. */
+      couponCode?: string;
     };
 
 /** One entry point for "buy a plan or notes, with Pix or card". */
@@ -53,6 +61,9 @@ export class CheckoutRouterService {
     @Inject(WOOVI_CONFIG) private readonly wooviConfig: WooviConfig,
     private readonly audit: AccountAuditRecorder,
     private readonly pixKey: PixKeyPaymentsService,
+    private readonly coupons: CouponService,
+    private readonly pricing: PricingService,
+    private readonly billingRepo: BillingRepository,
     @Optional() private readonly stripeGateway?: StripeGateway,
   ) {}
 
@@ -89,6 +100,9 @@ export class CheckoutRouterService {
               kind: request.kind,
               plan_slug: request.planSlug,
               cycle: request.cycle,
+              ...(request.couponCode
+                ? { coupon: request.couponCode.trim().toUpperCase() }
+                : {}),
             },
     });
     return result;
@@ -127,6 +141,10 @@ export class CheckoutRouterService {
         message:
           'A paid plan is already active. Change it at renewal, or buy single invoices.',
       });
+    const coupon =
+      request.kind === 'plan' && request.couponCode?.trim()
+        ? await this.coupon(tenantId, request)
+        : undefined;
     if (request.method === 'pix_key')
       return this.pixKey.start(
         tenantId,
@@ -136,6 +154,7 @@ export class CheckoutRouterService {
               kind: 'plan',
               planSlug: request.planSlug,
               cycle: request.cycle,
+              coupon,
             },
         key,
       );
@@ -153,6 +172,7 @@ export class CheckoutRouterService {
             request.cycle,
             key,
             request.customer,
+            coupon,
           );
     }
     if (request.kind === 'avulso')
@@ -164,7 +184,12 @@ export class CheckoutRouterService {
     if (request.cycle === 'annual')
       return this.stripe.start(
         tenantId,
-        { kind: 'plan', planSlug: request.planSlug, cycle: 'annual' },
+        {
+          kind: 'plan',
+          planSlug: request.planSlug,
+          cycle: 'annual',
+          coupon,
+        },
         key,
       );
     const session = await this.billing.checkout(
@@ -173,5 +198,61 @@ export class CheckoutRouterService {
       key,
     );
     return { method: 'card' as const, url: session.url };
+  }
+
+  /** What a coupon takes off this purchase, for the checkout screen (nothing is reserved). */
+  async couponPreview(
+    tenantId: string,
+    input: {
+      code: string;
+      planSlug: string;
+      cycle: BillingCycle;
+      method: CheckoutMethod;
+    },
+  ) {
+    const coupon = await this.coupon(tenantId, {
+      kind: 'plan',
+      planSlug: input.planSlug,
+      cycle: input.cycle,
+      method: input.method,
+      couponCode: input.code,
+    });
+    const quote = this.pricing.calculateQuote(
+      input.planSlug,
+      input.cycle,
+      await currentPriceLock(this.billingRepo, tenantId, input.planSlug),
+    );
+    const discountCents = couponDiscount(coupon, quote.chargeTotalCents);
+    return {
+      code: coupon.code,
+      description: coupon.description,
+      percentOff: coupon.percentOff,
+      amountOffCents: coupon.amountOffCents,
+      priceCents: quote.chargeTotalCents,
+      discountCents,
+      totalCents: quote.chargeTotalCents - discountCents,
+    };
+  }
+
+  /**
+   * A coupon discounts one charge, so it cannot ride on an automatic monthly charge (card
+   * subscription or Pix Automático): only on the annual plan and on Pix to the account key.
+   */
+  private coupon(
+    tenantId: string,
+    request: Extract<CheckoutRequest, { kind: 'plan' }>,
+  ): Promise<Coupon> {
+    if (request.cycle === 'monthly' && request.method !== 'pix_key')
+      throw new UnprocessableEntityException({
+        code: 'COUPON_METHOD_UNSUPPORTED',
+        message:
+          'Coupons apply to the annual plan or to Pix to the account key, not to automatic monthly charges',
+      });
+    return this.coupons.resolve({
+      code: request.couponCode!,
+      tenantId,
+      planSlug: request.planSlug,
+      cycle: request.cycle,
+    });
   }
 }

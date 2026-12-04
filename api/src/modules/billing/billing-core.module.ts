@@ -26,6 +26,7 @@ import { StripeBillingAdapter } from '@/infra/external/stripe/stripe-billing.ada
 import { PaymentSettingsModule } from '@/modules/payment-settings/payment-settings.module';
 import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
 import { PricingService } from '@/modules/plans/application/pricing.service';
+import { CouponsModule } from '@/modules/coupons/coupons.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     CreditsModule,
     EmailModule,
     PaymentSettingsModule,
+    CouponsModule,
     TypeOrmModule.forFeature([PaymentIntentOrmEntity]),
   ],
   providers: [

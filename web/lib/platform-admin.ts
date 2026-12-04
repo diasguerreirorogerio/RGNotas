@@ -44,7 +44,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "plan_created" | "plan_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -137,7 +137,29 @@ export interface PlanEditBody {
 }
 export interface PlanCreateBody extends PlanEditBody { slug: string; name: string; monthlyPriceCents: number; annualMonthlyCents: number; allowance: number }
 
+/** Mirrors `PlatformCoupon` of the API contract (Admin → Cupons). */
+export interface PlatformCoupon {
+  id: string; code: string; description: string | null;
+  percentOff: number | null; amountOffCents: number | null;
+  /** Empty: every plan. */
+  planSlugs: string[]; cycles: "any" | "monthly" | "annual";
+  maxRedemptions: number | null; expiresAt: string | null; active: boolean;
+  redemptions: number; createdAt: string;
+}
+export interface CouponEditBody {
+  description?: string | null; planSlugs?: string[]; cycles?: PlatformCoupon["cycles"];
+  maxRedemptions?: number | null; expiresAt?: string | null; active?: boolean;
+}
+export interface CouponCreateBody extends CouponEditBody { code: string; percentOff?: number | null; amountOffCents?: number | null }
+
 export const platformAdmin = {
+  /** Admin → Cupons: every coupon, newest first, with how many accounts used it. */
+  coupons: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCoupon[]>>("/platform/coupons", { signal })),
+  createCoupon: async (body: CouponCreateBody) =>
+    unwrap(await request<Envelope<PlatformCoupon>>("/platform/coupons", { method: "POST", body: JSON.stringify(body) })),
+  /** The discount itself never changes; switch the coupon off and make a new one instead. */
+  updateCoupon: async (id: string, body: CouponEditBody) =>
+    unwrap(await request<Envelope<PlatformCoupon>>(`/platform/coupons/${idPath(id)}`, { method: "PUT", body: JSON.stringify(body) })),
   /** Admin → Planos: every paid plan with its subscribers. */
   plans: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPlan[]>>("/platform/plans", { signal })),
   /** New prices apply to new purchases; current subscribers keep theirs. */

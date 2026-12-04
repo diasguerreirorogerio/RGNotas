@@ -8,6 +8,7 @@ import {
   Logger,
   Optional,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   PaymentIntentStore,
@@ -24,6 +25,7 @@ import {
 } from '@/modules/credits/domain/avulso';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
+import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
 import {
   WooviClient,
   type WooviChargeCustomer,
@@ -129,7 +131,14 @@ export class WooviPaymentsService {
     cycle: BillingCycle,
     idempotencyKey: string,
     customer: Partial<WooviCustomer> | undefined,
+    /** Annual only (a Pix Automático contract charges a fixed value every month). */
+    coupon?: Coupon,
   ): Promise<PixCheckout> {
+    if (coupon && cycle !== 'annual')
+      throw new UnprocessableEntityException({
+        code: 'COUPON_METHOD_UNSUPPORTED',
+        message: 'Coupons apply to the annual Pix, not to Pix Automático',
+      });
     const quote = this.pricing.calculateQuote(
       planSlug,
       cycle,
@@ -144,13 +153,19 @@ export class WooviPaymentsService {
     });
     if (replay) return replay;
     const ref = randomUUID();
+    const discountCents = coupon
+      ? couponDiscount(coupon, quote.chargeTotalCents)
+      : 0;
+    const amountCents = quote.chargeTotalCents - discountCents;
     const base = {
       tenantId,
       kind: 'plan' as const,
       planSlug,
       cycle,
       units: null,
-      amountCents: quote.chargeTotalCents,
+      amountCents,
+      couponId: coupon?.id ?? null,
+      discountCents: discountCents || null,
       providerRef: ref,
       idempotencyKey,
       status: 'pending' as const,
@@ -158,7 +173,7 @@ export class WooviPaymentsService {
     if (cycle === 'annual') {
       const charge = await this.client.createCharge({
         correlationID: ref,
-        valueCents: quote.chargeTotalCents,
+        valueCents: amountCents,
         comment: `RGNotas ${quote.name} (anual)`,
         expiresInSeconds: CHARGE_TTL_SECONDS,
       });

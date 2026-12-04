@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { CouponService } from '@/modules/coupons/application/coupon.service';
 import type { PaymentIntent } from '../domain/payment-intent';
 import { BillingRepository } from '../domain/billing.repository';
 import { addUtcMonths } from '../domain/billing-policy';
@@ -21,6 +22,7 @@ export class PaymentFulfillmentService {
     private readonly billing: BillingRepository,
     private readonly eventBus: ApplicationEventBus,
     private readonly audit: AccountAuditRecorder,
+    @Optional() private readonly coupons?: CouponService,
   ) {}
 
   async apply(intent: PaymentIntent): Promise<void> {
@@ -45,6 +47,13 @@ export class PaymentFulfillmentService {
     await this.activatePlan(intent.tenantId, intent.planSlug!, intent.cycle!, {
       extend: true,
     });
+    if (intent.couponId && this.coupons)
+      await this.coupons.redeem({
+        couponId: intent.couponId,
+        tenantId: intent.tenantId,
+        paymentIntentId: intent.id,
+        discountCents: intent.discountCents ?? 0,
+      });
     await this.confirmed(intent);
     // Pix payments get our receipt with the PDF; the card processor sends its own.
     if (intent.provider !== 'stripe')

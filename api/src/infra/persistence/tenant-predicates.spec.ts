@@ -35,6 +35,8 @@ const globalEntityFiles: Record<string, string> = {
     'auth_sessions / auth_authorization_codes / auth_audit_events are per-user and per-token: no RLS policy, looked up by hashed secret or user id',
   'modules/billing/infra/payment-intent.orm-entity.ts':
     'payment_intents has no RLS policy: provider webhooks resolve the intent by providerRef without a tenant context',
+  'modules/coupons/infra/coupon-redemption.orm-entity.ts':
+    'coupon_redemptions counts uses of a platform coupon across accounts: no RLS, written when a webhook confirms the payment',
   'infra/persistence/typeorm/entities/webhook-event.orm-entity.ts':
     'webhook_events is the provider inbox: tenant_id is nullable, no RLS, processed by system workers',
 };

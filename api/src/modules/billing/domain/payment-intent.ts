@@ -32,6 +32,10 @@ export interface PaymentIntent {
   paidAt: Date | null;
   /** What the customer needs to pay; replayed on an idempotent retry. */
   checkout: PixCheckout | null;
+  /** Coupon used on this plan payment (Admin → Cupons); recorded as used once it is paid. */
+  couponId?: string | null;
+  /** What the coupon took off; `amountCents` is already the discounted charge. */
+  discountCents?: number | null;
   createdAt: Date;
 }
 

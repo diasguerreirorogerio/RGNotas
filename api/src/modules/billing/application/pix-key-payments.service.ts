@@ -14,6 +14,7 @@ import {
 } from '@/modules/credits/domain/avulso';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
+import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
 import {
   PaymentIntentStore,
   type PaymentIntent,
@@ -44,7 +45,13 @@ const REVIEW_LIMIT = 500;
 
 export type PixKeyPurchase =
   | { kind: 'avulso'; units: number }
-  | { kind: 'plan'; planSlug: PlanSlug; cycle: BillingCycle };
+  | {
+      kind: 'plan';
+      planSlug: PlanSlug;
+      cycle: BillingCycle;
+      /** Already checked by the caller (CouponService). */
+      coupon?: Coupon;
+    };
 
 export interface StatementReview {
   credits: number;
@@ -144,6 +151,7 @@ export class PixKeyPaymentsService {
       cycle: purchase.kind === 'plan' ? purchase.cycle : null,
       units: purchase.kind === 'avulso' ? purchase.units : null,
     };
+    const coupon = purchase.kind === 'plan' ? purchase.coupon : undefined;
     const previous = await this.intents.findByKey(tenantId, idempotencyKey);
     if (previous) {
       assertReplayMatches(previous, { provider: 'pix_key', ...shape });
@@ -163,12 +171,13 @@ export class PixKeyPaymentsService {
         w.planSlug === shape.planSlug &&
         w.cycle === shape.cycle &&
         w.units === shape.units &&
+        (w.couponId ?? null) === (coupon?.id ?? null) &&
         w.expiresAt !== null &&
         w.expiresAt.getTime() > now.getTime(),
     );
     if (same) return { ...same.checkout!, paymentId: same.id };
 
-    const base =
+    const price =
       purchase.kind === 'avulso'
         ? purchase.units * AVULSO_UNIT_CENTS
         : this.pricing.calculateQuote(
@@ -176,6 +185,8 @@ export class PixKeyPaymentsService {
             purchase.cycle,
             await currentPriceLock(this.billing, tenantId, purchase.planSlug),
           ).chargeTotalCents;
+    const discountCents = coupon ? couponDiscount(coupon, price) : 0;
+    const base = price - discountCents;
     const taken = new Set(waiting.map((w) => w.amountCents));
     let amountCents = base;
     for (let cents = 1; cents <= MAX_IDENTIFYING_CENTS; cents++)
@@ -212,6 +223,8 @@ export class PixKeyPaymentsService {
           tenantId,
           ...shape,
           amountCents,
+          couponId: coupon?.id ?? null,
+          discountCents: discountCents || null,
           provider: 'pix_key',
           providerRef: txid,
           idempotencyKey,

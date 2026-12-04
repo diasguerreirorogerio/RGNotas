@@ -16,10 +16,17 @@ import {
 } from '@/modules/credits/domain/avulso';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
+import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
 
 export type OneTimePurchase =
   | { kind: 'avulso'; units: number }
-  | { kind: 'plan'; planSlug: PlanSlug; cycle: BillingCycle };
+  | {
+      kind: 'plan';
+      planSlug: PlanSlug;
+      cycle: BillingCycle;
+      /** Already checked by the caller (CouponService). */
+      coupon?: Coupon;
+    };
 
 export interface CardCheckout {
   method: 'card';
@@ -80,6 +87,7 @@ export class StripePaymentsService {
 
     let amountCents: number;
     let name: string;
+    let discountCents = 0;
     if (purchase.kind === 'avulso') {
       try {
         assertAvulsoUnits(purchase.units);
@@ -103,7 +111,10 @@ export class StripePaymentsService {
         'annual',
         await currentPriceLock(this.billing, tenantId, purchase.planSlug),
       );
-      amountCents = quote.chargeTotalCents;
+      discountCents = purchase.coupon
+        ? couponDiscount(purchase.coupon, quote.chargeTotalCents)
+        : 0;
+      amountCents = quote.chargeTotalCents - discountCents;
       name = `RGNotas ${quote.name} (anual)`;
     }
 
@@ -117,8 +128,8 @@ export class StripePaymentsService {
         name,
         amountCents,
         intentId,
-        // Coupons are only valid for the annual plan, never for avulso notes.
-        allowPromotionCodes: purchase.kind === 'plan',
+        // Stripe promotion codes only on the annual plan, and never on top of our own coupon.
+        allowPromotionCodes: purchase.kind === 'plan' && !purchase.coupon,
       },
     );
     if (!session.url)
@@ -140,6 +151,8 @@ export class StripePaymentsService {
       status: 'pending',
       expiresAt: null,
       paidAt: null,
+      couponId: purchase.kind === 'plan' ? (purchase.coupon?.id ?? null) : null,
+      discountCents: discountCents || null,
       checkout: {
         method: 'card',
         brCode: null,
