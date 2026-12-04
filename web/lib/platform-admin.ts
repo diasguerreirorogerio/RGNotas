@@ -7,6 +7,15 @@ type ListBody<T> = { data: T[]; pagination?: { limit?: number; hasMore?: boolean
 export interface PlatformWindow { authorized: number; rejected: number; rejectionRate: number | null }
 export interface PlatformWindows { today: PlatformWindow; d7: PlatformWindow; d30: PlatformWindow }
 export interface PlatformRevenue { subscriptionCents: number; avulsoCents: number; totalCents: number }
+/** Admin → Visão geral → Números do negócio (mirrors PlatformBusinessMetrics in the API). */
+export interface PlatformBusinessMetrics {
+  subscriptions: { mrrCents: number; paying: number; averageTicketCents: number | null; lapsedThisMonth: number; cancellingAtPeriodEnd: number };
+  funnel: { days: number; signups: number; withCompany: number; withCertificate: number; withInvoice: number; paid: number };
+  coupons: { days: number; redemptions: number; discountCents: number; top: { code: string; redemptions: number; discountCents: number }[] };
+  /** Oldest first; `month` is YYYY-MM. */
+  months: { month: string; signups: number; revenueCents: number; liveInvoices: number }[];
+}
+
 export interface PlatformOverview {
   users: { total: number; new7d: number; new30d: number };
   invoices: { live: PlatformWindows; test: PlatformWindows };
@@ -187,6 +196,7 @@ export const platformAdmin = {
   createPlan: async (body: PlanCreateBody) =>
     unwrap(await request<Envelope<PlatformPlanSaveResult>>("/platform/plans", { method: "POST", body: JSON.stringify(body) })),
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
+  businessMetrics: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBusinessMetrics>>("/platform/overview/business", { signal })),
   users: async (params: PageParams & { search?: string; filter?: PlatformUserFilter } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),
   user: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<PlatformUserDetail>>(`/platform/users/${idPath(id)}`, { signal })),

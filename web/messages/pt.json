@@ -4851,6 +4851,37 @@
       "empty": "Nenhuma anotação ainda.",
       "by": "{author} em {date}",
       "error": "Não foi possível salvar a anotação."
+    },
+    "business": {
+      "subscriptions": "Assinaturas",
+      "subscriptionsNote": "Pagantes: período pago em andamento, sem plano cedido. O valor mensal é o último pagamento do plano (o anual dividido por 12) ou, sem pagamento registrado, o preço travado na conta.",
+      "mrr": "Receita mensal recorrente (MRR)",
+      "paying": "Clientes pagantes",
+      "averageTicket": "Ticket médio",
+      "lapsed": "Não renovaram no mês",
+      "lapsedHint": "Período pago acabou este mês",
+      "cancelling": "Cancelam no fim do período",
+      "cancellingHint": "Ainda pagos",
+      "funnel": "Funil de ativação (cadastros dos últimos {days} dias)",
+      "funnelNote": "Cada etapa conta os cadastros que chegaram até ela em alguma conta que administram.",
+      "steps": {
+        "signups": "Cadastro",
+        "withCompany": "Cadastrou empresa",
+        "withCertificate": "Enviou certificado",
+        "withInvoice": "Emitiu a primeira nota",
+        "paid": "Pagou"
+      },
+      "coupons": "Cupons (últimos {days} dias)",
+      "redemptions": "Usos",
+      "discount": "Desconto dado",
+      "code": "Cupom",
+      "months": "Últimos 12 meses",
+      "seriesLabel": "O que mostrar no gráfico",
+      "series": {
+        "revenueCents": "Receita",
+        "signups": "Cadastros",
+        "liveInvoices": "Notas de produção"
+      }
     }
   },
   "IntegrationsPage": {

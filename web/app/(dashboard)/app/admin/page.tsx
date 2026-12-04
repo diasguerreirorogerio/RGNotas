@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { BusinessMetrics } from "@/components/admin/business-metrics";
 import { SvcContingency } from "@/components/admin/svc-contingency";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -81,6 +82,8 @@ export default function AdminOverviewPage() {
               <Stat label={t("usersNew30d")} value={number(data.users.new30d)} />
             </div>
           </Section>
+
+          <BusinessMetrics />
 
           <Section title={ts("title")}>
             <SvcContingency />
