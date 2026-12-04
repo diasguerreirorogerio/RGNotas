@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ApiError } from "@/lib/api";
 import { platformAdmin, type DeploymentMode, type PlatformPaymentSettings } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -38,6 +39,12 @@ export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { 
       try {
         const next = await platformAdmin.paymentSettings();
         if (stopped) return;
+        if (next.deploymentModeBlocked?.mode === waitingFor) {
+          // The server came back in the old mode: the .env cannot run the new one.
+          setWaitingFor(null);
+          onChangedRef.current(next);
+          return;
+        }
         if (next.deploymentMode === waitingFor) {
           setWaitingFor(null);
           setResult({ kind: "ok", text: t(waitingFor === "cloud" ? "doneCloud" : "doneSelfHosted") });
@@ -69,7 +76,8 @@ export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { 
       if (next.deploymentModeRestarting) setWaitingFor(target);
       else onChanged(next);
     } catch (cause) {
-      setResult({ kind: "error", text: apiError(cause, t("error")) });
+      const missing = cause instanceof ApiError && cause.code === "DEPLOYMENT_MODE_CONFIG_INVALID" ? (cause.details ?? []).map((detail) => detail.field) : [];
+      setResult({ kind: "error", text: missing.length > 0 ? t("configInvalid", { keys: missing.join(", ") }) : apiError(cause, t("error")) });
     } finally {
       setSaving(false);
     }
@@ -88,6 +96,11 @@ export function DeploymentModeCard({ settings, onChanged, pollMs = POLL_MS }: { 
         </div>
       </div>
       <p className="text-[13.5px] leading-relaxed text-text-2">{t(running === "cloud" ? "nowCloud" : "nowSelfHosted")}</p>
+      {settings.deploymentModeBlocked && !waitingFor && (
+        <p role="alert" className="rounded-[10px] border border-danger/40 bg-danger/10 p-3 text-[13.5px] leading-relaxed text-text">
+          {t("blocked", { mode: t(settings.deploymentModeBlocked.mode === "cloud" ? "cloud" : "selfHosted"), keys: settings.deploymentModeBlocked.missing.join(", ") })}
+        </p>
+      )}
 
       {waitingFor ? (
         <p role="status" className="flex items-center gap-2 text-[13.5px] text-text-2">

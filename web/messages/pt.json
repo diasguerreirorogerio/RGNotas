@@ -2625,6 +2625,7 @@
     "plan_last_on_sale": "Mantenha pelo menos um plano à venda na lista de preços.",
     "plan_grant_until_invalid": "Escolha uma data depois de hoje.",
     "plan_invalid": "Escolha um plano pago que esteja à venda.",
+    "deployment_mode_config_invalid": "O servidor não consegue subir nesse modo com o .env atual. Nada foi alterado.",
     "stripe_key_invalid": "A Stripe recusou esta chave. Confira se copiou a chave secreta (sk_live_ ou sk_test_) inteira.",
     "stripe_key_missing": "Salve a chave secreta da Stripe primeiro.",
     "stripe_unreachable": "A Stripe não respondeu. Tente de novo em instantes.",
@@ -5202,7 +5203,9 @@
       "doneCloud": "Pronto: a cobrança está ligada.",
       "doneSelfHosted": "Pronto: a instalação está sem cobrança.",
       "slow": "O servidor ainda não voltou no novo modo. Confira se os serviços estão com reinício automático (restart: unless-stopped) ou reinicie a API e o worker.",
-      "error": "Não foi possível mudar o modo."
+      "error": "Não foi possível mudar o modo.",
+      "configInvalid": "O servidor não consegue subir nesse modo com o .env atual. Falta ou está errado: {keys}. Ajuste o .env (por exemplo, PAYMENT_ALLOWED_PROVIDERS) e tente de novo. Nada foi alterado.",
+      "blocked": "O modo {mode} está salvo aqui, mas o servidor não consegue subir nele com o .env atual (falta ou está errado: {keys}). Ele continua no modo do .env. Ajuste o .env e reinicie, ou volte a escolha para o modo atual."
     },
     "save": "Salvar",
     "copy": "Copiar",

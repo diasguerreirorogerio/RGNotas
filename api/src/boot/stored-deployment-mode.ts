@@ -8,9 +8,17 @@ import 'dotenv/config';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ENV_DEPLOYMENT_MODE_KEY } from '../shared/deployment-mode-env';
+import { configIssuesForMode } from '../infra/config/env.schema';
+import {
+  BLOCKED_DEPLOYMENT_MODE_KEY,
+  ENV_DEPLOYMENT_MODE_KEY,
+} from '../shared/deployment-mode-env';
 
 export type StoredModeReader = () => string;
+export type ModeIssues = (
+  env: NodeJS.ProcessEnv,
+  mode: 'cloud' | 'self_hosted',
+) => string[];
 
 function readWithChildProcess(): string {
   const script = join(__dirname, 'read-stored-deployment-mode.js');
@@ -27,6 +35,7 @@ function readWithChildProcess(): string {
 export function applyStoredDeploymentMode(
   env: NodeJS.ProcessEnv = process.env,
   read: StoredModeReader = readWithChildProcess,
+  issues: ModeIssues = configIssuesForMode,
 ): void {
   if (env.NODE_ENV === 'test' || !env.DATABASE_URL) return;
   env[ENV_DEPLOYMENT_MODE_KEY] ??= env.DEPLOYMENT_MODE ?? 'cloud';
@@ -44,8 +53,25 @@ export function applyStoredDeploymentMode(
     );
     return;
   }
-  if (stored === 'cloud' || stored === 'self_hosted')
-    env.DEPLOYMENT_MODE = stored;
+  if (stored !== 'cloud' && stored !== 'self_hosted') return;
+  if (stored !== (env.DEPLOYMENT_MODE ?? 'cloud')) {
+    // A saved mode this .env cannot start (e.g. cloud with Stripe listed but no keys) would crash
+    // the app on every restart: keep the .env mode and say what is missing (names only).
+    const missing = issues(env, stored);
+    if (missing.length > 0) {
+      env[BLOCKED_DEPLOYMENT_MODE_KEY] = `${stored}:${missing.join(',')}`;
+      process.stderr.write(
+        `${JSON.stringify({
+          event: 'stored_deployment_mode_rejected',
+          mode: stored,
+          keepMode: env.DEPLOYMENT_MODE ?? 'cloud',
+          missing,
+        })}\n`,
+      );
+      return;
+    }
+  }
+  env.DEPLOYMENT_MODE = stored;
 }
 
 applyStoredDeploymentMode();

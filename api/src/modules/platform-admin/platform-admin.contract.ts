@@ -242,6 +242,14 @@ export type PlatformPaymentSettings = PaymentSettingsView & {
   deploymentModeEnv: 'cloud' | 'self_hosted';
   /** The saved mode differs from the running one: the processes are restarting. */
   deploymentModeRestarting: boolean;
+  /**
+   * The saved mode this server could not start in (startup kept the .env mode): the .env keys
+   * it lacks, names only. Null when the saved mode runs or nothing was refused.
+   */
+  deploymentModeBlocked: {
+    mode: 'cloud' | 'self_hosted';
+    missing: string[];
+  } | null;
   webhookUrls: { stripe: string | null; woovi: string | null };
 };
 
