@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsIn,
   IsBoolean,
   IsInt,
   IsOptional,
@@ -131,4 +132,10 @@ export class PixKeyStatementDto {
   @IsString()
   @MaxLength(900_000)
   content!: string;
+}
+
+/** Admin → Cobrança → Modo da instalação. */
+export class PlatformDeploymentModeDto {
+  @IsIn(['cloud', 'self_hosted'])
+  mode!: 'cloud' | 'self_hosted';
 }

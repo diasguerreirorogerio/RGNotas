@@ -1,3 +1,4 @@
+import './boot/stored-deployment-mode';
 import { sentryBootstrapConfig } from './instrument';
 import './infra/observability/tracing';
 import { ConfigService } from '@nestjs/config';

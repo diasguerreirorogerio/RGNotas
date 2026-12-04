@@ -11,6 +11,7 @@ export type PlatformAuditAction =
   | 'plan_grant_revoked'
   | 'plan_grant_extended'
   | 'payment_settings_changed'
+  | 'deployment_mode_changed'
   | 'plan_created'
   | 'plan_updated'
   | 'coupon_created'

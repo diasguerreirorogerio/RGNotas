@@ -7,10 +7,10 @@ import { ApiError } from "@/lib/api";
 import type { PlatformPaymentSettings } from "@/lib/platform-admin";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
+const mocks = vi.hoisted(() => ({ setMode: vi.fn(), get: vi.fn(), save: vi.fn(), check: vi.fn(), provision: vi.fn(), wooviCheck: vi.fn(), wooviProvision: vi.fn() }));
 vi.mock("@/lib/platform-admin", async (original) => ({
   ...(await original<typeof import("@/lib/platform-admin")>()),
-  platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), pixKeyPayments: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
+  platformAdmin: { billingHealth: vi.fn(async () => new Promise(() => {})), pixKeyPayments: vi.fn(async () => new Promise(() => {})), paymentSettings: mocks.get, setDeploymentMode: mocks.setMode, savePaymentSettings: mocks.save, checkStripe: mocks.check, provisionStripe: mocks.provision, checkWoovi: mocks.wooviCheck, provisionWoovi: mocks.wooviProvision },
 }));
 
 const t = messages.PaymentSettings;
@@ -18,6 +18,9 @@ const t = messages.PaymentSettings;
 function settings(over: Partial<PlatformPaymentSettings> = {}): PlatformPaymentSettings {
   return {
     deploymentMode: "cloud",
+    deploymentModeSaved: null,
+    deploymentModeEnv: "cloud",
+    deploymentModeRestarting: false,
     stripe: { enabled: false, enabledSource: "env", secretKey: { source: "none", last4: null, live: false }, webhookSecret: { source: "none" }, portalConfigurationId: null, webhookEndpointId: null },
     woovi: { enabled: false, enabledSource: "env", appId: { source: "none", last4: null }, webhookToken: { source: "none" } },
     pixKey: { enabled: false, ready: false, key: null, name: null, city: null },
@@ -128,4 +131,24 @@ describe("Admin billing settings page", () => {
     setup();
     expect(await screen.findByText(t.selfHosted)).toBeTruthy();
   });
+
+  it("switches a self-hosted instance to cloud after confirming, and waits until the API is back in cloud", async () => {
+    const selfHosted = settings({ deploymentMode: "self_hosted", deploymentModeEnv: "self_hosted" });
+    mocks.get.mockResolvedValueOnce(selfHosted);
+    mocks.setMode.mockResolvedValue({ ...selfHosted, deploymentModeSaved: "cloud", deploymentModeRestarting: true });
+    setup();
+    await screen.findByText(t.mode.title);
+    expect(screen.getByText(t.mode.nowSelfHosted)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t.mode.switchToCloud }));
+    expect(screen.getByText(t.mode.consequences.cloud1)).toBeTruthy();
+    expect(mocks.setMode).not.toHaveBeenCalled();
+    // The API is restarting: the first poll fails, the next answers in cloud.
+    mocks.get.mockRejectedValueOnce(new ApiError(502, "Bad gateway")).mockResolvedValue(settings({ deploymentModeSaved: "cloud", deploymentModeEnv: "self_hosted" }));
+    fireEvent.click(screen.getByRole("button", { name: t.mode.confirmCloud }));
+    await screen.findByText(t.mode.restarting);
+    expect(mocks.setMode).toHaveBeenCalledWith("cloud");
+    await screen.findByText(t.mode.doneCloud, undefined, { timeout: 10_000 });
+    expect(screen.getByText(t.mode.nowCloud)).toBeTruthy();
+    expect(screen.getByText(t.mode.sourcePanel)).toBeTruthy();
+  }, 15_000);
 });

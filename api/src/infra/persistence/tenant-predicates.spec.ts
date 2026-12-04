@@ -102,6 +102,8 @@ const allowlist: Record<string, string> = {
     'verified Stripe event: the Stripe customer id discovers the tenant (runAsSystem)',
   'modules/plans/infra/typeorm-tenant-plan.repository.ts#moveAllTenantsTo#update':
     'platform-wide plan move at bootstrap (runAsSystem workspace-bootstrap), no single tenant',
+  'modules/plans/infra/typeorm-tenant-plan.repository.ts#moveTenantsBetween#update':
+    'platform-wide move off the self-hosted plan at bootstrap in cloud (runAsSystem workspace-bootstrap), no single tenant',
   'modules/auth/infra/typeorm-api-key.repository.ts#findByKeyPrefix#findOne':
     'the key prefix is the credential: it is how the tenant is discovered (runAsSystem credential-lookup)',
   'modules/auth/infra/typeorm-workspace.repository.ts#freePlanId#findOneByOrFail':

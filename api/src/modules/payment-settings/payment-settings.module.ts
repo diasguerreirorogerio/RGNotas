@@ -5,6 +5,7 @@ import { PaymentSettingsService } from './application/payment-settings.service';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { StripeSetupService } from './application/stripe-setup.service';
 import { WooviSetupService } from './application/woovi-setup.service';
+import { DeploymentModeWatcher } from './application/deployment-mode-watcher.service';
 import { PaymentSettingsRepository } from './domain/payment-settings';
 import { PlatformPaymentSettingsOrmEntity } from './infra/platform-payment-settings.orm-entity';
 import { TypeOrmPaymentSettingsRepository } from './infra/typeorm-payment-settings.repository';
@@ -19,6 +20,13 @@ import { TypeOrmPaymentSettingsRepository } from './infra/typeorm-payment-settin
       useClass: TypeOrmPaymentSettingsRepository,
     },
     PaymentSettingsService,
+    {
+      // A factory: the other constructor arguments (exit, boot mode) are for tests.
+      provide: DeploymentModeWatcher,
+      inject: [PaymentSettingsRepository],
+      useFactory: (settings: PaymentSettingsRepository) =>
+        new DeploymentModeWatcher(settings),
+    },
     PricingService,
     StripeSetupService,
     {
@@ -31,6 +39,11 @@ import { TypeOrmPaymentSettingsRepository } from './infra/typeorm-payment-settin
       ) => new WooviSetupService(settings, urls),
     },
   ],
-  exports: [PaymentSettingsService, StripeSetupService, WooviSetupService],
+  exports: [
+    PaymentSettingsService,
+    StripeSetupService,
+    WooviSetupService,
+    DeploymentModeWatcher,
+  ],
 })
 export class PaymentSettingsModule {}

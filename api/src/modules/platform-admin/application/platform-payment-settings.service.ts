@@ -4,7 +4,9 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
+import { IS_SELF_HOSTED, type DeploymentMode } from '@/shared/deployment-mode';
+import { ENV_DEPLOYMENT_MODE_KEY } from '@/shared/deployment-mode-env';
+import { DeploymentModeWatcher } from '@/modules/payment-settings/application/deployment-mode-watcher.service';
 import {
   PaymentSettingsService,
   type PaymentSettingsInput,
@@ -56,12 +58,22 @@ export class PlatformPaymentSettingsService {
     private readonly wooviSetup: WooviSetupService,
     private readonly audit: PlatformAdminAuditRepository,
     private readonly pixKey: PixKeyPaymentsService,
+    private readonly modeWatcher: DeploymentModeWatcher,
   ) {}
 
   async get(): Promise<PlatformPaymentSettings> {
     await this.settings.refresh();
+    const running: DeploymentMode = IS_SELF_HOSTED ? 'self_hosted' : 'cloud';
+    const saved = this.settings.storedDeploymentMode();
     return {
-      deploymentMode: IS_SELF_HOSTED ? 'self_hosted' : 'cloud',
+      deploymentMode: running,
+      deploymentModeSaved: saved,
+      deploymentModeEnv:
+        (process.env[ENV_DEPLOYMENT_MODE_KEY] ??
+          process.env.DEPLOYMENT_MODE) === 'self_hosted'
+          ? 'self_hosted'
+          : 'cloud',
+      deploymentModeRestarting: saved !== null && saved !== running,
       ...this.settings.view(),
       webhookUrls: {
         stripe: this.stripeSetup.webhookUrl(),
@@ -205,6 +217,34 @@ export class PlatformPaymentSettingsService {
       });
       throw error;
     }
+  }
+
+  /**
+   * Saves the instance mode (cloud sells plans; self_hosted is unlimited, no billing). The API and
+   * the worker restart by themselves within 30 seconds to apply it.
+   */
+  async setDeploymentMode(
+    actor: PlatformAdminActor,
+    mode: DeploymentMode,
+  ): Promise<PlatformPaymentSettings> {
+    const from = this.settings.storedDeploymentMode();
+    const running: DeploymentMode = IS_SELF_HOSTED ? 'self_hosted' : 'cloud';
+    try {
+      await this.settings.saveDeploymentMode(mode, actor.email);
+    } catch (error) {
+      await this.record(actor, 'deployment_mode_changed', false, {
+        from: from ?? running,
+        to: mode,
+        error: errorCode(error),
+      });
+      throw error;
+    }
+    await this.record(actor, 'deployment_mode_changed', true, {
+      from: from ?? running,
+      to: mode,
+    });
+    if (mode !== running) this.modeWatcher.checkSoon();
+    return this.get();
   }
 
   private async record(

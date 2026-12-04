@@ -353,6 +353,20 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
     await this.refresh();
   }
 
+  /** The instance mode saved in the admin; null when the .env decides. */
+  storedDeploymentMode(): StoredPaymentSettings['deploymentMode'] {
+    return this.stored.deploymentMode;
+  }
+
+  /** Null hands the choice back to DEPLOYMENT_MODE of the .env. Applies when the processes restart. */
+  async saveDeploymentMode(
+    mode: StoredPaymentSettings['deploymentMode'],
+    updatedByEmail: string,
+  ): Promise<void> {
+    await this.repository.save({ deploymentMode: mode }, updatedByEmail);
+    await this.refresh();
+  }
+
   private open(value: string | null): string | null {
     if (!value) return null;
     try {

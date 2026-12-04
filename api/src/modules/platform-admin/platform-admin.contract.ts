@@ -196,6 +196,7 @@ export type PlatformAuditEvent = {
     | 'plan_grant_revoked'
     | 'plan_grant_extended'
     | 'payment_settings_changed'
+    | 'deployment_mode_changed'
     | 'plan_created'
     | 'plan_updated'
     | 'coupon_created'
@@ -233,7 +234,14 @@ export type PlanGrantResult = {
 
 /** Admin → Cobrança. Secrets never appear: only where each comes from (panel, .env, none). */
 export type PlatformPaymentSettings = PaymentSettingsView & {
+  /** The mode this process is running in. */
   deploymentMode: 'cloud' | 'self_hosted';
+  /** Saved in the admin (wins over the .env); null: the .env decides. */
+  deploymentModeSaved: 'cloud' | 'self_hosted' | null;
+  /** DEPLOYMENT_MODE of the .env. */
+  deploymentModeEnv: 'cloud' | 'self_hosted';
+  /** The saved mode differs from the running one: the processes are restarting. */
+  deploymentModeRestarting: boolean;
   webhookUrls: { stripe: string | null; woovi: string | null };
 };
 

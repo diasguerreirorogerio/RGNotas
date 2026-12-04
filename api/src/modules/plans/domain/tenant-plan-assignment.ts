@@ -79,6 +79,8 @@ export interface ITenantPlanRepository {
   ): Promise<TenantPlanAssignment>;
   /** Links every tenant not yet on `planId` to it; returns how many moved. Instance-wide, system scope. */
   moveAllTenantsTo(planId: string): Promise<number>;
+  /** Links every tenant on `fromPlanId` to `toPlanId`; returns how many moved. Instance-wide, system scope. */
+  moveTenantsBetween(fromPlanId: string, toPlanId: string): Promise<number>;
   updatePeriod(tenantId: string, start: Date, end: Date): Promise<void>;
   scheduleDowngrade(tenantId: string, newPlanId: string | null): Promise<void>;
   findExpiredAssignments(
