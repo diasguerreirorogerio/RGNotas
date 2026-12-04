@@ -33,7 +33,10 @@ function parse(body: unknown): DeploymentConfig | null {
   };
 }
 
-/** Server-side read of the instance config, cached for about 60 seconds. Never throws. */
+/**
+ * Server-side read of the instance config, on every request: the admin can switch the mode at
+ * runtime (Admin → Cobrança), and a cached copy kept showing the old mode. Never throws.
+ */
 export async function fetchDeploymentConfig(): Promise<DeploymentConfig> {
   // Same address the dashboard proxy uses to reach the API.
   const configured = process.env.API_BASE_URL || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined);
@@ -41,7 +44,7 @@ export async function fetchDeploymentConfig(): Promise<DeploymentConfig> {
   try {
     const response = await fetch(new URL("/v1/config", configured), {
       headers: { accept: "application/json" },
-      next: { revalidate: 60 },
+      cache: "no-store",
       signal: AbortSignal.timeout(3_000),
     } as RequestInit);
     if (!response.ok) return CLOUD_DEFAULT_CONFIG;
