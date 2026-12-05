@@ -64,6 +64,10 @@ function setup(
 }
 
 describe('PixKeyPaymentsService', () => {
+  // The replay check reads the clock: pin it to NOW so the fixed dates never expire.
+  beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW.getTime()));
+  afterEach(() => jest.restoreAllMocks());
+
   it('creates a static QR with the amount, a txid and a valid CRC', async () => {
     const f = setup();
     const checkout = await f.service.start(
