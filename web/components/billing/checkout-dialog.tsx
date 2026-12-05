@@ -309,12 +309,12 @@ function CheckoutDialogInner({
 
   return (
     <Modal open onClose={onClose} title={t("checkout.title")}>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-end justify-between gap-4 rounded-[12px] border border-white/10 px-4 py-3.5">
+      <div className={cn("flex flex-col", pix ? "gap-4" : "gap-5")}>
+        <div className={cn("flex items-end justify-between gap-4 rounded-[12px] border border-white/10 px-4", pix ? "py-2.5" : "py-3.5")}>
           <p className="text-[14px] text-text-2">{summary}</p>
           <p className="text-right">
             {coupon && !pix && <span className="block text-[12.5px] tabular-nums text-text-3 line-through">{formatBRL(price)}</span>}
-            <span className="block text-[22px] font-semibold leading-none tabular-nums text-text">{formatBRL(total)}</span>
+            <span className={cn("block font-semibold leading-none tabular-nums text-text", pix ? "text-[19px]" : "text-[22px]")}>{formatBRL(total)}</span>
             {target.kind === "plan" && target.cycle === "annual" && <span className="mt-1 block text-[11.5px] text-text-3">{t("checkout.totalAnnualNote")}</span>}
           </p>
         </div>
@@ -383,19 +383,19 @@ function CheckoutDialogInner({
         )}
 
         {pix && !paid && (
-          <div className="flex flex-col items-center gap-4 text-center" data-testid="pix-result">
+          <div className="flex flex-col items-center gap-3 text-center" data-testid="pix-result">
             {pix.brCode ? (
               <>
-                <p className="text-[14px] font-medium text-text">{t("checkout.pixScan")}</p>
-                <div className="rounded-[14px] bg-white p-3 shadow-[0_0_0_6px_rgba(255,255,255,0.04)]">
+                <p className="text-[14px] font-medium text-text">{t("checkout.pixScan")} <span className="font-normal text-text-3">{t("checkout.pixOrCopy")}</span></p>
+                {/* Smaller on short screens (a laptop at 768px), so the whole Pix fits without scrolling. */}
+                <div className="rounded-[14px] bg-white p-2.5 shadow-[0_0_0_6px_rgba(255,255,255,0.04)]">
                   {qr ? (
                     // eslint-disable-next-line @next/next/no-img-element -- QR drawn locally from the brCode as a data URL
-                    <img src={qr} alt="Pix QR Code" width={224} height={224} className={cn("h-56 w-56", expired && "opacity-20")} />
+                    <img src={qr} alt="Pix QR Code" width={224} height={224} className={cn("h-44 w-44 [@media(min-height:860px)]:h-56 [@media(min-height:860px)]:w-56", expired && "opacity-20")} />
                   ) : (
-                    <div className="h-56 w-56 animate-pulse rounded-[8px] bg-black/5" aria-hidden />
+                    <div className="h-44 w-44 animate-pulse rounded-[8px] bg-black/5 [@media(min-height:860px)]:h-56 [@media(min-height:860px)]:w-56" aria-hidden />
                   )}
                 </div>
-                <p className="text-[12.5px] text-text-3">{t("checkout.pixOrCopy")}</p>
                 {pix.static && (
                   <p data-testid="pix-static-note" className="max-w-[380px] text-[12.5px] leading-relaxed text-text-3">
                     {listed > total && listed - total < 100 ? t("checkout.pixKeyCents", { cents: formatBRL(listed - total) }) : null} {t("checkout.pixKeyNote")}
@@ -417,7 +417,7 @@ function CheckoutDialogInner({
               </>
             )}
 
-            <div className="flex w-full flex-col items-center gap-1.5 border-t border-white/10 pt-4">
+            <div className="flex w-full flex-col items-center gap-1.5 border-t border-white/10 pt-3">
               {ended ? (
                 <>
                   <p role="alert" className="text-[13.5px] font-medium text-text">
@@ -434,8 +434,12 @@ function CheckoutDialogInner({
                   {pix.static ? t("checkout.pixKeyWaiting") : t("checkout.waiting")}
                 </p>
               )}
-              {remaining !== null && !ended && <p className="font-mono text-[12px] tabular-nums text-text-3">{t("checkout.expiresIn", { time: formatRemaining(remaining) })}</p>}
-              {pix.brCode && pix.paymentLinkUrl && <a href={pix.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-text-3 underline underline-offset-4 hover:text-text">{t("checkout.pixOpenLink")}</a>}
+              {((remaining !== null && !ended) || (pix.brCode && pix.paymentLinkUrl)) && (
+                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12.5px] text-text-3">
+                  {remaining !== null && !ended && <span className="font-mono text-[12px] tabular-nums">{t("checkout.expiresIn", { time: formatRemaining(remaining) })}</span>}
+                  {pix.brCode && pix.paymentLinkUrl && <a href={pix.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-text">{t("checkout.pixOpenLink")}</a>}
+                </p>
+              )}
             </div>
           </div>
         )}
