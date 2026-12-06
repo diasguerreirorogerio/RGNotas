@@ -59,6 +59,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^companies\/[^/]+\/nfe-sequences$/, ["GET"]],
   [/^companies\/[^/]+\/nfe-sequences\/[^/]+\/[^/]+$/, ["PUT"]],
   [/^invoices$/, ["GET", "POST"]],
+  [/^reports\/revenue$/, ["GET"]],
   [/^customers$/, ["GET"]],
   [/^customers\/registry\/[^/]+$/, ["GET"]],
   [/^customers\/[^/]+$/, ["GET", "PATCH", "DELETE"]],
