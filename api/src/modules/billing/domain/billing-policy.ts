@@ -3,6 +3,8 @@ import type { BillingState } from './billing.repository';
 const DAY_MS = 86_400_000;
 /** Days a paid plan keeps working after the due date when the admin chose none. */
 export const DEFAULT_PAYMENT_GRACE_DAYS = 7;
+/** Days after the grace before an unpaid account is suspended, when the admin set none. */
+export const DEFAULT_NONPAYMENT_SUSPEND_DAYS = 15;
 export const PAYMENT_GRACE_MS = DEFAULT_PAYMENT_GRACE_DAYS * DAY_MS;
 let graceDays = DEFAULT_PAYMENT_GRACE_DAYS;
 

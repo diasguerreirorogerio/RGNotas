@@ -34,7 +34,6 @@ import { ApiKeyGuard } from './api-key.guard';
 import { PermissionGuard } from './permission.guard';
 import { TenantContextGuard } from './tenant-context.guard';
 import { TenantSuspensionGuard } from './tenant-suspension.guard';
-import { TenantSuspensionService } from './infra/tenant-suspension.service';
 import { PlatformCommunicationModule } from '@/modules/platform-communication/platform-communication.module';
 import { MaintenanceGuard } from '@/modules/platform-communication/maintenance.guard';
 import { ApplicationEventsModule } from '@/shared/events/application-events.module';
@@ -58,6 +57,7 @@ import { MagicLinkController } from './http/magic-link.controller';
 import { OAuthController } from './http/oauth.controller';
 import { OtpModule } from '@/modules/security/otp/otp.module';
 import { EmailModule } from '@/modules/email/email.module';
+import { TenantSuspensionModule } from './tenant-suspension.module';
 import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
@@ -78,6 +78,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     OtpModule,
     EmailModule,
     AuthOauthModule,
+    TenantSuspensionModule,
   ],
   controllers: [
     AuthController,
@@ -109,7 +110,6 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
-    TenantSuspensionService,
     TenantContextGuard,
     TypeormApiKeyRepository,
     {
@@ -184,7 +184,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     PlatformAdminPolicy,
     TenantSettingsService,
     TenantContextGuard,
-    TenantSuspensionService,
+    TenantSuspensionModule,
     TypeOrmTenantRepository,
   ],
 })

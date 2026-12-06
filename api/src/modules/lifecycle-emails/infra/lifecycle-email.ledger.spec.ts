@@ -28,7 +28,7 @@ describe('LifecycleEmailLedger.countSince', () => {
     } as never);
     await ledger.countSince('tenant', new Date());
     expect(conditions).toContain(
-      "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt')",
+      "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt', 'nonpayment')",
     );
   });
 });

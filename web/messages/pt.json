@@ -1665,7 +1665,7 @@
     "renewal": {
       "upcoming": "Sua fatura de {amount} vence em {date} ({days, plural, one {amanhã} other {em # dias}}). O PDF também foi enviado por e-mail.",
       "today": "Sua fatura de {amount} vence hoje ({date}).",
-      "late": "Sua fatura de {amount} venceu em {date}. O plano continua funcionando até {until}; depois, sem pagamento, a conta volta ao plano gratuito.",
+      "late": "Sua fatura de {amount} venceu em {date}. O plano continua funcionando até {until}; depois, sem pagamento, o plano fica pausado.",
       "automaticCard": "Sua assinatura renova em {date}: {amount} serão cobrados no cartão cadastrado.",
       "automaticPix": "Sua assinatura renova em {date}: {amount} serão cobrados pelo Pix Automático.",
       "download": "Baixar fatura (PDF)",
@@ -1843,7 +1843,10 @@
     "suspendedBody": "O acesso a esta conta foi suspenso. Seus dados e notas continuam guardados. Fale com o suporte para reativá-la.",
     "suspendedEmail": "Enviar e-mail ao suporte",
     "suspendedWhatsapp": "Falar no WhatsApp",
-    "suspendedLogout": "Sair"
+    "suspendedLogout": "Sair",
+    "unpaidTitle": "Conta suspensa por falta de pagamento",
+    "unpaidBody": "A fatura do plano não foi paga e o acesso foi suspenso. Seus dados e notas continuam guardados. Pague na página de cobrança e a conta volta a funcionar assim que o pagamento for confirmado.",
+    "unpaidPay": "Pagar agora"
   },
   "CompanyForm": {
     "nfe": {
@@ -2646,7 +2649,8 @@
     "account_already_deleted": "Esta conta já foi excluída.",
     "deletion_confirmation_mismatch": "O e-mail digitado não confere com o da conta.",
     "cannot_delete_platform_admin": "A conta de um administrador da plataforma não pode ser excluída aqui.",
-    "active_subscription": "A conta tem assinatura no cartão que ainda renova. Cancele a assinatura antes de excluir."
+    "active_subscription": "A conta tem assinatura no cartão que ainda renova. Cancele a assinatura antes de excluir.",
+    "account_suspended_nonpayment": "Esta conta está suspensa por falta de pagamento. Pague na página de cobrança para reativá-la."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5399,7 +5403,7 @@
       "days": "Dias antes do vencimento",
       "daysHint": "Até 5 números separados por vírgula, como 7, 1. Use 0 para não avisar antes. Vazio volta ao padrão (7, 1).",
       "grace": "Tolerância depois do vencimento (dias)",
-      "graceHint": "De 0 a 30. Durante a tolerância o plano continua funcionando; depois, sem pagamento, a conta volta ao plano gratuito.",
+      "graceHint": "De 0 a 30. Durante a tolerância o plano continua funcionando; depois, sem pagamento, o plano fica pausado.",
       "howManual": "Pix na sua conta, Pix ou cartão avulsos (anual): a fatura vai com o valor e as instruções. No Pix na sua conta, o QR Code e o copia e cola já vêm prontos no PDF.",
       "howAutomatic": "Cartão (assinatura) e Pix Automático: só um aviso antes de cobrar, porque a cobrança é automática.",
       "howReceipt": "Pagamentos com cartão recebem o recibo da Stripe; os por Pix recebem o nosso, com PDF.",
@@ -5408,7 +5412,11 @@
       "saved": "Configuração das faturas salva.",
       "saveError": "Não foi possível salvar. Nada foi alterado. Tente de novo.",
       "daysInvalid": "Use até 5 números separados por vírgula, como 7, 1.",
-      "graceInvalid": "A tolerância vai de 0 a 30 dias."
+      "graceInvalid": "A tolerância vai de 0 a 30 dias.",
+      "suspend": "Suspender a conta depois de (dias)",
+      "suspendHint": "Dias depois da tolerância, sem pagamento, até suspender a conta. De 0 a 90; 0 nunca suspende. Padrão: 15.",
+      "suspendInvalid": "A suspensão vai de 0 a 90 dias.",
+      "howSuspend": "Sem pagamento depois da tolerância: um e-mail avisa que o plano está pausado, outro 3 dias antes da suspensão e um último quando a conta é suspensa. Suspensa, só a página de cobrança abre; assim que o pagamento é confirmado, a conta volta sozinha. Contas suspensas por você em Usuários não voltam com o pagamento."
     },
     "pixKey": {
       "title": "Pix na sua conta (chave Pix)",

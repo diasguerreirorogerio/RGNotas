@@ -1843,7 +1843,10 @@
     "suspendedBody": "Access to this account was suspended. Your data and invoices are still kept. Contact support to reactivate it.",
     "suspendedEmail": "Email support",
     "suspendedWhatsapp": "Chat on WhatsApp",
-    "suspendedLogout": "Sign out"
+    "suspendedLogout": "Sign out",
+    "unpaidTitle": "Account suspended for an unpaid plan",
+    "unpaidBody": "The plan's invoice was not paid and access was suspended. Your data and invoices are kept. Pay on the billing page and the account works again as soon as the payment is confirmed.",
+    "unpaidPay": "Pay now"
   },
   "CompanyForm": {
     "nfe": {
@@ -2646,7 +2649,8 @@
     "account_already_deleted": "This account was already deleted.",
     "deletion_confirmation_mismatch": "The e-mail typed does not match the account's.",
     "cannot_delete_platform_admin": "A platform admin account cannot be deleted here.",
-    "active_subscription": "The account has a card subscription that still renews. Cancel it before deleting."
+    "active_subscription": "The account has a card subscription that still renews. Cancel it before deleting.",
+    "account_suspended_nonpayment": "This account is suspended for an unpaid plan. Pay on the billing page to reactivate it."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5399,7 +5403,7 @@
       "days": "Days before the due date",
       "daysHint": "Up to 5 numbers separated by commas, such as 7, 1. Use 0 for no notice before. Empty goes back to the default (7, 1).",
       "grace": "Grace after the due date (days)",
-      "graceHint": "From 0 to 30. During the grace the plan keeps working; after it, without payment, the account goes back to the free plan.",
+      "graceHint": "From 0 to 30. During the grace the plan keeps working; after it, without payment, the plan is paused.",
       "howManual": "Pix to your account, one-off Pix or card (annual): the invoice carries the amount and the instructions. With Pix to your account, the QR Code and copy-and-paste code come ready in the PDF.",
       "howAutomatic": "Card (subscription) and Pix Automático: only one notice before the charge, since it is automatic.",
       "howReceipt": "Card payments get Stripe's receipt; Pix payments get ours, with a PDF.",
@@ -5408,7 +5412,11 @@
       "saved": "Invoice settings saved.",
       "saveError": "Could not save. Nothing changed. Try again.",
       "daysInvalid": "Use up to 5 numbers separated by commas, such as 7, 1.",
-      "graceInvalid": "The grace goes from 0 to 30 days."
+      "graceInvalid": "The grace goes from 0 to 30 days.",
+      "suspend": "Suspend the account after (days)",
+      "suspendHint": "Days after the grace, without payment, before the account is suspended. From 0 to 90; 0 never suspends. Default: 15.",
+      "suspendInvalid": "The suspension goes from 0 to 90 days.",
+      "howSuspend": "Unpaid after the grace: one e-mail says the plan is paused, another goes 3 days before the suspension and a last one when the account is suspended. While suspended only the billing page opens; once the payment is confirmed the account comes back by itself. Accounts you suspended in Users do not come back with a payment."
     },
     "pixKey": {
       "title": "Pix to your account (Pix key)",

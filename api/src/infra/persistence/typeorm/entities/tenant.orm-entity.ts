@@ -31,6 +31,15 @@ export class TenantOrmEntity {
   })
   suspendedReason!: string | null;
 
+  /** Who suspended it: the platform admin, or an unpaid plan (lifts by itself once paid). */
+  @Column({
+    name: 'suspension_kind',
+    type: 'varchar',
+    length: 16,
+    nullable: true,
+  })
+  suspensionKind!: 'admin' | 'nonpayment' | null;
+
   /** "Excluir conta (LGPD)": the account is closed for good (it stays suspended). */
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
   deletedAt!: Date | null;

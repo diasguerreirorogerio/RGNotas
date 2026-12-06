@@ -337,6 +337,10 @@ describe("suspended account", () => {
     fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_ACCOUNT_SUSPENDED", message: "suspended" }, 403));
     await expect(companies.list()).rejects.toMatchObject({ status: 403, code: "ERROR_ACCOUNT_SUSPENDED" });
     expect(listener).toHaveBeenCalledOnce();
+    expect(listener).toHaveBeenCalledWith("admin");
+    fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_ACCOUNT_SUSPENDED_NONPAYMENT", message: "unpaid" }, 403));
+    await expect(companies.list()).rejects.toMatchObject({ status: 403 });
+    expect(listener).toHaveBeenLastCalledWith("nonpayment");
     unsubscribe();
   });
 });

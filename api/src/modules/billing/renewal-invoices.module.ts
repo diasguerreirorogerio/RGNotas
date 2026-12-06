@@ -6,10 +6,13 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
 import { BillingCoreModule } from './billing-core.module';
 import { BillingUsageModule } from './billing-usage.module';
 import { RenewalInvoiceService } from './application/renewal-invoice.service';
+import { NonpaymentService } from './application/nonpayment.service';
+import { TenantSuspensionModule } from '@/modules/auth/tenant-suspension.module';
 
 /**
  * Renewal invoices and Pix receipts with the PDF attached. The receipt listener runs wherever a
  * payment is confirmed (API and worker); the daily notices are scheduled by the worker only.
+ * The same for unpaid plans: reactivation after a payment runs anywhere, the daily pass in the worker.
  */
 @Module({
   imports: [
@@ -18,8 +21,9 @@ import { RenewalInvoiceService } from './application/renewal-invoice.service';
     EmailModule,
     LifecycleEmailsModule,
     PaymentSettingsModule,
+    TenantSuspensionModule,
   ],
-  providers: [PricingService, RenewalInvoiceService],
-  exports: [RenewalInvoiceService],
+  providers: [PricingService, RenewalInvoiceService, NonpaymentService],
+  exports: [RenewalInvoiceService, NonpaymentService, TenantSuspensionModule],
 })
 export class RenewalInvoicesModule {}

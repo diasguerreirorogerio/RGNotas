@@ -1151,6 +1151,41 @@ export function renewalInvoiceEmail(input: {
   return emailLayout(subject, blocks);
 }
 
+/** An unpaid plan after the grace: paused, a last warning, then the account suspended. */
+export function nonpaymentEmail(input: {
+  stage: 'paused' | 'warning' | 'suspended';
+  planName: string;
+  amount: string;
+  dueDate: string;
+  /** The day the account is (or was) suspended. */
+  suspendDate: string;
+  payUrl: string;
+}): RenderedEmail {
+  const subject =
+    input.stage === 'paused'
+      ? `Seu plano ${input.planName} está pausado por falta de pagamento`
+      : input.stage === 'warning'
+        ? `Sua conta será suspensa em ${input.suspendDate}`
+        : 'Sua conta foi suspensa por falta de pagamento';
+  const body =
+    input.stage === 'paused'
+      ? `O prazo para pagar a fatura terminou e a emissão de notas está pausada. Pague até ${input.suspendDate} para evitar a suspensão da conta.`
+      : input.stage === 'warning'
+        ? `A fatura do plano continua em aberto. Se não for paga até ${input.suspendDate}, a conta será suspensa: painel, API e integrações param até o pagamento.`
+        : 'A fatura do plano não foi paga e a conta foi suspensa: painel, API e integrações estão parados. Nada foi apagado. Assim que o pagamento for confirmado, a conta volta a funcionar sozinha.';
+  return emailLayout(subject, [
+    heading(subject),
+    details([
+      ['Plano', input.planName],
+      ['Valor', input.amount],
+      ['Vencimento', input.dueDate],
+    ]),
+    paragraph(body),
+    button(input.payUrl, 'Pagar agora'),
+    note('Se já pagou, desconsidere esta mensagem.'),
+  ]);
+}
+
 /** After a Pix payment of the plan (card payments get the receipt from the card processor). */
 export function paymentReceiptEmail(input: {
   planName: string;

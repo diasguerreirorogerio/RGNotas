@@ -18,7 +18,8 @@ function daysText(days: number[]): string {
 /**
  * Admin → Cobrança → Faturas de renovação: the e-mail with the invoice in PDF that each subscriber
  * gets before the due date (the days chosen here), on the day, the day after and on the last day of
- * the grace. The grace is how long a paid plan keeps working after the due date.
+ * the grace. The grace is how long a paid plan keeps working after the due date; still unpaid, the
+ * account is suspended some days later (0 = never) and comes back by itself once paid.
  */
 export function RenewalNoticesCard({ settings, onSettings }: { settings: PlatformPaymentSettings; onSettings: (next: PlatformPaymentSettings) => void }) {
   const t = useTranslations("PaymentSettings.renewalNotices");
@@ -27,24 +28,27 @@ export function RenewalNoticesCard({ settings, onSettings }: { settings: Platfor
   const [enabled, setEnabled] = useState(current.enabled);
   const [days, setDays] = useState(daysText(current.days));
   const [grace, setGrace] = useState(String(current.graceDays));
+  const [suspend, setSuspend] = useState(String(current.suspendDays));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const graceNumber = Number(grace);
   const graceValid = /^\d{1,2}$/.test(grace.trim()) && graceNumber >= 0 && graceNumber <= 30;
+  const suspendNumber = Number(suspend);
+  const suspendValid = /^\d{1,2}$/.test(suspend.trim()) && suspendNumber >= 0 && suspendNumber <= 90;
   const daysValid = days.trim() === "" || /^\d{1,2}(\s*,\s*\d{1,2}){0,4}$/.test(days.trim());
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!graceValid || !daysValid) {
-      setMessage({ kind: "error", text: !daysValid ? t("daysInvalid") : t("graceInvalid") });
+    if (!graceValid || !daysValid || !suspendValid) {
+      setMessage({ kind: "error", text: !daysValid ? t("daysInvalid") : !graceValid ? t("graceInvalid") : t("suspendInvalid") });
       return;
     }
     setSaving(true); setMessage(null);
     try {
-      const next = await platformAdmin.savePaymentSettings({ renewalNoticesEnabled: enabled, renewalNoticeDays: days.trim(), paymentGraceDays: graceNumber });
+      const next = await platformAdmin.savePaymentSettings({ renewalNoticesEnabled: enabled, renewalNoticeDays: days.trim(), paymentGraceDays: graceNumber, nonpaymentSuspendDays: suspendNumber });
       onSettings(next);
-      setDays(daysText(next.renewalNotices.days)); setGrace(String(next.renewalNotices.graceDays));
+      setDays(daysText(next.renewalNotices.days)); setGrace(String(next.renewalNotices.graceDays)); setSuspend(String(next.renewalNotices.suspendDays));
       setMessage({ kind: "ok", text: t("saved") });
     } catch (cause) {
       setMessage({ kind: "error", text: apiError(cause, t("saveError")) });
@@ -72,10 +76,14 @@ export function RenewalNoticesCard({ settings, onSettings }: { settings: Platfor
           <Field label={t("grace")} hint={t("graceHint")}>
             {(control) => <Input {...control} inputMode="numeric" autoComplete="off" maxLength={2} value={grace} onChange={(event) => setGrace(event.target.value)} />}
           </Field>
+          <Field label={t("suspend")} hint={t("suspendHint")}>
+            {(control) => <Input {...control} inputMode="numeric" autoComplete="off" maxLength={2} value={suspend} onChange={(event) => setSuspend(event.target.value)} />}
+          </Field>
         </div>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-text-3">
           <li>{t("howManual")}</li>
           <li>{t("howAutomatic")}</li>
+          <li>{t("howSuspend")}</li>
           <li>{t("howReceipt")}</li>
           <li>{t("howIssuer")}</li>
         </ul>

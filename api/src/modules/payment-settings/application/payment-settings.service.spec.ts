@@ -162,6 +162,7 @@ describe('PaymentSettingsService', () => {
       enabled: true,
       days: [7, 1],
       graceDays: 7,
+      suspendDays: 15,
     });
     expect(service.savedDisplayName()).toBeNull();
     await service.save(
@@ -169,6 +170,7 @@ describe('PaymentSettingsService', () => {
         renewalNoticesEnabled: false,
         renewalNoticeDays: '1, 10,3,3',
         paymentGraceDays: 3,
+        nonpaymentSuspendDays: 0,
       },
       'admin@example.com',
     );
@@ -177,6 +179,7 @@ describe('PaymentSettingsService', () => {
       enabled: false,
       days: [10, 3, 1],
       graceDays: 3,
+      suspendDays: 0,
     });
     expect(service.view().renewalNotices.graceDays).toBe(3);
     expect(paymentGraceDays()).toBe(3);
