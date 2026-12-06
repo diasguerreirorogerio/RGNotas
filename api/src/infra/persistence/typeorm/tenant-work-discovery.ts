@@ -35,6 +35,7 @@ export type TenantWork =
   | 'plan-expiry'
   | 'plan-grant-ending'
   | 'renewal-notices'
+  | 'nonpayment'
   | 'billing-reconciliation'
   | 'accountant-package'
   | 'account-audit-retention'
@@ -214,6 +215,13 @@ export class TenantWorkDiscovery {
               from: new Date(now.getTime() - 31 * 86_400_000),
               to: new Date(now.getTime() + 61 * 86_400_000),
             },
+          );
+        else if (kind === 'nonpayment')
+          // Paid plans past their due date, not set to end; older than the longest grace plus
+          // the longest wait and the catch-up window are left alone.
+          query.where(
+            "work.stripe_status IN ('active','past_due') AND NOT work.cancel_at_period_end AND work.paid_until <= :now AND work.paid_until > :from",
+            { now, from: new Date(now.getTime() - 130 * 86_400_000) },
           );
         else query.where('work.stripe_customer_id IS NOT NULL');
       }

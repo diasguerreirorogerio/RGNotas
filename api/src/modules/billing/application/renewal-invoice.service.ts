@@ -47,7 +47,7 @@ const DEFAULT_APP_URL = 'https://rgnotas.rgconnect.tech/app';
 const RECEIPT_WAITS_MS = [0, 2_000, 10_000];
 
 /** The plan as it stands, with what the next invoice charges. */
-interface RenewalContext {
+export interface RenewalContext {
   planSlug: PlanSlug;
   planName: string;
   cycle: BillingCycle;
@@ -280,10 +280,8 @@ export class RenewalInvoiceService {
     }
   }
 
-  private async context(
-    tenantId: string,
-    now: Date,
-  ): Promise<RenewalContext | null> {
+  /** Null when there is no paid plan to renew (free, granted, self-hosted, not subscribed). */
+  async context(tenantId: string, now: Date): Promise<RenewalContext | null> {
     const { plan, billing } = await this.billing.current(tenantId, now);
     if (
       !billing?.paidUntil ||
@@ -459,7 +457,8 @@ export class RenewalInvoiceService {
     return this.settings.savedDisplayName()?.trim() || 'Assinatura';
   }
 
-  private billingUrl(): string {
+  /** The billing page, where the plan is paid. */
+  billingUrl(): string {
     const base = (this.config.get<string>('APP_URL') ?? DEFAULT_APP_URL)
       .replace(/\/+$/, '')
       .replace(/\/app$/, '');

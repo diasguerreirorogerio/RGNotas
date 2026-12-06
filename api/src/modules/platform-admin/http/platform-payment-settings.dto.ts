@@ -113,6 +113,13 @@ export class PlatformPaymentSettingsDto {
   @Min(0)
   @Max(30)
   paymentGraceDays?: number;
+
+  /** Days after the grace before an unpaid account is suspended; 0 = never. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(90)
+  nonpaymentSuspendDays?: number;
 }
 
 export class PixKeyPaymentParams {

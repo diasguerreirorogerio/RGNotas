@@ -28,7 +28,7 @@ describe('McpAuthGuard', () => {
       authService as never,
       urls as never,
       {
-        isSuspended: () => false,
+        kindOf: () => null,
       } as never,
     );
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
@@ -43,7 +43,7 @@ describe('McpAuthGuard', () => {
       authService as never,
       urls as never,
       {
-        isSuspended: (id: string) => id === 'tenant-1',
+        kindOf: (id: string) => (id === 'tenant-1' ? 'admin' : null),
       } as never,
     );
     const error = await guard
@@ -54,5 +54,19 @@ describe('McpAuthGuard', () => {
       code: 'ACCOUNT_SUSPENDED',
     });
     expect(request.authContext).toBeUndefined();
+  });
+
+  it('tells an account suspended for an unpaid plan to pay', async () => {
+    const guard = new McpAuthGuard(
+      authService as never,
+      urls as never,
+      { kindOf: () => 'nonpayment' } as never,
+    );
+    const error = await guard
+      .canActivate(contextFor({ headers: { authorization: 'Bearer token' } }))
+      .catch((caught: unknown) => caught);
+    expect((error as ForbiddenException).getResponse()).toMatchObject({
+      code: 'ACCOUNT_SUSPENDED_NONPAYMENT',
+    });
   });
 });

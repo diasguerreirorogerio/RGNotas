@@ -16,6 +16,7 @@ import {
   type StoredPaymentSettings,
 } from '../domain/payment-settings';
 import {
+  DEFAULT_NONPAYMENT_SUSPEND_DAYS,
   DEFAULT_PAYMENT_GRACE_DAYS,
   setPaymentGraceDays,
 } from '@/modules/billing/domain/billing-policy';
@@ -54,6 +55,8 @@ export interface RenewalNoticeConfig {
   /** Days before the due date, largest first; empty = only on the due date and after it. */
   days: number[];
   graceDays: number;
+  /** Days after the grace before an unpaid account is suspended; 0 = never. */
+  suspendDays: number;
 }
 
 export type SecretSource = 'panel' | 'env' | 'none';
@@ -108,6 +111,7 @@ export type PaymentSettingsInput = {
   /** "7,1"; an empty string goes back to the default. */
   renewalNoticeDays?: string;
   paymentGraceDays?: number;
+  nonpaymentSuspendDays?: number;
 };
 
 /** What a static Pix QR needs; `ready` only when it is switched on and complete. */
@@ -245,6 +249,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
   renewalNoticeConfig(): RenewalNoticeConfig {
     const s = this.stored;
     const grace = s.paymentGraceDays;
+    const suspend = s.nonpaymentSuspendDays;
     return {
       enabled: s.renewalNoticesEnabled ?? true,
       days: parseNoticeDays(s.renewalNoticeDays),
@@ -252,6 +257,10 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         grace !== null && grace >= 0 && grace <= 30
           ? grace
           : DEFAULT_PAYMENT_GRACE_DAYS,
+      suspendDays:
+        suspend !== null && suspend >= 0 && suspend <= 90
+          ? suspend
+          : DEFAULT_NONPAYMENT_SUSPEND_DAYS,
     };
   }
 
@@ -347,6 +356,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         renewalNoticesEnabled: input.renewalNoticesEnabled,
         renewalNoticeDays: noticeDaysToStore(input.renewalNoticeDays),
         paymentGraceDays: input.paymentGraceDays,
+        nonpaymentSuspendDays: input.nonpaymentSuspendDays,
       },
       updatedByEmail,
     );

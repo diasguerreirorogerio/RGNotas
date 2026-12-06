@@ -9,7 +9,8 @@ export type LifecycleEmailKind =
   | 'payment-pending'
   | 'weekly-summary'
   | 'renewal-invoice'
-  | 'payment-receipt';
+  | 'payment-receipt'
+  | 'nonpayment';
 
 /** What was already sent to each workspace: the unique key makes a second send impossible. */
 @Injectable()
@@ -63,7 +64,7 @@ export class LifecycleEmailLedger {
           since,
         })
         .andWhere(
-          "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt')",
+          "sent.kind NOT IN ('weekly-summary', 'renewal-invoice', 'payment-receipt', 'nonpayment')",
         )
         .getCount(),
     );

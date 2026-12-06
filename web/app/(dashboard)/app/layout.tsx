@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
-import { onAccountSuspended, onMaintenance } from "@/lib/api";
+import { onAccountSuspended, onMaintenance, type SuspensionKind } from "@/lib/api";
 import { shouldResumeInvite } from "@/lib/invite-token";
 import { useCompleteRegistration } from "@/lib/use-complete-registration";
 import { Sidebar } from "@/components/dashboard/sidebar";
@@ -85,9 +85,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // The account was suspended by the platform team: every page shows why instead of failing.
   // Tied to the workspace it happened in, so switching to another one clears it.
-  const [suspendedIn, setSuspendedIn] = useState<string | null>(null);
-  useEffect(() => onAccountSuspended(() => setSuspendedIn(tenantId)), [tenantId]);
-  const suspended = suspendedIn !== null && suspendedIn === tenantId;
+  // Suspended for an unpaid plan, the billing page still opens so the plan can be paid, and the
+  // answer only holds for the page that got it: after paying, the next page asks again.
+  const [suspendedIn, setSuspendedIn] = useState<{ tenantId: string | null; kind: SuspensionKind; path: string } | null>(null);
+  useEffect(() => onAccountSuspended((kind) => setSuspendedIn({ tenantId, kind, path: pathname })), [tenantId, pathname]);
+  const suspension = suspendedIn !== null && suspendedIn.tenantId === tenantId && (suspendedIn.kind === "admin" || suspendedIn.path === pathname) ? suspendedIn.kind : null;
+  const suspended = suspension === "admin" || (suspension === "nonpayment" && !/^\/app\/billing(\/|$)/.test(pathname));
 
   // Maintenance mode (Admin → Comunicação): the platform admin keeps working to turn it off.
   const [maintenance, setMaintenance] = useState<{ message: string | null } | null>(null);
@@ -160,7 +163,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <PlatformBanner onMaintenance={(message) => setMaintenance({ message })} />
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{inMaintenance ? <MaintenanceScreen message={maintenance.message} onRetry={() => window.location.reload()} /> : suspended ? <AccountSuspended /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{inMaintenance ? <MaintenanceScreen message={maintenance.message} onRetry={() => window.location.reload()} /> : suspended ? <AccountSuspended kind={suspension ?? "admin"} /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>

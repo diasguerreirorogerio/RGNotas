@@ -107,7 +107,7 @@ export interface PlatformPaymentSettings {
   /** Static Pix on the admin's own key (Nubank or any bank). `ready`: on and complete, customers see it. */
   pixKey: { enabled: boolean; ready: boolean; key: string | null; name: string | null; city: string | null };
   /** Renewal invoice e-mails: days before the due date (largest first) and the grace after it. */
-  renewalNotices: { enabled: boolean; days: number[]; graceDays: number };
+  renewalNotices: { enabled: boolean; days: number[]; graceDays: number; suspendDays: number };
   checkoutDisplayName: string;
   updatedAt: string | null; updatedByEmail: string | null;
   webhookUrls: { stripe: string | null; woovi: string | null };
@@ -118,7 +118,7 @@ export interface PaymentSettingsBody {
   wooviEnabled?: boolean; wooviAppId?: string; wooviWebhookToken?: string; checkoutDisplayName?: string;
   pixKeyEnabled?: boolean; pixKey?: string; pixKeyName?: string; pixKeyCity?: string;
   /** "7,1"; "0" = no notice before the due date; empty = default. */
-  renewalNoticesEnabled?: boolean; renewalNoticeDays?: string; paymentGraceDays?: number;
+  renewalNoticesEnabled?: boolean; renewalNoticeDays?: string; paymentGraceDays?: number; nonpaymentSuspendDays?: number;
 }
 /** A static Pix to the admin's key. Mirrors `PlatformPixKeyPayment` of the API contract. */
 export interface PlatformPixKeyPayment {

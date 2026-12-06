@@ -67,9 +67,13 @@ let csrfGeneration = 0;
 let csrfRefresh: Promise<void> | null = null;
 const unauthorizedListeners = new Set<() => void>();
 export function onUnauthorized(listener: () => void) { unauthorizedListeners.add(listener); return () => { unauthorizedListeners.delete(listener); }; }
-const suspendedListeners = new Set<() => void>();
-/** The platform team suspended the account: every call but the session answers ACCOUNT_SUSPENDED. */
-export function onAccountSuspended(listener: () => void) { suspendedListeners.add(listener); return () => { suspendedListeners.delete(listener); }; }
+export type SuspensionKind = "admin" | "nonpayment";
+const suspendedListeners = new Set<(kind: SuspensionKind) => void>();
+/**
+ * The account is suspended: by the platform team (every call but the session answers ACCOUNT_SUSPENDED)
+ * or for an unpaid plan (ACCOUNT_SUSPENDED_NONPAYMENT; billing and plans still answer, so it can pay).
+ */
+export function onAccountSuspended(listener: (kind: SuspensionKind) => void) { suspendedListeners.add(listener); return () => { suspendedListeners.delete(listener); }; }
 const maintenanceListeners = new Set<(message: string | null) => void>();
 /** The platform is in maintenance mode: signed-in calls answer 503 MAINTENANCE with the team's message. */
 export function onMaintenance(listener: (message: string | null) => void) { maintenanceListeners.add(listener); return () => { maintenanceListeners.delete(listener); }; }
@@ -108,7 +112,10 @@ async function responseError(response: Response, publicRequest: boolean, generat
     if (response.status === 401 && !publicRequest) invalidateSession();
     if (response.status === 403 && typeof body?.message === "string" && /CSRF token/i.test(body.message)) setCsrfToken(null);
   }
-  if (response.status === 403 && typeof body?.code === "string" && /^(ERROR_)?ACCOUNT_SUSPENDED$/i.test(body.code)) for (const listener of suspendedListeners) listener();
+  if (response.status === 403 && typeof body?.code === "string" && /^(ERROR_)?ACCOUNT_SUSPENDED(_NONPAYMENT)?$/i.test(body.code)) {
+    const kind: SuspensionKind = /NONPAYMENT$/i.test(body.code) ? "nonpayment" : "admin";
+    for (const listener of suspendedListeners) listener(kind);
+  }
   if (response.status === 503 && typeof body?.code === "string" && /^(ERROR_)?MAINTENANCE$/i.test(body.code)) for (const listener of maintenanceListeners) listener(typeof body.message === "string" ? body.message : null);
   const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status})`;
   if (body?.code === "proxy_route_unavailable") reportRouteUnavailable(response.url);

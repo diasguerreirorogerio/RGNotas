@@ -127,7 +127,8 @@ describePostgres('PlatformBillingHealthReadRepository (PostgreSQL)', () => {
     for (const [tenant, until] of [
       [tenantA, new Date(now.getTime() + 3 * DAY)],
       [tenantB, ago(2 * DAY)],
-      [tenantC, new Date(now.getTime() + 20 * DAY)],
+      // Far from both the fixed `now` and the real clock (the daily notice reads the real one).
+      [tenantC, new Date(Math.max(now.getTime(), Date.now()) + 20 * DAY)],
     ] as const)
       await admin.query(
         `INSERT INTO ${table('tenant_billing')} (tenant_id,complimentary_since,complimentary_until) VALUES ($1,$2,$3)`,

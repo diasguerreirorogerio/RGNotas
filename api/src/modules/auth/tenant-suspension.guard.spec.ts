@@ -14,8 +14,11 @@ function contextFor(request: object, isPublic = false): ExecutionContext {
 }
 
 describe('TenantSuspensionGuard', () => {
-  const suspended = new Set(['t-suspended']);
-  const suspensions = { isSuspended: (id: string) => suspended.has(id) };
+  const suspended = new Map([
+    ['t-suspended', 'admin'],
+    ['t-unpaid', 'nonpayment'],
+  ]);
+  const suspensions = { kindOf: (id: string) => suspended.get(id) ?? null };
   const policy = {
     resolve: jest.fn(async (id: string) => ({
       isAdmin: id === 'platform-admin',
@@ -76,5 +79,45 @@ describe('TenantSuspensionGuard', () => {
     await expect(
       guard.canActivate(contextFor(member('t-suspended'), true)),
     ).resolves.toBe(true);
+  });
+
+  it('lets an account suspended for an unpaid plan reach only billing and plans', async () => {
+    for (const path of [
+      '/v1/billing/plan',
+      '/v1/billing',
+      '/v1/plans',
+      '/v1/plans?x=1',
+    ])
+      await expect(
+        guard.canActivate(
+          contextFor({ ...member('t-unpaid'), originalUrl: path }),
+        ),
+      ).resolves.toBe(true);
+    const error = await guard
+      .canActivate(contextFor(member('t-unpaid')))
+      .catch((e: unknown) => e);
+    expect((error as ForbiddenException).getResponse()).toMatchObject({
+      code: 'ACCOUNT_SUSPENDED_NONPAYMENT',
+    });
+    const billingLike = await guard
+      .canActivate(
+        contextFor({ ...member('t-unpaid'), originalUrl: '/v1/billingx' }),
+      )
+      .catch((e: unknown) => e);
+    expect(billingLike).toBeInstanceOf(ForbiddenException);
+  });
+
+  it('keeps billing closed for an account the platform admin suspended', async () => {
+    const error = await guard
+      .canActivate(
+        contextFor({
+          ...member('t-suspended'),
+          originalUrl: '/v1/billing/plan',
+        }),
+      )
+      .catch((e: unknown) => e);
+    expect((error as ForbiddenException).getResponse()).toMatchObject({
+      code: 'ACCOUNT_SUSPENDED',
+    });
   });
 });

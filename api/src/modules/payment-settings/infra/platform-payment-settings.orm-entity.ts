@@ -60,6 +60,8 @@ export class PlatformPaymentSettingsOrmEntity {
   renewalNoticeDays!: string | null;
   @Column({ name: 'payment_grace_days', type: 'smallint', nullable: true })
   paymentGraceDays!: number | null;
+  @Column({ name: 'nonpayment_suspend_days', type: 'smallint', nullable: true })
+  nonpaymentSuspendDays!: number | null;
   @Column({
     name: 'deployment_mode',
     type: 'varchar',

@@ -63,7 +63,14 @@ export class McpAuthGuard implements CanActivate {
       throw error;
     }
     // A suspended account (Admin → Usuários) is blocked here too: /mcp skips the global guards.
-    if (this.suspensions?.isSuspended(payload.tenant_id))
+    const suspended = this.suspensions?.kindOf(payload.tenant_id);
+    if (suspended === 'nonpayment')
+      throw new ForbiddenException({
+        code: 'ACCOUNT_SUSPENDED_NONPAYMENT',
+        message:
+          'This account is suspended for an unpaid plan. Pay it on the billing page to reactivate it.',
+      });
+    if (suspended)
       throw new ForbiddenException({
         code: 'ACCOUNT_SUSPENDED',
         message: 'This account is suspended. Contact support to reactivate it.',

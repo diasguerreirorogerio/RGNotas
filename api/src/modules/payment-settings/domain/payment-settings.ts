@@ -19,6 +19,8 @@ export interface StoredPaymentSettings {
   renewalNoticesEnabled: boolean | null;
   renewalNoticeDays: string | null;
   paymentGraceDays: number | null;
+  /** Days after the grace before an unpaid account is suspended (15 when unset, 0 = never). */
+  nonpaymentSuspendDays: number | null;
   /** Instance mode chosen in the admin; null: DEPLOYMENT_MODE of the .env. Applies on restart. */
   deploymentMode: 'cloud' | 'self_hosted' | null;
   updatedAt: Date | null;
@@ -42,6 +44,7 @@ export const EMPTY_PAYMENT_SETTINGS: StoredPaymentSettings = {
   renewalNoticesEnabled: null,
   renewalNoticeDays: null,
   paymentGraceDays: null,
+  nonpaymentSuspendDays: null,
   deploymentMode: null,
   updatedAt: null,
   updatedByEmail: null,
