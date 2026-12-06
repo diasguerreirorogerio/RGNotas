@@ -93,7 +93,8 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e/NFC-e)",
-      "admin": "Admin"
+      "admin": "Admin",
+      "reports": "Relatórios"
     },
     "selfHosted": "Self-hosted",
     "account": "CONTA",
@@ -2650,7 +2651,8 @@
     "deletion_confirmation_mismatch": "O e-mail digitado não confere com o da conta.",
     "cannot_delete_platform_admin": "A conta de um administrador da plataforma não pode ser excluída aqui.",
     "active_subscription": "A conta tem assinatura no cartão que ainda renova. Cancele a assinatura antes de excluir.",
-    "account_suspended_nonpayment": "Esta conta está suspensa por falta de pagamento. Pague na página de cobrança para reativá-la."
+    "account_suspended_nonpayment": "Esta conta está suspensa por falta de pagamento. Pague na página de cobrança para reativá-la.",
+    "report_period_invalid": "Escolha um período válido, de até 2 anos."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5726,5 +5728,72 @@
     "viewing": "Você está vendo esta conta como o cliente, só para leitura, até as {until}.",
     "reason": "Motivo: {reason}",
     "exit": "Sair do modo cliente"
+  },
+  "Reports": {
+    "title": "Relatórios",
+    "subtitle": "Quanto você faturou com as notas emitidas: por mês, por cliente e por serviço ou produto. Só entram notas autorizadas; as canceladas ficam de fora.",
+    "loading": "Carregando relatório",
+    "loadFailed": "Não foi possível carregar o relatório. Tente de novo.",
+    "downloadCsv": "Baixar CSV",
+    "downloadXlsx": "Baixar Excel",
+    "filter": {
+      "period": "Período",
+      "company": "Empresa",
+      "allCompanies": "Todas as empresas",
+      "type": "Tipo de nota",
+      "allTypes": "Todas",
+      "from": "De",
+      "to": "Até"
+    },
+    "preset": {
+      "thisMonth": "Este mês",
+      "lastMonth": "Mês passado",
+      "last12Months": "Últimos 12 meses",
+      "thisYear": "Este ano",
+      "lastYear": "Ano passado",
+      "custom": "Personalizado"
+    },
+    "range": "De {from} a {to}",
+    "rangeInvalid": "Escolha uma data inicial antes da final (até 2 anos).",
+    "noteLive": "Ambiente real. As datas seguem o horário de Brasília, pela data de emissão.",
+    "noteTest": "Ambiente de teste: os valores são das notas de teste. Troque para o ambiente real no topo do painel para ver o faturamento de verdade.",
+    "emptyTitle": "Nenhuma nota autorizada no período",
+    "emptyBody": "Mude o período, a empresa ou o tipo de nota.",
+    "total": "Total faturado",
+    "notes": "Notas",
+    "average": "Valor médio por nota",
+    "truncated": "Há mais de 1.000 clientes ou itens no período: aparecem os 1.000 de maior valor. Diminua o período para ver todos.",
+    "tabs": "Visões do relatório",
+    "tab": {
+      "byMonth": "Por mês",
+      "byCustomer": "Por cliente",
+      "byItem": "Por serviço/produto"
+    },
+    "file": {
+      "byMonth": "por-mes",
+      "byCustomer": "por-cliente",
+      "byItem": "por-item"
+    },
+    "col": {
+      "month": "Mês",
+      "customer": "Cliente",
+      "taxId": "CPF/CNPJ",
+      "kind": "Tipo",
+      "code": "Código",
+      "description": "Descrição",
+      "quantity": "Quantidade",
+      "notes": "Notas",
+      "amount": "Valor (R$)"
+    },
+    "kind": {
+      "service": "Serviço",
+      "product": "Produto"
+    },
+    "type": {
+      "nfse": "NFS-e",
+      "nfe": "NF-e",
+      "nfce": "NFC-e"
+    },
+    "anonymous": "Consumidor não identificado"
   }
 }

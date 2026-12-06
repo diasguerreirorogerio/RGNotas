@@ -93,7 +93,8 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e/NFC-e)",
-      "admin": "Admin"
+      "admin": "Admin",
+      "reports": "Reports"
     },
     "selfHosted": "Self-hosted",
     "account": "ACCOUNT",
@@ -2650,7 +2651,8 @@
     "deletion_confirmation_mismatch": "The e-mail typed does not match the account's.",
     "cannot_delete_platform_admin": "A platform admin account cannot be deleted here.",
     "active_subscription": "The account has a card subscription that still renews. Cancel it before deleting.",
-    "account_suspended_nonpayment": "This account is suspended for an unpaid plan. Pay on the billing page to reactivate it."
+    "account_suspended_nonpayment": "This account is suspended for an unpaid plan. Pay on the billing page to reactivate it.",
+    "report_period_invalid": "Pick a valid period of up to 2 years."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5726,5 +5728,72 @@
     "viewing": "You are viewing this account as the customer, read-only, until {until}.",
     "reason": "Reason: {reason}",
     "exit": "Leave customer view"
+  },
+  "Reports": {
+    "title": "Reports",
+    "subtitle": "How much you billed with the notes you issued: by month, by customer and by service or product. Only authorized notes count; cancelled ones are left out.",
+    "loading": "Loading report",
+    "loadFailed": "Could not load the report. Try again.",
+    "downloadCsv": "Download CSV",
+    "downloadXlsx": "Download Excel",
+    "filter": {
+      "period": "Period",
+      "company": "Company",
+      "allCompanies": "All companies",
+      "type": "Note type",
+      "allTypes": "All",
+      "from": "From",
+      "to": "To"
+    },
+    "preset": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "last12Months": "Last 12 months",
+      "thisYear": "This year",
+      "lastYear": "Last year",
+      "custom": "Custom"
+    },
+    "range": "From {from} to {to}",
+    "rangeInvalid": "Pick a start date before the end date (up to 2 years).",
+    "noteLive": "Live environment. Dates follow Brasília time, by issue date.",
+    "noteTest": "Test environment: the amounts are from test notes. Switch to the live environment at the top of the dashboard to see your real revenue.",
+    "emptyTitle": "No authorized notes in the period",
+    "emptyBody": "Change the period, the company or the note type.",
+    "total": "Total billed",
+    "notes": "Notes",
+    "average": "Average per note",
+    "truncated": "There are more than 1,000 customers or items in the period: the 1,000 largest are shown. Shorten the period to see all of them.",
+    "tabs": "Report views",
+    "tab": {
+      "byMonth": "By month",
+      "byCustomer": "By customer",
+      "byItem": "By service/product"
+    },
+    "file": {
+      "byMonth": "by-month",
+      "byCustomer": "by-customer",
+      "byItem": "by-item"
+    },
+    "col": {
+      "month": "Month",
+      "customer": "Customer",
+      "taxId": "Tax ID",
+      "kind": "Kind",
+      "code": "Code",
+      "description": "Description",
+      "quantity": "Quantity",
+      "notes": "Notes",
+      "amount": "Amount (R$)"
+    },
+    "kind": {
+      "service": "Service",
+      "product": "Product"
+    },
+    "type": {
+      "nfse": "NFS-e",
+      "nfe": "NF-e",
+      "nfce": "NFC-e"
+    },
+    "anonymous": "Unidentified consumer"
   }
 }
