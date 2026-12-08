@@ -53,7 +53,7 @@ describe('platform-admin invariants (source scan)', () => {
     const method =
       /^ {2}(?!private\b|protected\b|constructor\b)(?:public\s+)?(?:async\s+)?(\w+)\s*\(/gm;
     const classes = readSources.filter((f) => /ReadRepository/.test(code(f)));
-    expect(classes.length).toBe(9);
+    expect(classes.length).toBe(10);
     for (const file of classes) {
       const text = code(file).split('\nexport class ')[1] ?? '';
       const names = [...text.matchAll(method)].map((m) => m[1]);
@@ -76,6 +76,7 @@ describe('platform-admin invariants (source scan)', () => {
     expect(offenders.map(rel)).toEqual([]);
     const writers = new Set([
       'platform-credit-grant.service.ts',
+      'platform-nonpayment.service.ts',
       'platform-plan-grant.service.ts',
     ]);
     const tenantWriters = adminSources.filter(
@@ -95,6 +96,7 @@ describe('platform-admin invariants (source scan)', () => {
     expect(users).toEqual([
       'infra/persistence/typeorm/tenant-context.storage.ts',
       'modules/platform-admin/application/platform-credit-grant.service.ts',
+      'modules/platform-admin/application/platform-nonpayment.service.ts',
       'modules/platform-admin/application/platform-plan-grant.service.ts',
     ]);
   });
@@ -162,6 +164,7 @@ describe('route table invariant', () => {
       'PlatformContingencyController',
       'PlatformCouponsController',
       'PlatformCreditGrantController',
+      'PlatformNonpaymentController',
       'PlatformOverviewController',
       'PlatformPaymentSettingsController',
       'PlatformPlanGrantController',

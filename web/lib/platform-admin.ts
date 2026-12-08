@@ -73,7 +73,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -147,6 +147,18 @@ export interface WooviCheckResult {
 /** A paid plan of the catalog (Admin → Planos). */
 export type PlanGrantSlug = string;
 export interface PlanGrantResult { tenantId: string; plan: string; until: string | null; complimentary: boolean }
+/** Where an unpaid plan stands (Admin → Inadimplência). */
+export type PlatformNonpaymentStage = "grace" | "paused" | "warning" | "on_hold" | "suspended" | "overdue";
+export interface PlatformNonpaymentAccount {
+  tenantId: string; userId: string; email: string | null; plan: string | null; planName: string | null;
+  paidUntil: string | null; daysLate: number; stage: PlatformNonpaymentStage;
+  /** YYYY-MM-DD (São Paulo). */
+  suspendDate: string | null; suspendedAt: string | null; holdUntil: string | null; amountCents: number | null;
+}
+export interface PlatformNonpayment { graceDays: number; suspendDays: number; accounts: PlatformNonpaymentAccount[]; totalAmountCents: number; truncated: boolean }
+/** Longest "dar mais dias" at once (the API refuses more). */
+export const NONPAYMENT_MAX_HOLD_DAYS = 60;
+
 export interface PlatformBillingHealth {
   stripe: { lastEventAt: string | null; events24h: number };
   woovi: { lastPaidAt: string | null; paid24h: number; stuckCharges: { tenantId: string; userId: string; email: string | null; amountCents: number; expiresAt: string }[] };
@@ -247,6 +259,13 @@ export const platformAdmin = {
   /** An internal note about the account (kept in the audit trail, never shown to it). */
   addAccountNote: async (tenantId: string, body: { body: string }) =>
     unwrap(await request<Envelope<PlatformAccountNote>>(`/platform/tenants/${idPath(tenantId)}/notes`, { method: "POST", body: JSON.stringify(body) })),
+  nonpayment: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformNonpayment>>("/platform/nonpayment", { signal })),
+  /** "Dar mais dias": no notice or suspension until then; a suspension for nonpayment is lifted. */
+  holdNonpayment: async (tenantId: string, body: { reason: string; days: number }) =>
+    unwrap(await request<Envelope<{ tenantId: string; holdUntil: string; reactivated: boolean }>>(`/platform/tenants/${idPath(tenantId)}/nonpayment/hold`, { method: "POST", body: JSON.stringify(body) })),
+  /** "Reenviar cobrança": the notice for where the account stands now (one per hour). */
+  resendNonpayment: async (tenantId: string, body: { reason: string }) =>
+    unwrap(await request<Envelope<{ tenantId: string; sent: true }>>(`/platform/tenants/${idPath(tenantId)}/nonpayment/resend`, { method: "POST", body: JSON.stringify(body) })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
   setDeploymentMode: async (mode: DeploymentMode) =>

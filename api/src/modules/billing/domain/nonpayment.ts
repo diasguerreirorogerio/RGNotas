@@ -29,21 +29,58 @@ export function addDays(day: string, days: number): string {
     .slice(0, 10);
 }
 
+/** The longest hold the platform admin can give at once. */
+export const NONPAYMENT_MAX_HOLD_DAYS = 60;
+
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return dayNumber(to) - dayNumber(from);
+}
+
+/**
+ * The day the account is suspended: `suspendDays` after the grace ends, or the end of the hold the
+ * platform admin gave ("dar mais dias") when that is later.
+ */
+export function nonpaymentSuspendDay(input: {
+  dueDay: string;
+  graceDays: number;
+  suspendDays: number;
+  holdDay?: string | null;
+}): string {
+  const planned = addDays(
+    addDays(input.dueDay, input.graceDays),
+    input.suspendDays,
+  );
+  const hold = activeHold(input.dueDay, input.holdDay);
+  return hold && hold > planned ? hold : planned;
+}
+
+/** A hold counts only for the bill it was given for: one that ended before the due day is old. */
+export function activeHold(
+  dueDay: string,
+  holdDay: string | null | undefined,
+): string | null {
+  return holdDay && holdDay > dueDay ? holdDay : null;
+}
+
 /**
  * What an unpaid plan is due today, if anything (days in São Paulo time). The grace ends on
  * `dueDay + graceDays` (the renewal invoice already said the day before was the last one); the
  * account is suspended `suspendDays` later. Each step catches up on the next day when a pass is
- * missed; the ledger keeps each e-mail to one.
+ * missed; the ledger keeps each e-mail to one. While a hold lasts nothing happens.
  */
 export function nonpaymentStage(input: {
   dueDay: string;
   today: string;
   graceDays: number;
   suspendDays: number;
+  holdDay?: string | null;
 }): NonpaymentStage | null {
   if (input.suspendDays <= 0) return null;
+  const hold = activeHold(input.dueDay, input.holdDay);
+  if (hold && input.today < hold) return null;
   const pausedDay = addDays(input.dueDay, input.graceDays);
-  const suspendDay = addDays(pausedDay, input.suspendDays);
+  const suspendDay = nonpaymentSuspendDay(input);
   const today = dayNumber(input.today);
   const suspendAt = dayNumber(suspendDay);
   if (today < dayNumber(pausedDay)) return null;

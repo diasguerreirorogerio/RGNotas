@@ -21,11 +21,20 @@ function setup(
     complimentaryUntil: null,
     ...overrides.billing,
   };
+  const saved: Record<string, unknown>[] = [];
   const billing = {
     current: jest.fn(async () => ({
       plan: { slug: overrides.plan ?? 'pro' },
       billing: overrides.billing === null ? null : billingRow,
     })),
+    billing: jest.fn(async () =>
+      overrides.billing === null ? null : billingRow,
+    ),
+    locked: jest.fn(async (_t: string, work: () => Promise<unknown>) => work()),
+    saveBilling: jest.fn(async (_t: string, patch: Record<string, unknown>) => {
+      saved.push(patch);
+      Object.assign(billingRow, patch);
+    }),
   };
   const context =
     overrides.context === null
@@ -85,7 +94,7 @@ function setup(
     email as never,
     ledger as never,
   );
-  return { service, suspensions, email, ledger };
+  return { service, suspensions, email, ledger, saved };
 }
 
 describe('NonpaymentService', () => {
@@ -188,5 +197,97 @@ describe('NonpaymentService', () => {
       service.process('t1', new Date('2026-03-08T20:00:00Z')),
     ).rejects.toThrow('queue down');
     expect(ledger.release).toHaveBeenCalled();
+  });
+
+  describe('hold ("dar mais dias")', () => {
+    it('stops the notices and the suspension until the hold ends', async () => {
+      const { service, suspensions, email, saved } = setup();
+      await expect(service.hold('t1', 10, NOW)).resolves.toEqual({
+        holdUntil: '2026-04-02',
+        reactivated: false,
+      });
+      expect(saved).toEqual([{ nonpaymentHoldUntil: '2026-04-02' }]);
+      await expect(service.process('t1', NOW)).resolves.toBe('nothing-due');
+      expect(suspensions.suspendForNonpayment).not.toHaveBeenCalled();
+      expect(email.enqueueNotice).not.toHaveBeenCalled();
+      await expect(
+        service.process('t1', new Date('2026-04-02T12:00:00Z')),
+      ).resolves.toBe('suspended');
+    });
+
+    it('adds to a hold that still lasts', async () => {
+      const { service } = setup({
+        billing: { nonpaymentHoldUntil: '2026-03-30' },
+      });
+      await expect(service.hold('t1', 5, NOW)).resolves.toMatchObject({
+        holdUntil: '2026-04-04',
+      });
+    });
+
+    it('lifts a suspension for nonpayment, never the admin one', async () => {
+      const suspended = setup({ kind: 'nonpayment' });
+      await expect(suspended.service.hold('t1', 7, NOW)).resolves.toEqual({
+        holdUntil: '2026-03-30',
+        reactivated: true,
+      });
+      const byAdmin = setup({ kind: 'admin' });
+      await expect(byAdmin.service.hold('t1', 7, NOW)).resolves.toMatchObject({
+        reactivated: false,
+      });
+      expect(byAdmin.suspensions.reactivateAfterPayment).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resend ("reenviar cobrança")', () => {
+    it('sends the notice for where the account stands, once an hour', async () => {
+      const { service, email } = setup();
+      const warnDay = new Date('2026-03-21T12:00:00Z');
+      await expect(service.resend('t1', warnDay)).resolves.toBe('sent');
+      expect(email.enqueueNotice.mock.calls[0]?.[1]).toEqual(
+        expect.objectContaining({ subject: expect.stringMatching(/suspens/i) }),
+      );
+      await expect(service.resend('t1', warnDay)).resolves.toBe(
+        'recently-sent',
+      );
+      await expect(
+        service.resend('t1', new Date('2026-03-21T13:05:00Z')),
+      ).resolves.toBe('sent');
+    });
+
+    it('also goes after the automatic notice of the same stage', async () => {
+      const { service, email } = setup();
+      const day = new Date('2026-03-10T12:00:00Z');
+      await expect(service.process('t1', day)).resolves.toBe('sent');
+      await expect(service.resend('t1', day)).resolves.toBe('sent');
+      expect(email.enqueueNotice).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends the suspended notice to a suspended account', async () => {
+      const { service, email } = setup({ kind: 'nonpayment' });
+      await expect(service.resend('t1', NOW)).resolves.toBe('sent');
+      expect(email.enqueueNotice.mock.calls[0]?.[1]).toEqual(
+        expect.objectContaining({
+          subject: 'Sua conta foi suspensa por falta de pagamento',
+        }),
+      );
+    });
+
+    it('refuses when nothing is owed, nobody gets it, or the suspension is off', async () => {
+      await expect(
+        setup({ context: null }).service.resend('t1', NOW),
+      ).resolves.toBe('nothing-due');
+      await expect(
+        setup({ billing: { cancelAtPeriodEnd: true } }).service.resend(
+          't1',
+          NOW,
+        ),
+      ).resolves.toBe('nothing-due');
+      await expect(
+        setup({ recipients: [] }).service.resend('t1', NOW),
+      ).resolves.toBe('no-recipient');
+      await expect(
+        setup({ suspendDays: 0 }).service.resend('t1', NOW),
+      ).resolves.toBe('off');
+    });
   });
 });

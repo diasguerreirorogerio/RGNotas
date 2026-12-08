@@ -13,7 +13,10 @@ import {
 } from '../domain/billing-policy';
 import {
   NONPAYMENT_SUSPENSION_REASON,
+  NONPAYMENT_WARNING_DAYS,
+  addDays,
   nonpaymentStage,
+  nonpaymentSuspendDay,
 } from '../domain/nonpayment';
 import {
   PLAN_PAYMENT_CONFIRMED,
@@ -37,6 +40,18 @@ export type NonpaymentResult =
   | 'no-recipient'
   | 'sent'
   | 'suspended';
+
+export type NonpaymentHoldResult = {
+  /** Last day of the hold (YYYY-MM-DD, São Paulo). */
+  holdUntil: string;
+  /** True when the account was suspended for nonpayment and got access back. */
+  reactivated: boolean;
+};
+
+export type NonpaymentResendResult = 'sent' | 'no-recipient' | 'nothing-due';
+
+/** "Reenviar cobrança": at most one manual resend per account in this many minutes. */
+export const NONPAYMENT_RESEND_MINUTES = 60;
 
 /**
  * Unpaid plans after the grace (Admin → Cobrança → "Suspender após"): an e-mail when the plan is
@@ -76,6 +91,7 @@ export class NonpaymentService {
       today: brtDay(now),
       graceDays: config.graceDays,
       suspendDays: config.suspendDays,
+      holdDay: billing.nonpaymentHoldUntil ?? null,
     });
     if (!stage) return 'nothing-due';
     if (stage.kind === 'suspend') {
@@ -140,6 +156,82 @@ export class NonpaymentService {
     return true;
   }
 
+  /**
+   * Admin → Inadimplência, "dar mais dias": nothing is sent or suspended until `days` after today
+   * (or after the hold already given, when later). An account suspended for nonpayment gets its
+   * access back right away; the platform admin's own suspension is never touched.
+   */
+  async hold(
+    tenantId: string,
+    days: number,
+    now = new Date(),
+  ): Promise<NonpaymentHoldResult> {
+    const today = brtDay(now);
+    const holdUntil = await this.billing.locked(tenantId, async () => {
+      const current = (await this.billing.billing(tenantId))
+        ?.nonpaymentHoldUntil;
+      const base = current && current > today ? current : today;
+      const until = addDays(base, days);
+      await this.billing.saveBilling(tenantId, { nonpaymentHoldUntil: until });
+      return until;
+    });
+    const reactivated =
+      this.suspensions.kindOf(tenantId) === 'nonpayment' &&
+      (await this.suspensions.reactivateAfterPayment(tenantId));
+    this.logger.log({
+      event: 'nonpayment_hold_given',
+      tenantId,
+      holdUntil,
+      reactivated,
+    });
+    return { holdUntil, reactivated };
+  }
+
+  /**
+   * Admin → Inadimplência, "reenviar cobrança": sends again the notice for where the account is
+   * now (plan paused, suspension near, or suspended), whatever was sent before. The ledger keeps
+   * it to one per account every hour, so a double click does not send two.
+   */
+  async resend(
+    tenantId: string,
+    now = new Date(),
+  ): Promise<NonpaymentResendResult | 'recently-sent' | 'off'> {
+    const config = this.settings.renewalNoticeConfig();
+    if (config.suspendDays <= 0) return 'off';
+    const context = await this.invoices.context(tenantId, now);
+    if (!context) return 'nothing-due';
+    const { billing } = await this.billing.current(tenantId, now);
+    if (!billing || billing.cancelAtPeriodEnd) return 'nothing-due';
+    if (hasPaidAccess(billing.stripeStatus, billing.paidUntil, now))
+      return 'nothing-due';
+    const dueDay = brtDay(context.paidUntil);
+    const suspendDay = nonpaymentSuspendDay({
+      dueDay,
+      graceDays: config.graceDays,
+      suspendDays: config.suspendDays,
+      holdDay: billing.nonpaymentHoldUntil ?? null,
+    });
+    const suspended = this.suspensions.kindOf(tenantId) === 'nonpayment';
+    const today = brtDay(now);
+    const stage: 'paused' | 'warning' | 'suspended' = suspended
+      ? 'suspended'
+      : addDays(suspendDay, -NONPAYMENT_WARNING_DAYS) <= today
+        ? 'warning'
+        : 'paused';
+    const slot = Math.floor(
+      now.getTime() / (NONPAYMENT_RESEND_MINUTES * 60_000),
+    );
+    const result = await this.notify(
+      tenantId,
+      context,
+      stage,
+      suspendDay,
+      `${dueDay}:manual:${slot}`,
+    );
+    if (result === 'already-sent') return 'recently-sent';
+    return result === 'no-recipient' ? 'no-recipient' : 'sent';
+  }
+
   @OnEvent(PLAN_PAYMENT_CONFIRMED)
   async onPlanPaymentConfirmed(
     event: PlanPaymentConfirmedEvent,
@@ -168,9 +260,9 @@ export class NonpaymentService {
     context: RenewalContext,
     stage: 'paused' | 'warning' | 'suspended',
     suspendDay: string,
+    period = `${brtDay(context.paidUntil)}:${stage}`,
   ): Promise<NonpaymentResult> {
     if (context.recipients.length === 0) return 'no-recipient';
-    const period = `${brtDay(context.paidUntil)}:${stage}`;
     if (!(await this.ledger.claim(tenantId, 'nonpayment', period)))
       return 'already-sent';
     try {

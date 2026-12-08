@@ -2652,7 +2652,11 @@
     "cannot_delete_platform_admin": "A platform admin account cannot be deleted here.",
     "active_subscription": "The account has a card subscription that still renews. Cancel it before deleting.",
     "account_suspended_nonpayment": "This account is suspended for an unpaid plan. Pay on the billing page to reactivate it.",
-    "report_period_invalid": "Pick a valid period of up to 2 years."
+    "report_period_invalid": "Pick a valid period of up to 2 years.",
+    "nonpayment_suspension_off": "The automatic suspension is off in Admin → Billing.",
+    "nonpayment_nothing_due": "This account owes nothing now.",
+    "nonpayment_no_recipient": "This account has no e-mail to receive the notice.",
+    "nonpayment_recently_sent": "A notice was already sent to this account in the last hour."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4612,7 +4616,8 @@
       "plans": "Plans",
       "coupons": "Coupons",
       "billing": "Billing",
-      "communication": "Communication"
+      "communication": "Communication",
+      "nonpayment": "Nonpayment"
     },
     "common": {
       "loadFailed": "Could not load. Try again.",
@@ -4826,7 +4831,9 @@
         "broadcast_sent": "E-mail to a group sent",
         "account_deleted": "Account deleted (LGPD)",
         "impersonation_started": "Started viewing as the customer",
-        "impersonation_ended": "Stopped viewing as the customer"
+        "impersonation_ended": "Stopped viewing as the customer",
+        "nonpayment_hold": "Gave more days (nonpayment)",
+        "nonpayment_resend": "Resent payment notice"
       },
       "success": "Done",
       "failure": "Failed"
@@ -4978,6 +4985,52 @@
       "confirm": "Delete the account for good",
       "open": "Delete account",
       "error": "The account could not be deleted."
+    },
+    "nonpayment": {
+      "title": "Nonpayment",
+      "description": "Accounts whose plan is past due and unpaid, and when the automatic suspension happens.",
+      "billingOff": "Billing is turned off in this installation.",
+      "accounts": "Accounts behind",
+      "openAmount": "Amount due",
+      "rule": "{grace}-day grace after the due date; the account is suspended {days} days later.",
+      "ruleOff": "{grace}-day grace after the due date; the automatic suspension is off (Admin → Billing).",
+      "empty": "No account is behind.",
+      "truncated": "Showing the 200 accounts with the oldest due date.",
+      "noEmail": "No e-mail",
+      "dueOn": "due {date}",
+      "daysLate": "{count, plural, =1 {# day late} other {# days late}}",
+      "suspendedOn": "Suspended on {date}",
+      "suspendsOn": "Suspension on {date}",
+      "heldUntil": "Extra time until {date}",
+      "noSuspension": "No automatic suspension",
+      "stage": {
+        "grace": "In grace",
+        "paused": "Plan paused",
+        "warning": "Suspension soon",
+        "on_hold": "Extra time",
+        "suspended": "Suspended",
+        "overdue": "Overdue"
+      },
+      "holdButton": "Give more days",
+      "resendButton": "Resend notice",
+      "holdTitle": "Give more days",
+      "holdDescription": "During these days {email} gets no notices and is not suspended. If already suspended for nonpayment, access comes back right away.",
+      "resendTitle": "Resend notice",
+      "resendDescription": "Sends {email} the notice for where the account stands now (plan paused, suspension soon or suspended) with the payment link.",
+      "days": "Days",
+      "daysHint": "From 1 to {max}, counted from today (or from the end of the extra time already given).",
+      "reason": "Reason",
+      "reasonHint": "Kept in the Admin history; the customer never sees it.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "holdSubmit": "Give the days",
+      "resendSubmit": "Resend",
+      "holdDone": "Extra time until {date}.",
+      "holdDoneReactivated": "Extra time until {date}. The account was reactivated.",
+      "resendDone": "Notice sent again to {email}.",
+      "errorReason": "Write a reason of 5 to 500 characters.",
+      "errorDays": "Choose from 1 to {max} days.",
+      "errorGeneric": "Could not finish. Try again."
     }
   },
   "IntegrationsPage": {

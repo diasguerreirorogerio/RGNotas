@@ -185,6 +185,51 @@ export type PlatformAttention = {
   }[];
 };
 
+/**
+ * Where an unpaid plan stands (Admin → Inadimplência): still in the grace, paused (the suspension
+ * comes on `suspendDate`), warned (it comes in a few days), given more days by the platform admin,
+ * suspended for nonpayment, or overdue without an automatic suspension (turned off, or the bill
+ * is older than the suspension window).
+ */
+export type PlatformNonpaymentStage =
+  'grace' | 'paused' | 'warning' | 'on_hold' | 'suspended' | 'overdue';
+
+export type PlatformNonpaymentAccount = {
+  tenantId: string;
+  userId: string;
+  email: string | null;
+  plan: string | null;
+  planName: string | null;
+  /** End of the paid period (the bill's due date). */
+  paidUntil: string | null;
+  daysLate: number;
+  stage: PlatformNonpaymentStage;
+  /** Day the account is (or would have been) suspended, YYYY-MM-DD in São Paulo. */
+  suspendDate: string | null;
+  suspendedAt: string | null;
+  /** Last day of the extra days the platform admin gave, YYYY-MM-DD. */
+  holdUntil: string | null;
+  /** The renewal amount, when the plan still has a bill to pay. */
+  amountCents: number | null;
+};
+
+export type PlatformNonpayment = {
+  graceDays: number;
+  /** 0: the automatic suspension is turned off. */
+  suspendDays: number;
+  accounts: PlatformNonpaymentAccount[];
+  totalAmountCents: number;
+  truncated: boolean;
+};
+
+export type PlatformNonpaymentHoldResult = {
+  tenantId: string;
+  holdUntil: string;
+  reactivated: boolean;
+};
+
+export type PlatformNonpaymentResendResult = { tenantId: string; sent: true };
+
 /** Admin → Cobrança health: payment notices arriving, stuck Pix charges and grants ending soon. */
 export type PlatformBillingHealth = {
   stripe: { lastEventAt: string | null; events24h: number };
@@ -265,6 +310,8 @@ export type PlatformAuditEvent = {
     | 'account_deleted'
     | 'impersonation_started'
     | 'impersonation_ended'
+    | 'nonpayment_hold'
+    | 'nonpayment_resend'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'
