@@ -5820,12 +5820,14 @@
     "tab": {
       "byMonth": "Por mês",
       "byCustomer": "Por cliente",
-      "byItem": "Por serviço/produto"
+      "byItem": "Por serviço/produto",
+      "taxes": "Impostos"
     },
     "file": {
       "byMonth": "por-mes",
       "byCustomer": "por-cliente",
-      "byItem": "por-item"
+      "byItem": "por-item",
+      "taxes": "impostos"
     },
     "col": {
       "month": "Mês",
@@ -5847,6 +5849,59 @@
       "nfe": "NF-e",
       "nfce": "NFC-e"
     },
-    "anonymous": "Consumidor não identificado"
+    "anonymous": "Consumidor não identificado",
+    "taxes": {
+      "tax": "Imposto",
+      "services": "Serviços (NFS-e)",
+      "products": "Produtos (NF-e e NFC-e)",
+      "iss": "ISS das notas",
+      "issWithheld": "ISS retido pelos clientes",
+      "issWithheldHint": "Descontado do que o cliente pagou; não entra no DAS.",
+      "federalWithheld": "Retenções federais",
+      "federalWithheldHint": "IRRF, PIS, COFINS, CSLL e INSS retidos pelos clientes.",
+      "withoutCalculation": "{count, plural, =1 {# NFS-e sem cálculo guardado (nota antiga) ficou fora destes valores.} other {# NFS-e sem cálculo guardado (notas antigas) ficaram fora destes valores.}}",
+      "approximateTaxes": "Valor aproximado dos tributos",
+      "approximateTaxesHint": "Impresso nas notas (Lei 12.741/2012, tabela IBPT).",
+      "simplesCredit": "Crédito de ICMS do Simples",
+      "simplesCreditHint": "Crédito dado aos clientes no CSOSN 101.",
+      "simplesTitle": "Estimativa do Simples Nacional (DAS)",
+      "unavailable": {
+        "company_required": "Escolha uma empresa no filtro para ver a estimativa do DAS: a faixa do Simples é calculada por empresa.",
+        "mei": "MEI paga um DAS de valor fixo por mês, que não depende do faturamento.",
+        "not_simples": "Esta empresa não está no Simples Nacional (veja o regime em Empresas)."
+      },
+      "serviceAnnex": "Anexo dos serviços",
+      "productAnnex": "Anexo das mercadorias",
+      "annex": {
+        "I": "Anexo I (comércio)",
+        "II": "Anexo II (indústria)",
+        "III": "Anexo III",
+        "IV": "Anexo IV",
+        "V": "Anexo V"
+      },
+      "estimate": "DAS estimado",
+      "serviceRate": "Alíquota efetiva dos serviços",
+      "productRate": "Alíquota efetiva das mercadorias",
+      "col": {
+        "month": "Mês",
+        "revenue": "Faturado no mês",
+        "rbt12": "Receita dos 12 meses (RBT12)",
+        "rate": "Alíquota efetiva",
+        "estimate": "DAS estimado"
+      },
+      "short": {
+        "service": "Serv.",
+        "product": "Merc."
+      },
+      "annualized": "Empresa com menos de 12 meses de notas aqui: a média dos meses que tem, vezes 12.",
+      "aboveCeiling": "A receita dos 12 meses passou do teto do Simples (R$ 4,8 milhões): confira com o seu contador.",
+      "disclaimer": "Estimativa feita só com as notas autorizadas emitidas aqui, mês a mês e com todas as notas da empresa. Não considera o ISS retido, o fator R, receitas isentas ou monofásicas, o sublimite estadual nem o que foi faturado fora. Confira o valor com o seu contador antes de pagar."
+    },
+    "compare": {
+      "vs": "vs. {value} no período anterior",
+      "none": "Sem notas no período anterior",
+      "period": "Comparado com {from} a {to}."
+    },
+    "chart": "Faturamento por mês"
   }
 }

@@ -23,7 +23,7 @@ export class ReportsController {
     summary:
       'Revenue of the authorized notes by month, customer and service/product',
     description:
-      'Only authorized notes (cancelled ones are left out), by issue date in America/Sao_Paulo, at most 731 days. NFS-e by service value, NF-e and NFC-e by vNF; each product line by its value less discount plus freight, insurance and other costs. Up to 1000 customers and 1000 services/products, largest first.',
+      'Only authorized notes (cancelled ones are left out), by issue date in America/Sao_Paulo, at most 731 days. NFS-e by service value, NF-e and NFC-e by vNF; each product line by its value less discount plus freight, insurance and other costs. Up to 1000 customers and 1000 services/products, largest first. Also the same totals for the period just before (whole months compare with whole months), the taxes on the notes (ISS, withholdings, approximate taxes, Simples credit) and, for one company in the Simples Nacional, an estimate of the DAS per month.',
   })
   revenue(
     @Query() query: RevenueReportQuery,
@@ -36,6 +36,8 @@ export class ReportsController {
         to: query.to,
         companyId: query.companyId ?? null,
         type: query.type ?? 'all',
+        serviceAnnex: query.serviceAnnex,
+        productAnnex: query.productAnnex,
       })
       .then(data);
   }

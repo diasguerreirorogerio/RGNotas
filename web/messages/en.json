@@ -5820,12 +5820,14 @@
     "tab": {
       "byMonth": "By month",
       "byCustomer": "By customer",
-      "byItem": "By service/product"
+      "byItem": "By service/product",
+      "taxes": "Taxes"
     },
     "file": {
       "byMonth": "by-month",
       "byCustomer": "by-customer",
-      "byItem": "by-item"
+      "byItem": "by-item",
+      "taxes": "taxes"
     },
     "col": {
       "month": "Month",
@@ -5847,6 +5849,59 @@
       "nfe": "NF-e",
       "nfce": "NFC-e"
     },
-    "anonymous": "Unidentified consumer"
+    "anonymous": "Unidentified consumer",
+    "taxes": {
+      "tax": "Tax",
+      "services": "Services (NFS-e)",
+      "products": "Goods (NF-e and NFC-e)",
+      "iss": "ISS on the notes",
+      "issWithheld": "ISS withheld by customers",
+      "issWithheldHint": "Taken from what the customer paid; not part of the DAS.",
+      "federalWithheld": "Federal withholdings",
+      "federalWithheldHint": "IRRF, PIS, COFINS, CSLL and INSS withheld by customers.",
+      "withoutCalculation": "{count, plural, =1 {# NFS-e without a stored calculation (an older note) is not in these amounts.} other {# NFS-e without a stored calculation (older notes) are not in these amounts.}}",
+      "approximateTaxes": "Approximate taxes",
+      "approximateTaxesHint": "Printed on the notes (Lei 12.741/2012, IBPT table).",
+      "simplesCredit": "Simples ICMS credit",
+      "simplesCreditHint": "Credit given to customers with CSOSN 101.",
+      "simplesTitle": "Simples Nacional estimate (DAS)",
+      "unavailable": {
+        "company_required": "Choose a company in the filter to see the DAS estimate: the Simples band is worked out per company.",
+        "mei": "A MEI pays a fixed DAS each month, whatever the revenue.",
+        "not_simples": "This company is not in the Simples Nacional (see its regime in Companies)."
+      },
+      "serviceAnnex": "Annex of the services",
+      "productAnnex": "Annex of the goods",
+      "annex": {
+        "I": "Annex I (commerce)",
+        "II": "Annex II (industry)",
+        "III": "Annex III",
+        "IV": "Annex IV",
+        "V": "Annex V"
+      },
+      "estimate": "Estimated DAS",
+      "serviceRate": "Effective rate of the services",
+      "productRate": "Effective rate of the goods",
+      "col": {
+        "month": "Month",
+        "revenue": "Invoiced in the month",
+        "rbt12": "12-month revenue (RBT12)",
+        "rate": "Effective rate",
+        "estimate": "Estimated DAS"
+      },
+      "short": {
+        "service": "Serv.",
+        "product": "Goods"
+      },
+      "annualized": "Company with fewer than 12 months of notes here: the average of its months, times 12.",
+      "aboveCeiling": "The 12-month revenue went over the Simples ceiling (R$ 4.8 million): check with your accountant.",
+      "disclaimer": "Estimate made only from the authorized notes issued here, month by month and with all the company's notes. It leaves out withheld ISS, the Fator R, exempt or single-phase revenue, the state sublimit and anything invoiced elsewhere. Check the amount with your accountant before paying."
+    },
+    "compare": {
+      "vs": "vs. {value} in the previous period",
+      "none": "No notes in the previous period",
+      "period": "Compared with {from} to {to}."
+    },
+    "chart": "Revenue by month"
   }
 }

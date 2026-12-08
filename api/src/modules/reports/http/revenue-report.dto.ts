@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import type { ReportTypeFilter } from '../domain/revenue-report';
+import {
+  PRODUCT_ANNEXES,
+  SERVICE_ANNEXES,
+  type ProductAnnex,
+  type ServiceAnnex,
+} from '../domain/simples-estimate';
 
 export class RevenueReportQuery {
   @ApiProperty({
@@ -25,4 +31,23 @@ export class RevenueReportQuery {
   @IsOptional()
   @IsIn(['all', 'nfse', 'nfe', 'nfce'])
   type?: ReportTypeFilter;
+
+  @ApiPropertyOptional({
+    enum: SERVICE_ANNEXES,
+    default: 'III',
+    description: 'Simples Nacional annex of the services (DAS estimate).',
+  })
+  @IsOptional()
+  @IsIn(SERVICE_ANNEXES)
+  serviceAnnex?: ServiceAnnex;
+
+  @ApiPropertyOptional({
+    enum: PRODUCT_ANNEXES,
+    default: 'I',
+    description:
+      'Simples Nacional annex of the goods: I commerce, II industry.',
+  })
+  @IsOptional()
+  @IsIn(PRODUCT_ANNEXES)
+  productAnnex?: ProductAnnex;
 }

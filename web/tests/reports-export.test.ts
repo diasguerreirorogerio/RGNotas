@@ -3,7 +3,7 @@ import { presetRange } from "@/lib/report-period";
 import { reportTables, tableCsv, type ReportLabels, type RevenueReport } from "@/lib/reports";
 import { buildXlsx, columnName } from "@/lib/xlsx";
 
-const labels = Object.fromEntries(["month", "customer", "taxId", "kind", "code", "description", "quantity", "notes", "amount", "service", "product", "anonymous", "nfse", "nfe", "nfce", "byMonth", "byCustomer", "byItem"].map((k) => [k, k])) as unknown as ReportLabels;
+const labels = Object.fromEntries(["month", "customer", "taxId", "kind", "code", "description", "quantity", "notes", "amount", "service", "product", "anonymous", "nfse", "nfe", "nfce", "byMonth", "byCustomer", "byItem", "taxes", "tax", "iss", "issWithheld", "federalWithheld", "approximateTaxes", "simplesCredit", "rbt12", "serviceRate", "productRate", "simplesEstimate"].map((k) => [k, k])) as unknown as ReportLabels;
 
 describe("report period presets", () => {
   it("counts from today in São Paulo", () => {
@@ -19,6 +19,8 @@ describe("report period presets", () => {
 describe("report export", () => {
   const report = {
     byMonth: [], byItem: [],
+    taxes: { nfse: { issCents: 5000, issWithheldCents: 5000, federalWithheldCents: 1500, notesWithoutCalculation: 0 }, products: { approximateTaxesCents: 9020, simplesCreditCents: 0 } },
+    simples: { available: true, serviceAnnex: "III", productAnnex: "I", estimateCents: 1200, aboveCeiling: false, months: [{ month: "2026-12", serviceCents: 20000, productCents: 0, rbt12Cents: 0, monthsWithRevenue: 0, rbt12UsedCents: 240000, serviceRate: 0.06, productRate: 0.04, estimateCents: 1200 }] },
     byCustomer: [{ taxId: null, name: null, count: 2, amountCents: 30050 }, { taxId: "1", name: "=SOMA(A1)", count: 1, amountCents: 100 }],
   } as unknown as RevenueReport;
 
@@ -43,5 +45,11 @@ describe("report export", () => {
 
   it("names the columns like a spreadsheet", () => {
     expect([0, 25, 26, 51, 52, 701, 702].map(columnName)).toEqual(["A", "Z", "AA", "AZ", "BA", "ZZ", "AAA"]);
+  });
+
+  it("writes the taxes and the Simples estimate as a sheet", () => {
+    const rows = reportTables(report, labels).taxes;
+    expect(rows.slice(0, 3)).toEqual([["tax", "amount"], ["iss", 50], ["issWithheld", 50]]);
+    expect(rows.at(-1)).toEqual(["2026-12", 200, 0, 2400, 6, 4, 12]);
   });
 });
