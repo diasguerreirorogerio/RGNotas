@@ -13,7 +13,7 @@ import { invalidInput } from './tool-input-errors';
 export const INVOICES_OVERVIEW_TOOL = {
   name: 'invoices_overview',
   description:
-    'Dashboard summary of the workspace ("Visão geral") for the last 7 or 30 calendar days (America/Sao_Paulo, today included): how many notes (NFS-e, NF-e and NFC-e together) were authorized, rejected or still processing, the number of authorized notes per day, and the 5 most recent notes, each with its `type` (nfse, nfe or nfce). Use it to answer "como estão minhas notas?", "quantas notas emiti este mês?" or "tem alguma nota rejeitada?". It returns counts, not revenue totals: for the amount of specific notes use nfse_list or nfse_get.',
+    'Dashboard summary of the workspace ("Visão geral") for the last 7 or 30 calendar days (America/Sao_Paulo, today included): how many notes (NFS-e, NF-e and NFC-e together) were authorized, rejected or still processing, the number of authorized notes per day, and the 5 most recent notes, each with its `type` (nfse, nfe or nfce). Use it to answer "como estão minhas notas?", "quantas notas emiti este mês?" or "tem alguma nota rejeitada?". It returns counts, not revenue totals: for how much was invoiced use revenue_report, and for the amount of specific notes nfse_list or nfse_get.',
   inputSchema: {
     type: 'object',
     properties: {

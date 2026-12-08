@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import {
   ExecutionEnvironmentGuard,
   executionEnvironment,
@@ -10,7 +11,10 @@ import { data } from '@/shared/http/response';
 import { RevenueReportService } from '../application/revenue-report.service';
 import { RevenueReportQuery } from './revenue-report.dto';
 
-/** Dashboard → Relatórios. Follows the fiscal environment chosen in the dashboard. */
+/**
+ * Dashboard → Relatórios, also on the public API. Follows the fiscal environment chosen in the
+ * dashboard, or the environment of the API key.
+ */
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiTags('reports')
 @Controller('reports')
@@ -18,6 +22,7 @@ export class ReportsController {
   constructor(private readonly reports: RevenueReportService) {}
 
   @Get('revenue')
+  @ApiKeyEndpoint()
   @RequirePermission('nfse.invoices.view')
   @ApiOperation({
     summary:

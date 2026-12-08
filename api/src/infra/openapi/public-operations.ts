@@ -131,6 +131,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'GET /companies/{id}/nfe-sequences',
   'PUT /companies/{id}/nfe-sequences/{model}/{series}',
   'PUT /invoices/{id}',
+  'GET /reports/revenue',
 ]);
 
 /**
@@ -218,6 +219,8 @@ export const TAGS: Record<string, string> = {
     'Payment-platform connections that issue an invoice for each paid sale.',
   'NF-e':
     'NF-e (modelo 55, only in the homologation environment while the release is limited): company settings, issuing and queries.',
+  Reports:
+    'Revenue of the authorized notes, the taxes on them and the DAS estimate.',
   Health: 'Service status.',
 };
 
@@ -701,6 +704,15 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 200: data(ref('DpsSequence')) },
     errors: [422],
     bodyOptional: true,
+  },
+  'GET /reports/revenue': {
+    id: 'reports_revenue',
+    tag: 'Reports',
+    summary:
+      'Revenue of the authorized notes by month, customer and service/product',
+    description:
+      'How much was invoiced with the authorized notes of the key environment (cancelled ones are left out), by issue date in America/Sao_Paulo, from `from` to `to` (at most 731 days; else `400 REPORT_PERIOD_INVALID`). NFS-e count by the service value, NF-e and NFC-e by `vNF`, and each product line by its value less discount plus freight, insurance and other costs. Amounts are integers in cents. Up to 1000 customers and 1000 services/products, largest first (`truncated` says when there were more). It also answers the totals of the period just before (`previous`: whole months compare with the same number of whole months, other periods with the same number of days), the taxes on the notes (`taxes`: ISS, ISS and federal withholdings of the NFS-e by their last stored calculation; approximate taxes and Simples ICMS credit of the NF-e and NFC-e) and, with `companyId` of a Simples Nacional company, an estimate of the DAS of each whole month (`simples`), with the RBT12 taken from the notes issued here (`serviceAnnex` III, IV or V and `productAnnex` I or II choose the LC 123/2006 tables). The estimate is a guide: the real DAS comes from the PGDAS-D.',
+    ok: { 200: data(ref('RevenueReport')) },
   },
   'GET /companies/{id}/mei-limit': {
     id: 'meiLimit_get',

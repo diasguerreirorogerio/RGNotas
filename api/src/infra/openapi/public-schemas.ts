@@ -1867,6 +1867,169 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ['operationId', 'lastError'],
   ),
 
+  // --- Reports -------------------------------------------------------------
+  ReportAmount: obj({
+    count: int({ description: 'Authorized notes.' }),
+    amountCents: int({ description: 'Amount in cents of a real.' }),
+  }),
+  ReportTotals: obj({
+    count: int(),
+    amountCents: int(),
+    byType: obj({
+      nfse: ref('ReportAmount'),
+      nfe: ref('ReportAmount'),
+      nfce: ref('ReportAmount'),
+    }),
+  }),
+  RevenueReport: obj({
+    from: date(),
+    to: date(),
+    timezone: str({ enum: ['America/Sao_Paulo'] }),
+    companyId: nullable(uuid()),
+    type: str({ enum: ['all', 'nfse', 'nfe', 'nfce'] }),
+    totals: ref('ReportTotals'),
+    byMonth: array(
+      obj({
+        month: str({ example: '2026-10', description: 'YYYY-MM.' }),
+        count: int(),
+        amountCents: int(),
+        byType: obj({
+          nfse: ref('ReportAmount'),
+          nfe: ref('ReportAmount'),
+          nfce: ref('ReportAmount'),
+        }),
+      }),
+      {
+        description: 'The months of the period that have notes, oldest first.',
+      },
+    ),
+    byCustomer: array(
+      obj({
+        taxId: nullable(
+          str({
+            description:
+              'CPF or CNPJ, digits only. Null groups the consumers without one (NFC-e).',
+          }),
+        ),
+        name: nullable(str()),
+        count: int(),
+        amountCents: int(),
+      }),
+      { description: 'Up to 1000, largest first.' },
+    ),
+    byItem: array(
+      obj({
+        kind: str({ enum: ['service', 'product'] }),
+        code: nullable(
+          str({
+            description:
+              'National service code (NFS-e) or product code (NF-e, NFC-e).',
+          }),
+        ),
+        description: nullable(str()),
+        quantity: num(),
+        count: int(),
+        amountCents: int(),
+      }),
+      { description: 'Up to 1000, largest first.' },
+    ),
+    truncated: bool({
+      description: 'True when there were more than 1000 customers or items.',
+    }),
+    previous: obj(
+      {
+        from: date(),
+        to: date(),
+        totals: ref('ReportTotals'),
+      },
+      [],
+      {
+        description:
+          'The same totals for the period just before: whole months compare with the same number of whole months, other periods with the same number of days.',
+      },
+    ),
+    taxes: obj({
+      nfse: obj({
+        issCents: int({
+          description: 'ISS of the NFS-e, by the last stored calculation.',
+        }),
+        issWithheldCents: int({ description: 'ISS withheld by the customer.' }),
+        federalWithheldCents: int({
+          description: 'IRRF, PIS, COFINS, CSLL and INSS withheld.',
+        }),
+        notesWithoutCalculation: int({
+          description: 'NFS-e without a stored calculation, left out above.',
+        }),
+      }),
+      products: obj({
+        approximateTaxesCents: int({
+          description:
+            'Approximate taxes of the NF-e and NFC-e (`vTotTrib`, Lei 12.741/2012).',
+        }),
+        simplesCreditCents: int({
+          description: 'ICMS credit of the Simples (CSOSN 101, `vCredICMSSN`).',
+        }),
+      }),
+    }),
+    simples: obj(
+      {
+        available: bool(),
+        reason: str({
+          enum: ['company_required', 'mei', 'not_simples'],
+          description:
+            'Only when `available` is false: no `companyId`, a MEI company, or a company outside the Simples Nacional.',
+        }),
+        serviceAnnex: str({ enum: ['III', 'IV', 'V'] }),
+        productAnnex: str({ enum: ['I', 'II'] }),
+        months: array(
+          obj({
+            month: str({ example: '2026-10' }),
+            serviceCents: int(),
+            productCents: int(),
+            rbt12Cents: int({
+              description:
+                'Revenue of the 12 months before, from the notes issued here.',
+            }),
+            monthsWithRevenue: int({
+              description: 'How many of those 12 months had notes.',
+            }),
+            rbt12UsedCents: int({
+              description:
+                'The RBT12 used: with fewer than 12 months, the average x 12.',
+            }),
+            serviceRate: num({
+              example: 0.06,
+              description: 'Effective rate as a fraction (0.06 = 6%).',
+            }),
+            productRate: num({
+              example: 0.04,
+              description: 'Effective rate as a fraction (0.04 = 4%).',
+            }),
+            estimateCents: int(),
+          }),
+          { description: 'Whole months of the period only.' },
+        ),
+        estimateCents: int(),
+        aboveCeiling: bool({
+          description:
+            'The RBT12 passed R$ 4.8 million: the estimate is not reliable.',
+        }),
+      },
+      [
+        'reason',
+        'serviceAnnex',
+        'productAnnex',
+        'months',
+        'estimateCents',
+        'aboveCeiling',
+      ],
+      {
+        description:
+          'Estimate of the DAS of a Simples Nacional company by the LC 123/2006 tables. An estimate only: the real DAS is calculated in the PGDAS-D.',
+      },
+    ),
+  }),
+
   // --- Health --------------------------------------------------------------
   Health: obj({
     status: str({ enum: ['ok'] }),

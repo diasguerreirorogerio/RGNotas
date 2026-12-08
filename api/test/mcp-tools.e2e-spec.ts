@@ -105,6 +105,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         'service_favorite_create',
         'service_favorite_delete',
         'invoices_overview',
+        'revenue_report',
         'credits_balance',
         'nfse_get',
         'company_fiscal_status',
@@ -200,6 +201,36 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     ) as { invoices: unknown[]; next_cursor: string | null };
     expect(Array.isArray(payload.invoices)).toBe(true);
     expect(payload).toHaveProperty('next_cursor');
+  });
+
+  it('revenue_report answers the report of a named period, read-only scope included', async () => {
+    const res = await mcpPost(readOnlyToken.accessToken, {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: {
+        name: 'revenue_report',
+        arguments: { from: '2026-01-01', to: '2026-03-31', rows: 5 },
+      },
+    }).expect(200);
+
+    expect(res.body.result.isError).toBeFalsy();
+    const payload = JSON.parse(
+      (res.body.result.content as Array<{ text: string }>)[0].text,
+    ) as {
+      from: string;
+      to: string;
+      totals: { count: number; amountCents: number };
+      previous: { from: string; to: string };
+      taxes: unknown;
+    };
+    expect(payload).toMatchObject({ from: '2026-01-01', to: '2026-03-31' });
+    expect(payload.previous).toMatchObject({
+      from: '2025-10-01',
+      to: '2025-12-31',
+    });
+    expect(typeof payload.totals.amountCents).toBe('number');
+    expect(payload.taxes).toBeDefined();
   });
 
   it('a live connection works in the live environment and cannot see test companies', async () => {

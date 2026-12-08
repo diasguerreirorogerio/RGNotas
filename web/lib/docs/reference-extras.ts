@@ -623,6 +623,80 @@ export function invoiceToolsBlocks(locale: DocsLocale): DocBlock[] {
     }),
     endpoint({
       method: "GET",
+      path: "/v1/reports/revenue",
+      scopes: READ,
+      success: "200 OK",
+      summary: t(
+        "How much was invoiced with the authorized notes (NFS-e, NF-e and NFC-e; cancelled ones are left out) from `from` to `to`, by issue date in America/Sao_Paulo, up to 731 days: totals by note type, by month, by customer and by service/product (up to 1000 each, largest first), the same totals for the period just before (`previous`), the taxes on the notes (`taxes`) and, with `companyId` of a Simples Nacional company, an estimate of the DAS per whole month (`simples`). Amounts are integers in cents. NFS-e count by the service value, NF-e and NFC-e by `vNF`. A bad period answers `400 REPORT_PERIOD_INVALID`. Needs `nfse.invoices.view`.",
+        "Quanto foi faturado com as notas autorizadas (NFS-e, NF-e e NFC-e; as canceladas ficam de fora) de `from` a `to`, pela data de emissão em America/Sao_Paulo, até 731 dias: totais por tipo de nota, por mês, por cliente e por serviço/produto (até 1000 de cada, os de maior valor), os mesmos totais do período anterior (`previous`), os impostos das notas (`taxes`) e, com o `companyId` de uma empresa do Simples Nacional, a estimativa do DAS de cada mês inteiro (`simples`). Valores são inteiros em centavos. NFS-e pelo valor do serviço, NF-e e NFC-e pelo `vNF`. Um período inválido responde `400 REPORT_PERIOD_INVALID`. Exige `nfse.invoices.view`.",
+      ),
+      query: `?from=2026-10-01&to=2026-10-31&companyId=${COMPANY}`,
+      params: {
+        title: "Query",
+        rows: [
+          row("from", "string", true, t("First day, `YYYY-MM-DD`.", "Primeiro dia, `YYYY-MM-DD`.")),
+          row("to", "string", true, t("Last day, inclusive.", "Último dia, incluído.")),
+          row("companyId", "uuid", false, t("Only this company.", "Só esta empresa.")),
+          row("type", "string", false, "`all` | `nfse` | `nfe` | `nfce`"),
+          row(
+            "serviceAnnex",
+            "string",
+            false,
+            t("Simples annex of the services for the DAS estimate: `III` (default), `IV` or `V`.", "Anexo do Simples dos serviços para a estimativa do DAS: `III` (padrão), `IV` ou `V`."),
+          ),
+          row(
+            "productAnnex",
+            "string",
+            false,
+            t("Simples annex of the goods: `I` commerce (default) or `II` industry.", "Anexo do Simples das mercadorias: `I` comércio (padrão) ou `II` indústria."),
+          ),
+        ],
+      },
+      label: "200 OK",
+      json: `{
+  "data": {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "timezone": "America/Sao_Paulo",
+    "companyId": "${COMPANY}",
+    "type": "all",
+    "totals": {
+      "count": 42,
+      "amountCents": 12750000,
+      "byType": {
+        "nfse": { "count": 40, "amountCents": 12500000 },
+        "nfe": { "count": 2, "amountCents": 250000 },
+        "nfce": { "count": 0, "amountCents": 0 }
+      }
+    },
+    "byMonth": [ { "month": "2026-10", "count": 42, "amountCents": 12750000, "byType": { /* ... */ } } ],
+    "byCustomer": [ { "taxId": "11222333000181", "name": "Cliente Ltda", "count": 12, "amountCents": 3600000 } ],
+    "byItem": [ { "kind": "service", "code": "010101", "description": "Consultoria", "quantity": 40, "count": 40, "amountCents": 12500000 } ],
+    "truncated": false,
+    "previous": { "from": "2026-09-01", "to": "2026-09-30", "totals": { "count": 38, "amountCents": 11000000, "byType": { /* ... */ } } },
+    "taxes": {
+      "nfse": { "issCents": 250000, "issWithheldCents": 0, "federalWithheldCents": 0, "notesWithoutCalculation": 0 },
+      "products": { "approximateTaxesCents": 41000, "simplesCreditCents": 3100 }
+    },
+    "simples": {
+      "available": true,
+      "serviceAnnex": "III",
+      "productAnnex": "I",
+      "months": [ { "month": "2026-10", "serviceCents": 12500000, "productCents": 250000, "rbt12Cents": 130000000, "monthsWithRevenue": 12, "rbt12UsedCents": 130000000, "serviceRate": 0.106615, "productRate": 0.089308, "estimateCents": 1355016 } ],
+      "estimateCents": 1355016,
+      "aboveCeiling": false
+    }
+  }
+}`,
+      notes: [
+        t(
+          "`simples` is `{ \"available\": false, \"reason\": \"company_required\" | \"mei\" | \"not_simples\" }` without `companyId`, for a MEI or for a company outside the Simples Nacional. The estimate uses the LC 123/2006 tables and the RBT12 of the notes issued here (fewer than 12 months: the average × 12); it is a guide, the real DAS comes from the PGDAS-D. `serviceRate` and `productRate` are fractions (0.06 = 6%).",
+          "`simples` é `{ \"available\": false, \"reason\": \"company_required\" | \"mei\" | \"not_simples\" }` sem `companyId`, para um MEI ou para uma empresa fora do Simples Nacional. A estimativa usa as tabelas da LC 123/2006 e o RBT12 das notas emitidas aqui (com menos de 12 meses: a média × 12); é uma referência, o DAS de verdade sai do PGDAS-D. `serviceRate` e `productRate` são frações (0,06 = 6%).",
+        ),
+      ],
+    }),
+    endpoint({
+      method: "GET",
       path: "/v1/fiscal-portal/status",
       scopes: READ,
       success: "200 OK",

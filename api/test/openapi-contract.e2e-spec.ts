@@ -627,6 +627,16 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         body: { year: 2026, amount: 1500.5 },
         status: 200,
       });
+      const report = await call('GET /reports/revenue', {
+        query: {
+          from: '2026-01-01',
+          to: '2026-12-31',
+          companyId: id,
+          serviceAnnex: 'III',
+        },
+        status: 200,
+      });
+      expect(report.body.data.from).toBe('2026-01-01');
     });
 
     it('deletes a company answering { data: null }', async () => {

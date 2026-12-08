@@ -200,6 +200,8 @@ Where each part lives:
 | `companies_listNfeSequences` | GET | `/companies/{id}/nfe-sequences` | 0.4.0 | List the NF-e and NFC-e numbering of the company, per series |
 | `companies_setNfeNextNumber` | PUT | `/companies/{id}/nfe-sequences/{model}/{series}` | 0.4.0 | Set the next number of an NF-e or NFC-e series |
 | `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |
+| **Reports** | | | | |
+| `reports_revenue` | GET | `/reports/revenue` | 0.4.0 | Revenue of the authorized notes by month, customer and service/product |
 | **Health** | | | | |
 | `health_live` | GET | `/health/live` | 0.3.0 | Liveness check |
 

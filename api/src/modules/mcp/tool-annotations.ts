@@ -48,6 +48,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   company_numbering_check: read('Check DPS numbering', true),
   credits_balance: read('Credits balance'),
   mei_limit_get: read('Yearly MEI revenue limit'),
+  revenue_report: read('Revenue report'),
   customer_list: read('List customers'),
   import_get: read('Get an import'),
   import_list: read('List imports'),
