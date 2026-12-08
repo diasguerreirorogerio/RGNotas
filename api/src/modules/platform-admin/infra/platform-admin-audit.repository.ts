@@ -29,6 +29,8 @@ export type PlatformAuditAction =
   | 'account_deleted'
   | 'impersonation_started'
   | 'impersonation_ended'
+  | 'nonpayment_hold'
+  | 'nonpayment_resend'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'
   | 'nfce_access_set'

@@ -74,6 +74,10 @@ export class TenantBillingOrmEntity {
   @Column({ name: 'complimentary_until', type: 'timestamptz', nullable: true })
   complimentaryUntil!: Date | null;
 
+  /** Admin → Inadimplência: no notice or suspension for the unpaid plan before this day (São Paulo). */
+  @Column({ name: 'nonpayment_hold_until', type: 'date', nullable: true })
+  nonpaymentHoldUntil!: string | null;
+
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 

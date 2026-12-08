@@ -6,6 +6,7 @@ import { PlatformAuditModule } from './platform-audit.module';
 import { PlatformContingencyModule } from './platform-contingency.module';
 import { PlatformCouponsModule } from './platform-coupons.module';
 import { PlatformCreditGrantModule } from './platform-credit-grant.module';
+import { PlatformNonpaymentModule } from './platform-nonpayment.module';
 import { PlatformPaymentSettingsModule } from './platform-payment-settings.module';
 import { PlatformPlanGrantModule } from './platform-plan-grant.module';
 import { PlatformPlansModule } from './platform-plans.module';
@@ -30,6 +31,7 @@ import { PlatformUsersModule } from './platform-users.module';
     PlatformPlansModule,
     PlatformCouponsModule,
     PlatformPaymentSettingsModule,
+    PlatformNonpaymentModule,
     PlatformContingencyModule,
   ],
 })

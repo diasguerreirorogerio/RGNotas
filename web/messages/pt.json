@@ -2652,7 +2652,11 @@
     "cannot_delete_platform_admin": "A conta de um administrador da plataforma não pode ser excluída aqui.",
     "active_subscription": "A conta tem assinatura no cartão que ainda renova. Cancele a assinatura antes de excluir.",
     "account_suspended_nonpayment": "Esta conta está suspensa por falta de pagamento. Pague na página de cobrança para reativá-la.",
-    "report_period_invalid": "Escolha um período válido, de até 2 anos."
+    "report_period_invalid": "Escolha um período válido, de até 2 anos.",
+    "nonpayment_suspension_off": "A suspensão automática está desligada em Admin → Cobrança.",
+    "nonpayment_nothing_due": "Esta conta não tem nada em aberto agora.",
+    "nonpayment_no_recipient": "Esta conta não tem e-mail para receber a cobrança.",
+    "nonpayment_recently_sent": "Uma cobrança já foi enviada a esta conta na última hora."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4612,7 +4616,8 @@
       "plans": "Planos",
       "coupons": "Cupons",
       "billing": "Cobrança",
-      "communication": "Comunicação"
+      "communication": "Comunicação",
+      "nonpayment": "Inadimplência"
     },
     "common": {
       "loadFailed": "Não foi possível carregar. Tente de novo.",
@@ -4826,7 +4831,9 @@
         "broadcast_sent": "E-mail para grupo enviado",
         "account_deleted": "Conta excluída (LGPD)",
         "impersonation_started": "Entrou em ver como o cliente",
-        "impersonation_ended": "Saiu de ver como o cliente"
+        "impersonation_ended": "Saiu de ver como o cliente",
+        "nonpayment_hold": "Deu mais dias (inadimplência)",
+        "nonpayment_resend": "Reenviou cobrança"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -4978,6 +4985,52 @@
       "confirm": "Excluir conta para sempre",
       "open": "Excluir conta",
       "error": "Não foi possível excluir a conta."
+    },
+    "nonpayment": {
+      "title": "Inadimplência",
+      "description": "Contas com o plano vencido e sem pagamento, e quando a suspensão automática acontece.",
+      "billingOff": "A cobrança está desligada nesta instalação.",
+      "accounts": "Contas em atraso",
+      "openAmount": "Valor em aberto",
+      "rule": "Tolerância de {grace} dias após o vencimento; a conta é suspensa {days} dias depois.",
+      "ruleOff": "Tolerância de {grace} dias após o vencimento; a suspensão automática está desligada (Admin → Cobrança).",
+      "empty": "Nenhuma conta em atraso.",
+      "truncated": "Mostrando as 200 contas com o vencimento mais antigo.",
+      "noEmail": "Sem e-mail",
+      "dueOn": "venceu em {date}",
+      "daysLate": "{count, plural, =1 {# dia de atraso} other {# dias de atraso}}",
+      "suspendedOn": "Suspensa em {date}",
+      "suspendsOn": "Suspensão em {date}",
+      "heldUntil": "Prazo extra até {date}",
+      "noSuspension": "Sem suspensão automática",
+      "stage": {
+        "grace": "Na tolerância",
+        "paused": "Plano pausado",
+        "warning": "Suspensão próxima",
+        "on_hold": "Prazo extra",
+        "suspended": "Suspensa",
+        "overdue": "Em atraso"
+      },
+      "holdButton": "Dar mais dias",
+      "resendButton": "Reenviar cobrança",
+      "holdTitle": "Dar mais dias",
+      "holdDescription": "Durante esses dias {email} não recebe avisos e não é suspensa. Se já estiver suspensa por falta de pagamento, o acesso volta na hora.",
+      "resendTitle": "Reenviar cobrança",
+      "resendDescription": "Envia de novo para {email} o aviso da situação atual (plano pausado, suspensão próxima ou conta suspensa) com o link para pagar.",
+      "days": "Dias",
+      "daysHint": "De 1 a {max}, contados a partir de hoje (ou do fim do prazo já dado).",
+      "reason": "Motivo",
+      "reasonHint": "Fica no histórico do Admin; o cliente não vê.",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "holdSubmit": "Dar os dias",
+      "resendSubmit": "Reenviar",
+      "holdDone": "Prazo extra até {date}.",
+      "holdDoneReactivated": "Prazo extra até {date}. A conta foi reativada.",
+      "resendDone": "Cobrança reenviada para {email}.",
+      "errorReason": "Escreva um motivo de 5 a 500 caracteres.",
+      "errorDays": "Escolha de 1 a {max} dias.",
+      "errorGeneric": "Não foi possível concluir. Tente de novo."
     }
   },
   "IntegrationsPage": {

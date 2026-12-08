@@ -38,6 +38,8 @@ export interface BillingState {
   /** The prices the plan was bought at (Admin → Planos changes reach new buyers only). */
   lockedMonthlyCents?: number | null;
   lockedAnnualMonthlyCents?: number | null;
+  /** Admin → Inadimplência: the unpaid plan waits until this day (YYYY-MM-DD, São Paulo). */
+  nonpaymentHoldUntil?: string | null;
 }
 
 export abstract class BillingRepository {

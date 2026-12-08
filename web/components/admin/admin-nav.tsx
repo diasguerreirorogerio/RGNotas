@@ -14,6 +14,7 @@ const TABS = [
   { key: "coupons", href: "/app/admin/coupons" },
   { key: "communication", href: "/app/admin/communication" },
   { key: "billing", href: "/app/admin/billing" },
+  { key: "nonpayment", href: "/app/admin/nonpayment" },
 ] as const;
 
 /** Tab bar shared by every admin page. Scrolls sideways on narrow screens. */

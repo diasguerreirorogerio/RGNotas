@@ -41,6 +41,11 @@ const platformAdminExemptions: Record<string, string[]> = {
     '@/modules/auth/infra/typeorm-tenant.repository',
     '../infra/platform-admin-audit.repository',
   ],
+  'platform-admin/application/platform-nonpayment.service.ts': [
+    '@/modules/auth/infra/typeorm-tenant.repository',
+    '../infra/platform-admin-audit.repository',
+    '../infra/read/platform-nonpayment.read-repository',
+  ],
   'platform-admin/application/platform-payment-settings.service.ts': [
     '../infra/platform-admin-audit.repository',
   ],
