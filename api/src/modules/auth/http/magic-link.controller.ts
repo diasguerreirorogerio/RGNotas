@@ -12,7 +12,10 @@ import { ApiBody, ApiTags } from '@nestjs/swagger';
 import { IsEmail, IsString, IsUUID, Length, Matches } from 'class-validator';
 import type { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
-import { MagicLinkService } from '../application/magic-link.service';
+import {
+  MagicLinkService,
+  isTwoFactorPending,
+} from '../application/magic-link.service';
 import { data } from '@/shared/http/response';
 import { PublicRoute } from '../application/public-route.decorator';
 import { CookiePolicyService } from '../application/cookie-policy.service';
@@ -110,6 +113,16 @@ export class MagicLinkController {
       body.code,
       body.challengeId,
     );
+    if (isTwoFactorPending(result)) {
+      // The e-mail is proven; the session waits for the authenticator code.
+      this.cookies.set(res, 'two_factor', result.token, result.expiresAt);
+      return data({
+        twoFactorRequired: true,
+        setupRequired: result.setupRequired,
+        expiresAt: result.expiresAt,
+        isNewUser: result.isNewUser,
+      });
+    }
     this.cookies.set(res, 'session', result.sessionToken, result.expiresAt);
     return data({
       expiresAt: result.expiresAt,

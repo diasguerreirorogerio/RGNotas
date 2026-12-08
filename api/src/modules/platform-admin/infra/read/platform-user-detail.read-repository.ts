@@ -174,7 +174,7 @@ export class PlatformUserDetailReadRepository {
   ): Promise<PlatformUserDetail | null> {
     const t = this.t;
     const [user] = await q(
-      `SELECT id, email, name, email_verified_at, created_at, last_login_at, deleted_at FROM ${t('auth_users')} WHERE id = $1`,
+      `SELECT u.id, u.email, u.name, u.email_verified_at, u.created_at, u.last_login_at, u.deleted_at, f.enabled_at AS two_factor_enabled_at FROM ${t('auth_users')} u LEFT JOIN ${t('auth_user_two_factor')} f ON f.auth_user_id = u.id WHERE u.id = $1`,
       [userId],
     );
     if (!user) return null;
@@ -315,6 +315,7 @@ export class PlatformUserDetailReadRepository {
       createdAt: iso(user.created_at)!,
       lastLoginAt: iso(user.last_login_at),
       deletedAt: iso(user.deleted_at),
+      twoFactorEnabledAt: iso(user.two_factor_enabled_at),
     };
   }
 }

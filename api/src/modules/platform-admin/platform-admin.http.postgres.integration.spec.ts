@@ -633,6 +633,69 @@ describeReal(
       ).toBe(4);
     });
 
+    it('verificação em duas etapas: admin sem ela só usa o Admin depois de ativar; o suporte remove a de um cliente', async () => {
+      const twoFactor = ctx.table('auth_user_two_factor');
+      await ctx.owner.query(
+        `DELETE FROM ${twoFactor} WHERE auth_user_id = $1`,
+        [ctx.admin.userId],
+      );
+      try {
+        const blocked = await http()
+          .get('/v1/platform/users')
+          .set(cookieHeaders(ctx.admin))
+          .expect(403);
+        expect(blocked.body.code).toBe('ERROR_TWO_FACTOR_SETUP_REQUIRED');
+        const status = await http()
+          .get('/v1/auth/two-factor')
+          .set(cookieHeaders(ctx.admin))
+          .expect(200);
+        expect(status.body.data).toMatchObject({
+          enabled: false,
+          required: true,
+        });
+      } finally {
+        await ctx.owner.query(
+          `INSERT INTO ${twoFactor} (auth_user_id,secret_encrypted,enabled_at) VALUES ($1,'seeded',now())`,
+          [ctx.admin.userId],
+        );
+      }
+
+      const reset = (reason = 'perdeu o celular e os códigos') =>
+        http()
+          .post(`/v1/platform/users/${ctx.member.userId}/two-factor/reset`)
+          .set(cookieHeaders(ctx.admin))
+          .send({ reason });
+      const off = await reset().expect(409);
+      expect(off.body.code).toBe('ERROR_TWO_FACTOR_NOT_ENABLED');
+      await ctx.owner.query(
+        `INSERT INTO ${twoFactor} (auth_user_id,secret_encrypted,enabled_at) VALUES ($1,'seeded',now())`,
+        [ctx.member.userId],
+      );
+      const detail = async () =>
+        (
+          await http()
+            .get(`/v1/platform/users/${ctx.member.userId}`)
+            .set(cookieHeaders(ctx.admin))
+            .expect(200)
+        ).body.data.user.twoFactorEnabledAt as string | null;
+      expect(await detail()).toEqual(expect.any(String));
+      await reset('x').expect(400);
+      expect((await reset().expect(200)).body.data).toEqual({ removed: true });
+      expect(await detail()).toBeNull();
+      expect(
+        await ctx.owner.query(
+          `SELECT 1 FROM ${twoFactor} WHERE auth_user_id = $1`,
+          [ctx.member.userId],
+        ),
+      ).toHaveLength(0);
+      expect(
+        await auditCount(
+          `action = 'two_factor_reset' AND success AND target_user_id = $1`,
+          [ctx.member.userId],
+        ),
+      ).toBe(1);
+    });
+
     it('ver como o cliente: só leitura, ao lado da sessão do admin, e sair devolve o admin', async () => {
       await http()
         .post(`/v1/platform/users/${ctx.member.userId}/impersonate`)

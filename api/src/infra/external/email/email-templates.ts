@@ -641,6 +641,48 @@ export function apiKeyCreatedEmail(input: {
   ]);
 }
 
+export type TwoFactorChange =
+  'enabled' | 'disabled' | 'reset' | 'recovery_used' | 'codes_regenerated';
+
+/** Security notice: a change in the user's two-step verification. */
+export function twoFactorChangedEmail(input: {
+  change: TwoFactorChange;
+  settingsUrl: string;
+  /** Recovery codes still unused, for `recovery_used`. */
+  codesLeft?: number;
+}): RenderedEmail {
+  const text: Record<TwoFactorChange, [string, string]> = {
+    enabled: [
+      'Verificação em duas etapas ativada',
+      'A verificação em duas etapas foi ativada na sua conta. A partir de agora, depois do código por e-mail ou do login com Google ou GitHub, também pedimos o código do seu aplicativo autenticador.',
+    ],
+    disabled: [
+      'Verificação em duas etapas desativada',
+      'A verificação em duas etapas foi desativada na sua conta. O login volta a pedir só o código por e-mail ou o Google/GitHub.',
+    ],
+    reset: [
+      'Verificação em duas etapas removida pelo suporte',
+      'A pedido, o suporte removeu a verificação em duas etapas da sua conta. Ative de novo em Configurações assim que entrar.',
+    ],
+    recovery_used: [
+      'Código de recuperação usado',
+      `Um código de recuperação foi usado para entrar na sua conta. Restam ${input.codesLeft ?? 0}. Se acabarem, gere novos em Configurações.`,
+    ],
+    codes_regenerated: [
+      'Novos códigos de recuperação',
+      'Novos códigos de recuperação foram gerados para a sua conta. Os antigos não funcionam mais.',
+    ],
+  };
+  const [title, body] = text[input.change];
+  return emailLayout(title, [
+    paragraph(body),
+    button(input.settingsUrl, 'Abrir configurações'),
+    note(
+      'Se não foi você, entre agora, ative a verificação em duas etapas e fale com o suporte.',
+    ),
+  ]);
+}
+
 export function mcpConnectedEmail(input: {
   clientName: string;
   connectionsUrl: string;

@@ -31,6 +31,7 @@ export type PlatformAuditAction =
   | 'impersonation_ended'
   | 'nonpayment_hold'
   | 'nonpayment_resend'
+  | 'two_factor_reset'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'
   | 'nfce_access_set'

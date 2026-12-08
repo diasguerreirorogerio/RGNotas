@@ -526,6 +526,8 @@ export const envSchema = z
     AUTH_SIGNUP_MODE: z.enum(['open', 'allowlist', 'closed']).optional(),
     /** With AUTH_SIGNUP_MODE=allowlist: comma-separated e-mails or @domains that may create an account. */
     AUTH_SIGNUP_ALLOWLIST: z.string().optional(),
+    /** Platform admins must use two-step verification (authenticator app). On unless `false`. */
+    AUTH_ADMIN_TWO_FACTOR_REQUIRED: z.enum(['true', 'false']).optional(),
     /** Public by nature: served by GET /v1/config so the web needs no rebuild. */
     TURNSTILE_SITE_KEY: optionalNonEmptyString(),
     /** Defaults to `stripe` in cloud and to none in self_hosted. */

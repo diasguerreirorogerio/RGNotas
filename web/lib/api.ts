@@ -42,6 +42,13 @@ export type OAuthProvider = "google" | "github";
 export type OAuthProviders = Record<OAuthProvider, boolean>;
 
 export interface MagicLinkVerified { expiresAt: string; isNewUser: boolean; csrfToken: string }
+/** The e-mail code was right, but the account also asks for the authenticator app code. */
+export interface TwoFactorPending { twoFactorRequired: true; setupRequired: boolean; expiresAt: string; isNewUser: boolean }
+export interface TwoFactorChallengeInfo { expiresAt: string; setupRequired: boolean }
+export interface TwoFactorSetup { secret: string; otpauthUrl: string }
+export interface TwoFactorVerified extends MagicLinkVerified { recoveryCodes: string[] | null; next: string | null }
+export interface TwoFactorStatus { enabled: boolean; required: boolean; enabledAt: string | null; recoveryCodesLeft: number }
+export function isTwoFactorPending(value: MagicLinkVerified | TwoFactorPending): value is TwoFactorPending { return (value as TwoFactorPending).twoFactorRequired === true; }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string, public retryAfterSeconds?: number, public details?: ApiErrorDetail[], public requestId?: string) { super(message); this.name = "ApiError"; }
@@ -79,7 +86,7 @@ const maintenanceListeners = new Set<(message: string | null) => void>();
 export function onMaintenance(listener: (message: string | null) => void) { maintenanceListeners.add(listener); return () => { maintenanceListeners.delete(listener); }; }
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
-const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
+const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/auth/two-factor/challenge/setup", "/auth/two-factor/challenge/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
 function invalidateSession() { setCsrfToken(null); for (const listener of unauthorizedListeners) listener(); }
 async function ensureCsrf() {
   if (csrfToken) return;
@@ -173,7 +180,20 @@ export const auth = {
   switchTenant: async (tenantId: string) => (await request<Envelope<Omit<SessionPayload, "status">>>("/auth/session/tenant", json({ tenantId }))).data,
   me: async () => (await request<Envelope<AuthContext>>("/auth/me")).data,
   magicLinkRequest: async (email: string) => (await request<Envelope<MagicLinkChallenge>>("/auth/magic-link/request", json({ email }))).data,
-  magicLinkVerify: async (email: string, challengeId: string, code: string) => (await request<Envelope<MagicLinkVerified>>("/auth/magic-link/verify", json({ email, challengeId, code }))).data,
+  magicLinkVerify: async (email: string, challengeId: string, code: string) => (await request<Envelope<MagicLinkVerified | TwoFactorPending>>("/auth/magic-link/verify", json({ email, challengeId, code }))).data,
+  /** The sign-in waiting for the authenticator code (read from its short-lived cookie). */
+  twoFactorChallenge: async () => (await request<Envelope<TwoFactorChallengeInfo>>("/auth/two-factor/challenge")).data,
+  /** First-time setup during sign-in (an admin who has no authenticator yet). */
+  twoFactorChallengeSetup: async () => (await request<Envelope<TwoFactorSetup>>("/auth/two-factor/challenge/setup", { method: "POST" })).data,
+  twoFactorChallengeVerify: async (code: string) => (await request<Envelope<TwoFactorVerified>>("/auth/two-factor/challenge/verify", json({ code }))).data,
+};
+/** Two-step verification of the signed-in person (Settings). */
+export const twoFactor = {
+  status: async () => unwrap(await request<Envelope<TwoFactorStatus>>("/auth/two-factor")),
+  setup: async () => unwrap(await request<Envelope<TwoFactorSetup>>("/auth/two-factor/setup", { method: "POST" })),
+  enable: async (code: string) => unwrap(await request<Envelope<{ recoveryCodes: string[] }>>("/auth/two-factor/enable", json({ code }))),
+  disable: async (code: string) => unwrap(await request<Envelope<{ enabled: false }>>("/auth/two-factor/disable", json({ code }))),
+  regenerateRecoveryCodes: async (code: string) => unwrap(await request<Envelope<{ recoveryCodes: string[] }>>("/auth/two-factor/recovery-codes", json({ code }))),
 };
 export const apiKeys = {
   list: async (params: PageParams = {}) => toPage(await request<ListBody<ApiKey>>(`/auth/api-keys${query(params)}`)),

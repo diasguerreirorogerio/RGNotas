@@ -193,6 +193,7 @@ describe('OAuthController', () => {
         { id: 'u1' },
         false,
         'oauth-google',
+        '/mcp/authorize?client_id=x',
       );
       expect(cookies.set).toHaveBeenCalledWith(
         res,
@@ -205,6 +206,41 @@ describe('OAuthController', () => {
         302,
         '/mcp/authorize?client_id=x',
       );
+    });
+
+    it('sends an account with two-step verification to the code screen, with no session', async () => {
+      const { controller, res, cookies, magicLinks, reqWith } = build();
+      const expiresAt = new Date('2026-11-01T00:10:00Z');
+      magicLinks.completeLogin.mockResolvedValueOnce({
+        kind: 'two_factor',
+        token: 'pending-token',
+        expiresAt,
+        setupRequired: false,
+        isNewUser: false,
+      });
+      const { state, cookieValue } = createOAuthState('/app');
+      mockGoogle(verified);
+      await controller.callback(
+        'google',
+        'code',
+        state,
+        undefined,
+        reqWith(cookieValue),
+        res,
+      );
+      expect(cookies.set).toHaveBeenCalledWith(
+        res,
+        'two_factor',
+        'pending-token',
+        expiresAt,
+      );
+      expect(cookies.set).not.toHaveBeenCalledWith(
+        res,
+        'session',
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(res.redirect).toHaveBeenCalledWith(302, '/login?step=two-factor');
     });
 
     it('rejects a forged state without exchanging the code or creating a session', async () => {

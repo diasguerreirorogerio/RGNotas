@@ -62,6 +62,18 @@ import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
+import { TwoFactorService } from './application/two-factor.service';
+import { ITwoFactorRepository } from './domain/two-factor.repository';
+import { TypeOrmTwoFactorRepository } from './infra/typeorm-two-factor.repository';
+import {
+  AuthTwoFactorChallengeOrmEntity,
+  AuthUserTwoFactorOrmEntity,
+} from './infra/two-factor.orm-entity';
+import {
+  TwoFactorChallengeController,
+  TwoFactorController,
+} from './http/two-factor.controller';
+import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 
 @Module({
   imports: [
@@ -71,6 +83,8 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
       TenantSettingsOrmEntity,
       AuthIdentityOrmEntity,
       TenantOrmEntity,
+      AuthUserTwoFactorOrmEntity,
+      AuthTwoFactorChallengeOrmEntity,
     ]),
     AppConfigModule,
     ApplicationEventsModule,
@@ -87,6 +101,8 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     MagicLinkController,
     OAuthController,
     ApiKeyController,
+    TwoFactorChallengeController,
+    TwoFactorController,
   ],
   providers: [
     ActiveTenantService,
@@ -110,6 +126,10 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    SecretsCipherService,
+    TwoFactorService,
+    TypeOrmTwoFactorRepository,
+    { provide: ITwoFactorRepository, useExisting: TypeOrmTwoFactorRepository },
     TenantContextGuard,
     TypeormApiKeyRepository,
     {
@@ -182,6 +202,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    TwoFactorService,
     TenantSettingsService,
     TenantContextGuard,
     TenantSuspensionModule,

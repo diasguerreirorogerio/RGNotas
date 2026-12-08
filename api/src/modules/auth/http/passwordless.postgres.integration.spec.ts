@@ -17,6 +17,8 @@ import { PasswordlessWorkspaceService } from '../application/passwordless-worksp
 import { CookieSessionService } from '../application/cookie-session.service';
 import { AuthUserOrmEntity } from '@/infra/persistence/typeorm/entities/auth.orm-entities';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
+import { TwoFactorService } from '../application/two-factor.service';
+import { totpCode, totpStep } from '../domain/totp';
 
 const databaseUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const redisUrl = process.env.AUTH_TEST_REDIS_URL;
@@ -312,5 +314,86 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       [session.id],
     );
     expect(rows[0].revoked_at).not.toBeNull();
+  });
+
+  it('asks for the authenticator code after the e-mail code when two-step verification is on', async () => {
+    const server = app.getHttpServer() as Server;
+    const person = `two-step-${randomUUID()}@example.com`;
+    const signIn = async () => {
+      const issued = await request(server)
+        .post('/v1/auth/magic-link/request')
+        .send({ email: person })
+        .expect(200);
+      const code = delivery.mock.calls.at(-1)![0].code;
+      return request(server)
+        .post('/v1/auth/magic-link/verify')
+        .send({
+          email: person,
+          challengeId: payload(issued).data.challengeId,
+          code,
+        })
+        .expect(200);
+    };
+    const user = await db.getRepository(AuthUserOrmEntity).save({
+      id: randomUUID(),
+      email: person,
+      name: 'Two step',
+    });
+    const twoFactor = app.get(TwoFactorService);
+    const { secret } = await twoFactor.startSetup(user.id);
+    const earlier = new Date(Date.now() - 60_000);
+    await twoFactor.enable(
+      user.id,
+      totpCode(secret, totpStep(earlier)),
+      earlier,
+    );
+
+    const pending = await signIn();
+    const body = pending.body as {
+      data: { twoFactorRequired: boolean; setupRequired: boolean };
+    };
+    expect(body.data).toMatchObject({
+      twoFactorRequired: true,
+      setupRequired: false,
+    });
+    const cookies = pending.headers['set-cookie'] as unknown as string[];
+    expect(cookies).toHaveLength(1);
+    const challenge = cookies[0].split(';')[0];
+    expect(challenge).toMatch(/^gf_two_factor_dev=/);
+    await request(server)
+      .post('/v1/auth/two-factor/challenge/verify')
+      .set('Cookie', challenge)
+      .set('Origin', origin)
+      .send({
+        code:
+          '000000' === totpCode(secret, totpStep(new Date()))
+            ? '111111'
+            : '000000',
+      })
+      .expect(400);
+    const verified = await request(server)
+      .post('/v1/auth/two-factor/challenge/verify')
+      .set('Cookie', challenge)
+      .set('Origin', origin)
+      .send({ code: totpCode(secret, totpStep(new Date())) })
+      .expect(200);
+    const issued = verified.headers['set-cookie'] as unknown as string[];
+    expect(
+      issued.some((value) => value.startsWith('gf_two_factor_dev=;')),
+    ).toBe(true);
+    const session = issued
+      .find((value) => value.startsWith('gf_session_dev='))!
+      .split(';')[0];
+    await request(server)
+      .get('/v1/auth/session')
+      .set('Cookie', session)
+      .expect(200);
+    // The challenge is spent once it opened a session.
+    await request(server)
+      .post('/v1/auth/two-factor/challenge/verify')
+      .set('Cookie', challenge)
+      .set('Origin', origin)
+      .send({ code: totpCode(secret, totpStep(new Date())) })
+      .expect(401);
   });
 });

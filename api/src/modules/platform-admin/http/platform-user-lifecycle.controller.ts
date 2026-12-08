@@ -20,11 +20,15 @@ import {
 } from '../platform-admin.guard';
 import {
   PlatformAccountDeletionDto,
+  PlatformAccountReasonDto,
   PlatformImpersonationDto,
 } from './platform-account.dto';
 import { ParsePlatformUserIdPipe } from './platform-user-detail.controller';
 
-/** Admin → Usuários: "Ver como o cliente" and "Excluir conta (LGPD)" (cloud and self-hosted). */
+/**
+ * Admin → Usuários: "Ver como o cliente", "Excluir conta (LGPD)" and "Remover verificação em duas
+ * etapas" (cloud and self-hosted).
+ */
 @PlatformAdminRoute()
 @Controller('platform/users')
 export class PlatformUserLifecycleController {
@@ -52,6 +56,18 @@ export class PlatformUserLifecycleController {
     );
     this.cookies.set(res, 'impersonation', sessionToken, expiresAt);
     return data({ expiresAt: expiresAt.toISOString() });
+  }
+
+  @Post(':id/two-factor/reset')
+  @HttpCode(200)
+  async resetTwoFactor(
+    @Req() req: RequestWithPlatformAdmin,
+    @Param('id', ParsePlatformUserIdPipe) id: string,
+    @Body() body: PlatformAccountReasonDto,
+  ): Promise<DataEnvelope<{ removed: boolean }>> {
+    return data(
+      await this.deletion.resetTwoFactor(req.platformAdmin!, id, body.reason),
+    );
   }
 
   @Post(':id/delete')
