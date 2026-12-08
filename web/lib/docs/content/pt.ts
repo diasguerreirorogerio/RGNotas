@@ -3274,6 +3274,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`QuotaStatus` com `canEmit`, franquia e uso"
             ],
             ["`invoices_overview`", "`nfse:read`", "`period?` (`7d` padrão ou `30d`)", "`{ period, from, to, counts { authorized, rejected, processing }, dailyActivity, recentInvoices }`"],
+            ["`revenue_report`", "`nfse:read`", "`period?` (`this_month` padrão, `last_month`, `last_12_months`, `this_year`, `last_year`) ou `from` e `to`, `company_id?` ou `tax_id?`, `type?`, `service_annex?`, `product_annex?`, `rows?` (1 a 100, padrão 20)", "O relatório de faturamento de `GET /v1/reports/revenue` (valores em centavos), com `byCustomer` e `byItem` cortados em `rows`"],
             ["`credits_balance`", "`nfse:read`", "`include_history?`, `limit?` (1 a 100), `cursor?`", "`{ balance, plan_remaining, avulso_balance, hard_limit }` e, se pedido, `history` e `next_cursor`"],
             ["`nfse_get`", "`nfse:read`", "`invoice_id` (UUID interno) ou `external_id` (sua referência, qualquer tipo)", "`{ invoice, events }` com a linha do tempo de status; com um `external_id` que mais de uma nota tem: `{ ambiguous: true, matches }`"],
             ["`company_fiscal_status`", "`nfse:read`", "`company_id` ou `tax_id`", "`{ company, fiscal_profile, service_tax_profiles, certificates (só status e validade), dps_sequence }`"],

@@ -80,6 +80,10 @@
       "name": "NF-e"
     },
     {
+      "description": "Revenue of the authorized notes, the taxes on them and the DAS estimate.",
+      "name": "Reports"
+    },
+    {
       "description": "Service status.",
       "name": "Health"
     }
@@ -9552,6 +9556,151 @@
         ]
       }
     },
+    "/reports/revenue": {
+      "get": {
+        "description": "How much was invoiced with the authorized notes of the key environment (cancelled ones are left out), by issue date in America/Sao_Paulo, from `from` to `to` (at most 731 days; else `400 REPORT_PERIOD_INVALID`). NFS-e count by the service value, NF-e and NFC-e by `vNF`, and each product line by its value less discount plus freight, insurance and other costs. Amounts are integers in cents. Up to 1000 customers and 1000 services/products, largest first (`truncated` says when there were more). It also answers the totals of the period just before (`previous`: whole months compare with the same number of whole months, other periods with the same number of days), the taxes on the notes (`taxes`: ISS, ISS and federal withholdings of the NFS-e by their last stored calculation; approximate taxes and Simples ICMS credit of the NF-e and NFC-e) and, with `companyId` of a Simples Nacional company, an estimate of the DAS of each whole month (`simples`), with the RBT12 taken from the notes issued here (`serviceAnnex` III, IV or V and `productAnnex` I or II choose the LC 123/2006 tables). The estimate is a guide: the real DAS comes from the PGDAS-D.\n\nPermission: `nfse.invoices.view`.",
+        "operationId": "reports_revenue",
+        "parameters": [
+          {
+            "description": "First day (America/Sao_Paulo).",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "example": "2026-01-01",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, inclusive.",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "example": "2026-12-31",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this company.",
+            "in": "query",
+            "name": "companyId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "nfse",
+                "nfe",
+                "nfce"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Simples Nacional annex of the services (DAS estimate).",
+            "in": "query",
+            "name": "serviceAnnex",
+            "required": false,
+            "schema": {
+              "default": "III",
+              "enum": [
+                "III",
+                "IV",
+                "V"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Simples Nacional annex of the goods: I commerce, II industry.",
+            "in": "query",
+            "name": "productAnnex",
+            "required": false,
+            "schema": {
+              "default": "I",
+              "enum": [
+                "I",
+                "II"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RevenueReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Revenue of the authorized notes by month, customer and service/product",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.view"
+        ]
+      }
+    },
     "/schedules": {
       "get": {
         "description": "Scheduled (`once`) and recurring invoices, NFS-e and NF-e (`type` says which; filter with `?type=`). The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
@@ -18044,6 +18193,58 @@
         ],
         "type": "object"
       },
+      "ReportAmount": {
+        "properties": {
+          "amountCents": {
+            "description": "Amount in cents of a real.",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Authorized notes.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "amountCents"
+        ],
+        "type": "object"
+      },
+      "ReportTotals": {
+        "properties": {
+          "amountCents": {
+            "type": "integer"
+          },
+          "byType": {
+            "properties": {
+              "nfce": {
+                "$ref": "#/components/schemas/ReportAmount"
+              },
+              "nfe": {
+                "$ref": "#/components/schemas/ReportAmount"
+              },
+              "nfse": {
+                "$ref": "#/components/schemas/ReportAmount"
+              }
+            },
+            "required": [
+              "nfse",
+              "nfe",
+              "nfce"
+            ],
+            "type": "object"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "amountCents",
+          "byType"
+        ],
+        "type": "object"
+      },
       "RequestInvoiceEmail": {
         "properties": {
           "email": {
@@ -18071,6 +18272,355 @@
             "$ref": "#/components/schemas/SaleService"
           }
         },
+        "type": "object"
+      },
+      "RevenueReport": {
+        "properties": {
+          "byCustomer": {
+            "description": "Up to 1000, largest first.",
+            "items": {
+              "properties": {
+                "amountCents": {
+                  "type": "integer"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "taxId": {
+                  "description": "CPF or CNPJ, digits only. Null groups the consumers without one (NFC-e).",
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "taxId",
+                "name",
+                "count",
+                "amountCents"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "byItem": {
+            "description": "Up to 1000, largest first.",
+            "items": {
+              "properties": {
+                "amountCents": {
+                  "type": "integer"
+                },
+                "code": {
+                  "description": "National service code (NFS-e) or product code (NF-e, NFC-e).",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "description": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "service",
+                    "product"
+                  ],
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "code",
+                "description",
+                "quantity",
+                "count",
+                "amountCents"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "byMonth": {
+            "description": "The months of the period that have notes, oldest first.",
+            "items": {
+              "properties": {
+                "amountCents": {
+                  "type": "integer"
+                },
+                "byType": {
+                  "properties": {
+                    "nfce": {
+                      "$ref": "#/components/schemas/ReportAmount"
+                    },
+                    "nfe": {
+                      "$ref": "#/components/schemas/ReportAmount"
+                    },
+                    "nfse": {
+                      "$ref": "#/components/schemas/ReportAmount"
+                    }
+                  },
+                  "required": [
+                    "nfse",
+                    "nfe",
+                    "nfce"
+                  ],
+                  "type": "object"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "month": {
+                  "description": "YYYY-MM.",
+                  "example": "2026-10",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "month",
+                "count",
+                "amountCents",
+                "byType"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "companyId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "example": "2026-11-24",
+            "format": "date",
+            "type": "string"
+          },
+          "previous": {
+            "description": "The same totals for the period just before: whole months compare with the same number of whole months, other periods with the same number of days.",
+            "properties": {
+              "from": {
+                "example": "2026-11-24",
+                "format": "date",
+                "type": "string"
+              },
+              "to": {
+                "example": "2026-11-24",
+                "format": "date",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/components/schemas/ReportTotals"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "totals"
+            ],
+            "type": "object"
+          },
+          "simples": {
+            "description": "Estimate of the DAS of a Simples Nacional company by the LC 123/2006 tables. An estimate only: the real DAS is calculated in the PGDAS-D.",
+            "properties": {
+              "aboveCeiling": {
+                "description": "The RBT12 passed R$ 4.8 million: the estimate is not reliable.",
+                "type": "boolean"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "estimateCents": {
+                "type": "integer"
+              },
+              "months": {
+                "description": "Whole months of the period only.",
+                "items": {
+                  "properties": {
+                    "estimateCents": {
+                      "type": "integer"
+                    },
+                    "month": {
+                      "example": "2026-10",
+                      "type": "string"
+                    },
+                    "monthsWithRevenue": {
+                      "description": "How many of those 12 months had notes.",
+                      "type": "integer"
+                    },
+                    "productCents": {
+                      "type": "integer"
+                    },
+                    "productRate": {
+                      "description": "Effective rate as a fraction (0.04 = 4%).",
+                      "example": 0.04,
+                      "type": "number"
+                    },
+                    "rbt12Cents": {
+                      "description": "Revenue of the 12 months before, from the notes issued here.",
+                      "type": "integer"
+                    },
+                    "rbt12UsedCents": {
+                      "description": "The RBT12 used: with fewer than 12 months, the average x 12.",
+                      "type": "integer"
+                    },
+                    "serviceCents": {
+                      "type": "integer"
+                    },
+                    "serviceRate": {
+                      "description": "Effective rate as a fraction (0.06 = 6%).",
+                      "example": 0.06,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "month",
+                    "serviceCents",
+                    "productCents",
+                    "rbt12Cents",
+                    "monthsWithRevenue",
+                    "rbt12UsedCents",
+                    "serviceRate",
+                    "productRate",
+                    "estimateCents"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "productAnnex": {
+                "enum": [
+                  "I",
+                  "II"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "description": "Only when `available` is false: no `companyId`, a MEI company, or a company outside the Simples Nacional.",
+                "enum": [
+                  "company_required",
+                  "mei",
+                  "not_simples"
+                ],
+                "type": "string"
+              },
+              "serviceAnnex": {
+                "enum": [
+                  "III",
+                  "IV",
+                  "V"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "available"
+            ],
+            "type": "object"
+          },
+          "taxes": {
+            "properties": {
+              "nfse": {
+                "properties": {
+                  "federalWithheldCents": {
+                    "description": "IRRF, PIS, COFINS, CSLL and INSS withheld.",
+                    "type": "integer"
+                  },
+                  "issCents": {
+                    "description": "ISS of the NFS-e, by the last stored calculation.",
+                    "type": "integer"
+                  },
+                  "issWithheldCents": {
+                    "description": "ISS withheld by the customer.",
+                    "type": "integer"
+                  },
+                  "notesWithoutCalculation": {
+                    "description": "NFS-e without a stored calculation, left out above.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "issCents",
+                  "issWithheldCents",
+                  "federalWithheldCents",
+                  "notesWithoutCalculation"
+                ],
+                "type": "object"
+              },
+              "products": {
+                "properties": {
+                  "approximateTaxesCents": {
+                    "description": "Approximate taxes of the NF-e and NFC-e (`vTotTrib`, Lei 12.741/2012).",
+                    "type": "integer"
+                  },
+                  "simplesCreditCents": {
+                    "description": "ICMS credit of the Simples (CSOSN 101, `vCredICMSSN`).",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "approximateTaxesCents",
+                  "simplesCreditCents"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "nfse",
+              "products"
+            ],
+            "type": "object"
+          },
+          "timezone": {
+            "enum": [
+              "America/Sao_Paulo"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-11-24",
+            "format": "date",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ReportTotals"
+          },
+          "truncated": {
+            "description": "True when there were more than 1000 customers or items.",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "all",
+              "nfse",
+              "nfe",
+              "nfce"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timezone",
+          "companyId",
+          "type",
+          "totals",
+          "byMonth",
+          "byCustomer",
+          "byItem",
+          "truncated",
+          "previous",
+          "taxes",
+          "simples"
+        ],
         "type": "object"
       },
       "ReviewInvoices": {

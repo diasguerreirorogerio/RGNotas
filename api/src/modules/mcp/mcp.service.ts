@@ -157,6 +157,11 @@ import {
 } from './tools/mei-limit.tools';
 import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
 import {
+  REVENUE_REPORT_TOOL,
+  createRevenueReportHandler,
+} from './tools/revenue-report.tool';
+import { RevenueReportService } from '@/modules/reports/application/revenue-report.service';
+import {
   COMPANY_UPDATE_TOOL,
   createCompanyUpdateHandler,
 } from './tools/company-update.tool';
@@ -314,6 +319,7 @@ export class McpService {
     private readonly webhookOutbox: WebhookOutboxService,
     private readonly nfe: McpNfe,
     private readonly meiLimit: MeiLimitService,
+    private readonly revenueReports: RevenueReportService,
   ) {
     this.server = new McpServer({
       instructions: mcpInstructions(IS_SELF_HOSTED),
@@ -581,6 +587,14 @@ export class McpService {
         createMeiLimitGetHandler(this.companyService, this.meiLimit),
         'nfse:read',
         toolPermission(MEI_LIMIT_GET_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      REVENUE_REPORT_TOOL,
+      this.wrapWithScopeCheck(
+        createRevenueReportHandler(this.companyService, this.revenueReports),
+        'nfse:read',
+        toolPermission(REVENUE_REPORT_TOOL),
       ),
     );
     this.server.registerTool(
