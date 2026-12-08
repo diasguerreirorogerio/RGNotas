@@ -1,3 +1,4 @@
+import { ReportsCoreModule } from '@/modules/reports/reports-core.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { SPLIT_QUEUE_NAMES } from '@/infra/redis/queue-routing';
@@ -127,6 +128,7 @@ const ACCOUNTANT_PACKAGE = {
 @Module({
   imports: [
     MeiLimitModule,
+    ReportsCoreModule,
     forwardRef(() => InvoiceScheduleModule),
     PortalReachabilityReadModule,
     BillingUsageModule,

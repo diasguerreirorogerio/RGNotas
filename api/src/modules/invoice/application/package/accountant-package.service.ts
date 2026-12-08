@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import {
@@ -26,6 +27,11 @@ import {
   type AccountantSendRecordStatus,
   type AccountantSendTrigger,
 } from '../../domain/accountant-package.repository';
+import {
+  RevenueWorkbookService,
+  type RevenueWorkbook,
+} from '@/modules/reports/application/revenue-workbook.service';
+import type { EmailAttachment } from '@/infra/external/email/email-templates';
 import { PackageLinkService } from './package-link.service';
 import { InvoicePackageService, parseMonth } from './invoice-package.service';
 import { monthLabel, previousMonth } from './package-month';
@@ -84,7 +90,46 @@ export class AccountantPackageService {
     private readonly email: EmailService,
     private readonly events: ApplicationEventBus,
     private readonly audit: AccountAuditRecorder,
+    @Optional() private readonly workbooks?: RevenueWorkbookService,
   ) {}
+
+  /**
+   * The month's revenue spreadsheet, attached to the package e-mail. Best effort: without it the
+   * accountant still gets the package, as before.
+   */
+  private async workbook(
+    company: AccountantCompany,
+    month: string,
+    summary: { companyName: string; companyTaxId: string },
+  ): Promise<EmailAttachment | null> {
+    if (!this.workbooks) return null;
+    let file: RevenueWorkbook | null;
+    try {
+      file = await this.workbooks.monthly({
+        tenantId: company.tenantId,
+        companyId: company.id,
+        companyName: summary.companyName,
+        companyTaxId: summary.companyTaxId,
+        month,
+      });
+    } catch (error) {
+      this.logger.warn({
+        event: 'accountant_workbook_failed',
+        tenantId: company.tenantId,
+        companyId: company.id,
+        month,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+    if (!file) return null;
+    return {
+      filename: file.filename,
+      contentBase64: file.content.toString('base64'),
+      contentType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
+  }
 
   private auditTarget(company: AccountantCompany) {
     return {
@@ -336,17 +381,20 @@ export class AccountantPackageService {
       return 'skipped-already-sent';
     try {
       const { token, expiresAt } = this.links.create(scope);
+      const attachment = await this.workbook(company, month, summary);
+      const message = accountantPackageEmail({
+        companyName: summary.companyName,
+        companyTaxId: summary.companyTaxId,
+        monthLabel: monthLabel(month),
+        count: summary.count,
+        total: brl.format(Number(summary.total)),
+        downloadUrl: this.links.url(token),
+        expiresOn: day.format(expiresAt),
+        workbookName: attachment?.filename ?? null,
+      });
       await this.email.enqueueNotice(
         to,
-        accountantPackageEmail({
-          companyName: summary.companyName,
-          companyTaxId: summary.companyTaxId,
-          monthLabel: monthLabel(month),
-          count: summary.count,
-          total: brl.format(Number(summary.total)),
-          downloadUrl: this.links.url(token),
-          expiresOn: day.format(expiresAt),
-        }),
+        attachment ? { ...message, attachments: [attachment] } : message,
       );
     } catch (error) {
       await this.companies.setLastSentMonth(

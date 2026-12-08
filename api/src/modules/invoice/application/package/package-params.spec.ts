@@ -51,4 +51,23 @@ describe('accountantPackageEmail', () => {
     expect(email.text).toContain('11.222.333/0001-81');
     expect(email.text).toContain('08/11/2026');
   });
+
+  it('mentions the attached spreadsheet only when there is one', () => {
+    const base = {
+      companyName: 'Acme',
+      companyTaxId: '11222333000181',
+      monthLabel: 'outubro de 2026',
+      count: 4,
+      total: 'R$ 1.000,00',
+      downloadUrl: 'https://api.example/v1/invoice-package-links/tok',
+      expiresOn: '08/11/2026',
+    };
+    expect(accountantPackageEmail(base).text).not.toContain('.xlsx');
+    const withFile = accountantPackageEmail({
+      ...base,
+      workbookName: 'faturamento-2026-10-11222333000181.xlsx',
+    });
+    expect(withFile.text).toContain('faturamento-2026-10-11222333000181.xlsx');
+    expect(withFile.html).toContain('faturamento-2026-10-11222333000181.xlsx');
+  });
 });
