@@ -73,7 +73,9 @@ function setup(
       return true;
     }),
   };
-  const email = { enqueueNotice: jest.fn(async () => undefined) };
+  const email = {
+    enqueueNotice: jest.fn(async (_to: string, _message: object) => undefined),
+  };
   const claimed = new Set<string>();
   const ledger = {
     claim: jest.fn(async (_t: string, k: string, period: string) => {
