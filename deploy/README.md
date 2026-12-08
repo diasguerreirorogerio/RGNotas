@@ -22,6 +22,8 @@ From the repository root, run `node scripts/setup-env.mjs` to generate the env f
 
 `PLATFORM_ADMIN_EMAILS` (in `.env`, comma-separated, lowercase, no spaces) lists who can open `/app/admin`. Empty or missing means nobody is admin. The e-mail must be verified, and only a cookie session counts (API keys and MCP never are admin). The list is read at startup: restart the API after changing it. In self-hosted mode the credit grant does not exist.
 
+Admins must also turn on **two-step verification** (an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password). An admin who has none is asked to scan the QR code at the next sign-in and gets 10 recovery codes, shown once. An older session without it gets `403 TWO_FACTOR_SETUP_REQUIRED` in the Admin until it is turned on in Settings. If an admin loses the phone and the codes, another admin removes it in **Admin → Usuários** (reason kept in the audit trail). As a last resort, `AUTH_ADMIN_TWO_FACTOR_REQUIRED=false` in `.env` (read at startup) lifts the requirement; turn it back on as soon as possible. Customers can turn it on in Settings; for them it is optional.
+
 In cloud mode, **Admin → Cobrança** (`/app/admin/billing`) configures payments without editing `.env` or running commands:
 - the Stripe secret key, tested with Stripe before it is saved;
 - the Woovi App ID and webhook token;

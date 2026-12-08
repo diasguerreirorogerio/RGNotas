@@ -82,6 +82,8 @@ export type PlatformUserDetail = {
     lastLoginAt: string | null;
     /** "Excluir conta (LGPD)": when the person's data was erased; null otherwise. */
     deletedAt: string | null;
+    /** When the person turned on the two-step verification; null while it is off. */
+    twoFactorEnabledAt: string | null;
   };
   workspaces: {
     tenantId: string;
@@ -312,6 +314,7 @@ export type PlatformAuditEvent = {
     | 'impersonation_ended'
     | 'nonpayment_hold'
     | 'nonpayment_resend'
+    | 'two_factor_reset'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'

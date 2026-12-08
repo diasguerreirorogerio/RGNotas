@@ -117,6 +117,11 @@ export async function bootPlatformAdminApp(
     return tenantId;
   };
   const adminUserId = await user(adminEmail, true);
+  // Platform admins must use two-step verification: this one already set it up.
+  await owner.query(
+    `INSERT INTO ${table('auth_user_two_factor')} (auth_user_id,secret_encrypted,enabled_at) VALUES ($1,'seeded',now())`,
+    [adminUserId],
+  );
   const unverifiedUserId = await user(unverifiedEmail, false);
   const memberUserId = await user(memberEmail, true);
   const adminTenantId = await tenantFor(adminUserId);

@@ -1,4 +1,9 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthUserService } from './auth-user.service';
 import { AuthIdentityService } from './auth-identity.service';
 import { CookieSessionService } from './cookie-session.service';
@@ -11,6 +16,7 @@ import { normalizeEmail } from './auth-user.service';
 import { EmailService } from '@/modules/email/application/email.service';
 import { PasswordlessWorkspaceService } from './passwordless-workspace.service';
 import type { AuthUser } from '../domain/auth-user';
+import { TwoFactorService } from './two-factor.service';
 
 export interface MagicLinkRequestResult {
   challengeId: string;
@@ -19,10 +25,29 @@ export interface MagicLinkRequestResult {
 }
 
 export interface MagicLinkVerifyResult {
+  kind?: 'session';
   sessionToken: string;
   expiresAt: Date;
   csrfToken: string;
   isNewUser: boolean;
+}
+
+/** The e-mail is proven, but the account uses two-step verification: no session yet. */
+export interface TwoFactorPendingResult {
+  kind: 'two_factor';
+  /** Goes in its own short-lived cookie, never in the body. */
+  token: string;
+  expiresAt: Date;
+  setupRequired: boolean;
+  isNewUser: boolean;
+}
+
+export type LoginResult = MagicLinkVerifyResult | TwoFactorPendingResult;
+
+export function isTwoFactorPending(
+  result: LoginResult,
+): result is TwoFactorPendingResult {
+  return result.kind === 'two_factor';
 }
 
 @Injectable()
@@ -37,6 +62,7 @@ export class MagicLinkService {
     private readonly config: ConfigService,
     private readonly workspaces: PasswordlessWorkspaceService,
     private readonly emailService: EmailService,
+    @Optional() private readonly twoFactor?: TwoFactorService,
   ) {}
 
   private readonly logger = new Logger(MagicLinkService.name);
@@ -60,7 +86,7 @@ export class MagicLinkService {
     email: string,
     code: string,
     challengeId: string,
-  ): Promise<MagicLinkVerifyResult> {
+  ): Promise<LoginResult> {
     const verification = await this.challenges.verify({
       ...this.scope(email),
       challengeId,
@@ -86,14 +112,35 @@ export class MagicLinkService {
   /**
    * Finishes a sign-in whose email was already proven (code or OAuth provider):
    * marks it verified, makes sure the user has a workspace, welcomes new users
-   * and opens the session.
+   * and opens the session, or the second step when the account uses two-step verification.
    */
   async completeLogin(
     user: AuthUser,
     isNew: boolean,
     userAgent: string,
-  ): Promise<MagicLinkVerifyResult> {
+    next: string | null = null,
+  ): Promise<LoginResult> {
     await this.authUserService.markEmailVerified(user.id, new Date());
+
+    await this.workspaces.ensureWorkspace(user);
+    if (isNew) await this.sendWelcome(user.email, user.name);
+    const pending = await this.twoFactor?.beginLogin({
+      authUserId: user.id,
+      isNewUser: isNew,
+      userAgent,
+      next,
+    });
+    if (pending) return { kind: 'two_factor', ...pending, isNewUser: isNew };
+    return this.openSession(user.id, isNew, userAgent);
+  }
+
+  /** The session of a sign-in that passed every step (also the second one). */
+  async openSession(
+    authUserId: string,
+    isNew: boolean,
+    userAgent: string,
+  ): Promise<MagicLinkVerifyResult> {
+    const user = { id: authUserId };
     try {
       await this.authUserService.markLogin(user.id);
     } catch (err) {
@@ -102,9 +149,6 @@ export class MagicLinkService {
         `Failed to record last login for ${user.id}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
-
-    await this.workspaces.ensureWorkspace(user);
-    if (isNew) await this.sendWelcome(user.email, user.name);
     const context = await this.authContextService.buildForAuthUser(
       user.id,
       'rgnotas',
@@ -125,6 +169,7 @@ export class MagicLinkService {
     const csrfToken = this.sessionService.generateCsrfToken(session.id);
 
     return {
+      kind: 'session',
       sessionToken,
       expiresAt,
       csrfToken,

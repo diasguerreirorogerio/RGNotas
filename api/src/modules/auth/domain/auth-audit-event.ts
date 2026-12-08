@@ -4,7 +4,13 @@ export type AuthAuditEventType =
   | 'token_issued'
   | 'token_refreshed'
   | 'token_revoked'
-  | 'mcp_connection_revoked';
+  | 'mcp_connection_revoked'
+  | 'mfa_enabled'
+  | 'mfa_disabled'
+  | 'mfa_failed'
+  | 'mfa_recovery_used'
+  | 'mfa_recovery_codes_regenerated'
+  | 'mfa_reset';
 
 export type AuthAuditEvent = {
   id: string;

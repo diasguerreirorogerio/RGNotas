@@ -128,6 +128,14 @@ export class PlatformAccountDeletionRepository {
         `DELETE FROM ${t('auth_authorization_codes')} WHERE auth_user_id = $1`,
         id,
       );
+      await count(
+        `DELETE FROM ${t('auth_user_two_factor')} WHERE auth_user_id = $1`,
+        id,
+      );
+      await count(
+        `DELETE FROM ${t('auth_two_factor_challenges')} WHERE auth_user_id = $1`,
+        id,
+      );
       const sessionsRevoked = await count(
         `UPDATE ${t('auth_sessions')} SET revoked_at = $2, updated_at = $2
           WHERE (auth_user_id = $1 OR active_tenant_id = $1) AND revoked_at IS NULL`,

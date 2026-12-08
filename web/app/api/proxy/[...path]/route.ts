@@ -5,7 +5,7 @@ import { proxyRoutes } from "@/lib/proxy-routes";
 import { loggerProvider, posthogConfigured, posthogLog } from "@/instrumentation";
 
 // Session plus the short-lived social sign-in state cookie.
-const sessionNames = new Set(["gf_session_dev", "__Host-gf_session", "gf_impersonation_dev", "__Host-gf_impersonation", "gf_oauth_state_dev", "__Host-gf_oauth_state"]);
+const sessionNames = new Set(["gf_session_dev", "__Host-gf_session", "gf_impersonation_dev", "__Host-gf_impersonation", "gf_oauth_state_dev", "__Host-gf_oauth_state", "gf_two_factor_dev", "__Host-gf_two_factor"]);
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const OAUTH_HOSTS = new Set(["accounts.google.com", "github.com"]);
 

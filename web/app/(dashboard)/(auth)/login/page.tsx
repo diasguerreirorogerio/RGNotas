@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import posthog from "posthog-js";
 import { auth, ApiError, type MagicLinkChallenge, type OAuthProvider, type OAuthProviders } from "@/lib/api";
+import { LoginTwoFactorStep } from "@/components/two-factor/login-two-factor-step";
 import { useAuth } from "@/lib/auth";
 import { useCookieConsent } from "@/lib/consent";
 import { markPendingCompleteRegistration } from "@/lib/complete-registration";
@@ -21,7 +22,7 @@ const posthogConfigured = Boolean(
 );
 
 type Mode = "signup" | "login";
-type Step = "email" | "code";
+type Step = "email" | "code" | "twoFactor";
 
 const PERK_KEYS = ["nfse", "multiCompany", "automation", "simpleApi"] as const;
 
@@ -68,7 +69,10 @@ function LoginPageContent() {
   // Where to go after login (e.g. back to the AI-agent consent screen).
   const afterLogin = safeNextPath(searchParams.get("next")) ?? "/app";
 
-  const { verifyCode, refreshSession, isAuthenticated } = useAuth();
+  const { verifyCode, verifyTwoFactor, refreshSession, isAuthenticated } = useAuth();
+  // The second step decides where to go (the recovery codes must be seen first).
+  const [twoFactor, setTwoFactor] = useState<{ setupRequired: boolean } | null>(null);
+  const holdRedirect = useRef(false);
   const consent = useCookieConsent();
   const [challenge, setChallenge] = useState<MagicLinkChallenge | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
@@ -81,7 +85,17 @@ function LoginPageContent() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  useEffect(() => { if (isAuthenticated) router.replace(afterLogin); }, [isAuthenticated, router, afterLogin]);
+  useEffect(() => { if (isAuthenticated && !holdRedirect.current) router.replace(afterLogin); }, [isAuthenticated, router, afterLogin]);
+  // A social sign-in that still needs the authenticator code comes back as /login?step=two-factor.
+  const resumeTwoFactor = searchParams.get("step") === "two-factor";
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeTwoFactor || resumed.current) return;
+    resumed.current = true;
+    auth.twoFactorChallenge()
+      .then((value) => { holdRedirect.current = true; setTwoFactor({ setupRequired: value.setupRequired }); setStep("twoFactor"); })
+      .catch(() => setError(t("errors.expiredCode")));
+  }, [resumeTwoFactor, t]);
   // Social buttons only work when the server has the provider configured.
   useEffect(() => {
     let cancelled = false;
@@ -125,14 +139,32 @@ function LoginPageContent() {
     if (Date.now() >= Date.parse(challenge.expiresAt)) { setError(t("errors.expiredCode")); return; }
     busy.current = true; setError(""); setLoading(true);
     try {
-      await verifyCode(email.trim(), challenge.challengeId, candidate, (isNewUser) => {
+      const pending = await verifyCode(email.trim(), challenge.challengeId, candidate, (isNewUser) => {
         setCookieIssued(true);
         if (isNewUser && consent === "accepted") markPendingCompleteRegistration(crypto.randomUUID());
       });
+      if (pending) {
+        holdRedirect.current = true;
+        setTwoFactor({ setupRequired: pending.setupRequired }); setStep("twoFactor");
+        return;
+      }
       if (posthogConfigured) posthog.capture("authentication_completed", { method: "magic_link", mode });
       router.replace(afterLogin);
     } catch (cause) { showError(cause); }
     finally { busy.current = false; setLoading(false); }
+  };
+  const handleTwoFactor = (candidate: string) =>
+    verifyTwoFactor(candidate, (isNewUser) => {
+      if (isNewUser && consent === "accepted") markPendingCompleteRegistration(crypto.randomUUID());
+    });
+  const finishTwoFactor = (next: string | null) => {
+    if (posthogConfigured) posthog.capture("authentication_completed", { method: "two_factor", mode });
+    holdRedirect.current = false;
+    router.replace(safeNextPath(next) ?? afterLogin);
+  };
+  const restartLogin = () => {
+    holdRedirect.current = false;
+    setTwoFactor(null); setStep("email"); setCode(""); setChallenge(null); setCookieIssued(false); setError("");
   };
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -218,12 +250,19 @@ function LoginPageContent() {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
               >
-                <h1 className="mb-2 text-center text-[23px] font-semibold tracking-[-0.03em]">
-                  {title}
-                </h1>
-                <p className="mx-auto mb-7 max-w-[320px] text-center text-[14px] leading-relaxed text-text-3">
-                  {subtitle}
-                </p>
+                {step === "twoFactor" && twoFactor && (
+                  <LoginTwoFactorStep setupRequired={twoFactor.setupRequired} onVerify={handleTwoFactor} onFinished={finishTwoFactor} onRestart={restartLogin} />
+                )}
+                {step !== "twoFactor" && (
+                  <>
+                    <h1 className="mb-2 text-center text-[23px] font-semibold tracking-[-0.03em]">
+                      {title}
+                    </h1>
+                    <p className="mx-auto mb-7 max-w-[320px] text-center text-[14px] leading-relaxed text-text-3">
+                      {subtitle}
+                    </p>
+                  </>
+                )}
 
                 {step === "email" && (
                   <>

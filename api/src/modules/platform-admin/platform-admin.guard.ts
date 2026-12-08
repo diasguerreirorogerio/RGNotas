@@ -2,9 +2,11 @@ import {
   applyDecorators,
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +15,7 @@ import type { AppConfiguration, OtpConfig } from '@/infra/config/configuration';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import { PlatformAdminPolicy } from '@/modules/auth/application/platform-admin.policy';
 import { PlatformAdminOnly } from '@/modules/auth/platform-admin-only.decorator';
+import { TwoFactorService } from '@/modules/auth/application/two-factor.service';
 import { resolveClientIp } from '@/shared/http/client-ip';
 import { hashIp } from './infra/platform-admin-audit.repository';
 
@@ -50,6 +53,7 @@ export class PlatformAdminGuard implements CanActivate {
   constructor(
     private readonly policy: PlatformAdminPolicy,
     private readonly config: ConfigService<AppConfiguration>,
+    @Optional() private readonly twoFactor?: TwoFactorService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -78,6 +82,20 @@ export class PlatformAdminGuard implements CanActivate {
         `Platform admin route refused for user ${auth.authUserId}: ${route}`,
       );
       throw notFound();
+    }
+
+    // Two-step verification is required of platform admins: an older session without it only
+    // reaches Settings, to turn it on.
+    if (
+      this.twoFactor &&
+      (await this.twoFactor.isRequired(auth.authUserId)) &&
+      !(await this.twoFactor.isEnabled(auth.authUserId))
+    ) {
+      throw new ForbiddenException({
+        code: 'TWO_FACTOR_SETUP_REQUIRED',
+        message:
+          'Turn on two-step verification in Settings to use the platform admin',
+      });
     }
 
     request.platformAdmin = {

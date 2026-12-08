@@ -20,7 +20,10 @@ import type { OAuthProviderConfig } from '@/infra/config/configuration.types';
 import { AuthIdentityService } from '../application/auth-identity.service';
 import { CookiePolicyService } from '../application/cookie-policy.service';
 import { extractCookie } from '../application/cookie-reader';
-import { MagicLinkService } from '../application/magic-link.service';
+import {
+  MagicLinkService,
+  isTwoFactorPending,
+} from '../application/magic-link.service';
 import { PublicRoute } from '../application/public-route.decorator';
 import {
   OAUTH_STATE_MAX_AGE_MS,
@@ -173,7 +176,14 @@ export class OAuthController {
         user,
         isNew,
         `oauth-${provider}`,
+        resume.next,
       );
+      if (isTwoFactorPending(session)) {
+        // The login screen asks for the authenticator code, then goes on to `next`.
+        this.cookies.set(res, 'two_factor', session.token, session.expiresAt);
+        res.redirect(302, '/login?step=two-factor');
+        return;
+      }
       this.cookies.set(res, 'session', session.sessionToken, session.expiresAt);
       res.redirect(302, resume.next);
     } catch (error) {

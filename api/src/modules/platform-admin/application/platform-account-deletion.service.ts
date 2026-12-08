@@ -4,8 +4,10 @@ import {
   HttpException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PlatformAdminPolicy } from '@/modules/auth/application/platform-admin.policy';
+import { TwoFactorService } from '@/modules/auth/application/two-factor.service';
 import { authorizationContextChanged } from '@/modules/auth/application/authorization.events';
 import { TenantSuspensionService } from '@/modules/auth/infra/tenant-suspension.service';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
@@ -39,7 +41,64 @@ export class PlatformAccountDeletionService {
     private readonly suspensions: TenantSuspensionService,
     private readonly events: ApplicationEventBus,
     private readonly audit: PlatformAdminAuditRepository,
+    @Optional() private readonly twoFactor?: TwoFactorService,
   ) {}
+
+  /**
+   * Admin → Usuários → "Remover verificação em duas etapas": the person lost the phone and the
+   * recovery codes. They are told by e-mail; a platform admin sets it up again at the next sign-in.
+   */
+  async resetTwoFactor(
+    actor: PlatformAdminActor,
+    authUserId: string,
+    reason: string,
+  ): Promise<{ removed: boolean }> {
+    try {
+      const target = await this.deletions.find(authUserId);
+      if (!target || !this.twoFactor)
+        throw new NotFoundException({
+          code: 'RESOURCE_NOT_FOUND',
+          message: 'Resource not found',
+        });
+      if (target.deletedAt) throw alreadyDeleted();
+      if (authUserId === actor.authUserId)
+        throw new ConflictException({
+          code: 'CANNOT_RESET_OWN_TWO_FACTOR',
+          message: 'Turn your own two-step verification off in Settings.',
+        });
+      if (!(await this.twoFactor.isEnabled(authUserId)))
+        throw new ConflictException({
+          code: 'TWO_FACTOR_NOT_ENABLED',
+          message: 'This person does not use two-step verification.',
+        });
+      const removed = await this.twoFactor.resetByAdmin(authUserId);
+      await this.audit.insert({
+        actorUserId: actor.authUserId,
+        actorEmail: actor.email,
+        action: 'two_factor_reset',
+        targetUserId: authUserId,
+        targetTenantId: target.ownTenant ? authUserId : null,
+        reason,
+        payload: { removed },
+        success: true,
+        ipHash: actor.ipHash,
+      });
+      return { removed };
+    } catch (error) {
+      await this.audit.insert({
+        actorUserId: actor.authUserId,
+        actorEmail: actor.email,
+        action: 'two_factor_reset',
+        targetUserId: authUserId,
+        targetTenantId: null,
+        reason,
+        payload: { error: errorCode(error) },
+        success: false,
+        ipHash: actor.ipHash,
+      });
+      throw error;
+    }
+  }
 
   async delete(
     actor: PlatformAdminActor,

@@ -14,6 +14,7 @@ import { PlanGrantButton } from "@/components/admin/plan-grant-button";
 import { AccountNotes } from "@/components/admin/account-notes";
 import { AccountSuspension } from "@/components/admin/account-suspension";
 import { AccountDeletion } from "@/components/admin/account-deletion";
+import { TwoFactorReset } from "@/components/admin/two-factor-reset";
 import { ViewAsCustomer } from "@/components/admin/view-as-customer";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
@@ -202,6 +203,7 @@ export default function AdminUserDetailPage() {
         <div><p className="eyebrow">{t("emailVerified")}</p><p>{user.emailVerifiedAt ? formatDate(user.emailVerifiedAt, locale) : tc("no")}</p></div>
         <div><p className="eyebrow">{t("lastLogin")}</p><p>{when(user.lastLoginAt)}</p></div>
         <div><p className="eyebrow">{t("signedUpAt")}</p><p>{when(user.createdAt)}</p></div>
+        {!user.deletedAt && <TwoFactorReset userId={user.id} enabledAt={user.twoFactorEnabledAt ?? null} onReset={() => setRevision((value) => value + 1)} />}
       </Card>
       <h2 className="text-lg font-medium">{t("workspaces")}</h2>
       {workspaces.length === 0

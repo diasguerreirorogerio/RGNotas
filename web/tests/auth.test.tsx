@@ -42,6 +42,21 @@ it("recovers a created cookie after the next session request fails without repla
   expect(issued).toHaveBeenCalledOnce(); fetchMock.mockResolvedValueOnce(reply({ data: session })); await act(() => result.current.refreshSession());
   expect(result.current.status).toBe("authenticated"); expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/verify"))).toHaveLength(1);
 });
+it("stops at the two-step verification and opens the session only after the app code", async () => {
+  fetchMock.mockResolvedValueOnce(reply({}, 401));
+  const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("anonymous"));
+  fetchMock.mockResolvedValueOnce(reply({ data: { twoFactorRequired: true, setupRequired: false, expiresAt: "2099-01-01T00:00:00Z", isNewUser: false } }));
+  const issued = vi.fn();
+  let pending: unknown;
+  await act(async () => { pending = await result.current.verifyCode("person@example.com", "challenge", "123456", issued); });
+  expect(pending).toMatchObject({ twoFactorRequired: true }); expect(issued).not.toHaveBeenCalled(); expect(result.current.status).toBe("anonymous");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  fetchMock.mockResolvedValueOnce(reply({ data: { csrfToken: "issued", isNewUser: false, expiresAt: "2099-01-01T00:00:00Z", recoveryCodes: null, next: null } })).mockResolvedValueOnce(reply({ data: session }));
+  await act(async () => { await result.current.verifyTwoFactor("654321", issued); });
+  expect(issued).toHaveBeenCalledWith(false); expect(result.current.status).toBe("authenticated");
+  expect(String(fetchMock.mock.calls[2][0])).toMatch(/\/auth\/two-factor\/challenge\/verify$/);
+  expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get("x-csrf-token")).toBeNull();
+});
 it("retains a session on failed logout and clears it only after revocation succeeds", async () => {
   fetchMock.mockResolvedValueOnce(reply({ data: session })); const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("authenticated"));
   fetchMock.mockRejectedValueOnce(new Error("offline")); await act(async () => { await expect(result.current.logout()).rejects.toMatchObject({ status: 0 }); }); expect(result.current.status).toBe("authenticated");
