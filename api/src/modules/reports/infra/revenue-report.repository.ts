@@ -5,6 +5,8 @@ import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-rep
 import {
   IRevenueReportRepository,
   nextDay,
+  type CompanyRegime,
+  type ReportTaxes,
   type ReportAmount,
   type ReportNoteType,
   type RevenueCustomer,
@@ -177,6 +179,92 @@ export class RevenueReportRepository extends IRevenueReportRepository {
         quantity: Number(row.quantity),
         ...amount(row),
       }));
+    });
+  }
+
+  /**
+   * NFS-e: the ISS and the withholdings of the last calculation stored for each note. NF-e and
+   * NFC-e: the approximate taxes and the Simples credit the fiscal engine put on each item.
+   */
+  taxes(
+    tenantId: string,
+    environment: string,
+    filter: RevenueReportFilter,
+  ): Promise<ReportTaxes> {
+    const snapshots = this.table('invoice_fiscal_snapshots');
+    const lines = this.table('nfe_document_items');
+    return this.run(tenantId, async (query) => {
+      const [service] = await query<{
+        iss: string | null;
+        iss_withheld: string | null;
+        federal_withheld: string | null;
+        missing: string;
+      }>(
+        `${this.notes()}
+         SELECT round(sum(s.iss_amount) * 100)::bigint AS iss,
+                round(sum(w.iss) * 100)::bigint AS iss_withheld,
+                round(sum(w.federal) * 100)::bigint AS federal_withheld,
+                count(*) FILTER (WHERE s.invoice_id IS NULL) AS missing
+           FROM notes n
+           LEFT JOIN LATERAL (
+             SELECT f.invoice_id, f.iss_amount, f.result
+               FROM ${snapshots} f
+              WHERE f.invoice_id = n.id AND f.tenant_id = $1
+              ORDER BY f.attempt DESC LIMIT 1
+           ) s ON true
+           LEFT JOIN LATERAL (
+             SELECT sum((e->>'amount')::numeric) FILTER (WHERE e->>'tax' = 'ISS') AS iss,
+                    sum((e->>'amount')::numeric) FILTER (WHERE e->>'tax' <> 'ISS') AS federal
+               FROM jsonb_array_elements(
+                 CASE WHEN jsonb_typeof(s.result->'withholdings') = 'array'
+                      THEN s.result->'withholdings' ELSE '[]'::jsonb END
+               ) e
+           ) w ON true
+          WHERE n.type = 'nfse'`,
+        this.params(tenantId, environment, filter),
+      );
+      const [product] = await query<{
+        approximate: string | null;
+        credit: string | null;
+      }>(
+        `${this.notes()}
+         SELECT round(sum((it.fiscal_calc->>'vTotTrib')::numeric) * 100)::bigint AS approximate,
+                round(sum((it.fiscal_calc->>'vCredICMSSN')::numeric) * 100)::bigint AS credit
+           FROM notes n
+           JOIN ${lines} it ON it.document_id = n.id AND it.tenant_id = $1
+          WHERE n.type IN ('nfe', 'nfce')`,
+        this.params(tenantId, environment, filter),
+      );
+      return {
+        nfse: {
+          issCents: Number(service?.iss ?? 0),
+          issWithheldCents: Number(service?.iss_withheld ?? 0),
+          federalWithheldCents: Number(service?.federal_withheld ?? 0),
+          notesWithoutCalculation: Number(service?.missing ?? 0),
+        },
+        products: {
+          approximateTaxesCents: Number(product?.approximate ?? 0),
+          simplesCreditCents: Number(product?.credit ?? 0),
+        },
+      };
+    });
+  }
+
+  companyRegime(
+    tenantId: string,
+    companyId: string,
+  ): Promise<CompanyRegime | null> {
+    const profiles = this.table('company_fiscal_profiles');
+    return this.run(tenantId, async (query) => {
+      const [row] = await query<{ tax_regime: CompanyRegime }>(
+        `SELECT p.tax_regime FROM ${profiles} p
+          WHERE p.tenant_id = $1 AND p.company_id = $2::uuid
+            AND p.valid_from <= (now() AT TIME ZONE 'America/Sao_Paulo')::date
+            AND (p.valid_until IS NULL OR p.valid_until > (now() AT TIME ZONE 'America/Sao_Paulo')::date)
+          ORDER BY p.valid_from DESC LIMIT 1`,
+        [tenantId, companyId],
+      );
+      return row?.tax_regime ?? null;
     });
   }
 }

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BarChart3, Download } from "lucide-react";
+import { RevenueChart } from "@/components/reports/revenue-chart";
+import { TaxesPanel } from "@/components/reports/taxes-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
@@ -15,13 +17,13 @@ import { useAuth } from "@/lib/auth";
 import { saveBlob } from "@/lib/download";
 import { formatBrl } from "@/lib/platform-admin";
 import { brtToday, PERIOD_PRESETS, presetRange, type PeriodPreset } from "@/lib/report-period";
-import { reports, reportTables, reportXlsx, tableCsv, type ReportLabels, type ReportTypeFilter, type RevenueReport } from "@/lib/reports";
+import { growth, reports, reportTables, reportXlsx, tableCsv, type ProductAnnex, type ReportLabels, type ReportTypeFilter, type RevenueReport, type ServiceAnnex } from "@/lib/reports";
 import type { Company } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { XLSX_MIME } from "@/lib/xlsx";
 
-type Tab = "byMonth" | "byCustomer" | "byItem";
-const TABS: Tab[] = ["byMonth", "byCustomer", "byItem"];
+type Tab = "byMonth" | "byCustomer" | "byItem" | "taxes";
+const TABS: Tab[] = ["byMonth", "byCustomer", "byItem", "taxes"];
 type MonthRow = RevenueReport["byMonth"][number];
 type CustomerRow = RevenueReport["byCustomer"][number];
 type ItemRow = RevenueReport["byItem"][number];
@@ -47,9 +49,11 @@ export default function ReportsPage() {
   const [answered, setAnswered] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("byMonth");
+  const [serviceAnnex, setServiceAnnex] = useState<ServiceAnnex>("III");
+  const [productAnnex, setProductAnnex] = useState<ProductAnnex>("I");
 
   const range = preset === "custom" ? custom : presetRange(preset, today);
-  const key = JSON.stringify([range.from, range.to, companyId, type, fiscalEnvironment]);
+  const key = JSON.stringify([range.from, range.to, companyId, type, fiscalEnvironment, companyId ? serviceAnnex : "", companyId ? productAnnex : ""]);
   const loading = answered !== key;
   const rangeValid = /^\d{4}-\d{2}-\d{2}$/.test(range.from) && /^\d{4}-\d{2}-\d{2}$/.test(range.to) && range.from <= range.to;
 
@@ -64,7 +68,7 @@ export default function ReportsPage() {
   useEffect(() => {
     if (!rangeValid) return;
     const abort = new AbortController();
-    reports.revenue({ from: range.from, to: range.to, companyId, type }, abort.signal)
+    reports.revenue({ from: range.from, to: range.to, companyId, type, serviceAnnex, productAnnex }, abort.signal)
       .then((next) => { setReport(next); setError(null); })
       .catch((cause: unknown) => { if (!abort.signal.aborted) setError(apiError(cause, t("loadFailed"))); })
       .finally(() => { if (!abort.signal.aborted) setAnswered(key); });
@@ -75,10 +79,12 @@ export default function ReportsPage() {
 
   const money = (cents: number) => formatBrl(cents, locale);
   const number = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : locale, { maximumFractionDigits: 4 }).format(value);
-  const monthLabel = (month: string) => {
+  const monthLabel = (month: string, short = false) => {
     const [y, m] = month.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale === "pt" ? "pt-BR" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale === "pt" ? "pt-BR" : "en-US", short ? { month: "short", year: "2-digit", timeZone: "UTC" } : { month: "long", year: "numeric", timeZone: "UTC" });
   };
+  const percent = (rate: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate);
+  const day = (value: string) => value.split("-").reverse().join("/");
 
   const labels: ReportLabels = useMemo(() => ({
     month: t("col.month"), customer: t("col.customer"), taxId: t("col.taxId"), kind: t("col.kind"), code: t("col.code"),
@@ -86,6 +92,9 @@ export default function ReportsPage() {
     service: t("kind.service"), product: t("kind.product"), anonymous: t("anonymous"),
     nfse: t("type.nfse"), nfe: t("type.nfe"), nfce: t("type.nfce"),
     byMonth: t("tab.byMonth"), byCustomer: t("tab.byCustomer"), byItem: t("tab.byItem"),
+    taxes: t("tab.taxes"), tax: t("taxes.tax"), iss: t("taxes.iss"), issWithheld: t("taxes.issWithheld"),
+    federalWithheld: t("taxes.federalWithheld"), approximateTaxes: t("taxes.approximateTaxes"), simplesCredit: t("taxes.simplesCredit"),
+    rbt12: t("taxes.col.rbt12"), serviceRate: t("taxes.serviceRate"), productRate: t("taxes.productRate"), simplesEstimate: t("taxes.estimate"),
   }), [t]);
 
   const fileBase = report ? `faturamento-${report.from}-a-${report.to}` : "faturamento";
@@ -123,6 +132,14 @@ export default function ReportsPage() {
 
   const empty = report !== null && report.totals.count === 0;
   const average = report && report.totals.count > 0 ? Math.round(report.totals.amountCents / report.totals.count) : 0;
+  const previousAverage = report && report.previous.totals.count > 0 ? Math.round(report.previous.totals.amountCents / report.previous.totals.count) : 0;
+  const change = (current: number, previous: number, format: (value: number) => string) => {
+    const rate = growth(current, previous);
+    if (rate === null) return <span className="text-[12.5px] text-text-4">{t("compare.none")}</span>;
+    const tone = rate > 0 ? "text-accent" : rate < 0 ? "text-danger" : "text-text-3";
+    const signed = `${rate > 0 ? "+" : ""}${percent(rate)}`;
+    return <span className="text-[12.5px] text-text-3"><span className={`font-medium ${tone}`}>{signed}</span> {t("compare.vs", { value: format(previous) })}</span>;
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -184,10 +201,16 @@ export default function ReportsPage() {
       ) : report ? (
         <>
           <div className="grid gap-3 sm:grid-cols-3" data-testid="report-totals">
-            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("total")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{money(report.totals.amountCents)}</span></Card>
-            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("notes")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{number(report.totals.count)}</span></Card>
-            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("average")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{money(average)}</span></Card>
+            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("total")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{money(report.totals.amountCents)}</span>{change(report.totals.amountCents, report.previous.totals.amountCents, money)}</Card>
+            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("notes")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{number(report.totals.count)}</span>{change(report.totals.count, report.previous.totals.count, number)}</Card>
+            <Card className="flex flex-col gap-1 p-4"><span className="text-[13px] text-text-3">{t("average")}</span><span className="text-[22px] font-semibold tabular-nums text-text">{money(average)}</span>{change(average, previousAverage, money)}</Card>
           </div>
+          <p className="-mt-3 text-[12.5px] text-text-4" data-testid="report-previous">{t("compare.period", { from: day(report.previous.from), to: day(report.previous.to) })}</p>
+          {report.byMonth.length > 0 && (
+            <Card className="p-5">
+              <RevenueChart months={report.byMonth} title={t("chart")} typeLabel={(type) => t(`type.${type}`)} monthLabel={monthLabel} money={money} />
+            </Card>
+          )}
           {report.truncated && <p role="status" className="banner banner-info">{t("truncated")}</p>}
           <div role="tablist" aria-label={t("tabs")} className="flex flex-wrap gap-1 border-b border-border">
             {TABS.map((key) => (
@@ -201,6 +224,9 @@ export default function ReportsPage() {
             {tab === "byMonth" && <DataTable caption={t("tab.byMonth")} columns={monthColumns} rows={report.byMonth} rowKey={(row) => row.month} />}
             {tab === "byCustomer" && <DataTable caption={t("tab.byCustomer")} columns={customerColumns} rows={report.byCustomer} rowKey={(row) => row.taxId ?? "anonymous"} />}
             {tab === "byItem" && <DataTable caption={t("tab.byItem")} columns={itemColumns} rows={report.byItem} rowKey={(row) => `${row.kind}:${row.code ?? ""}:${row.description ?? ""}`} />}
+            {tab === "taxes" && (
+              <TaxesPanel report={report} serviceAnnex={serviceAnnex} productAnnex={productAnnex} onServiceAnnex={setServiceAnnex} onProductAnnex={setProductAnnex} money={money} percent={percent} monthLabel={monthLabel} />
+            )}
           </div>
         </>
       ) : null}

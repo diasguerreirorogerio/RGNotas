@@ -217,6 +217,43 @@ describePostgres(
         { taxId: '11222333000181', name: 'Loja X' },
         [['CAM-01', 'Camiseta', '9', '999.00', '0']],
       );
+      // Taxes: the R$ 1.000 NFS-e has ISS of R$ 50 withheld and IRRF of R$ 15 (two attempts:
+      // only the last counts); the NF-e items carry the approximate taxes and the Simples credit.
+      const [first] = (await q(
+        `SELECT id FROM "${schema}".nfse_invoices WHERE amount = 1000`,
+        [],
+      )) as Array<{ id: string }>;
+      for (const [attempt, iss] of [
+        [1, '999.00'],
+        [2, '50.00'],
+      ] as const)
+        await q(
+          `INSERT INTO "${schema}".invoice_fiscal_snapshots (invoice_id,tenant_id,company_id,tax_regime,profile_id,attempt,calculation_version,gross_amount,discount_amount,iss_amount,net_receivable_amount,result)
+           VALUES ($1,$2,$3,'SIMPLES_NACIONAL',gen_random_uuid(),$4,'r1',1000,0,$5,935,$6::jsonb)`,
+          [
+            first.id,
+            tenantA,
+            companyA,
+            attempt,
+            iss,
+            JSON.stringify({
+              withholdings: [
+                { tax: 'ISS', base: '1000.00', rate: '5', amount: iss },
+                { tax: 'IRRF', base: '1000.00', rate: '1.5', amount: '15.00' },
+              ],
+            }),
+          ],
+        );
+      await q(
+        `UPDATE "${schema}".nfe_document_items SET fiscal_calc = $2::jsonb WHERE tenant_id = $1 AND code = 'CAM-01'`,
+        [tenantA, JSON.stringify({ vTotTrib: '45.10', vCredICMSSN: '3.00' })],
+      );
+      await q(
+        `INSERT INTO "${schema}".company_fiscal_profiles (id, tenant_id, company_id, tax_regime, simple_national, valid_from, source, review_status)
+         VALUES (gen_random_uuid(),$1,$2,'SIMPLES_NACIONAL',true,'2026-01-01','company_api','approved'),
+                (gen_random_uuid(),$1,$3,'MEI',true,'2026-01-01','company_api','approved')`,
+        [tenantA, companyA, companyA2],
+      );
       const password = randomBytes(24).toString('hex');
       await admin.query(
         `CREATE ROLE "${role}" LOGIN PASSWORD '${password}' NOSUPERUSER NOBYPASSRLS NOINHERIT`,
@@ -360,6 +397,65 @@ describePostgres(
       expect(other.totals.count).toBe(0);
       const live = await service.revenue(tenantA, 'live', period);
       expect(live.totals.amountCents).toBe(777700);
+    });
+
+    it('adds up the taxes of the period', async () => {
+      const report = await service.revenue(tenantA, 'test', period);
+      expect(report.taxes).toEqual({
+        nfse: {
+          issCents: 5000,
+          issWithheldCents: 5000,
+          federalWithheldCents: 1500,
+          notesWithoutCalculation: 2,
+        },
+        products: { approximateTaxesCents: 9020, simplesCreditCents: 600 },
+      });
+      const other = await service.revenue(tenantB, 'test', period);
+      expect(other.taxes.nfse.issCents).toBe(0);
+    });
+
+    it('compares with the months just before', async () => {
+      const report = await service.revenue(tenantA, 'test', {
+        from: '2026-12-01',
+        to: '2026-12-31',
+      });
+      expect(report.previous).toMatchObject({
+        from: '2026-11-01',
+        to: '2026-11-30',
+        totals: { count: 2, amountCents: 150000 },
+      });
+    });
+
+    it('estimates the Simples from the company regime', async () => {
+      const simples = await service.revenue(tenantA, 'test', {
+        ...period,
+        companyId: companyA,
+      });
+      expect(simples.simples).toMatchObject({
+        available: true,
+        serviceAnnex: 'III',
+        productAnnex: 'I',
+      });
+      if (!simples.simples.available) throw new Error('expected an estimate');
+      expect(simples.simples.months.map((m) => m.month)).toEqual([
+        '2026-11',
+        '2026-12',
+      ]);
+      // December: R$ 200 of services and R$ 410 of goods; RBT12 is November (R$ 1.000)
+      // annualized: R$ 12.000, the first band.
+      expect(simples.simples.months[1]).toMatchObject({
+        serviceCents: 20000,
+        productCents: 41000,
+        rbt12Cents: 100000,
+        monthsWithRevenue: 1,
+        rbt12UsedCents: 1200000,
+        estimateCents: Math.round(20000 * 0.06 + 41000 * 0.04),
+      });
+      const mei = await service.revenue(tenantA, 'test', {
+        ...period,
+        companyId: companyA2,
+      });
+      expect(mei.simples).toEqual({ available: false, reason: 'mei' });
     });
   },
 );
