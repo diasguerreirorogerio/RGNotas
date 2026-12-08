@@ -191,6 +191,15 @@ describePostgres('RGNotas baseline PostgreSQL integration', () => {
       email: `${userId}@example.com`,
       name: 'Baseline user',
     });
+    const tokenHash = randomUUID();
+    await db.getRepository(AuthSessionOrmEntity).insert({
+      id: randomUUID(),
+      authUserId: userId,
+      kind: 'web',
+      sessionTokenHash: tokenHash,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    // Several browsers may stay signed in; the same session token never twice.
     await db.getRepository(AuthSessionOrmEntity).insert({
       id: randomUUID(),
       authUserId: userId,
@@ -203,7 +212,7 @@ describePostgres('RGNotas baseline PostgreSQL integration', () => {
         id: randomUUID(),
         authUserId: userId,
         kind: 'web',
-        sessionTokenHash: randomUUID(),
+        sessionTokenHash: tokenHash,
         expiresAt: new Date(Date.now() + 60_000),
       }),
     ).rejects.toMatchObject({ driverError: { code: '23505' } });

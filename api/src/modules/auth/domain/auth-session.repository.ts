@@ -50,6 +50,23 @@ export abstract class IAuthSessionRepository {
   ): Promise<boolean>;
   /** Ends every MCP connection (and its session) a member holds in a tenant. */
   abstract revokeMcpAccess(authUserId: string, tenantId: string): Promise<void>;
+  /** The person's own open browser sessions ("ver como o cliente" left out), most recently used first. */
+  abstract listActiveWeb(
+    authUserId: string,
+    now?: Date,
+  ): Promise<AuthSession[]>;
+  /** Ends one browser session of this person. False when it was not theirs or already ended. */
+  abstract revokeOwnWeb(id: string, authUserId: string): Promise<boolean>;
+  /** Keeps the `keep` most recent open browser sessions of the person and ends the others. */
+  abstract trimActiveWeb(authUserId: string, keep: number): Promise<number>;
+  /** Records that the session was used, at most once per `everyMs` (one conditional UPDATE). */
+  abstract touch(id: string, now: Date, everyMs: number): Promise<void>;
+  /** User agents of the person's browser sessions created since `since` (open or not), but `excludeId`. */
+  abstract recentWebUserAgents(
+    authUserId: string,
+    since: Date,
+    excludeId: string,
+  ): Promise<Array<string | null>>;
   abstract save(session: AuthSession): Promise<AuthSession>;
   abstract update(session: AuthSession): Promise<AuthSession>;
 }

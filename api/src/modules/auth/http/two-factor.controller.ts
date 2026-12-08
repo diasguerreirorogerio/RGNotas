@@ -17,6 +17,7 @@ import { data } from '@/shared/http/response';
 import type { RequestWithAuthContext } from '../auth-context';
 import type { AuthSession } from '../domain/auth-session';
 import { CookiePolicyService } from '../application/cookie-policy.service';
+import { loginDevice } from './login-device';
 import { extractCookie } from '../application/cookie-reader';
 import { MagicLinkService } from '../application/magic-link.service';
 import { PublicRoute } from '../application/public-route.decorator';
@@ -156,6 +157,7 @@ export class TwoFactorChallengeController {
       done.authUserId,
       done.isNewUser,
       done.userAgent,
+      loginDevice(req),
     );
     this.cookies.set(res, 'session', session.sessionToken, session.expiresAt);
     return data({

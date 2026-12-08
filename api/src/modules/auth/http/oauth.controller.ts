@@ -19,6 +19,7 @@ import type { Request, Response } from 'express';
 import type { OAuthProviderConfig } from '@/infra/config/configuration.types';
 import { AuthIdentityService } from '../application/auth-identity.service';
 import { CookiePolicyService } from '../application/cookie-policy.service';
+import { loginDevice } from './login-device';
 import { extractCookie } from '../application/cookie-reader';
 import {
   MagicLinkService,
@@ -177,6 +178,7 @@ export class OAuthController {
         isNew,
         `oauth-${provider}`,
         resume.next,
+        loginDevice(req),
       );
       if (isTwoFactorPending(session)) {
         // The login screen asks for the authenticator code, then goes on to `next`.

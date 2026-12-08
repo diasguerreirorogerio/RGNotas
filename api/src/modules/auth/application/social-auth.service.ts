@@ -205,8 +205,8 @@ export class SocialAuthService {
     const { sessionToken, session } = await this.sessionService.createSession({
       authUserId: user.id,
       activeTenantId: context.activeTenantId,
-      userAgent: 'social-login',
-      ipHash: null,
+      userAgent: null,
+      loginMethod: 'social-login',
       expiresAt,
     });
 

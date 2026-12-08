@@ -58,9 +58,8 @@ export class AuthUserOrmEntity {
   onDelete: 'RESTRICT',
 })
 @Index('idx_auth_sessions_client_id', ['clientId'])
-@Index('uq_auth_sessions_one_active_web_per_user', ['authUserId'], {
-  unique: true,
-  where: `"kind" = 'web' AND "revoked_at" IS NULL AND "impersonator_user_id" IS NULL`,
+@Index('idx_auth_sessions_web_user_created', ['authUserId', 'createdAt'], {
+  where: `"kind" = 'web' AND "impersonator_user_id" IS NULL`,
 })
 @Index(
   'idx_auth_sessions_active_user_kind',
@@ -116,6 +115,19 @@ export class AuthSessionOrmEntity {
     nullable: true,
   })
   impersonationReason!: string | null;
+
+  /** Browser sessions: what Settings shows about the device. */
+  @Column({ name: 'user_agent', type: 'varchar', length: 400, nullable: true })
+  userAgent!: string | null;
+
+  @Column({ name: 'ip_prefix', type: 'varchar', length: 64, nullable: true })
+  ipPrefix!: string | null;
+
+  @Column({ name: 'login_method', type: 'varchar', length: 32, nullable: true })
+  loginMethod!: string | null;
+
+  @Column({ name: 'last_seen_at', type: 'timestamptz', nullable: true })
+  lastSeenAt!: Date | null;
 }
 
 @Entity({ name: 'auth_oauth_clients' })

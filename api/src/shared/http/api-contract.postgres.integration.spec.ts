@@ -142,7 +142,6 @@ describeIntegration('complete API module HTTP contract', () => {
       authUserId: user.id,
       activeTenantId: tenant,
       userAgent: null,
-      ipHash: null,
       expiresAt: new Date(Date.now() + 3600000),
     });
     sessionId = created.session.id;

@@ -287,7 +287,6 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       authUserId: user.id,
       activeTenantId: tenant,
       userAgent: null,
-      ipHash: null,
       expiresAt: new Date(Date.now() + 3600000),
     });
     cookie = `gf_session_dev=${session.sessionToken}`;

@@ -1260,3 +1260,40 @@ export function paymentReceiptEmail(input: {
     button(input.billingUrl, 'Ver cobrança'),
   ]);
 }
+
+const SIGN_IN_METHOD: Record<string, string> = {
+  'magic-link': 'Código por e-mail',
+  'oauth-google': 'Google',
+  'oauth-github': 'GitHub',
+};
+
+/** Security notice: a sign-in from a browser the person has not used recently. */
+export function newSignInEmail(input: {
+  device: string;
+  method: string | null;
+  /** The IP cut to its network ("187.12.34.x"), never the full address. */
+  ipPrefix: string | null;
+  at: Date;
+  sessionsUrl: string;
+}): RenderedEmail {
+  const zone = { timeZone: 'America/Sao_Paulo' } as const;
+  const when = `${new Intl.DateTimeFormat('pt-BR', { ...zone, dateStyle: 'short' }).format(input.at)} às ${new Intl.DateTimeFormat('pt-BR', { ...zone, timeStyle: 'short' }).format(input.at)}`;
+  const rows: Array<[string, string]> = [
+    ['Quando', `${when} (horário de Brasília)`],
+    ['Dispositivo', input.device],
+  ];
+  if (input.method)
+    rows.push(['Como entrou', SIGN_IN_METHOD[input.method] ?? input.method]);
+  if (input.ipPrefix) rows.push(['Rede (IP aproximado)', input.ipPrefix]);
+  return emailLayout('Novo acesso à sua conta', [
+    paragraph(
+      'Sua conta foi acessada de um navegador que você não usou nos últimos meses.',
+    ),
+    details(rows),
+    paragraph('Se foi você, não precisa fazer nada.'),
+    button(input.sessionsUrl, 'Ver sessões e dispositivos'),
+    note(
+      'Se não foi você, encerre essa sessão em Configurações → Sessões e dispositivos e ative a verificação em duas etapas.',
+    ),
+  ]);
+}

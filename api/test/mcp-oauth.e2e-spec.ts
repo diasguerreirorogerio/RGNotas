@@ -59,7 +59,6 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
       authUserId,
       activeTenantId: tenantId,
       userAgent: 'mcp-e2e',
-      ipHash: null,
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     });
     sessionToken = created.sessionToken;

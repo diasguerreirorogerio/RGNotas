@@ -19,10 +19,10 @@ it("does not send a body (nor chunked encoding) when a POST has no body, but kee
 });
 it("forwards original origin, CSRF and only recognized cookies, with no Bearer/API key", async () => {
   fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-  const response = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/auth/session/logout", { method: "POST", headers: { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "x-csrf-token": "csrf", Cookie: "analytics=ignored; gf_session_dev=session; other=ignored", Authorization: "Bearer legacy", "x-api-key": "legacy" } }), context("auth/session/logout"));
+  const response = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/auth/session/logout", { method: "POST", headers: { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "x-csrf-token": "csrf", "user-agent": "Mozilla/5.0 Test", Cookie: "analytics=ignored; gf_session_dev=session; other=ignored", Authorization: "Bearer legacy", "x-api-key": "legacy" } }), context("auth/session/logout"));
   expect(response.status).toBe(204); expect(await response.text()).toBe("");
   const [target, options] = fetchMock.mock.calls[0]; expect(String(target)).toBe("http://localhost:3000/v1/auth/session/logout");
-  const headers = new Headers(options?.headers); expect(headers.get("Cookie")).toBe("gf_session_dev=session"); expect(headers.get("Origin")).toBe("http://localhost:4000"); expect(headers.get("x-csrf-token")).toBe("csrf"); expect(headers.has("Authorization")).toBe(false); expect(headers.has("x-api-key")).toBe(false);
+  const headers = new Headers(options?.headers); expect(headers.get("Cookie")).toBe("gf_session_dev=session"); expect(headers.get("Origin")).toBe("http://localhost:4000"); expect(headers.get("x-csrf-token")).toBe("csrf"); expect(headers.get("user-agent")).toBe("Mozilla/5.0 Test"); expect(headers.has("Authorization")).toBe(false); expect(headers.has("x-api-key")).toBe(false);
 });
 it("rejects missing/foreign origins and cross-site mutations before contacting the API", async () => {
   const origins: Record<string, string>[] = [{}, { origin: "http://evil.example" }, { origin: "http://localhost:4000", "sec-fetch-site": "cross-site" }];
