@@ -101,7 +101,7 @@ async function proxyRequest(request: NextRequest, context: { params: Promise<{ p
   } catch { return failure(503, "API configuration invalid"); }
   const target = new URL(`/v1/${route}`, backend); target.search = request.nextUrl.search;
   const headers = new Headers();
-  for (const name of ["accept", "content-type", "origin", "sec-fetch-site", "x-csrf-token", "idempotency-key", "x-rgnotas-environment"]) {
+  for (const name of ["accept", "content-type", "origin", "sec-fetch-site", "user-agent", "x-csrf-token", "idempotency-key", "x-rgnotas-environment"]) {
     const value = request.headers.get(name); if (value) headers.set(name, value);
   }
   // The API only believes this IP when the shared secret matches; otherwise every visitor looks like this server.

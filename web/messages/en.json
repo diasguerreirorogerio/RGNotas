@@ -964,6 +964,27 @@
     "socialUnavailable": "Social login is not available yet.",
     "retrySession": "Recover session"
   },
+  "Sessions": {
+    "title": "Sessions and devices",
+    "description": "Where your account is signed in right now. End any session you do not recognize. We e-mail you when someone signs in from a new browser.",
+    "thisDevice": "This device",
+    "activeNow": "In use now",
+    "lastSeen": "Last used {date}",
+    "signedIn": "Signed in {date}",
+    "network": "Network {ip}",
+    "deviceName": "{browser} on {os}",
+    "unknownDevice": "Unknown browser",
+    "methodEmail": "e-mail code",
+    "methodGoogle": "Google",
+    "methodGithub": "GitHub",
+    "revoke": "End",
+    "revokeLabel": "End the session on {device}",
+    "revokeOthers": "Sign out of all other devices",
+    "revoked": "Session ended.",
+    "revokedOthers": "{count, plural, =0 {No other session open.} =1 {1 session ended.} other {# sessions ended.}}",
+    "loadError": "Could not load the sessions.",
+    "error": "Could not end the session."
+  },
   "TwoFactor": {
     "title": "Two-step verification",
     "description": "Besides the code sent by e-mail, ask for a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) when signing in.",
@@ -2322,6 +2343,9 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "session_is_current": "To end this session, sign out.",
+    "session_not_found": "That session has already ended.",
+    "sessions_own_session_required": "Only the person, signed in to their own account, can see and end sessions.",
     "two_factor_code_invalid": "Wrong code. Check the code in your authenticator app and try again.",
     "two_factor_challenge_expired": "The time to enter the code ran out. Sign in again.",
     "two_factor_already_enabled": "Two-step verification is already on.",

@@ -173,7 +173,6 @@ export async function bootPlatformAdminApp(
       authUserId,
       activeTenantId,
       userAgent: null,
-      ipHash: null,
       expiresAt: new Date(Date.now() + 3_600_000),
     });
     return {

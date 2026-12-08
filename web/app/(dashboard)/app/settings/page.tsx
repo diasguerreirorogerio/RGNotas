@@ -10,6 +10,7 @@ import { PaymentsCard } from "@/components/settings/payments-card";
 import { NameForm } from "@/components/profile/name-form";
 import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
 import { TwoFactorCard } from "@/components/settings/two-factor-card";
+import { SessionsCard } from "@/components/settings/sessions-card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
@@ -89,6 +90,8 @@ export default function SettingsPage() {
       </section>
 
       <TwoFactorCard />
+
+      <SessionsCard />
 
       {billingEnabled && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
 

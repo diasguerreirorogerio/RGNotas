@@ -74,6 +74,8 @@ import {
   TwoFactorController,
 } from './http/two-factor.controller';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
+import { SessionsController } from './http/sessions.controller';
+import { NewSignInNoticeService } from './application/new-sign-in-notice.service';
 
 @Module({
   imports: [
@@ -103,6 +105,7 @@ import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
     ApiKeyController,
     TwoFactorChallengeController,
     TwoFactorController,
+    SessionsController,
   ],
   providers: [
     ActiveTenantService,
@@ -128,6 +131,7 @@ import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
     PlatformAdminPolicy,
     SecretsCipherService,
     TwoFactorService,
+    NewSignInNoticeService,
     TypeOrmTwoFactorRepository,
     { provide: ITwoFactorRepository, useExisting: TypeOrmTwoFactorRepository },
     TenantContextGuard,

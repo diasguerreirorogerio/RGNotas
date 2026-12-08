@@ -19,6 +19,7 @@ import {
 import { data } from '@/shared/http/response';
 import { PublicRoute } from '../application/public-route.decorator';
 import { CookiePolicyService } from '../application/cookie-policy.service';
+import { loginDevice } from './login-device';
 import { resolveClientIp } from '@/shared/http/client-ip';
 import {
   OtpDeliveryUnavailableError,
@@ -106,12 +107,14 @@ export class MagicLinkController {
   @ApiBody({ type: VerifyMagicLinkDto })
   async verify(
     @Body() body: VerifyMagicLinkDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.magicLinkService.verifyCode(
       body.email,
       body.code,
       body.challengeId,
+      loginDevice(req),
     );
     if (isTwoFactorPending(result)) {
       // The e-mail is proven; the session waits for the authenticator code.

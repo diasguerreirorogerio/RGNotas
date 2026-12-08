@@ -49,6 +49,9 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
   const email = `frontend-${randomUUID()}@example.com`;
   const origin = 'http://localhost:3000';
   const delivery = jest.fn<Promise<void>, [{ to: string; code: string }]>();
+  const notices = jest
+    .fn<Promise<void>, [string, { subject: string }]>()
+    .mockResolvedValue(undefined);
   const previousEnv = { ...process.env };
 
   beforeAll(async () => {
@@ -97,6 +100,7 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .useValue({
         enqueueOtp: delivery,
         enqueueWelcome: jest.fn().mockResolvedValue(undefined),
+        enqueueNotice: notices,
       })
       .compile();
     app = module.createNestApplication({ logger: false });
@@ -301,7 +305,6 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       authUserId: user.id,
       activeTenantId: user.id,
       userAgent: null,
-      ipHash: null,
       expiresAt: new Date(Date.now() + 3_600_000),
     });
     // The switch holds the row it loaded before the logout committed.
@@ -395,5 +398,150 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .set('Origin', origin)
       .send({ code: totpCode(secret, totpStep(new Date())) })
       .expect(401);
+  });
+
+  it('keeps several browsers signed in, lists them, ends one or all the others and warns about a new device', async () => {
+    const server = app.getHttpServer() as Server;
+    const person = `devices-${randomUUID()}@example.com`;
+    const chrome =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const safari =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+    const user = await db.getRepository(AuthUserOrmEntity).save({
+      id: randomUUID(),
+      email: person,
+      name: 'Devices',
+    });
+    await app
+      .get(PasswordlessWorkspaceService)
+      .ensureWorkspace(user as AuthUser);
+    const { session: first } = await app
+      .get(CookieSessionService)
+      .createSession({
+        authUserId: user.id,
+        activeTenantId: user.id,
+        userAgent: chrome,
+        loginMethod: 'magic-link',
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+    notices.mockClear();
+
+    const issued = await request(server)
+      .post('/v1/auth/magic-link/request')
+      .send({ email: person })
+      .expect(200);
+    const verified = await request(server)
+      .post('/v1/auth/magic-link/verify')
+      .set('User-Agent', safari)
+      .send({
+        email: person,
+        challengeId: payload(issued).data.challengeId,
+        code: delivery.mock.calls.at(-1)![0].code,
+      })
+      .expect(200);
+    const own = verified.headers['set-cookie'][0].split(';')[0];
+    const csrf = payload(verified).data.csrfToken;
+    expect(notices).toHaveBeenCalledTimes(1);
+    expect(notices.mock.calls[0][0]).toBe(person);
+    expect(notices.mock.calls[0][1].subject).toContain('Novo acesso');
+
+    type Device = {
+      id: string;
+      browser: string | null;
+      os: string | null;
+      current: boolean;
+      loginMethod: string | null;
+    };
+    const list = async () =>
+      (
+        (
+          await request(server)
+            .get('/v1/auth/sessions')
+            .set('Cookie', own)
+            .expect(200)
+        ).body as { data: Device[] }
+      ).data;
+    const devices = await list();
+    expect(devices).toHaveLength(2);
+    expect(devices.find((d) => d.current)).toMatchObject({
+      browser: 'Safari',
+      os: 'iOS',
+      loginMethod: 'magic-link',
+    });
+    expect(devices.find((d) => !d.current)).toMatchObject({
+      id: first.id,
+      browser: 'Chrome',
+    });
+    const mutate = (method: 'post' | 'delete', path: string) =>
+      request(server)
+        [method](path)
+        .set('Cookie', own)
+        .set('Origin', origin)
+        .set('x-csrf-token', csrf);
+    const current = devices.find((d) => d.current)!.id;
+    await mutate('delete', `/v1/auth/sessions/${current}`).expect(400);
+    await mutate('delete', `/v1/auth/sessions/${randomUUID()}`).expect(404);
+    await mutate('delete', `/v1/auth/sessions/${first.id}`).expect(200);
+    expect(await list()).toHaveLength(1);
+
+    await app.get(CookieSessionService).createSession({
+      authUserId: user.id,
+      activeTenantId: user.id,
+      userAgent: chrome,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    const others = await mutate(
+      'post',
+      '/v1/auth/sessions/revoke-others',
+    ).expect(200);
+    expect((others.body as { data: unknown }).data).toEqual({ revoked: 1 });
+    expect(await list()).toHaveLength(1);
+  });
+
+  it('keeps at most 10 browser sessions, records the last use and leaves "ver como o cliente" out of the list', async () => {
+    const sessions = app.get(CookieSessionService);
+    const user = await db.getRepository(AuthUserOrmEntity).save({
+      id: randomUUID(),
+      email: `cap-${randomUUID()}@example.com`,
+      name: 'Cap',
+    });
+    const open = (n: number) =>
+      sessions.createSession({
+        authUserId: user.id,
+        activeTenantId: null,
+        userAgent: `agent-${n}`,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+    const first = await open(0);
+    for (let n = 1; n <= 10; n++) await open(n);
+    const list = await sessions.listDevices(user.id, null);
+    expect(list).toHaveLength(10);
+    expect(list.map((d) => d.id)).not.toContain(first.session.id);
+    expect(await sessions.validateSession(first.sessionToken)).toBeNull();
+
+    await db.query(
+      `UPDATE "${schema}".auth_sessions SET last_seen_at = now() - interval '1 hour' WHERE id = $1`,
+      [list[0].id],
+    );
+    const latest = await open(11);
+    await db.query(
+      `UPDATE "${schema}".auth_sessions SET last_seen_at = now() - interval '1 hour' WHERE id = $1`,
+      [latest.session.id],
+    );
+    await sessions.validateSession(latest.sessionToken);
+    const [row] = await db.query<Array<{ last_seen_at: Date }>>(
+      `SELECT last_seen_at FROM "${schema}".auth_sessions WHERE id = $1`,
+      [latest.session.id],
+    );
+    expect(Date.now() - row.last_seen_at.getTime()).toBeLessThan(60_000);
+
+    await sessions.createImpersonationSession({
+      authUserId: user.id,
+      activeTenantId: user.id,
+      impersonatorUserId: randomUUID(),
+      reason: 'suporte',
+      expiresAt: new Date(Date.now() + 1_800_000),
+    });
+    expect(await sessions.listDevices(user.id, null)).toHaveLength(10);
   });
 });

@@ -964,6 +964,27 @@
     "socialUnavailable": "Login social estará disponível em breve.",
     "retrySession": "Recuperar sessão"
   },
+  "Sessions": {
+    "title": "Sessões e dispositivos",
+    "description": "Onde sua conta está aberta agora. Encerre qualquer sessão que você não reconheça. Avisamos por e-mail quando alguém entra de um navegador novo.",
+    "thisDevice": "Este dispositivo",
+    "activeNow": "Em uso agora",
+    "lastSeen": "Último uso {date}",
+    "signedIn": "Entrou em {date}",
+    "network": "Rede {ip}",
+    "deviceName": "{browser} no {os}",
+    "unknownDevice": "Navegador desconhecido",
+    "methodEmail": "código por e-mail",
+    "methodGoogle": "Google",
+    "methodGithub": "GitHub",
+    "revoke": "Encerrar",
+    "revokeLabel": "Encerrar a sessão em {device}",
+    "revokeOthers": "Sair de todos os outros dispositivos",
+    "revoked": "Sessão encerrada.",
+    "revokedOthers": "{count, plural, =0 {Nenhuma outra sessão aberta.} =1 {1 sessão encerrada.} other {# sessões encerradas.}}",
+    "loadError": "Não foi possível carregar as sessões.",
+    "error": "Não foi possível encerrar a sessão."
+  },
   "TwoFactor": {
     "title": "Verificação em duas etapas",
     "description": "Além do código enviado por e-mail, peça um código do app autenticador (Google Authenticator, Microsoft Authenticator, 1Password e outros) ao entrar.",
@@ -2322,6 +2343,9 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "session_is_current": "Para encerrar esta sessão, use Sair.",
+    "session_not_found": "Essa sessão já foi encerrada.",
+    "sessions_own_session_required": "Só a própria pessoa, entrando na conta dela, pode ver e encerrar as sessões.",
     "two_factor_code_invalid": "Código incorreto. Confira o código no app autenticador e tente de novo.",
     "two_factor_challenge_expired": "O tempo para digitar o código acabou. Entre de novo.",
     "two_factor_already_enabled": "A verificação em duas etapas já está ligada.",

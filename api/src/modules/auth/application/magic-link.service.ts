@@ -17,6 +17,8 @@ import { EmailService } from '@/modules/email/application/email.service';
 import { PasswordlessWorkspaceService } from './passwordless-workspace.service';
 import type { AuthUser } from '../domain/auth-user';
 import { TwoFactorService } from './two-factor.service';
+import { NewSignInNoticeService } from './new-sign-in-notice.service';
+import { clipUserAgent, ipPrefix, type LoginDevice } from '../domain/device';
 
 export interface MagicLinkRequestResult {
   challengeId: string;
@@ -63,6 +65,7 @@ export class MagicLinkService {
     private readonly workspaces: PasswordlessWorkspaceService,
     private readonly emailService: EmailService,
     @Optional() private readonly twoFactor?: TwoFactorService,
+    @Optional() private readonly signInNotices?: NewSignInNoticeService,
   ) {}
 
   private readonly logger = new Logger(MagicLinkService.name);
@@ -86,6 +89,7 @@ export class MagicLinkService {
     email: string,
     code: string,
     challengeId: string,
+    device?: LoginDevice,
   ): Promise<LoginResult> {
     const verification = await this.challenges.verify({
       ...this.scope(email),
@@ -106,7 +110,7 @@ export class MagicLinkService {
     const { user, isNew } =
       await this.authIdentityService.findOrCreateUserByMagicLink(email);
 
-    return this.completeLogin(user, isNew, 'magic-link');
+    return this.completeLogin(user, isNew, 'magic-link', null, device);
   }
 
   /**
@@ -117,8 +121,9 @@ export class MagicLinkService {
   async completeLogin(
     user: AuthUser,
     isNew: boolean,
-    userAgent: string,
+    method: string,
     next: string | null = null,
+    device?: LoginDevice,
   ): Promise<LoginResult> {
     await this.authUserService.markEmailVerified(user.id, new Date());
 
@@ -127,18 +132,19 @@ export class MagicLinkService {
     const pending = await this.twoFactor?.beginLogin({
       authUserId: user.id,
       isNewUser: isNew,
-      userAgent,
+      userAgent: method,
       next,
     });
     if (pending) return { kind: 'two_factor', ...pending, isNewUser: isNew };
-    return this.openSession(user.id, isNew, userAgent);
+    return this.openSession(user.id, isNew, method, device);
   }
 
   /** The session of a sign-in that passed every step (also the second one). */
   async openSession(
     authUserId: string,
     isNew: boolean,
-    userAgent: string,
+    method: string,
+    device?: LoginDevice,
   ): Promise<MagicLinkVerifyResult> {
     const user = { id: authUserId };
     try {
@@ -161,10 +167,13 @@ export class MagicLinkService {
     const { sessionToken, session } = await this.sessionService.createSession({
       authUserId: user.id,
       activeTenantId: context.activeTenantId,
-      userAgent,
-      ipHash: null,
+      userAgent: clipUserAgent(device?.userAgent),
+      ipPrefix: ipPrefix(device?.ip),
+      loginMethod: method,
       expiresAt,
     });
+    // "Novo acesso à sua conta" for a browser not used recently (never for a new account).
+    if (!isNew) await this.signInNotices?.check(session);
 
     const csrfToken = this.sessionService.generateCsrfToken(session.id);
 

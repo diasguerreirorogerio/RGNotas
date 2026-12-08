@@ -194,6 +194,7 @@ describe('OAuthController', () => {
         false,
         'oauth-google',
         '/mcp/authorize?client_id=x',
+        { userAgent: null, ip: null },
       );
       expect(cookies.set).toHaveBeenCalledWith(
         res,

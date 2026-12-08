@@ -294,6 +294,94 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
     });
   }
 
+  async listActiveWeb(
+    authUserId: string,
+    now = new Date(),
+  ): Promise<AuthSession[]> {
+    const rows = await this.repository()
+      .createQueryBuilder('s')
+      .where('s.auth_user_id = :authUserId', { authUserId })
+      .andWhere("s.kind = 'web'")
+      .andWhere('s.revoked_at IS NULL')
+      .andWhere('s.impersonator_user_id IS NULL')
+      .andWhere('s.expires_at > :now', { now })
+      .orderBy('COALESCE(s.last_seen_at, s.created_at)', 'DESC')
+      .addOrderBy('s.id', 'DESC')
+      .getMany();
+    return rows.map(toAuthSession);
+  }
+
+  async revokeOwnWeb(id: string, authUserId: string): Promise<boolean> {
+    const now = new Date();
+    const result = await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ revokedAt: now, updatedAt: now })
+      .where(
+        "id = :id AND auth_user_id = :authUserId AND kind = 'web' AND revoked_at IS NULL AND impersonator_user_id IS NULL",
+        { id, authUserId },
+      )
+      .execute();
+    return (result.affected ?? 0) > 0;
+  }
+
+  async trimActiveWeb(authUserId: string, keep: number): Promise<number> {
+    const extra = await this.repository()
+      .createQueryBuilder('s')
+      .select('s.id', 'id')
+      .where('s.auth_user_id = :authUserId', { authUserId })
+      .andWhere("s.kind = 'web'")
+      .andWhere('s.revoked_at IS NULL')
+      .andWhere('s.impersonator_user_id IS NULL')
+      .orderBy('s.created_at', 'DESC')
+      .addOrderBy('s.id', 'DESC')
+      .offset(keep)
+      .getRawMany<{ id: string }>();
+    if (extra.length === 0) return 0;
+    const now = new Date();
+    const result = await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ revokedAt: now, updatedAt: now })
+      .where('id IN (:...ids) AND revoked_at IS NULL', {
+        ids: extra.map((row) => row.id),
+      })
+      .execute();
+    return result.affected ?? 0;
+  }
+
+  async touch(id: string, now: Date, everyMs: number): Promise<void> {
+    await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ lastSeenAt: now })
+      .where('id = :id AND revoked_at IS NULL', { id })
+      .andWhere('(last_seen_at IS NULL OR last_seen_at < :before)', {
+        before: new Date(now.getTime() - everyMs),
+      })
+      .updateEntity(false)
+      .execute();
+  }
+
+  async recentWebUserAgents(
+    authUserId: string,
+    since: Date,
+    excludeId: string,
+  ): Promise<Array<string | null>> {
+    const rows = await this.repository()
+      .createQueryBuilder('s')
+      .select('s.user_agent', 'userAgent')
+      .where('s.auth_user_id = :authUserId', { authUserId })
+      .andWhere("s.kind = 'web'")
+      .andWhere('s.impersonator_user_id IS NULL')
+      .andWhere('s.created_at >= :since', { since })
+      .andWhere('s.id <> :excludeId', { excludeId })
+      .orderBy('s.created_at', 'DESC')
+      .limit(200)
+      .getRawMany<{ userAgent: string | null }>();
+    return rows.map((row) => row.userAgent);
+  }
+
   async save(session: AuthSession): Promise<AuthSession> {
     const saved = await this.repository().save(toAuthSessionRow(session));
     return toAuthSession(saved);
@@ -429,6 +517,10 @@ function toAuthSession(row: AuthSessionOrmEntity): AuthSession {
     updatedAt: row.updatedAt,
     impersonatorUserId: row.impersonatorUserId ?? null,
     impersonationReason: row.impersonationReason ?? null,
+    userAgent: row.userAgent ?? null,
+    ipPrefix: row.ipPrefix ?? null,
+    loginMethod: row.loginMethod ?? null,
+    lastSeenAt: row.lastSeenAt ?? null,
   };
 }
 

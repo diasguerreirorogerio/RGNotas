@@ -187,6 +187,13 @@ export const auth = {
   twoFactorChallengeSetup: async () => (await request<Envelope<TwoFactorSetup>>("/auth/two-factor/challenge/setup", { method: "POST" })).data,
   twoFactorChallengeVerify: async (code: string) => (await request<Envelope<TwoFactorVerified>>("/auth/two-factor/challenge/verify", json({ code }))).data,
 };
+/** A browser where the person is signed in (Settings → Sessões e dispositivos). */
+export interface SessionDevice { id: string; browser: string | null; os: string | null; mobile: boolean; loginMethod: string | null; ipPrefix: string | null; createdAt: string; lastSeenAt: string; expiresAt: string; current: boolean }
+export const sessionDevices = {
+  list: async () => unwrap(await request<Envelope<SessionDevice[]>>("/auth/sessions")),
+  revoke: async (id: string) => unwrap(await request<Envelope<{ revoked: true }>>(`/auth/sessions/${idPath(id)}`, { method: "DELETE" })),
+  revokeOthers: async () => unwrap(await request<Envelope<{ revoked: number }>>("/auth/sessions/revoke-others", { method: "POST" })),
+};
 /** Two-step verification of the signed-in person (Settings). */
 export const twoFactor = {
   status: async () => unwrap(await request<Envelope<TwoFactorStatus>>("/auth/two-factor")),
