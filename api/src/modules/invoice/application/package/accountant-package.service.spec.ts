@@ -38,6 +38,7 @@ function setup(
     companyName: 'Acme Ltda',
     companyTaxId: '11222333000181',
   },
+  workbooks?: { monthly: jest.Mock },
 ) {
   const state = { ...company };
   const view = (): AccountantCompany => ({
@@ -98,6 +99,7 @@ function setup(
     email as never,
     events as never,
     audit,
+    workbooks as never,
   );
   return { service, state, repo, packages, email, events, sends, audit };
 }
@@ -125,6 +127,56 @@ describe('AccountantPackageService', () => {
     );
     expect(message.text).toContain('Notas: 3');
     expect(state.accountantPackageLastSentMonth).toBe('2026-10');
+  });
+
+  it('attaches the month revenue spreadsheet when there is one', async () => {
+    const workbooks = {
+      monthly: jest.fn().mockResolvedValue({
+        filename: 'faturamento-2026-10-11222333000181.xlsx',
+        content: Buffer.from('xlsx'),
+        count: 3,
+      }),
+    };
+    const { service, email } = setup(row(), undefined, workbooks);
+    await service.sendMonthly(TENANT, dayOne, false);
+    expect(workbooks.monthly).toHaveBeenCalledWith({
+      tenantId: TENANT,
+      companyId: 'company-1',
+      companyName: 'Acme Ltda',
+      companyTaxId: '11222333000181',
+      month: '2026-10',
+    });
+    const [, message] = email.enqueueNotice.mock.calls[0] as [
+      string,
+      { text: string; attachments?: Array<Record<string, string>> },
+    ];
+    expect(message.attachments).toEqual([
+      {
+        filename: 'faturamento-2026-10-11222333000181.xlsx',
+        contentBase64: Buffer.from('xlsx').toString('base64'),
+        contentType:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    ]);
+    expect(message.text).toContain('faturamento-2026-10-11222333000181.xlsx');
+  });
+
+  it('still sends the package when the spreadsheet fails or the month is empty', async () => {
+    for (const monthly of [
+      jest.fn().mockRejectedValue(new Error('db down')),
+      jest.fn().mockResolvedValue(null),
+    ]) {
+      const { service, email, state } = setup(row(), undefined, { monthly });
+      await service.sendMonthly(TENANT, dayOne, false);
+      expect(email.enqueueNotice).toHaveBeenCalledTimes(1);
+      const [, message] = email.enqueueNotice.mock.calls[0] as [
+        string,
+        { text: string; attachments?: unknown },
+      ];
+      expect(message.attachments).toBeUndefined();
+      expect(message.text).not.toContain('.xlsx');
+      expect(state.accountantPackageLastSentMonth).toBe('2026-10');
+    }
   });
 
   it('records every send in the history with count, total, recipient and trigger', async () => {

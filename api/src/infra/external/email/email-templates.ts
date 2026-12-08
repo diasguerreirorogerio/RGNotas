@@ -875,6 +875,8 @@ export function accountantPackageEmail(input: {
   downloadUrl: string;
   /** "18/11/2026" */
   expiresOn: string;
+  /** The revenue spreadsheet attached to the e-mail, when there is one. */
+  workbookName?: string | null;
 }): RenderedEmail {
   const cnpj =
     input.companyTaxId.length === 14
@@ -896,6 +898,13 @@ export function accountantPackageEmail(input: {
       paragraph(
         'O pacote traz o XML e o PDF de cada nota e uma planilha de resumo (resumo.csv). O valor total não inclui as notas canceladas.',
       ),
+      ...(input.workbookName
+        ? [
+            paragraph(
+              `Em anexo vai a planilha do faturamento do mês (${input.workbookName}): o total por tipo de nota, os impostos destacados nas notas (ISS, ISS retido, retenções federais e valor aproximado dos tributos), o faturamento por cliente e por serviço ou produto.`,
+            ),
+          ]
+        : []),
       button(input.downloadUrl, 'Baixar o pacote'),
       note(
         `O link vale até ${input.expiresOn} e abre sem login. Não o encaminhe a quem não deva ver essas notas.`,
