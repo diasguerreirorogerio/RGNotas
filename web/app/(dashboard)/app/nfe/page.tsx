@@ -3,7 +3,7 @@
 import { Select } from "@/components/ui/select";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ListChecks, Package, Plus } from "lucide-react";
+import { AlertTriangle, ListChecks, Package, Plus, ShoppingCart } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { collectAll, companies as companiesApi } from "@/lib/api";
@@ -87,6 +87,7 @@ function NfeList() {
         actions={
           <>
             <Link href="/app/nfe/number-gaps" className="btn btn-secondary"><ListChecks size={15} aria-hidden />{t("gaps.open")}</Link>
+            {can("nfe.documents.issue") && <Link href="/app/pos" className="btn btn-secondary"><ShoppingCart size={15} aria-hidden />{t("posOpen")}</Link>}
             {can("nfe.documents.issue") && <Link href="/app/nfe/new?type=nfce" className="btn btn-secondary"><Plus size={15} aria-hidden />{t("new.openNfce")}</Link>}
             {can("nfe.documents.issue") && <Link href="/app/nfe/new" className="btn btn-accent"><Plus size={15} aria-hidden />{t("new.open")}</Link>}
           </>

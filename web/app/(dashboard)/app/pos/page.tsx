@@ -1,0 +1,303 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DetailSkeleton } from "@/components/ui/detail-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field, Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
+import { collectAll, companies as companiesApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
+import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
+import { useProducts } from "@/lib/nfe-products";
+import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
+import type { Company, ProductFavorite } from "@/lib/types";
+import { useApiErrorText } from "@/lib/use-api-error";
+
+/** The company used last on this browser, so the counter opens ready. */
+const COMPANY_KEY = "rgnotas.pos.company";
+/** States after which the note no longer changes by itself. */
+const SETTLED: NfeStatus[] = ["authorized", "rejected", "denied", "manual_review", "contingency_pending", "cancelled", "discarded"];
+const POLL_MS = 2000;
+const POLL_TRIES = 15;
+
+function readCompany(): string {
+  try { return localStorage.getItem(COMPANY_KEY) ?? ""; } catch { return ""; }
+}
+
+/** The counter: find products (typed or scanned), add them to the sale, take the payment and issue the NFC-e. */
+export default function PosPage() {
+  const t = useTranslations("Pos");
+  const tPay = useTranslations("Nfe.form.paymentMeans");
+  const tc = useTranslations("Common");
+  const locale = useLocale();
+  const apiError = useApiErrorText();
+  const { fiscalEnvironment, features } = useAuth();
+  const productionLocked = fiscalEnvironment === "live" && !features.nfeProduction;
+  const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
+
+  const [companies, setCompanies] = useState<Company[] | null>(null);
+  const [companyId, setCompanyId] = useState("");
+  const { products, loaded } = useProducts(companyId);
+  const [entry, setEntry] = useState("");
+  const [active, setActive] = useState(0);
+  const [notFound, setNotFound] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [means, setMeans] = useState<PosMeans>(CASH);
+  const [received, setReceived] = useState("");
+  const [taxId, setTaxId] = useState("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [issued, setIssued] = useState<NfeDocument | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const key = useRef<{ body: string; value: string } | null>(null);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
+      .then((list) => {
+        setCompanies(list);
+        const saved = readCompany();
+        setCompanyId(list.some((c) => c.id === saved) ? saved : list[0]?.id ?? "");
+      })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) { setCompanies([]); setError(apiError(cause, t("loadFailed"))); } });
+    return () => controller.abort();
+    // The companies belong to the environment in use: reload when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fiscalEnvironment]);
+
+  // Follows the note until the SEFAZ answers, so the receipt can be printed right away.
+  useEffect(() => {
+    if (!issued || SETTLED.includes(issued.status)) return;
+    const controller = new AbortController();
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (tries > POLL_TRIES) { clearInterval(timer); return; }
+      getNfe(issued.id, controller.signal).then((doc) => { if (!controller.signal.aborted) setIssued(doc); }).catch(() => undefined);
+    }, POLL_MS);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [issued]);
+
+  const total = cartTotal(cart);
+  const receivedValue = received.trim() ? parseCurrency(received) : 0;
+  const shortCash = means === CASH && received.trim() !== "" && receivedValue < total;
+  const results = searchProducts(products, parseEntry(entry).term);
+  const company = companies?.find((c) => c.id === companyId);
+
+  function chooseCompany(id: string) {
+    setCompanyId(id); setCart([]); setIssued(null); setError(null);
+    try { localStorage.setItem(COMPANY_KEY, id); } catch { /* blocked storage: chosen again next time */ }
+  }
+
+  function add(product: ProductFavorite, quantity: number) {
+    setCart((current) => addToCart(current, product, quantity));
+    setEntry(""); setActive(0); setNotFound(null); setIssued(null);
+    search.current?.focus();
+  }
+
+  function submitEntry() {
+    const { quantity, term } = parseEntry(entry);
+    if (!term) return;
+    const product = exactProduct(products, term) ?? results[active] ?? (results.length === 1 ? results[0] : undefined);
+    if (product) add(product, quantity);
+    else setNotFound(term);
+  }
+
+  function newSale() {
+    setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
+    search.current?.focus();
+  }
+
+  async function issue() {
+    if (inFlight.current || cart.length === 0 || shortCash || productionLocked) return;
+    inFlight.current = true; setBusy(true); setError(null);
+    try {
+      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email });
+      const body = JSON.stringify(input);
+      if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
+      const accepted = await createNfce(input, key.current.value);
+      const doc = await getNfe(accepted.id).catch(() => null);
+      setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
+      setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); key.current = null;
+      search.current?.focus();
+    } catch (cause) { setError(apiError(cause, t("issueFailed"))); }
+    finally { inFlight.current = false; setBusy(false); }
+  }
+
+  async function printReceipt() {
+    if (!issued) return;
+    setPrinting(true);
+    try {
+      const blob = await nfeFile(issued.id, "pdf", "80mm");
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (cause) { setError(apiError(cause, t("printFailed"))); }
+    finally { setPrinting(false); }
+  }
+
+  // F2 issues the sale wherever the focus is.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "F2") { event.preventDefault(); void issue(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (companies === null) return <div className="flex flex-col gap-6"><PageHeader title={t("title")} subtitle={t("subtitle")} /><DetailSkeleton label={tc("loading")} /></div>;
+
+  if (companies.length === 0)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} subtitle={t("subtitle")} />
+        {error && <p role="alert" className="banner banner-danger">{error}</p>}
+        <EmptyState icon={ShoppingCart} title={t("noCompany.title")} description={t("noCompany.body")} action={<Link href="/app/companies" className="btn">{t("noCompany.action")}</Link>} />
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
+      {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
+
+      {companies.length > 1 && (
+        <Field label={t("company")}>
+          {(c) => (
+            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => chooseCompany(event.target.value)}>
+              {companies.map((item) => <option key={item.id} value={item.id}>{item.tradeName || item.legalName}</option>)}
+            </Select>
+          )}
+        </Field>
+      )}
+
+      {issued && (
+        <Card className="flex flex-col gap-3 p-5" data-testid="pos-issued">
+          <p role="status" className="font-medium text-text">{t(`issued.${statusGroup(issued.status)}`, { number: issued.number ?? "" })}</p>
+          {issued.status === "rejected" || issued.status === "denied" ? <p className="text-[13px] text-text-2">{issued.xMotivo ?? ""}</p> : null}
+          <div className="flex flex-wrap gap-2.5">
+            {issued.documentsReady && <Button onClick={() => void printReceipt()} loading={printing}><Printer size={16} aria-hidden /> {t("print")}</Button>}
+            <Link href={`/app/nfe/${issued.id}`} className="btn btn-secondary">{t("open")}</Link>
+            <Button variant="ghost" onClick={newSale}>{t("newSale")}</Button>
+          </div>
+        </Card>
+      )}
+
+      {error && <p role="alert" className="banner banner-danger">{error}</p>}
+
+      {loaded && products.length === 0 ? (
+        <EmptyState icon={ScanBarcode} title={t("noProducts.title")} description={t("noProducts.body")} action={<Link href="/app/products" className="btn">{t("noProducts.action")}</Link>} />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Card className="relative flex flex-col gap-2 p-5">
+              <label htmlFor="pos-search" className="text-[13px] font-medium text-text-2">{t("search.label")}</label>
+              <input
+                id="pos-search" ref={search} autoFocus type="search" className="field text-[16px]" autoComplete="off" spellCheck={false}
+                placeholder={t("search.placeholder")} value={entry}
+                role="combobox" aria-expanded={results.length > 0} aria-controls="pos-results" aria-autocomplete="list"
+                onChange={(event) => { setEntry(event.target.value); setActive(0); setNotFound(null); }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") { event.preventDefault(); submitEntry(); }
+                  else if (event.key === "ArrowDown") { event.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
+                  else if (event.key === "ArrowUp") { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
+                  else if (event.key === "Escape") { setEntry(""); setNotFound(null); }
+                }}
+              />
+              <p className="text-[12.5px] text-text-3">{t("search.hint")}</p>
+              {notFound && <p role="alert" className="text-[13px] text-warn">{t("search.notFound", { term: notFound })}</p>}
+              {results.length > 0 && (
+                <ul id="pos-results" role="listbox" aria-label={t("search.results")} className="flex flex-col rounded-md border border-border">
+                  {results.map((product, index) => (
+                    <li key={product.id} role="option" aria-selected={index === active}>
+                      <button type="button" className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[14px] ${index === active ? "bg-surface-alt" : ""}`} onMouseDown={(event) => event.preventDefault()} onClick={() => add(product, parseEntry(entry).quantity)}>
+                        <span className="min-w-0 truncate">{product.description}{product.code ? <span className="ml-2 font-mono text-[12px] text-text-3">{product.code}</span> : null}</span>
+                        <span className="tabular-nums text-text-2">{money(product.unitPrice)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card className="flex flex-col gap-3 p-5">
+              <h2 className="font-medium">{t("cart.title")}</h2>
+              {cart.length === 0 ? <p className="text-[14px] text-text-3">{t("cart.empty")}</p> : (
+                <ul className="flex flex-col divide-y divide-border" aria-label={t("cart.title")}>
+                  {cart.map((line) => (
+                    <li key={line.productId} className="flex flex-wrap items-center gap-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-medium text-text">{line.description}</p>
+                        <p className="text-[12.5px] tabular-nums text-text-3">{money(line.unitPrice)} / {line.unit}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="sm" aria-label={t("cart.less", { name: line.description })} onClick={() => setCart((c) => setQuantity(c, line.productId, line.quantity - 1))}><Minus size={14} aria-hidden /></Button>
+                        <input
+                          className="field w-[72px] text-center tabular-nums" inputMode="decimal" aria-label={t("cart.quantity", { name: line.description })}
+                          value={String(line.quantity).replace(".", locale === "pt" ? "," : ".")}
+                          onChange={(event) => { const value = Number(event.target.value.replace(",", ".")); if (Number.isFinite(value) && value > 0) setCart((c) => setQuantity(c, line.productId, value)); }}
+                        />
+                        <Button variant="ghost" size="sm" aria-label={t("cart.more", { name: line.description })} onClick={() => setCart((c) => setQuantity(c, line.productId, line.quantity + 1))}><Plus size={14} aria-hidden /></Button>
+                      </div>
+                      <span className="w-[96px] text-right text-[14px] tabular-nums text-text">{money(lineAmount(line))}</span>
+                      <Button variant="ghost" size="sm" aria-label={t("cart.remove", { name: line.description })} onClick={() => setCart((c) => setQuantity(c, line.productId, 0))}><Trash2 size={14} aria-hidden /></Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <Card className="flex flex-col gap-4 p-5 lg:sticky lg:top-6">
+            <div>
+              <p className="text-[13px] text-text-3">{t("total")}</p>
+              <p className="text-[32px] font-semibold tabular-nums text-text" data-testid="pos-total">{money(total)}</p>
+              {company && <p className="text-[12.5px] text-text-3">{company.tradeName || company.legalName}</p>}
+            </div>
+            <div role="radiogroup" aria-label={t("means")} className="grid grid-cols-2 gap-2">
+              {POS_MEANS.map((value) => (
+                <button key={value} type="button" role="radio" aria-checked={means === value} onClick={() => setMeans(value)} className={`rounded-[10px] border px-3 py-2 text-[14px] ${means === value ? "border-accent text-text" : "border-border text-text-3"}`}>{tPay(value)}</button>
+              ))}
+            </div>
+            {means === CASH && (
+              <>
+                <Field label={t("received")} hint={t("receivedHint")} error={shortCash ? t("receivedShort") : undefined} optionalLabel={t("optional")}>
+                  {(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={received} onChange={(event) => setReceived(maskCurrency(event.target.value))} />}
+                </Field>
+                {receivedValue > total && <p className="text-[15px] text-text" data-testid="pos-change">{t("change", { amount: money(changeFor(total, receivedValue)) })}</p>}
+              </>
+            )}
+            <Field label={t("taxId")} hint={t("taxIdHint")} optionalLabel={t("optional")}>
+              {(c) => <Input {...c} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={taxId} onChange={(event) => setTaxId(maskTaxId(event.target.value))} />}
+            </Field>
+            <Field label={t("email")} hint={t("emailHint")} optionalLabel={t("optional")}>
+              {(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}
+            </Field>
+            <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || productionLocked}>{t("issue", { total: money(total) })}</Button>
+            <p className="text-center text-[12px] text-text-3">{t("shortcut")}</p>
+            {cart.length > 0 && <Button variant="ghost" onClick={newSale} disabled={busy}>{t("clear")}</Button>}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** How the message about the issued note reads. */
+function statusGroup(status: NfeStatus): "authorized" | "offline" | "rejected" | "waiting" {
+  if (status === "authorized") return "authorized";
+  if (status === "contingency_pending") return "offline";
+  if (status === "rejected" || status === "denied") return "rejected";
+  return "waiting";
+}

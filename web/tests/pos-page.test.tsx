@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import PosPage from "@/app/(dashboard)/app/pos/page";
+import type { ProductFavorite } from "@/lib/types";
+import messages from "@/messages/en.json";
+
+const mocks = vi.hoisted(() => ({ list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/lib/api", async (original) => {
+  const api = await original<typeof import("@/lib/api")>();
+  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() } };
+});
+vi.mock("@/lib/nfe", async (original) => {
+  const nfe = await original<typeof import("@/lib/nfe")>();
+  return { ...nfe, createNfce: mocks.createNfce, getNfe: mocks.getNfe, nfeFile: vi.fn() };
+});
+
+const product = (id: string, description: string, code: string, gtin: string | null, unitPrice: number): ProductFavorite => ({ id, companyId: "c1", description, code, gtin, ncm: "61091000", cest: null, cfop: "5102", unit: "UN", unitPrice, csosn: null, origin: null, createdAt: "2026-11-01T00:00:00Z" });
+const t = messages.Pos;
+const renderPage = () => render(<NextIntlClientProvider locale="en" messages={messages}><PosPage /></NextIntlClientProvider>);
+
+beforeEach(() => {
+  localStorage.clear();
+  mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
+  mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset();
+  mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
+  mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1", "7891234567895", 49.9), product("p2", "Boné", "BON-1", null, 30)]);
+});
+afterEach(cleanup);
+
+async function scan(text: string) {
+  const box = await screen.findByLabelText(t.search.label);
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.keyDown(box, { key: "Enter" });
+}
+
+describe("Quick sale page", () => {
+  it("adds scanned and searched products, takes cash and issues the NFC-e", async () => {
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith("c1", expect.anything()));
+    await scan("2*7891234567895");
+    await scan("bon");
+    expect(screen.getByTestId("pos-total").textContent).toBe("R$129.80");
+    fireEvent.click(screen.getByRole("button", { name: t.cart.more.replace("{name}", "Boné") }));
+    expect(screen.getByTestId("pos-total").textContent).toBe("R$159.80");
+    fireEvent.change(screen.getByLabelText(new RegExp(t.received)), { target: { value: "20000" } });
+    expect(screen.getByTestId("pos-change").textContent).toBe("Change: R$40.20");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    await waitFor(() => expect(mocks.createNfce).toHaveBeenCalledTimes(1));
+    const [input, key] = mocks.createNfce.mock.calls[0];
+    expect(input).toMatchObject({ companyId: "c1", payments: [{ tPag: "01", amount: 200 }], change: 40.2 });
+    expect(input.items.map((i: { code: string; quantity: number }) => [i.code, i.quantity])).toEqual([["CAM-1", 2], ["BON-1", 2]]);
+    expect(typeof key).toBe("string");
+    const issued = within(await screen.findByTestId("pos-issued"));
+    expect(issued.getByText("NFC-e 12 authorized.")).toBeTruthy();
+    expect(issued.getByRole("button", { name: t.print })).toBeTruthy();
+    expect(screen.getByTestId("pos-total").textContent).toBe("R$0.00");
+  });
+
+  it("says when a code is not in the catalog and blocks short cash", async () => {
+    renderPage();
+    await scan("0000000000000");
+    expect(await screen.findByText(`No product with "0000000000000" in the catalog.`)).toBeTruthy();
+    await scan("CAM-1");
+    fireEvent.change(screen.getByLabelText(new RegExp(t.received)), { target: { value: "1000" } });
+    expect(screen.getByText(t.receivedShort)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Issue NFC-e/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("sends a Pix sale for the exact total with F2", async () => {
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n2", status: "processing" });
+    mocks.getNfe.mockResolvedValue({ id: "n2", status: "processing", number: null, documentsReady: false, xMotivo: null });
+    renderPage();
+    await scan("CAM-1");
+    fireEvent.click(screen.getByRole("radio", { name: "Pix" }));
+    fireEvent.keyDown(window, { key: "F2" });
+    await waitFor(() => expect(mocks.createNfce).toHaveBeenCalledTimes(1));
+    expect(mocks.createNfce.mock.calls[0][0]).toMatchObject({ payments: [{ tPag: "17", amount: 49.9 }] });
+    expect(mocks.createNfce.mock.calls[0][0]).not.toHaveProperty("change");
+    expect(await screen.findByText(t.issued.waiting)).toBeTruthy();
+  });
+
+  it("points to the catalog when there are no products", async () => {
+    mocks.list.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText(t.noProducts.title)).toBeTruthy();
+  });
+
+  it("keeps the issue button off while live notes are not open", async () => {
+    mocks.auth = { fiscalEnvironment: "live", features: { nfeProduction: false } };
+    renderPage();
+    await scan("CAM-1");
+    expect(screen.getByText(t.productionLocked)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Issue NFC-e/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

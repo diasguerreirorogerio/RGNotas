@@ -89,5 +89,6 @@ export function useProducts(companyId: string) {
     return saved;
   }, [companyId]);
 
-  return { products: state?.companyId === companyId ? state.products : [], save };
+  const loaded = state?.companyId === companyId;
+  return { products: loaded ? state.products : [], loaded, save };
 }

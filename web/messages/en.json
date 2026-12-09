@@ -93,6 +93,7 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e/NFC-e)",
+      "pos": "Quick sale",
       "admin": "Admin",
       "reports": "Reports"
     },
@@ -4094,6 +4095,56 @@
     "ourSideTitle": "We are having trouble reaching the government.",
     "ourSideBody": "Your invoices stay in the queue and go out by themselves as soon as the connection is back."
   },
+  "Pos": {
+    "title": "Quick sale",
+    "subtitle": "The shop counter: search or scan the barcode, take the payment and issue the NFC-e in a few clicks.",
+    "loadFailed": "Could not load the companies.",
+    "company": "Company",
+    "homologation": "In test (homologação): notes issued here have no fiscal value.",
+    "productionLocked": "The live NFC-e is not open for this account yet. Use the test environment.",
+    "noCompany": { "title": "Add a company first", "body": "The sale is issued under the CNPJ of a company with a digital certificate.", "action": "Add company" },
+    "noProducts": { "title": "No product in the catalog", "body": "The quick sale uses the saved products. Add them or import a spreadsheet with your catalog.", "action": "Go to Products" },
+    "search": {
+      "label": "Product",
+      "placeholder": "Name, code or barcode",
+      "hint": "Enter adds it. For several units, type the quantity and * first (e.g. 3*7891234567895).",
+      "results": "Products found",
+      "notFound": "No product with \"{term}\" in the catalog."
+    },
+    "cart": {
+      "title": "Sale items",
+      "empty": "No item yet. Search for a product or scan it.",
+      "quantity": "Quantity of {name}",
+      "less": "One unit less of {name}",
+      "more": "One unit more of {name}",
+      "remove": "Take {name} out of the sale"
+    },
+    "total": "Total",
+    "means": "Payment method",
+    "received": "Amount received",
+    "receivedHint": "To work out the change.",
+    "receivedShort": "The amount received is less than the total.",
+    "change": "Change: {amount}",
+    "taxId": "CPF or CNPJ on the note",
+    "taxIdHint": "Only if the customer asks.",
+    "email": "Customer e-mail",
+    "emailHint": "To send the note by e-mail.",
+    "optional": "optional",
+    "issue": "Issue NFC-e · {total}",
+    "shortcut": "Shortcut: F2 issues the note.",
+    "clear": "Cancel sale",
+    "issueFailed": "Could not issue the NFC-e.",
+    "printFailed": "Could not open the receipt.",
+    "print": "Print receipt",
+    "open": "Open the note",
+    "newSale": "New sale",
+    "issued": {
+      "authorized": "NFC-e {number} authorized.",
+      "offline": "NFC-e {number} issued offline (contingency). It will be sent to the SEFAZ within 24 hours.",
+      "rejected": "The SEFAZ refused the NFC-e. Open the note to fix it and send it again.",
+      "waiting": "NFC-e sent. Waiting for the SEFAZ answer..."
+    }
+  },
   "Products": {
     "title": "Products",
     "subtitle": "The products saved for goods invoices (NF-e) and consumer sales (NFC-e). On the note, search by name or code and the item is filled in.",
@@ -4231,6 +4282,7 @@
   },
   "Nfe": {
     "title": "Product invoices",
+    "posOpen": "Quick sale",
     "subtitle": "NF-e (model 55, goods sale) and NFC-e (model 65, consumer sale), together or filtered by model.",
     "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "liveNotice": "Production notes, with tax value. RGNotas calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
