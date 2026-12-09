@@ -17,6 +17,8 @@ import {
   readProductRow,
 } from '../domain/product-sheet';
 import type { ProductColumn, ProductRowError } from '../domain/product-sheet';
+import { MAX_PURCHASE_FILES, readPurchaseXml } from '../domain/purchase-xml';
+import type { PurchaseFile } from '../domain/purchase-xml';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
 import type { NewServiceFavorite } from '../domain/service-favorite';
 import { MAX_PRODUCTS_PER_COMPANY } from './service-favorites.service';
@@ -26,6 +28,8 @@ export type ProductImportRowStatus =
 
 export interface ProductImportRow {
   line: number;
+  /** Purchase XML only: the file and the item of the note this row came from. */
+  source?: { file: string; item: number };
   status: ProductImportRowStatus;
   description: string | null;
   code: string | null;
@@ -53,6 +57,8 @@ export interface ProductImportResult {
   overLimit: boolean;
   unknownColumns: string[];
   rows: ProductImportRow[];
+  /** Purchase XML only: what each file was. */
+  files?: PurchaseFile[];
 }
 
 export interface ProductImportInput {
@@ -62,6 +68,23 @@ export interface ProductImportInput {
   bytes: Buffer;
   dryRun: boolean;
 }
+
+export interface PurchaseImportInput {
+  companyId: string;
+  tenantId: string;
+  /** CNPJ of the company, to tell notes bought by someone else. */
+  companyTaxId: string;
+  files: Array<{ name: string; bytes: Buffer }>;
+  /** Added to the purchase price to make the sale price (percent, 0 keeps it). */
+  markupPercent: number;
+  dryRun: boolean;
+}
+
+type SourceRow = {
+  line: number;
+  source?: { file: string; item: number };
+  cells: Partial<Record<ProductColumn, string>>;
+};
 
 const REQUIRED_COLUMNS: ProductColumn[] = ['descricao', 'ncm', 'preco'];
 
@@ -87,18 +110,74 @@ export class ProductImportService {
         message: `The spreadsheet needs the columns ${missing.join(', ')}`,
         details: { missing },
       });
+    return this.process(input, sheet.rows, sheet.unknownColumns);
+  }
 
+  /** The items of purchase NF-e XMLs become products, with the same preview and rules as the spreadsheet. */
+  async importXml(input: PurchaseImportInput): Promise<ProductImportResult> {
+    if (input.files.length === 0) throw new ImportFileInvalidError();
+    if (input.files.length > MAX_PURCHASE_FILES)
+      throw new BadRequestException({
+        code: 'PRODUCT_XML_TOO_MANY_FILES',
+        message: `Send up to ${MAX_PURCHASE_FILES} XML files at a time`,
+      });
+    const size = input.files.reduce((sum, f) => sum + f.bytes.length, 0);
+    if (size > MAX_IMPORT_BYTES) throw new ImportFileTooLargeError();
+    if (input.files.some((f) => !/\.xml$/i.test(f.name)))
+      throw new BadRequestException({
+        code: 'PRODUCT_XML_FILE_INVALID',
+        message: 'Send .xml files of NF-e',
+      });
+
+    const files: PurchaseFile[] = [];
+    const rows: SourceRow[] = [];
+    for (const { name, bytes } of input.files) {
+      const read = readPurchaseXml(
+        name,
+        bytes,
+        input.companyTaxId,
+        input.markupPercent,
+      );
+      files.push(read.file);
+      for (const item of read.items)
+        rows.push({
+          line: rows.length + 1,
+          source: { file: name, item: item.item },
+          cells: item.cells,
+        });
+    }
+    if (rows.length === 0)
+      throw new BadRequestException({
+        code: 'PRODUCT_XML_NO_ITEMS',
+        message: 'No NF-e item was found in the files',
+        details: { files },
+      });
+    if (rows.length > MAX_PRODUCT_SHEET_ROWS)
+      throw new BadRequestException({
+        code: 'PRODUCT_IMPORT_TOO_MANY_ROWS',
+        message: `The files have more than ${MAX_PRODUCT_SHEET_ROWS} items`,
+      });
+    return { ...(await this.process(input, rows, [])), files };
+  }
+
+  private async process(
+    input: { companyId: string; tenantId: string; dryRun: boolean },
+    sourceRows: SourceRow[],
+    unknownColumns: string[],
+  ): Promise<ProductImportResult> {
     const rows: ProductImportRow[] = [];
     // The last row with a description wins, as saving one by hand would update it.
     const valid = new Map<
       string,
       { row: ProductImportRow; product: NewServiceFavorite }
     >();
-    for (const { line, cells } of sheet.rows) {
+    for (const { line, source, cells } of sourceRows) {
       const read = readProductRow(cells);
+      const where = source ? { source } : {};
       if (!read.ok) {
         rows.push({
           line,
+          ...where,
           status: 'invalid',
           description: cells.descricao?.trim() || null,
           code: cells.codigo?.trim() || null,
@@ -113,6 +192,7 @@ export class ProductImportService {
       const product = read.product;
       const row: ProductImportRow = {
         line,
+        ...where,
         status: 'created',
         description: product.description,
         code: product.code || null,
@@ -155,7 +235,7 @@ export class ProductImportService {
       existing: existing.length,
       limit: MAX_PRODUCTS_PER_COMPANY,
       overLimit,
-      unknownColumns: sheet.unknownColumns,
+      unknownColumns,
       rows,
     };
     if (input.dryRun || valid.size === 0) return result;

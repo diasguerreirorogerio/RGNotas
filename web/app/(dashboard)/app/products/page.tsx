@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Download, Package, Upload } from "lucide-react";
+import { Download, FileCode2, Package, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -38,7 +38,7 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ProductFavorite | null>(null);
   const [busy, setBusy] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState<"sheet" | "xml" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function ProductsPage() {
   }, [companyId]);
 
   async function imported(result: ProductImportResult) {
-    setImporting(false);
+    setImporting(null);
     setNotice(t("import.done", { created: result.totals.created, updated: result.totals.updated }));
     try { setRows(await productFavorites.list(companyId)); setError(null); }
     catch (cause) { setError(apiError(cause, t("loadFailed"))); }
@@ -111,7 +111,8 @@ export default function ProductsPage() {
         actions={companyId ? (
           <>
             {rows && rows.length > 0 && <Button variant="secondary" onClick={exportCatalog}><Download size={16} aria-hidden /> {t("export")}</Button>}
-            {canEdit && <Button onClick={() => { setNotice(null); setImporting(true); }}><Upload size={16} aria-hidden /> {t("import.open")}</Button>}
+            {canEdit && <Button variant="secondary" onClick={() => { setNotice(null); setImporting("xml"); }}><FileCode2 size={16} aria-hidden /> {t("importXml.open")}</Button>}
+            {canEdit && <Button onClick={() => { setNotice(null); setImporting("sheet"); }}><Upload size={16} aria-hidden /> {t("import.open")}</Button>}
           </>
         ) : undefined}
       />
@@ -144,7 +145,7 @@ export default function ProductsPage() {
         <DataTable columns={columns} rows={shown} rowKey={(p) => p.id} caption={t("title")} />
       )}
 
-      {canEdit && companyId && <ProductImportModal open={importing} companyId={companyId} onClose={() => setImporting(false)} onSaved={(result) => void imported(result)} />}
+      {canEdit && companyId && <ProductImportModal key={importing ?? "closed"} open={importing !== null} mode={importing ?? "sheet"} companyId={companyId} onClose={() => setImporting(null)} onSaved={(result) => void imported(result)} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">

@@ -642,9 +642,11 @@ export interface ProductFavorite { id: string; companyId: string; description: s
 export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice: number; csosn?: "102" | "101" | "400" | "500" | null; origin?: number | null }
 /** A column of the product spreadsheet, as the API names it in a row problem. */
 export type ProductSheetColumn = "descricao" | "codigo" | "gtin" | "ncm" | "cest" | "cfop" | "unidade" | "preco" | "csosn" | "origem";
-export interface ProductImportRow { line: number; status: "created" | "updated" | "invalid" | "duplicate"; description: string | null; code: string | null; ncm: string | null; cfop: string | null; unit: string | null; unitPrice: number | null; errors: Array<{ field: ProductSheetColumn; code: "required" | "invalid" | "too_long" }> }
+export interface ProductImportRow { line: number; /** Purchase XML only: the file and the item of the note. */ source?: { file: string; item: number }; status: "created" | "updated" | "invalid" | "duplicate"; description: string | null; code: string | null; ncm: string | null; cfop: string | null; unit: string | null; unitPrice: number | null; errors: Array<{ field: ProductSheetColumn; code: "required" | "invalid" | "too_long" }> }
 /** The answer of a product spreadsheet: the preview (dryRun) or what was saved. */
-export interface ProductImportResult { dryRun: boolean; totals: { rows: number; created: number; updated: number; invalid: number; duplicate: number }; existing: number; limit: number; overLimit: boolean; unknownColumns: string[]; rows: ProductImportRow[] }
+export interface ProductImportResult { dryRun: boolean; totals: { rows: number; created: number; updated: number; invalid: number; duplicate: number }; existing: number; limit: number; overLimit: boolean; unknownColumns: string[]; rows: ProductImportRow[]; /** Purchase XML only. */ files?: PurchaseFile[] }
+/** One purchase XML read for the catalog: the supplier, the note and whether it was bought by another CNPJ. */
+export interface PurchaseFile { name: string; error: "unreadable" | "not_nfe" | null; issuerName: string | null; issuerTaxId: string | null; number: string | null; items: number; otherRecipient: boolean }
 export interface ServiceFavoriteInput { label: string; description: string; serviceCode: string; amountCents?: number | null; municipalityCode?: string | null }
 
 /** A customer (tomador) saved from an accepted invoice: the next invoice for the same document needs no name. */

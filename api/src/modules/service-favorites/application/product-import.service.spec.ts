@@ -7,6 +7,7 @@ import type {
   IServiceFavoriteRepository,
   ServiceFavorite,
 } from '../domain/service-favorite';
+import { purchaseXml } from '../testing/purchase-xml.fixture';
 import { ProductImportService } from './product-import.service';
 import { MAX_PRODUCTS_PER_COMPANY } from './service-favorites.service';
 
@@ -164,5 +165,110 @@ describe('ProductImportService', () => {
     await expect(
       service.import(input(Buffer.alloc(10 * 1024 * 1024 + 1), true)),
     ).rejects.toBeInstanceOf(ImportFileTooLargeError);
+  });
+
+  describe('purchase XML', () => {
+    const xmlInput = (
+      files: Array<{ name: string; bytes: Buffer }>,
+      dryRun: boolean,
+      markupPercent = 0,
+    ) => ({
+      companyId: 'c',
+      tenantId: 't',
+      companyTaxId: '45678901000123',
+      files,
+      markupPercent,
+      dryRun,
+    });
+    const xml = (name = 'compra.xml', options = {}) => ({
+      name,
+      bytes: Buffer.from(purchaseXml(options)),
+    });
+
+    it('previews the items of the notes with the markup, file by file', async () => {
+      const { repo, service } = build([saved('Camiseta algodão')]);
+      const result = await service.importXml(
+        xmlInput(
+          [
+            xml(),
+            xml('outra.xml', { dest: '99888777000166' }),
+            { name: 'ruim.xml', bytes: Buffer.from('x') },
+          ],
+          true,
+          50,
+        ),
+      );
+      expect(repo.saveProducts).not.toHaveBeenCalled();
+      expect(
+        result.files?.map((f) => [f.name, f.error, f.items, f.otherRecipient]),
+      ).toEqual([
+        ['compra.xml', null, 2, false],
+        ['outra.xml', null, 2, true],
+        ['ruim.xml', 'unreadable', 0, false],
+      ]);
+      expect(result.totals).toEqual({
+        rows: 4,
+        created: 1,
+        updated: 1,
+        invalid: 0,
+        duplicate: 2,
+      });
+      expect(result.rows[2]).toMatchObject({
+        source: { file: 'outra.xml', item: 1 },
+        status: 'updated',
+        unitPrice: 30,
+      });
+      expect(result.rows[3]).toMatchObject({
+        cfop: '5405',
+        unit: 'CX',
+        unitPrice: 11,
+      });
+    });
+
+    it('saves the products, with the substitution CSOSN suggested', async () => {
+      const { repo, service } = build();
+      await service.importXml(xmlInput([xml()], false));
+      const products = repo.saveProducts.mock.calls[0][2];
+      expect(
+        products.map((p) => [
+          p.description,
+          p.code,
+          p.gtin,
+          p.unitPrice,
+          p.cfop,
+          p.csosn,
+        ]),
+      ).toEqual([
+        ['Camiseta algodão', 'F-100', '7891234567895', 20, null, null],
+        ['Refrigerante 2L', 'F-200', null, 7.3333, '5405', '500'],
+      ]);
+    });
+
+    it('refuses files that are not XML, too many files, and notes without items', async () => {
+      const { service } = build();
+      await expect(
+        service.importXml(
+          xmlInput([{ name: 'a.pdf', bytes: Buffer.from('x') }], true),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PRODUCT_XML_FILE_INVALID' },
+      });
+      await expect(
+        service.importXml(
+          xmlInput(
+            Array.from({ length: 101 }, () => xml()),
+            true,
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PRODUCT_XML_TOO_MANY_FILES' },
+      });
+      await expect(
+        service.importXml(xmlInput([xml('nfce.xml', { model: '65' })], true)),
+      ).rejects.toMatchObject({ response: { code: 'PRODUCT_XML_NO_ITEMS' } });
+      await expect(
+        service.importXml(xmlInput([], true)),
+      ).rejects.toBeInstanceOf(ImportFileInvalidError);
+    });
   });
 });

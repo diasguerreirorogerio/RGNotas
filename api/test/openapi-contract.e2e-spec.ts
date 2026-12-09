@@ -10,6 +10,7 @@ import request from 'supertest';
 import type { DataSource } from 'typeorm';
 import { SimplesRegistryPort } from '@/modules/company/domain/registry-check';
 import { ImportReaderService } from '@/modules/import/application/import-reader.service';
+import { purchaseXml } from '@/modules/service-favorites/testing/purchase-xml.fixture';
 import { ImportFileStorage } from '@/modules/import/infra/import-file-storage';
 import { DOCUMENT_STORAGE } from '@/infra/storage/domain/document-storage';
 import {
@@ -798,6 +799,38 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         { path: `${path}/${created.body.data.id}`, status: 200 },
       );
     });
+    it('products from a purchase XML: preview with markup, then save', async () => {
+      const path = `/companies/${companyId}/service-favorites/products/import-xml`;
+      const attach = {
+        field: 'files',
+        content: Buffer.from(purchaseXml()),
+        name: 'compra.xml',
+      };
+      const preview = await call(
+        'POST /companies/{companyId}/service-favorites/products/import-xml',
+        {
+          path,
+          attach,
+          fields: { dryRun: 'true', markupPercent: '50' },
+          status: 200,
+        },
+      );
+      expect(preview.body.data).toMatchObject({
+        dryRun: true,
+        totals: { rows: 2 },
+        files: [{ name: 'compra.xml', error: null, items: 2 }],
+      });
+      expect(preview.body.data.rows[0]).toMatchObject({
+        source: { file: 'compra.xml', item: 1 },
+        unitPrice: 30,
+      });
+      const saved = await call(
+        'POST /companies/{companyId}/service-favorites/products/import-xml',
+        { path, attach, status: 200 },
+      );
+      expect(saved.body.data.dryRun).toBe(false);
+    });
+
     it('product catalog spreadsheet: preview, then save', async () => {
       const path = `/companies/${companyId}/service-favorites/products/import`;
       const sheet = Buffer.from(

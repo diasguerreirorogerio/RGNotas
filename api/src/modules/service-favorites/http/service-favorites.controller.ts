@@ -12,10 +12,11 @@ import {
   Req,
   UnauthorizedException,
   UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -43,6 +44,7 @@ import { data } from '@/shared/http/response';
 import type { DataEnvelope } from '@/shared/http/response';
 import { ProductImportService } from '../application/product-import.service';
 import type { ProductImportResult } from '../application/product-import.service';
+import { MAX_MARKUP_PERCENT, MAX_PURCHASE_FILES } from '../domain/purchase-xml';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
 import type {
   FavoriteKind,
@@ -116,13 +118,17 @@ export class ServiceFavoritesController {
 
   /** The company must belong to the active tenant and environment. */
   private async scope(companyId: string, req: RequestWithAuthContext) {
+    return (await this.scopedCompany(companyId, req)).tenantId;
+  }
+
+  private async scopedCompany(companyId: string, req: RequestWithAuthContext) {
     const context = this.requireAuthContext(req);
-    await this.companies.findById(
+    const company = await this.companies.findById(
       companyId,
       context.activeTenantId,
       executionEnvironment(context),
     );
-    return context.activeTenantId;
+    return { tenantId: context.activeTenantId, taxId: company.taxId };
   }
 
   @Get()
@@ -201,6 +207,67 @@ export class ServiceFavoritesController {
         tenantId,
         fileName: file.originalname,
         bytes: file.buffer,
+        dryRun: dryRun === 'true' || dryRun === '1',
+      }),
+    );
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('products/import-xml')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['files'],
+      properties: {
+        files: { type: 'array', items: { type: 'string', format: 'binary' } },
+        markupPercent: { type: 'string' },
+        dryRun: { type: 'string', enum: ['true', 'false'] },
+      },
+    },
+  })
+  @UseInterceptors(
+    MapUploadLimitInterceptor,
+    FilesInterceptor('files', MAX_PURCHASE_FILES, {
+      limits: { fileSize: MAX_IMPORT_BYTES },
+    }),
+  )
+  @ApiOperation({
+    summary: 'Save products from the XML of NF-e bought from suppliers',
+  })
+  async importPurchaseXml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Req() req: RequestWithAuthContext,
+    @UploadedFiles() files: UploadedImportFile[] | undefined,
+    @Body('markupPercent') markup?: string,
+    @Body('dryRun') dryRun?: string,
+  ): Promise<DataEnvelope<ProductImportResult>> {
+    const company = await this.scopedCompany(companyId, req);
+    const markupPercent = markup?.trim()
+      ? Number(markup.trim().replace(',', '.'))
+      : 0;
+    if (
+      !Number.isFinite(markupPercent) ||
+      markupPercent < 0 ||
+      markupPercent > MAX_MARKUP_PERCENT
+    )
+      throw new BadRequestException({
+        code: 'ERROR_VALIDATION',
+        message: `markupPercent goes from 0 to ${MAX_MARKUP_PERCENT}`,
+      });
+    return data(
+      await this.productImport.importXml({
+        companyId,
+        tenantId: company.tenantId,
+        companyTaxId: company.taxId,
+        files: (files ?? []).map((file) => ({
+          name: file.originalname,
+          bytes: file.buffer,
+        })),
+        markupPercent,
         dryRun: dryRun === 'true' || dryRun === '1',
       }),
     );

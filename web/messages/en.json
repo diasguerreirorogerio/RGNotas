@@ -2559,6 +2559,9 @@
     "product_import_empty": "The spreadsheet has no products.",
     "product_import_too_many_rows": "The spreadsheet has more than 1,000 rows. Split it into smaller files.",
     "product_import_unreadable": "Could not read the file. Check that it really is a CSV or an .xlsx.",
+    "product_xml_file_invalid": "Send .xml files of NF-e.",
+    "product_xml_too_many_files": "Send up to 100 XML files at a time.",
+    "product_xml_no_items": "No NF-e item was found in the files. Check that they are NF-e XMLs (model 55).",
     "service_profile_not_effective": "The service profile is not effective on the invoice date.",
     "service_profile_still_effective": "This service profile is still effective and cannot be removed.",
     "no_effective_service_profile": "The company has no effective service profile for this date.",
@@ -4174,6 +4177,27 @@
       "confirm": "Delete product",
       "failed": "Could not delete the product."
     },
+    "importXml": {
+      "open": "Import purchase XML",
+      "title": "Add products from purchase XML",
+      "intro": "Send the XML of the NF-e you received from suppliers (one or several). Each item becomes a catalog product. We check first without saving anything; then you confirm.",
+      "fields": "From the XML: description, supplier code, GTIN/EAN, NCM, CEST, unit, origin and the purchase price.",
+      "substitution": "Items with ICMS already paid by tax substitution get CFOP 5405 and CSOSN 500 as a suggestion. Check with your accountant.",
+      "markup": "Markup on the purchase price (%)",
+      "markupHint": "The sale price is the purchase price plus this percent. Leave it empty to use the purchase price.",
+      "markupInvalid": "Use a number from 0 to 1,000.",
+      "optional": "optional",
+      "pick": "Choose XML",
+      "files": "{count} files chosen",
+      "item": "{file}, item {item}",
+      "productsTitle": "Products that will be saved",
+      "updated": "updates the saved one",
+      "otherRecipient": "{name}: the note from {issuer} was issued to another CNPJ. Its items were read anyway.",
+      "fileError": {
+        "unreadable": "{name}: the file could not be read.",
+        "not_nfe": "{name}: not the XML of an NF-e (model 55)."
+      }
+    },
     "export": "Export spreadsheet",
     "import": {
       "open": "Import spreadsheet",
@@ -4196,7 +4220,7 @@
       "line": "Row {line}",
       "moreProblems": "and {count, plural, =1 {1 more row} other {# more rows}}.",
       "confirm": "{count, plural, =0 {Nothing to save} =1 {Save 1 product} other {Save # products}}",
-      "done": "Spreadsheet imported: {created, plural, =0 {no new product} =1 {1 new product} other {# new products}} and {updated, plural, =0 {none updated} =1 {1 updated} other {# updated}}.",
+      "done": "Import done: {created, plural, =0 {no new product} =1 {1 new product} other {# new products}} and {updated, plural, =0 {none updated} =1 {1 updated} other {# updated}}.",
       "fields": {
         "descricao": "description",
         "codigo": "code",

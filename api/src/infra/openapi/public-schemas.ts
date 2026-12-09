@@ -1295,57 +1295,85 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     origin: nullable(int()),
     createdAt: dateTime(),
   }),
-  ProductImportRow: obj({
-    line: int({ description: 'Line of the spreadsheet (the header is 1).' }),
-    status: str({
-      enum: ['created', 'updated', 'invalid', 'duplicate'],
-      description:
-        '`duplicate`: a later row has the same description and replaces this one.',
-    }),
-    description: nullable(str()),
-    code: nullable(str()),
-    ncm: nullable(str()),
-    cfop: nullable(str()),
-    unit: nullable(str()),
-    unitPrice: nullable(num()),
-    errors: array(
-      obj({
-        field: str({
-          enum: [
-            'descricao',
-            'codigo',
-            'gtin',
-            'ncm',
-            'cest',
-            'cfop',
-            'unidade',
-            'preco',
-            'csosn',
-            'origem',
-          ],
-        }),
-        code: str({ enum: ['required', 'invalid', 'too_long'] }),
+  ProductImportRow: obj(
+    {
+      line: int({
+        description:
+          'Line of the spreadsheet (the header is 1), or the position among the purchase XML items.',
       }),
-    ),
-  }),
-  ProductImport: obj({
-    dryRun: bool({ description: 'True when nothing was saved.' }),
-    totals: obj({
-      rows: int(),
-      created: int(),
-      updated: int(),
-      invalid: int(),
-      duplicate: int(),
+      source: obj(
+        { file: str(), item: int({ description: '`nItem` of the note.' }) },
+        [],
+        { description: 'Purchase XML only: where the item came from.' },
+      ),
+      status: str({
+        enum: ['created', 'updated', 'invalid', 'duplicate'],
+        description:
+          '`duplicate`: a later row has the same description and replaces this one.',
+      }),
+      description: nullable(str()),
+      code: nullable(str()),
+      ncm: nullable(str()),
+      cfop: nullable(str()),
+      unit: nullable(str()),
+      unitPrice: nullable(num()),
+      errors: array(
+        obj({
+          field: str({
+            enum: [
+              'descricao',
+              'codigo',
+              'gtin',
+              'ncm',
+              'cest',
+              'cfop',
+              'unidade',
+              'preco',
+              'csosn',
+              'origem',
+            ],
+          }),
+          code: str({ enum: ['required', 'invalid', 'too_long'] }),
+        }),
+      ),
+    },
+    ['source'],
+  ),
+  PurchaseFile: obj({
+    name: str(),
+    error: nullable(str({ enum: ['unreadable', 'not_nfe'] })),
+    issuerName: nullable(str()),
+    issuerTaxId: nullable(str()),
+    number: nullable(str()),
+    items: int(),
+    otherRecipient: bool({
+      description: 'The note was issued to another CNPJ.',
     }),
-    existing: int({ description: 'Products saved before the import.' }),
-    limit: int({ description: 'Products a company may keep.' }),
-    overLimit: bool({
-      description:
-        'The new products would pass the limit; saving answers 409 PRODUCT_FAVORITES_LIMIT.',
-    }),
-    unknownColumns: array(str()),
-    rows: array(ref('ProductImportRow')),
   }),
+  ProductImport: obj(
+    {
+      dryRun: bool({ description: 'True when nothing was saved.' }),
+      totals: obj({
+        rows: int(),
+        created: int(),
+        updated: int(),
+        invalid: int(),
+        duplicate: int(),
+      }),
+      existing: int({ description: 'Products saved before the import.' }),
+      limit: int({ description: 'Products a company may keep.' }),
+      overLimit: bool({
+        description:
+          'The new products would pass the limit; saving answers 409 PRODUCT_FAVORITES_LIMIT.',
+      }),
+      unknownColumns: array(str()),
+      rows: array(ref('ProductImportRow')),
+      files: array(ref('PurchaseFile'), {
+        description: 'Purchase XML only: what each file was.',
+      }),
+    },
+    ['files'],
+  ),
 
   // --- Schedules (snake_case) ---------------------------------------------
   // ScheduleResponseDto and ScheduleRunResponseDto are DTO classes.
