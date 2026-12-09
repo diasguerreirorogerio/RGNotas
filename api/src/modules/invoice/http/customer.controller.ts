@@ -3,14 +3,24 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   Patch,
+  Post,
   Query,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { MAX_IMPORT_BYTES } from '@/modules/import/domain/import';
+import { ImportFileInvalidError } from '@/modules/import/domain/import-error';
+import type { UploadedImportFile } from '@/modules/import/http/import.dto';
+import { MapUploadLimitInterceptor } from '@/modules/import/http/map-upload-limit.interceptor';
+import { CustomerImportService } from '../application/customer-import.service';
 import { Throttle } from '@nestjs/throttler';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
@@ -55,6 +65,7 @@ export class CustomerController {
   constructor(
     private readonly customers: CustomerDirectory,
     private readonly registry: CustomerRegistryPort,
+    private readonly customerImport: CustomerImportService,
   ) {}
 
   private scope(req: RequestWithAuthContext): CustomerScope {
@@ -92,6 +103,45 @@ export class CustomerController {
       hasMore: next < result.total,
       nextCursor: next < result.total ? String(next) : null,
     });
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('import')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        dryRun: { type: 'string', enum: ['true', 'false'] },
+      },
+    },
+  })
+  @UseInterceptors(
+    MapUploadLimitInterceptor,
+    FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_BYTES } }),
+  )
+  @ApiOperation({
+    summary: 'Save customers from a CSV or Excel spreadsheet',
+  })
+  async importSheet(
+    @Req() req: RequestWithAuthContext,
+    @UploadedFile() file: UploadedImportFile | undefined,
+    @Body('dryRun') dryRun?: string,
+  ) {
+    if (!file) throw new ImportFileInvalidError();
+    return data(
+      await this.customerImport.import({
+        scope: this.scope(req),
+        fileName: file.originalname,
+        bytes: file.buffer,
+        dryRun: dryRun === 'true' || dryRun === '1',
+      }),
+    );
   }
 
   /** Public registry data to prefill a new customer. Null data when it is not a CNPJ or the registry has no answer. */

@@ -134,6 +134,7 @@ Where each part lives:
 | `cnpj_lookup` | GET | `/cnpj/{cnpj}` | 0.3.0 | Look up the registration data of a CNPJ |
 | `customers_delete` | DELETE | `/customers/{taxId}` | 0.3.0 | Forget a saved customer (issued invoices are not changed) |
 | `customers_get` | GET | `/customers/{taxId}` | 0.3.0 | Get a saved customer by CPF or CNPJ |
+| `customers_import` | POST | `/customers/import` | 0.4.0 | Save customers from a CSV or Excel spreadsheet |
 | `customers_search` | GET | `/customers` | 0.3.0 | List saved customers, most recently used first |
 | `customers_update` | PATCH | `/customers/{taxId}` | 0.3.0 | Correct the name, email, address or state registration of a saved customer |
 | **Service favorites** | | | | |

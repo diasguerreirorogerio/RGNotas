@@ -134,6 +134,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'GET /reports/revenue',
   'POST /companies/{companyId}/service-favorites/products/import',
   'POST /companies/{companyId}/service-favorites/products/import-xml',
+  'POST /customers/import',
 ]);
 
 /**
@@ -909,6 +910,30 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'Corrects the name, e-mail, NF-e address (`address`), `indIeDest` or state registration of a saved customer. Send a field as `null` to clear it. An NF-e that is accepted saves its recipient here, and the NF-e form fills the recipient from it. Issued invoices are not changed.',
     ok: { 200: data(ref('SavedCustomer')) },
+  },
+  'POST /customers/import': {
+    id: 'customers_import',
+    tag: 'Customers',
+    description:
+      'Saves customers from a spreadsheet, to fill the recipient of NFS-e, NF-e and NFC-e. Columns (header spelling is flexible, accents and case ignored): `documento` (CPF or CNPJ) and `nome` (required); `email`, the NF-e address (`logradouro`, `numero`, `complemento`, `bairro`, `cep`, `cidade`, `codigoMunicipio` with the 7-digit IBGE code, `uf`), `indicadorIe` (1 contribuinte, 2 isento, 9 não contribuinte) and `inscricaoEstadual` (optional). The address is all or nothing. A saved customer with the same document is updated: empty optional cells keep what was saved. When the file repeats a document, the last row wins. Invalid rows are skipped and listed with their problems; the valid ones are saved together. With `dryRun=true` nothing is saved: the answer is the preview. Up to 2,000 rows and 10 MB. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('CustomerImport')) },
+    errors: [413],
+    multipart: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'A `.csv` or `.xlsx` file, up to 2,000 rows and 10 MB.',
+        },
+        dryRun: {
+          type: 'string',
+          enum: ['true', 'false'],
+          description: '`true` only checks the file and saves nothing.',
+        },
+      },
+    },
   },
   'DELETE /customers/{taxId}': {
     id: 'customers_delete',

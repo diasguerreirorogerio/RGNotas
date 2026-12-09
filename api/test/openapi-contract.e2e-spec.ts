@@ -736,6 +736,34 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
     });
 
+    it('customers spreadsheet: preview, then save', async () => {
+      const sheet = Buffer.from(
+        'documento;nome;email\n52998224725;Cliente da Planilha;planilha@example.com\n123;Sem documento;\n',
+        'utf8',
+      );
+      const attach = { field: 'file', content: sheet, name: 'clientes.csv' };
+      const preview = await call('POST /customers/import', {
+        path: '/customers/import',
+        attach,
+        fields: { dryRun: 'true' },
+        status: 200,
+      });
+      expect(preview.body.data).toMatchObject({
+        dryRun: true,
+        totals: { rows: 2, invalid: 1 },
+      });
+      const saved = await call('POST /customers/import', {
+        path: '/customers/import',
+        attach,
+        status: 200,
+      });
+      expect(saved.body.data.dryRun).toBe(false);
+      await call('DELETE /customers/{taxId}', {
+        path: '/customers/52998224725',
+        status: 200,
+      });
+    });
+
     it('service favorites: create 201, list, delete', async () => {
       const path = `/companies/${companyId}/service-favorites`;
       const created = await call(

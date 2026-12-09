@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Contact } from "lucide-react";
+import { Contact, Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,15 +11,20 @@ import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
-import { customers as customersApi } from "@/lib/api";
+import { CustomerImportModal } from "@/components/customers/customer-import-modal";
+import { collectAll, customers as customersApi } from "@/lib/api";
+import { customerListXlsx } from "@/lib/customer-sheet";
+import { saveBlob } from "@/lib/download";
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/i18n-helpers";
 import { maskState, maskTaxId, maskZip } from "@/lib/masks";
-import type { CustomerAddress, SavedCustomer } from "@/lib/types";
+import type { CustomerAddress, CustomerImportResult, SavedCustomer } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 const PAGE_SIZE = 50;
 const TYPING_PAUSE_MS = 300;
+/** Customers per page while exporting the whole list. */
+const EXPORT_PAGE_SIZE = 500;
 
 /** What the person edits of a customer; the address is text until it is sent. */
 const emptyForm = { name: "", email: "", zip: "", street: "", number: "", complement: "", district: "", city: "", state: "", cityCode: "", indIeDest: "" as "" | "1" | "2" | "9", stateRegistration: "" };
@@ -57,6 +62,9 @@ export default function CustomersPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<SavedCustomer | null>(null);
   const [revision, setRevision] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // The search runs when the typing stops, not on every key.
   useEffect(() => {
@@ -127,6 +135,22 @@ export default function CustomersPage() {
     finally { setSaving(false); }
   }
 
+  function imported(result: CustomerImportResult) {
+    setImporting(false);
+    setNotice(t("import.done", { created: result.totals.created, updated: result.totals.updated }));
+    setRevision((value) => value + 1);
+  }
+
+  /** Every saved customer, not only the page on the screen, in the columns of the import. */
+  async function exportList() {
+    setExporting(true); setNotice(null);
+    try {
+      const all = await collectAll((cursor) => customersApi.list({ limit: EXPORT_PAGE_SIZE, ...(cursor ? { cursor } : {}) }));
+      saveBlob(customerListXlsx(all), "clientes.xlsx");
+    } catch (cause) { setError(apiError(cause, t("exportFailed"))); }
+    finally { setExporting(false); }
+  }
+
   const columns: Column<SavedCustomer>[] = [
     { id: "name", header: t("columns.name"), primary: true, cell: (c) => <span className="font-medium text-text">{c.name}</span> },
     { id: "taxId", header: t("columns.taxId"), cell: (c) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskTaxId(c.taxId)}</span> },
@@ -147,7 +171,18 @@ export default function CustomersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={(
+          <>
+            {!empty && !loading && <Button variant="secondary" onClick={() => void exportList()} loading={exporting}><Download size={16} aria-hidden /> {t("export")}</Button>}
+            {canEdit && <Button onClick={() => { setNotice(null); setImporting(true); }}><Upload size={16} aria-hidden /> {t("import.open")}</Button>}
+          </>
+        )}
+      />
+
+      {notice && <p role="status" className="banner banner-ok">{notice}</p>}
 
       <Field label={t("search.label")}>
         {(c) => (
@@ -209,6 +244,8 @@ export default function CustomersPage() {
           </div>
         </form>
       </Modal>
+
+      <CustomerImportModal open={importing} onClose={() => setImporting(false)} onSaved={imported} />
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">

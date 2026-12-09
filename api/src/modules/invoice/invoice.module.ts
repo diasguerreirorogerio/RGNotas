@@ -62,6 +62,7 @@ import { TypeOrmCustomerDirectory } from './infra/typeorm-customer-directory';
 import { CustomerRegistryPort } from './domain/customer-registry';
 import { BrasilApiCustomerRegistry } from '@/infra/external/cnpj/brasilapi-customer-registry';
 import { CustomerController } from './http/customer.controller';
+import { CustomerImportService } from './application/customer-import.service';
 import { InvoiceService } from './application/invoice.service';
 import { DownloadLinksModule } from '@/modules/download-links/download-links.module';
 import { IntegrationInvoiceIssuer } from './application/integration-invoice-issuer';
@@ -228,6 +229,7 @@ const ACCOUNTANT_PACKAGE = {
     InvoiceIntakeService,
     InvoiceSubstitutionService,
     { provide: CustomerDirectory, useClass: TypeOrmCustomerDirectory },
+    CustomerImportService,
     {
       provide: CustomerRegistryPort,
       useFactory: () => new BrasilApiCustomerRegistry(),

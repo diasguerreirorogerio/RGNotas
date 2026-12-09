@@ -89,6 +89,23 @@ export abstract class CustomerDirectory {
     change: { name?: string; email?: string | null } & CustomerNfeData,
   ): Promise<SavedCustomer | null>;
 
+  /** The documents of this list that are already saved. */
+  abstract existingTaxIds(
+    scope: CustomerScope,
+    taxIds: string[],
+  ): Promise<Set<string>>;
+
+  /**
+   * Saves many customers from a spreadsheet at once (all or none). Unlike `remember`, the values
+   * sent replace the saved ones (an explicit edit); an empty field keeps what was saved.
+   */
+  abstract importMany(
+    scope: CustomerScope,
+    customers: Array<
+      { taxId: string; name: string; email: string | null } & CustomerNfeData
+    >,
+  ): Promise<{ created: number; updated: number }>;
+
   /** Removes the saved customer; issued invoices are not touched. */
   abstract remove(scope: CustomerScope, taxId: string): Promise<boolean>;
 }

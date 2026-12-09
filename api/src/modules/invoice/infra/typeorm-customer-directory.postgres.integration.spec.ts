@@ -281,6 +281,66 @@ describePostgres('customer directory with restricted role', () => {
     expect(await directory.find(live(tenantB), CNPJ)).toBeNull();
   });
 
+  it('imports many customers at once: the sheet replaces what it sends, keeps the rest, all or none', async () => {
+    const scope = live(tenantB);
+    await directory.remember(scope, {
+      taxId: CNPJ,
+      name: 'Acme',
+      email: 'antigo@acme.test',
+    });
+    const before = await directory.find(scope, CNPJ);
+    await expect(
+      directory.existingTaxIds(scope, [CNPJ, '52998224725']),
+    ).resolves.toEqual(new Set([CNPJ]));
+    await expect(
+      directory.importMany(scope, [
+        { taxId: CNPJ, name: 'Acme Comércio Ltda', email: null, indIeDest: 9 },
+        {
+          taxId: '52998224725',
+          name: 'Maria Souza',
+          email: 'maria@exemplo.test',
+          address: {
+            street: 'Rua A',
+            number: '10',
+            complement: null,
+            district: 'Centro',
+            zip: '74000000',
+            cityCode: '5208707',
+            city: 'Goiânia',
+            state: 'GO',
+          },
+        },
+      ]),
+    ).resolves.toEqual({ created: 1, updated: 1 });
+    const acme = await directory.find(scope, CNPJ);
+    expect(acme).toMatchObject({
+      name: 'Acme Comércio Ltda',
+      email: 'antigo@acme.test',
+      indIeDest: 9,
+    });
+    expect(acme!.lastUsedAt).toEqual(before!.lastUsedAt);
+    expect(await directory.find(scope, '52998224725')).toMatchObject({
+      name: 'Maria Souza',
+      address: { city: 'Goiânia', cityCode: '5208707' },
+    });
+    // A row the database refuses undoes the whole batch.
+    await expect(
+      directory.importMany(scope, [
+        { taxId: '11144477735', name: 'Novo', email: null },
+        {
+          taxId: '22233344405',
+          name: 'Longo',
+          email: null,
+          stateRegistration: 'x'.repeat(40),
+        },
+      ]),
+    ).rejects.toThrow();
+    await expect(directory.find(scope, '11144477735')).resolves.toBeNull();
+    await expect(
+      directory.existingTaxIds(live(tenantA), ['52998224725']),
+    ).resolves.toEqual(new Set());
+  });
+
   it('removes the customers together with the workspace', async () => {
     const tenant = randomUUID();
     await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [

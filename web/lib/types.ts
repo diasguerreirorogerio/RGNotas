@@ -656,6 +656,10 @@ export interface SavedCustomer { taxId: string; name: string; email: string | nu
 /** Fields of a saved customer the person can correct; null clears one. */
 export interface CustomerPatch { name?: string; email?: string | null; address?: CustomerAddress | null; indIeDest?: 1 | 2 | 9 | null; stateRegistration?: string | null }
 
+/** One spreadsheet row of the customer import: what it became and, when invalid, why. */
+export interface CustomerImportRow { line: number; status: "created" | "updated" | "invalid" | "duplicate"; taxId: string | null; name: string | null; email: string | null; hasAddress: boolean; errors: { field: string; code: "required" | "invalid" | "too_long" }[] }
+export interface CustomerImportResult { dryRun: boolean; totals: { rows: number; created: number; updated: number; invalid: number; duplicate: number }; unknownColumns: string[]; rows: CustomerImportRow[] }
+
 /** What the public CNPJ registry says about a company: enough to start a new customer. No email on purpose. */
 export interface CustomerRegistryInfo { name: string; city: string | null; state: string | null }
 
