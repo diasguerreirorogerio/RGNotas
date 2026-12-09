@@ -7,11 +7,27 @@ import { columnFor, type ColumnKey } from './columns';
 import { ImportError } from './import-error';
 import { MAX_IMPORT_ROWS } from './import';
 
-export type ParsedRow = {
+export type ParsedRow<K extends string = ColumnKey> = {
   line: number;
-  cells: Partial<Record<ColumnKey, string>>;
+  cells: Partial<Record<K, string>>;
 };
-export type ParsedSheet = { rows: ParsedRow[]; unknownColumns: string[] };
+export type ParsedSheet<K extends string = ColumnKey> = {
+  rows: ParsedRow<K>[];
+  /** The known columns found in the header. */
+  columns: K[];
+  unknownColumns: string[];
+};
+
+/** Which columns a spreadsheet has (header spelling to key) and how many rows it may hold. */
+export type SheetOptions<K extends string> = {
+  columnFor: (header: string) => K | undefined;
+  maxRows: number;
+};
+
+const INVOICE_SHEET: SheetOptions<ColumnKey> = {
+  columnFor,
+  maxRows: MAX_IMPORT_ROWS,
+};
 
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b]);
 
@@ -107,18 +123,21 @@ function numberToText(value: number): string {
 
 type GridRow = { line: number; cells: string[] };
 
-function toSheet(grid: GridRow[]): ParsedSheet {
+function toSheet<K extends string>(
+  grid: GridRow[],
+  options: SheetOptions<K>,
+): ParsedSheet<K> {
   const [headerRow, ...body] = grid;
   const header = headerRow?.cells;
   if (!header || header.every((h) => !h.trim()))
     throw new ImportError('ERROR_IMPORT_EMPTY', 'The file has no rows');
-  const keys = header.map((h) => columnFor(h));
+  const keys = header.map((h) => options.columnFor(h));
   const unknownColumns = header
     .filter((h, i) => h.trim() && !keys[i])
     .map((h) => h.trim());
-  const rows: ParsedRow[] = [];
+  const rows: ParsedRow<K>[] = [];
   body.forEach(({ line, cells }) => {
-    const row: ParsedRow['cells'] = {};
+    const row: ParsedRow<K>['cells'] = {};
     cells.forEach((cell, i) => {
       const key = keys[i];
       const text = cell.trim();
@@ -129,19 +148,20 @@ function toSheet(grid: GridRow[]): ParsedSheet {
   });
   if (rows.length === 0)
     throw new ImportError('ERROR_IMPORT_EMPTY', 'The file has no rows');
-  if (rows.length > MAX_IMPORT_ROWS)
+  if (rows.length > options.maxRows)
     throw new ImportError(
       'ERROR_IMPORT_TOO_MANY_ROWS',
-      `The file has more than ${MAX_IMPORT_ROWS} rows`,
+      `The file has more than ${options.maxRows} rows`,
     );
-  return { rows, unknownColumns };
+  const columns = [
+    ...new Set(keys.filter((key): key is K => key !== undefined)),
+  ];
+  return { rows, columns, unknownColumns };
 }
 
 /** Header columns read at most; everything to the right is ignored. */
 const MAX_COLUMNS = 100;
 const MAX_UNZIPPED_BYTES = 50 * 1024 * 1024;
-/** Rows read before giving up: the limit plus the header, with a little room to notice the excess. */
-const ROW_SCAN_LIMIT = MAX_IMPORT_ROWS + 2;
 
 const MAX_ZIP_ENTRIES = 2000;
 const inflateRaw = promisify(zlib.inflateRaw);
@@ -227,7 +247,10 @@ async function assertUnzippedSize(bytes: Buffer): Promise<void> {
   }
 }
 
-async function parseXlsx(bytes: Buffer): Promise<ParsedSheet> {
+async function parseXlsx<K extends string>(
+  bytes: Buffer,
+  options: SheetOptions<K>,
+): Promise<ParsedSheet<K>> {
   if (!bytes.subarray(0, 2).equals(ZIP_MAGIC))
     throw new ImportError('ERROR_IMPORT_UNREADABLE', 'Not an Excel file');
   await assertUnzippedSize(bytes);
@@ -247,7 +270,8 @@ async function parseXlsx(bytes: Buffer): Promise<ParsedSheet> {
   const grid: GridRow[] = [];
   let width = 0;
   sheet.eachRow({ includeEmpty: false }, (row, line) => {
-    if (grid.length >= ROW_SCAN_LIMIT) return;
+    // The limit plus the header, with a little room to notice the excess.
+    if (grid.length >= options.maxRows + 2) return;
     if (grid.length === 0) width = Math.min(row.cellCount, MAX_COLUMNS);
     grid.push({
       line,
@@ -256,10 +280,13 @@ async function parseXlsx(bytes: Buffer): Promise<ParsedSheet> {
       ),
     });
   });
-  return toSheet(grid);
+  return toSheet(grid, options);
 }
 
-async function parseCsv(bytes: Buffer): Promise<ParsedSheet> {
+async function parseCsv<K extends string>(
+  bytes: Buffer,
+  options: SheetOptions<K>,
+): Promise<ParsedSheet<K>> {
   if (bytes.subarray(0, 2).equals(ZIP_MAGIC))
     throw new ImportError(
       'ERROR_IMPORT_UNREADABLE',
@@ -285,7 +312,7 @@ async function parseCsv(bytes: Buffer): Promise<ParsedSheet> {
     }>) {
       if (record.every((cell) => !cell.trim())) continue;
       grid.push({ line: info.lines, cells: record });
-      if (grid.length > MAX_IMPORT_ROWS + 1) {
+      if (grid.length > options.maxRows + 1) {
         parser.destroy();
         break;
       }
@@ -296,12 +323,22 @@ async function parseCsv(bytes: Buffer): Promise<ParsedSheet> {
       'The CSV file could not be read',
     );
   }
-  return toSheet(grid);
+  return toSheet(grid, options);
 }
 
 export async function parseSpreadsheet(
   bytes: Buffer,
   kind: 'csv' | 'xlsx',
-): Promise<ParsedSheet> {
-  return kind === 'xlsx' ? parseXlsx(bytes) : parseCsv(bytes);
+): Promise<ParsedSheet>;
+export async function parseSpreadsheet<K extends string>(
+  bytes: Buffer,
+  kind: 'csv' | 'xlsx',
+  options: SheetOptions<K>,
+): Promise<ParsedSheet<K>>;
+export async function parseSpreadsheet(
+  bytes: Buffer,
+  kind: 'csv' | 'xlsx',
+  options: SheetOptions<string> = INVOICE_SHEET,
+): Promise<ParsedSheet<string>> {
+  return kind === 'xlsx' ? parseXlsx(bytes, options) : parseCsv(bytes, options);
 }

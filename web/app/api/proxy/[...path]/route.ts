@@ -74,7 +74,7 @@ async function limitedBody(request: NextRequest, limit: number) {
 /** A certificate is tiny, a spreadsheet may reach 10 MB (plus the multipart envelope); everything else is JSON. */
 function bodyLimit(route: string): number {
   if (/\/certificates$/.test(route)) return 64 * 1024;
-  return route === "imports" ? 10 * 1024 * 1024 + 64 * 1024 : 1024 * 1024;
+  return route === "imports" || /\/service-favorites\/products\/import$/.test(route) ? 10 * 1024 * 1024 + 64 * 1024 : 1024 * 1024;
 }
 async function proxyRequest(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;

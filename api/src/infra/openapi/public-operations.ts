@@ -132,6 +132,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'PUT /companies/{id}/nfe-sequences/{model}/{series}',
   'PUT /invoices/{id}',
   'GET /reports/revenue',
+  'POST /companies/{companyId}/service-favorites/products/import',
 ]);
 
 /**
@@ -929,6 +930,30 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop`, `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product. Up to 50 services and 500 products per company.',
     ok: { 201: data(ref('ServiceFavorite')) },
+  },
+  'POST /companies/{companyId}/service-favorites/products/import': {
+    id: 'serviceFavorites_importProducts',
+    tag: 'Service favorites',
+    description:
+      'Saves the product catalog of the company from a spreadsheet. Columns (header spelling is flexible, accents and case ignored): `descricao`, `ncm` and `preco` (required); `codigo`, `gtin`, `cest`, `cfop`, `unidade`, `csosn` and `origem` (optional). A product whose description (any case) is already saved is updated; when the file repeats a description, the last row wins. Invalid rows are skipped and listed with their problems. With `dryRun=true` nothing is saved: the answer is the preview. Up to 1,000 rows and 10 MB; the company keeps at most 500 products (`PRODUCT_FAVORITES_LIMIT`). Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ProductImport')) },
+    errors: [409, 413],
+    multipart: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'A `.csv` or `.xlsx` file, up to 1,000 rows and 10 MB.',
+        },
+        dryRun: {
+          type: 'string',
+          enum: ['true', 'false'],
+          description: '`true` only checks the file and saves nothing.',
+        },
+      },
+    },
   },
   'DELETE /companies/{companyId}/service-favorites/{favoriteId}': {
     id: 'serviceFavorites_delete',

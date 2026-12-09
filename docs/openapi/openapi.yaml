@@ -1213,6 +1213,93 @@ paths:
       x-required-permissions:
         - nfse.invoices.issue
         - nfe.documents.issue
+  /companies/{companyId}/service-favorites/products/import:
+    post:
+      description: >-
+        Saves the product catalog of the company from a spreadsheet. Columns (header spelling is
+        flexible, accents and case ignored): `descricao`, `ncm` and `preco` (required); `codigo`,
+        `gtin`, `cest`, `cfop`, `unidade`, `csosn` and `origem` (optional). A product whose
+        description (any case) is already saved is updated; when the file repeats a description, the
+        last row wins. Invalid rows are skipped and listed with their problems. With `dryRun=true`
+        nothing is saved: the answer is the preview. Up to 1,000 rows and 10 MB; the company keeps
+        at most 500 products (`PRODUCT_FAVORITES_LIMIT`). Permission: `nfse.invoices.issue` or
+        `nfe.documents.issue`.
+
+
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+      operationId: serviceFavorites_importProducts
+      parameters:
+        - description: Identifier (UUID) of the company.
+          in: path
+          name: companyId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                dryRun:
+                  description: '`true` only checks the file and saves nothing.'
+                  enum:
+                    - 'true'
+                    - 'false'
+                  type: string
+                file:
+                  description: A `.csv` or `.xlsx` file, up to 1,000 rows and 10 MB.
+                  format: binary
+                  type: string
+              required:
+                - file
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductImport'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Import the product catalog from a CSV or Excel spreadsheet
+      tags:
+        - Service favorites
+      x-required-permissions:
+        - nfse.invoices.issue
+        - nfe.documents.issue
   /companies/{id}:
     delete:
       description: |-
@@ -13435,6 +13522,125 @@ components:
         - items
         - totals
         - warnings
+      type: object
+    ProductImport:
+      properties:
+        dryRun:
+          description: True when nothing was saved.
+          type: boolean
+        existing:
+          description: Products saved before the import.
+          type: integer
+        limit:
+          description: Products a company may keep.
+          type: integer
+        overLimit:
+          description: The new products would pass the limit; saving answers 409 PRODUCT_FAVORITES_LIMIT.
+          type: boolean
+        rows:
+          items:
+            $ref: '#/components/schemas/ProductImportRow'
+          type: array
+        totals:
+          properties:
+            created:
+              type: integer
+            duplicate:
+              type: integer
+            invalid:
+              type: integer
+            rows:
+              type: integer
+            updated:
+              type: integer
+          required:
+            - rows
+            - created
+            - updated
+            - invalid
+            - duplicate
+          type: object
+        unknownColumns:
+          items:
+            type: string
+          type: array
+      required:
+        - dryRun
+        - totals
+        - existing
+        - limit
+        - overLimit
+        - unknownColumns
+        - rows
+      type: object
+    ProductImportRow:
+      properties:
+        cfop:
+          nullable: true
+          type: string
+        code:
+          nullable: true
+          type: string
+        description:
+          nullable: true
+          type: string
+        errors:
+          items:
+            properties:
+              code:
+                enum:
+                  - required
+                  - invalid
+                  - too_long
+                type: string
+              field:
+                enum:
+                  - descricao
+                  - codigo
+                  - gtin
+                  - ncm
+                  - cest
+                  - cfop
+                  - unidade
+                  - preco
+                  - csosn
+                  - origem
+                type: string
+            required:
+              - field
+              - code
+            type: object
+          type: array
+        line:
+          description: Line of the spreadsheet (the header is 1).
+          type: integer
+        ncm:
+          nullable: true
+          type: string
+        status:
+          description: '`duplicate`: a later row has the same description and replaces this one.'
+          enum:
+            - created
+            - updated
+            - invalid
+            - duplicate
+          type: string
+        unit:
+          nullable: true
+          type: string
+        unitPrice:
+          nullable: true
+          type: number
+      required:
+        - line
+        - status
+        - description
+        - code
+        - ncm
+        - cfop
+        - unit
+        - unitPrice
+        - errors
       type: object
     PurchasePreview:
       properties:

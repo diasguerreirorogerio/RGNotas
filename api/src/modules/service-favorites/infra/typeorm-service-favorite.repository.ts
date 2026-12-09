@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
 import type {
@@ -89,31 +89,68 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
     input: NewServiceFavorite,
   ): Promise<ServiceFavorite> {
     return runWithTenant(tenantId, async () => {
-      const rows = await this.dataSource.manager.query<Row[]>(
-        `INSERT INTO ${this.table()} (tenant_id, company_id, kind, label, description, code, gtin, ncm, cest, cfop, unit, unit_price, csosn, origin)
-         VALUES ($1, $2, 'product', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-         ON CONFLICT (company_id, (lower(description))) WHERE kind = 'product' DO UPDATE SET
-           label = EXCLUDED.label, code = EXCLUDED.code, gtin = EXCLUDED.gtin, ncm = EXCLUDED.ncm, cest = EXCLUDED.cest,
-           cfop = EXCLUDED.cfop, unit = EXCLUDED.unit, unit_price = EXCLUDED.unit_price, csosn = EXCLUDED.csosn, origin = EXCLUDED.origin
-         RETURNING *`,
-        [
-          tenantId,
-          companyId,
-          input.description.slice(0, LABEL_MAX),
-          input.description,
-          input.code ?? '',
-          input.gtin ?? null,
-          input.ncm ?? null,
-          input.cest ?? null,
-          input.cfop ?? null,
-          input.unit ?? 'UN',
-          input.unitPrice ?? null,
-          input.csosn ?? null,
-          input.origin ?? null,
-        ],
+      const rows = await this.upsertProduct(
+        this.dataSource.manager,
+        companyId,
+        tenantId,
+        input,
       );
       return this.toDomain(rows[0]);
     });
+  }
+
+  saveProducts(
+    companyId: string,
+    tenantId: string,
+    inputs: NewServiceFavorite[],
+  ): Promise<{ created: number; updated: number }> {
+    return runWithTenant(tenantId, () =>
+      this.dataSource.transaction(async (manager) => {
+        let created = 0;
+        for (const input of inputs) {
+          const rows = await this.upsertProduct(
+            manager,
+            companyId,
+            tenantId,
+            input,
+          );
+          if (rows[0].inserted) created += 1;
+        }
+        return { created, updated: inputs.length - created };
+      }),
+    );
+  }
+
+  /** `inserted` tells a new row (xmax 0) from one the conflict updated. */
+  private upsertProduct(
+    manager: EntityManager,
+    companyId: string,
+    tenantId: string,
+    input: NewServiceFavorite,
+  ): Promise<Array<Row & { inserted: boolean }>> {
+    return manager.query<Array<Row & { inserted: boolean }>>(
+      `INSERT INTO ${this.table()} (tenant_id, company_id, kind, label, description, code, gtin, ncm, cest, cfop, unit, unit_price, csosn, origin)
+       VALUES ($1, $2, 'product', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       ON CONFLICT (company_id, (lower(description))) WHERE kind = 'product' DO UPDATE SET
+         label = EXCLUDED.label, code = EXCLUDED.code, gtin = EXCLUDED.gtin, ncm = EXCLUDED.ncm, cest = EXCLUDED.cest,
+         cfop = EXCLUDED.cfop, unit = EXCLUDED.unit, unit_price = EXCLUDED.unit_price, csosn = EXCLUDED.csosn, origin = EXCLUDED.origin
+       RETURNING *, (xmax = 0) AS inserted`,
+      [
+        tenantId,
+        companyId,
+        input.description.slice(0, LABEL_MAX),
+        input.description,
+        input.code ?? '',
+        input.gtin ?? null,
+        input.ncm ?? null,
+        input.cest ?? null,
+        input.cfop ?? null,
+        input.unit ?? 'UN',
+        input.unitPrice ?? null,
+        input.csosn ?? null,
+        input.origin ?? null,
+      ],
+    );
   }
 
   delete(id: string, companyId: string, tenantId: string): Promise<boolean> {

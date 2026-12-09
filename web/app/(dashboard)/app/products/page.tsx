@@ -3,19 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Package } from "lucide-react";
+import { Download, Package, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
+import { ProductImportModal } from "@/components/products/product-import-modal";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { saveBlob } from "@/lib/download";
+import { productCatalogXlsx } from "@/lib/product-catalog";
 import { importLocalProducts, filterProducts } from "@/lib/nfe-products";
 import { maskNcm } from "@/lib/nfe-form";
-import type { Company, ProductFavorite } from "@/lib/types";
+import type { Company, ProductFavorite, ProductImportResult } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 /** The products saved for NF-e and NFC-e items, by company. Here the person looks for one or removes it. */
@@ -35,6 +38,8 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ProductFavorite | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,6 +64,19 @@ export default function ProductsPage() {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
+
+  async function imported(result: ProductImportResult) {
+    setImporting(false);
+    setNotice(t("import.done", { created: result.totals.created, updated: result.totals.updated }));
+    try { setRows(await productFavorites.list(companyId)); setError(null); }
+    catch (cause) { setError(apiError(cause, t("loadFailed"))); }
+  }
+
+  function exportCatalog() {
+    const company = companies?.find((c) => c.id === companyId);
+    const name = (company?.tradeName || company?.legalName || "empresa").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+    saveBlob(productCatalogXlsx(rows ?? []), `produtos-${name}.xlsx`);
+  }
 
   async function remove() {
     if (!removing) return;
@@ -87,12 +105,21 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={companyId ? (
+          <>
+            {rows && rows.length > 0 && <Button variant="secondary" onClick={exportCatalog}><Download size={16} aria-hidden /> {t("export")}</Button>}
+            {canEdit && <Button onClick={() => { setNotice(null); setImporting(true); }}><Upload size={16} aria-hidden /> {t("import.open")}</Button>}
+          </>
+        ) : undefined}
+      />
 
       {companies && companies.length > 1 && (
         <Field label={t("company")}>
           {(c) => (
-            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setRows(null); setCompanyId(event.target.value); }}>
+            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setRows(null); setNotice(null); setCompanyId(event.target.value); }}>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
             </Select>
           )}
@@ -104,6 +131,7 @@ export default function ProductsPage() {
       </Field>
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
+      {notice && <p role="status" className="banner banner-ok">{notice}</p>}
 
       {loading ? <DataTableSkeleton label={tc("loading")} /> : shown.length === 0 ? (
         <EmptyState
@@ -115,6 +143,8 @@ export default function ProductsPage() {
       ) : (
         <DataTable columns={columns} rows={shown} rowKey={(p) => p.id} caption={t("title")} />
       )}
+
+      {canEdit && companyId && <ProductImportModal open={importing} companyId={companyId} onClose={() => setImporting(false)} onSaved={(result) => void imported(result)} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">

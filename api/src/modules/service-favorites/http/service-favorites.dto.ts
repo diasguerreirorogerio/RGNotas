@@ -13,6 +13,9 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { PRODUCT_DESCRIPTION_MAX } from '../domain/product-sheet';
+
+export { PRODUCT_DESCRIPTION_MAX };
 
 const trimmed = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -23,8 +26,6 @@ const isProduct = (o: Body) => o.kind === 'product';
 /** A product field that was sent (null or left out is fine). */
 const sentOnProduct = (o: Body, value: unknown) =>
   isProduct(o) && value !== undefined && value !== null;
-
-export const PRODUCT_DESCRIPTION_MAX = 120;
 
 /** A favorite service (default) or a favorite product (`kind: "product"`). */
 export class CreateServiceFavoriteDto {
