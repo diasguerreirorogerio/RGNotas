@@ -93,6 +93,7 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e/NFC-e)",
+      "pos": "Venda rápida",
       "admin": "Admin",
       "reports": "Relatórios"
     },
@@ -4094,6 +4095,56 @@
     "ourSideTitle": "Estamos com dificuldade para falar com o governo.",
     "ourSideBody": "Suas notas ficam na fila e saem sozinhas assim que a conexão voltar."
   },
+  "Pos": {
+    "title": "Venda rápida",
+    "subtitle": "O caixa da loja: busque ou passe o leitor no código de barras, receba e emita a NFC-e em poucos cliques.",
+    "loadFailed": "Não foi possível carregar as empresas.",
+    "company": "Empresa",
+    "homologation": "Em teste (homologação): as notas emitidas aqui não têm valor fiscal.",
+    "productionLocked": "A NFC-e no ambiente real ainda não está liberada para esta conta. Use o ambiente de teste.",
+    "noCompany": { "title": "Cadastre uma empresa primeiro", "body": "A venda sai no CNPJ de uma empresa com certificado digital.", "action": "Cadastrar empresa" },
+    "noProducts": { "title": "Nenhum produto no catálogo", "body": "A venda rápida usa os produtos salvos. Cadastre ou importe uma planilha com o seu catálogo.", "action": "Ir para Produtos" },
+    "search": {
+      "label": "Produto",
+      "placeholder": "Nome, código ou código de barras",
+      "hint": "Enter adiciona. Para várias unidades, digite a quantidade e * antes (ex.: 3*7891234567895).",
+      "results": "Produtos encontrados",
+      "notFound": "Nenhum produto com \"{term}\" no catálogo."
+    },
+    "cart": {
+      "title": "Itens da venda",
+      "empty": "Nenhum item ainda. Busque um produto ou passe o leitor.",
+      "quantity": "Quantidade de {name}",
+      "less": "Uma unidade a menos de {name}",
+      "more": "Uma unidade a mais de {name}",
+      "remove": "Tirar {name} da venda"
+    },
+    "total": "Total",
+    "means": "Forma de pagamento",
+    "received": "Valor recebido",
+    "receivedHint": "Para calcular o troco.",
+    "receivedShort": "O valor recebido é menor que o total.",
+    "change": "Troco: {amount}",
+    "taxId": "CPF ou CNPJ na nota",
+    "taxIdHint": "Só se o cliente pedir.",
+    "email": "E-mail do cliente",
+    "emailHint": "Para mandar a nota por e-mail.",
+    "optional": "opcional",
+    "issue": "Emitir NFC-e · {total}",
+    "shortcut": "Atalho: F2 emite a nota.",
+    "clear": "Cancelar venda",
+    "issueFailed": "Não foi possível emitir a NFC-e.",
+    "printFailed": "Não foi possível abrir o cupom.",
+    "print": "Imprimir cupom",
+    "open": "Abrir a nota",
+    "newSale": "Nova venda",
+    "issued": {
+      "authorized": "NFC-e {number} autorizada.",
+      "offline": "NFC-e {number} emitida sem internet (contingência). Ela será enviada à SEFAZ em até 24 horas.",
+      "rejected": "A SEFAZ recusou a NFC-e. Abra a nota para corrigir e enviar de novo.",
+      "waiting": "NFC-e enviada. Aguardando a resposta da SEFAZ..."
+    }
+  },
   "Products": {
     "title": "Produtos",
     "subtitle": "Os produtos salvos para as notas de produto (NF-e) e de consumidor (NFC-e). Na nota, busque pelo nome ou código e o item vem preenchido.",
@@ -4231,6 +4282,7 @@
   },
   "Nfe": {
     "title": "Notas de produto",
+    "posOpen": "Venda rápida",
     "subtitle": "NF-e (modelo 55, venda de mercadoria) e NFC-e (modelo 65, venda ao consumidor), juntas ou filtradas por modelo.",
     "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "liveNotice": "Notas de produção, com valor fiscal. O RGNotas calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
