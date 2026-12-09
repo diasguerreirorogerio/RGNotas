@@ -23,9 +23,10 @@ describe("web client and proxy agree on the favorites routes for products", () =
       productFavorites.save("company-1", { description: "Camiseta", ncm: "61091000", unitPrice: 10 }),
       productFavorites.remove("company-1", "prod-1"),
       productFavorites.importSheet("company-1", new File(["descricao;ncm;preco"], "p.csv"), true),
+      productFavorites.importXml("company-1", [new File(["<NFe/>"], "a.xml")], 30, true),
     ]);
     expect(calls.map((c) => `${c.method} ${c.path.replace("/api/proxy/v1/", "")}`)).toEqual([
-      "GET companies/company-1/service-favorites?kind=product", "POST companies/company-1/service-favorites", "DELETE companies/company-1/service-favorites/prod-1", "POST companies/company-1/service-favorites/products/import",
+      "GET companies/company-1/service-favorites?kind=product", "POST companies/company-1/service-favorites", "DELETE companies/company-1/service-favorites/prod-1", "POST companies/company-1/service-favorites/products/import", "POST companies/company-1/service-favorites/products/import-xml",
     ]);
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { status: 200 }))));
     vi.stubEnv("APP_ORIGIN", "http://localhost:4000"); vi.stubEnv("API_BASE_URL", "http://localhost:3000");

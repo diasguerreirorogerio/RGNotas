@@ -133,6 +133,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'PUT /invoices/{id}',
   'GET /reports/revenue',
   'POST /companies/{companyId}/service-favorites/products/import',
+  'POST /companies/{companyId}/service-favorites/products/import-xml',
 ]);
 
 /**
@@ -951,6 +952,36 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
           type: 'string',
           enum: ['true', 'false'],
           description: '`true` only checks the file and saves nothing.',
+        },
+      },
+    },
+  },
+  'POST /companies/{companyId}/service-favorites/products/import-xml': {
+    id: 'serviceFavorites_importPurchaseXml',
+    tag: 'Service favorites',
+    description:
+      'Saves products from the XML of NF-e (model 55) bought from suppliers: each item becomes a product with its description, supplier code (`cProd`), GTIN, NCM, CEST, unit and price. The price is the purchase price (`vUnCom`) plus `markupPercent` (0 keeps it). Items whose ICMS was already paid by substitution (CST 10, 30, 60, 70 or CSOSN 201, 202, 203, 500) get CFOP 5405 and CSOSN 500 as a suggestion; the others follow the company. A note issued to another CNPJ is still read and flagged in `files`. Same rules as the spreadsheet import: the same description updates the saved product, the last repeated item wins, invalid items are skipped, `dryRun=true` only previews, and the company keeps at most 500 products. Up to 100 files, 1,000 items and 10 MB in all. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ProductImport')) },
+    errors: [409, 413],
+    multipart: {
+      type: 'object',
+      required: ['files'],
+      properties: {
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          description:
+            'The `.xml` files of the NF-e (with or without `nfeProc`).',
+        },
+        markupPercent: {
+          type: 'string',
+          description:
+            'Percent added to the purchase price, 0 to 1000 (default 0).',
+        },
+        dryRun: {
+          type: 'string',
+          enum: ['true', 'false'],
+          description: '`true` only reads the files and saves nothing.',
         },
       },
     },

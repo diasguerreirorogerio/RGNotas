@@ -6,7 +6,7 @@ import ProductsPage from "@/app/(dashboard)/app/products/page";
 import type { ProductFavorite, ProductImportResult } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet },
+    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml },
   };
 });
 
@@ -24,7 +24,7 @@ const renderPage = () => render(<NextIntlClientProvider locale="en" messages={me
 
 beforeEach(() => {
   localStorage.clear();
-  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.saveBlob.mockReset();
+  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset();
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1"), product("p2", "Calça", "CAL-2")]);
 });
@@ -84,7 +84,7 @@ describe("Products page", () => {
     mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1"), product("p3", "Boné", "")]);
     fireEvent.click(dialog.getByRole("button", { name: "Save 3 products" }));
     await waitFor(() => expect(mocks.importSheet).toHaveBeenLastCalledWith("c1", sheet, false));
-    expect(await screen.findByText("Spreadsheet imported: 2 new products and 1 updated.")).toBeTruthy();
+    expect(await screen.findByText("Import done: 2 new products and 1 updated.")).toBeTruthy();
     await waitFor(() => expect(within(screen.getByRole("table")).getByText("Boné")).toBeTruthy());
   });
 
@@ -119,5 +119,38 @@ describe("Products page", () => {
     fireEvent.click(screen.getByRole("button", { name: t.import.open }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t.import.template }));
     expect(mocks.saveBlob).toHaveBeenLastCalledWith(expect.any(Blob), "modelo-produtos.xlsx");
+  });
+
+  it("reads purchase XMLs with a markup, warns about the files and saves the items", async () => {
+    const xmlPreview = preview({
+      totals: { rows: 3, created: 2, updated: 0, invalid: 1, duplicate: 0 }, unknownColumns: [],
+      rows: [
+        { line: 1, source: { file: "a.xml", item: 1 }, status: "created", description: "Refrigerante 2L", code: "F-200", ncm: "22021000", cfop: "5405", unit: "CX", unitPrice: 11, errors: [] },
+        { line: 2, source: { file: "a.xml", item: 2 }, status: "created", description: "Camiseta", code: "F-100", ncm: "61091000", cfop: null, unit: "UN", unitPrice: 30, errors: [] },
+        { line: 3, source: { file: "b.xml", item: 4 }, status: "invalid", description: "Serviço", code: "S", ncm: "00", cfop: null, unit: "UN", unitPrice: null, errors: [{ field: "ncm", code: "invalid" }] },
+      ],
+      files: [
+        { name: "a.xml", error: null, issuerName: "Atacadão", issuerTaxId: "11222333000181", number: "123", items: 2, otherRecipient: false },
+        { name: "b.xml", error: null, issuerName: "Outro", issuerTaxId: "1", number: "9", items: 1, otherRecipient: true },
+        { name: "c.xml", error: "not_nfe", issuerName: null, issuerTaxId: null, number: null, items: 0, otherRecipient: false },
+      ],
+    });
+    mocks.importXml.mockResolvedValueOnce(xmlPreview).mockResolvedValueOnce({ ...xmlPreview, dryRun: false });
+    renderPage();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: t.importXml.open }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText(new RegExp(t.importXml.markup.replace(/[()%]/g, "."))), { target: { value: "50" } });
+    const a = new File(["<NFe/>"], "a.xml"); const b = new File(["<NFe/>"], "b.xml");
+    fireEvent.change(dialog.getByTestId("product-xml-input"), { target: { files: [a, b] } });
+    await waitFor(() => expect(mocks.importXml).toHaveBeenCalledWith("c1", [a, b], 50, true));
+    expect(await dialog.findByText("Refrigerante 2L · CFOP 5405")).toBeTruthy();
+    expect(dialog.getByText("R$11.00")).toBeTruthy();
+    expect(dialog.getByText(/b.xml: the note from Outro was issued to another CNPJ/)).toBeTruthy();
+    expect(dialog.getByText("c.xml: not the XML of an NF-e (model 55).")).toBeTruthy();
+    expect(dialog.getByText(/b.xml, item 4/)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Save 2 products" }));
+    await waitFor(() => expect(mocks.importXml).toHaveBeenLastCalledWith("c1", [a, b], 50, false));
+    expect(await screen.findByText("Import done: 2 new products and none updated.")).toBeTruthy();
   });
 });

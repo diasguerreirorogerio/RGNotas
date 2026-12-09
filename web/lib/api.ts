@@ -456,6 +456,14 @@ export const productFavorites = {
     body.append("dryRun", dryRun ? "true" : "false");
     return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import`, { method: "POST", body }));
   },
+  /** Sends purchase NF-e XMLs: their items become products, the price raised by `markupPercent`. */
+  importXml: async (companyId: string, files: File[], markupPercent: number, dryRun: boolean): Promise<ProductImportResult> => {
+    const body = new FormData();
+    for (const file of files) body.append("files", file);
+    body.append("markupPercent", String(markupPercent));
+    body.append("dryRun", dryRun ? "true" : "false");
+    return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import-xml`, { method: "POST", body }));
+  },
 };
 
 export const customers = {
