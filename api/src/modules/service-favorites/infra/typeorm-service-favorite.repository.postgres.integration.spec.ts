@@ -189,6 +189,34 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     );
   });
 
+  it('saves many products in one go, telling new ones from updated ones, all or none', async () => {
+    await repository.create(companyA, tenantA, product);
+    await expect(
+      repository.saveProducts(companyA, tenantA, [
+        { ...product, description: 'camiseta ALGODÃO', unitPrice: 39.9 },
+        { ...product, description: 'Boné', code: 'BON-1' },
+      ]),
+    ).resolves.toEqual({ created: 1, updated: 1 });
+    const saved = await repository.list(companyA, tenantA, 'product');
+    expect(saved.map((p) => [p.description, p.unitPrice])).toEqual([
+      ['Boné', 49.9],
+      ['Camiseta algodão', 39.9],
+    ]);
+    // A row the database refuses undoes the whole batch.
+    await expect(
+      repository.saveProducts(companyA, tenantA, [
+        { ...product, description: 'Meia' },
+        { ...product, description: 'Calça', ncm: '123456789' },
+      ]),
+    ).rejects.toThrow();
+    await expect(
+      repository.list(companyA, tenantA, 'product'),
+    ).resolves.toHaveLength(2);
+    await expect(
+      repository.list(companyA, tenantB, 'product'),
+    ).resolves.toEqual([]);
+  });
+
   it('never shows or removes a product of another tenant', async () => {
     const mine = await repository.create(companyA, tenantA, product);
     await repository.create(companyB, tenantB, product);

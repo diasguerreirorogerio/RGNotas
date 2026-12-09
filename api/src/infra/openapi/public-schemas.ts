@@ -1295,6 +1295,57 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     origin: nullable(int()),
     createdAt: dateTime(),
   }),
+  ProductImportRow: obj({
+    line: int({ description: 'Line of the spreadsheet (the header is 1).' }),
+    status: str({
+      enum: ['created', 'updated', 'invalid', 'duplicate'],
+      description:
+        '`duplicate`: a later row has the same description and replaces this one.',
+    }),
+    description: nullable(str()),
+    code: nullable(str()),
+    ncm: nullable(str()),
+    cfop: nullable(str()),
+    unit: nullable(str()),
+    unitPrice: nullable(num()),
+    errors: array(
+      obj({
+        field: str({
+          enum: [
+            'descricao',
+            'codigo',
+            'gtin',
+            'ncm',
+            'cest',
+            'cfop',
+            'unidade',
+            'preco',
+            'csosn',
+            'origem',
+          ],
+        }),
+        code: str({ enum: ['required', 'invalid', 'too_long'] }),
+      }),
+    ),
+  }),
+  ProductImport: obj({
+    dryRun: bool({ description: 'True when nothing was saved.' }),
+    totals: obj({
+      rows: int(),
+      created: int(),
+      updated: int(),
+      invalid: int(),
+      duplicate: int(),
+    }),
+    existing: int({ description: 'Products saved before the import.' }),
+    limit: int({ description: 'Products a company may keep.' }),
+    overLimit: bool({
+      description:
+        'The new products would pass the limit; saving answers 409 PRODUCT_FAVORITES_LIMIT.',
+    }),
+    unknownColumns: array(str()),
+    rows: array(ref('ProductImportRow')),
+  }),
 
   // --- Schedules (snake_case) ---------------------------------------------
   // ScheduleResponseDto and ScheduleRunResponseDto are DTO classes.

@@ -60,6 +60,12 @@ export abstract class IServiceFavoriteRepository {
     tenantId: string,
     input: NewServiceFavorite,
   ): Promise<ServiceFavorite>;
+  /** Saves many products at once (all or none), updating the ones whose description already exists. */
+  abstract saveProducts(
+    companyId: string,
+    tenantId: string,
+    inputs: NewServiceFavorite[],
+  ): Promise<{ created: number; updated: number }>;
   /** Returns false when the favorite does not exist for this tenant and company. */
   abstract delete(
     id: string,

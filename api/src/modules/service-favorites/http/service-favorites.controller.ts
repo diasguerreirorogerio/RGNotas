@@ -4,15 +4,30 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
   Req,
   UnauthorizedException,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { MAX_IMPORT_BYTES } from '@/modules/import/domain/import';
+import { ImportFileInvalidError } from '@/modules/import/domain/import-error';
+import type { UploadedImportFile } from '@/modules/import/http/import.dto';
+import { MapUploadLimitInterceptor } from '@/modules/import/http/map-upload-limit.interceptor';
 import {
   ExecutionEnvironmentGuard,
   executionEnvironment,
@@ -26,6 +41,8 @@ import type {
 import { CompanyService } from '@/modules/company/application/company.service';
 import { data } from '@/shared/http/response';
 import type { DataEnvelope } from '@/shared/http/response';
+import { ProductImportService } from '../application/product-import.service';
+import type { ProductImportResult } from '../application/product-import.service';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
 import type {
   FavoriteKind,
@@ -84,6 +101,7 @@ export class ServiceFavoritesController {
   constructor(
     private readonly favorites: ServiceFavoritesService,
     private readonly companies: CompanyService,
+    private readonly productImport: ProductImportService,
   ) {}
 
   private requireAuthContext(req: RequestWithAuthContext): AuthContext {
@@ -139,6 +157,52 @@ export class ServiceFavoritesController {
     const tenantId = await this.scope(companyId, req);
     return data(
       await this.favorites.create(companyId, tenantId, toNewFavorite(dto)),
+    );
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('products/import')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        dryRun: { type: 'string', enum: ['true', 'false'] },
+      },
+    },
+  })
+  @UseInterceptors(
+    MapUploadLimitInterceptor,
+    FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_BYTES } }),
+  )
+  @ApiOperation({
+    summary: 'Import the product catalog from a CSV or Excel spreadsheet',
+    description:
+      'Columns: descricao, ncm and preco (required); codigo, gtin, cest, cfop, unidade, csosn and origem (optional). ' +
+      'A product whose description already exists is updated. With `dryRun=true` nothing is saved and the answer is the preview. ' +
+      'Invalid rows are skipped; up to 1,000 rows and 10 MB.',
+  })
+  async importProducts(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Req() req: RequestWithAuthContext,
+    @UploadedFile() file: UploadedImportFile | undefined,
+    @Body('dryRun') dryRun?: string,
+  ): Promise<DataEnvelope<ProductImportResult>> {
+    const tenantId = await this.scope(companyId, req);
+    if (!file) throw new ImportFileInvalidError();
+    return data(
+      await this.productImport.import({
+        companyId,
+        tenantId,
+        fileName: file.originalname,
+        bytes: file.buffer,
+        dryRun: dryRun === 'true' || dryRun === '1',
+      }),
     );
   }
 

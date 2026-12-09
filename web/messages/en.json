@@ -2554,6 +2554,10 @@
     "service_favorite_not_found": "Favorite not found.",
     "service_favorites_limit": "You reached the limit of 50 favorite services. Remove one to save another.",
     "product_favorites_limit": "You reached the limit of 500 saved products. Remove one to save another.",
+    "product_import_columns_missing": "The spreadsheet needs the description, NCM and price columns. Download the template to see the names.",
+    "product_import_empty": "The spreadsheet has no products.",
+    "product_import_too_many_rows": "The spreadsheet has more than 1,000 rows. Split it into smaller files.",
+    "product_import_unreadable": "Could not read the file. Check that it really is a CSV or an .xlsx.",
     "service_profile_not_effective": "The service profile is not effective on the invoice date.",
     "service_profile_still_effective": "This service profile is still effective and cannot be removed.",
     "no_effective_service_profile": "The company has no effective service profile for this date.",
@@ -4108,7 +4112,7 @@
     },
     "empty": {
       "title": "No saved product yet",
-      "body": "On a note, use the \"Save as product\" button on an item. Products you used before in this browser move here by themselves.",
+      "body": "Import a spreadsheet with your catalog or, on a note, use the \"Save as product\" button on an item. Products you used before in this browser move here by themselves.",
       "action": "Issue a note",
       "noMatch": "No product with that name or code."
     },
@@ -4118,6 +4122,47 @@
       "body": "{name} no longer shows up when you search on a note. Issued notes do not change.",
       "confirm": "Delete product",
       "failed": "Could not delete the product."
+    },
+    "export": "Export spreadsheet",
+    "import": {
+      "open": "Import spreadsheet",
+      "title": "Import products from a spreadsheet",
+      "intro": "Send an .xlsx or .csv file with one product per row. We check the file first without saving anything; then you confirm.",
+      "required": "Required columns: description, NCM and price.",
+      "optional": "Optional columns: code, GTIN/EAN, CEST, CFOP, unit, CSOSN and origin.",
+      "rules": "A product with the same description as a saved one is updated. Up to 1,000 rows per file and 500 products per company.",
+      "pick": "Choose file",
+      "pickOther": "Choose another file",
+      "template": "Download template",
+      "file": "File: {name}",
+      "checkFailed": "Could not check the spreadsheet.",
+      "saveFailed": "Could not save the products.",
+      "summary": "{created, plural, =0 {No new product} =1 {1 new product} other {# new products}}, {updated, plural, =0 {none updated} =1 {1 updated} other {# updated}} and {invalid, plural, =0 {no row with a problem} =1 {1 row with a problem} other {# rows with a problem}}.",
+      "duplicates": "{count, plural, =1 {1 row repeats} other {# rows repeat}} the description of a row further down: the last one counts.",
+      "unknownColumns": "Ignored columns: {columns}.",
+      "overLimit": "A company can have up to {limit} products. It already has {existing} and the spreadsheet brings {created} new ones. Remove products or split the spreadsheet.",
+      "problemsTitle": "{count, plural, =1 {1 row will not be saved} other {# rows will not be saved}}:",
+      "line": "Row {line}",
+      "moreProblems": "and {count, plural, =1 {1 more row} other {# more rows}}.",
+      "confirm": "{count, plural, =0 {Nothing to save} =1 {Save 1 product} other {Save # products}}",
+      "done": "Spreadsheet imported: {created, plural, =0 {no new product} =1 {1 new product} other {# new products}} and {updated, plural, =0 {none updated} =1 {1 updated} other {# updated}}.",
+      "fields": {
+        "descricao": "description",
+        "codigo": "code",
+        "gtin": "GTIN/EAN",
+        "ncm": "NCM",
+        "cest": "CEST",
+        "cfop": "CFOP",
+        "unidade": "unit",
+        "preco": "price",
+        "csosn": "CSOSN",
+        "origem": "origin"
+      },
+      "errors": {
+        "required": "{field} is missing",
+        "invalid": "invalid {field}",
+        "too_long": "{field} is too long"
+      }
     }
   },
   "Customers": {

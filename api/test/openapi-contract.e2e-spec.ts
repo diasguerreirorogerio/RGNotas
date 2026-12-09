@@ -798,6 +798,40 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         { path: `${path}/${created.body.data.id}`, status: 200 },
       );
     });
+    it('product catalog spreadsheet: preview, then save', async () => {
+      const path = `/companies/${companyId}/service-favorites/products/import`;
+      const sheet = Buffer.from(
+        'descricao;ncm;preco;cfop\nCaneca;69120000;19,90;5102\nSem preço;69120000;;5102\n',
+        'utf8',
+      );
+      const attach = { field: 'file', content: sheet, name: 'produtos.csv' };
+      const preview = await call(
+        'POST /companies/{companyId}/service-favorites/products/import',
+        { path, attach, fields: { dryRun: 'true' }, status: 200 },
+      );
+      expect(preview.body.data).toMatchObject({
+        dryRun: true,
+        totals: { rows: 2, created: 1, invalid: 1 },
+      });
+      const saved = await call(
+        'POST /companies/{companyId}/service-favorites/products/import',
+        { path, attach, status: 200 },
+      );
+      expect(saved.body.data.dryRun).toBe(false);
+      const products = await call(
+        'GET /companies/{companyId}/service-favorites',
+        {
+          path: `/companies/${companyId}/service-favorites?kind=product`,
+          status: 200,
+        },
+      );
+      expect(
+        products.body.data.some(
+          (p: { description: string; unitPrice: number }) =>
+            p.description === 'Caneca' && p.unitPrice === 19.9,
+        ),
+      ).toBe(true);
+    });
   });
 
   describe('imports', () => {
