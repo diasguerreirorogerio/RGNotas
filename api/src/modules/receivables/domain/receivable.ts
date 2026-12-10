@@ -1,0 +1,127 @@
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+
+export type ReceivableDocumentType = 'nfse' | 'nfe' | 'nfce';
+export type ReceivableStatus = 'open' | 'paid' | 'cancelled';
+export type ReceivablePaidVia = 'pix' | 'manual';
+
+/** Prefix of the correlationID of the charges made for a note: the Woovi integration ignores them. */
+export const NOTE_CHARGE_PREFIX = 'nfcob-';
+
+/** What a note has to receive, with the Pix charge made for it (when there is one). */
+export interface Receivable {
+  id: string;
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  companyId: string;
+  documentType: ReceivableDocumentType;
+  documentId: string;
+  documentNumber: string | null;
+  amountCents: number;
+  /** YYYY-MM-DD. */
+  dueDate: string;
+  status: ReceivableStatus;
+  paidAt: Date | null;
+  paidVia: ReceivablePaidVia | null;
+  customerName: string | null;
+  customerEmail: string | null;
+  pix: {
+    correlationId: string;
+    brCode: string;
+    qrCodeImage: string | null;
+    paymentLink: string | null;
+    expiresAt: Date | null;
+  } | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface NewReceivable {
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  companyId: string;
+  documentType: ReceivableDocumentType;
+  documentId: string;
+  documentNumber: string | null;
+  amountCents: number;
+  dueDate: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  pix: Receivable['pix'];
+}
+
+/** The note a charge is for: only an authorized one can be charged. */
+export interface BillableDocument {
+  type: ReceivableDocumentType;
+  id: string;
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  companyId: string;
+  companyName: string;
+  status: string;
+  number: string | null;
+  /** What the note is worth, in cents (NFS-e: amount less the discount; NF-e/NFC-e: vNF). */
+  totalCents: number;
+  customer: { name: string | null; taxId: string | null; email: string | null };
+}
+
+export abstract class BillableDocumentReader {
+  abstract find(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<BillableDocument | null>;
+}
+
+export interface PixAccount {
+  id: string;
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  appIdEncrypted: string;
+  webhookTokenHash: string;
+  webhookReady: boolean;
+  updatedAt: Date;
+}
+
+export abstract class ReceivablesRepository {
+  abstract pixAccount(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<PixAccount | null>;
+  /** Webhook only (no tenant yet): the account by its id. */
+  abstract pixAccountById(id: string): Promise<PixAccount | null>;
+  abstract savePixAccount(input: {
+    tenantId: string;
+    environment: ExecutionEnvironment;
+    appIdEncrypted: string;
+    webhookTokenHash: string;
+    webhookReady: boolean;
+  }): Promise<PixAccount>;
+  abstract deletePixAccount(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<void>;
+
+  abstract openFor(
+    tenantId: string,
+    documentType: ReceivableDocumentType,
+    documentId: string,
+  ): Promise<Receivable | null>;
+  /** The latest receivable of a note, whatever its status. */
+  abstract latestFor(
+    tenantId: string,
+    documentType: ReceivableDocumentType,
+    documentId: string,
+  ): Promise<Receivable | null>;
+  abstract create(input: NewReceivable): Promise<Receivable>;
+  /** Webhook only: the receivable of a Pix charge, in any tenant. */
+  abstract byCorrelationId(correlationId: string): Promise<Receivable | null>;
+  /** Open → paid; false when it was not open any more. */
+  abstract markPaid(
+    id: string,
+    tenantId: string,
+    paidAt: Date,
+    via: ReceivablePaidVia,
+  ): Promise<boolean>;
+  /** Open → cancelled; false when it was not open any more. */
+  abstract cancel(id: string, tenantId: string): Promise<boolean>;
+}

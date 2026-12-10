@@ -98,6 +98,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^invoices\/[^/]+\/download-url$/, ["POST"]],
   [/^invoices\/[^/]+\/email$/, ["POST"]],
   [/^invoices\/[^/]+\/share-link$/, ["POST"]],
+  [/^invoices\/[^/]+\/pix-charge$/, ["GET", "POST", "DELETE"]],
+  [/^pix-account$/, ["GET", "PUT", "DELETE"]],
   [/^invoices\/[^/]+\/cancel$/, ["POST"]],
   [/^invoices\/[^/]+\/substitute$/, ["POST"]],
   [/^webhooks$/, ["GET", "POST"]],

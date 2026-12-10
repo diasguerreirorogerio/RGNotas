@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call -- supertest bodies and raw SQL rows are untyped; node-forge ships no types */
 import { randomBytes, randomUUID } from 'node:crypto';
+import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
+import { WOOVI_CLIENT_FACTORY } from '@/modules/receivables/application/pix-account.service';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -186,6 +188,22 @@ describe('OpenAPI contract against the real API (e2e)', () => {
           remove: (t: string, e: string, id: string) =>
             Promise.resolve(void documents.delete(`import/${t}/${e}/${id}`)),
         })
+        // Woovi is an outside service: the company's account answers from memory.
+        .overrideProvider(WOOVI_CLIENT_FACTORY)
+        .useValue(() => ({
+          listWebhooks: () => Promise.resolve([]),
+          createWebhook: () => Promise.resolve(),
+          deleteWebhook: () => Promise.resolve(),
+          createCharge: (input: { correlationID: string }) =>
+            Promise.resolve({
+              correlationID: input.correlationID,
+              brCode: `00020101021226${input.correlationID}`,
+              qrCodeImage: 'https://api.woovi-sandbox.com/qr/1.png',
+              paymentLinkUrl: 'https://woovi-sandbox.com/pay/1',
+            }),
+          getCharge: () => Promise.resolve({ status: 'ACTIVE', value: 0 }),
+          deleteCharge: () => Promise.resolve(),
+        }))
         .overrideProvider(getQueueToken('import-read'))
         .useValue({ add: () => Promise.resolve() })
         .overrideProvider(getQueueToken('import-emit'))
@@ -455,6 +473,48 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         status: 200,
       });
       expect(again.body.data.page).toBe(first.body.data.page);
+    });
+
+    it('Pix charge of a note: none, no account, created, reused, refreshed and cancelled', async () => {
+      const path = `/invoices/${ids.authorized}/pix-charge`;
+      const none = await call('GET /invoices/{id}/pix-charge', {
+        path,
+        status: 200,
+      });
+      expect(none.body.data).toBeNull();
+      const missing = await call('POST /invoices/{id}/pix-charge', {
+        path,
+        body: {},
+        status: 409,
+      });
+      expect(missing.body.code).toContain('PIX_ACCOUNT_MISSING');
+      const cipher = ctx.app.get(SecretsCipherService, { strict: false });
+      await dataSource.query(
+        `INSERT INTO "${schema}".tenant_pix_accounts (tenant_id, environment, app_id_encrypted, webhook_token_hash, webhook_ready) VALUES ($1, 'test', $2, $3, true)`,
+        [tenantId, cipher.encrypt('Q2xpZW50X0lkX2UyZV90ZXN0'), 'f'.repeat(64)],
+      );
+      const created = await call('POST /invoices/{id}/pix-charge', {
+        path,
+        body: { dueDays: 5 },
+        status: 200,
+      });
+      expect(created.body.data).toMatchObject({
+        created: true,
+        charge: { status: 'open', documentType: 'nfse' },
+      });
+      const again = await call('POST /invoices/{id}/pix-charge', {
+        path,
+        status: 200,
+      });
+      expect(again.body.data.created).toBe(false);
+      const fresh = await call('GET /invoices/{id}/pix-charge', {
+        path,
+        query: { refresh: 'true' },
+        status: 200,
+      });
+      expect(fresh.body.data.status).toBe('open');
+      await call('DELETE /invoices/{id}/pix-charge', { path, status: 200 });
+      await call('DELETE /invoices/{id}/pix-charge', { path, status: 404 });
     });
 
     it('the month package: summary in { data }, the ZIP as a file', async () => {

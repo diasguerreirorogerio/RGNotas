@@ -14,6 +14,7 @@ import {
   type ParsedDelivery,
 } from '../../domain/connector';
 import { WooviPublicKeyProvider } from './woovi-public-key.provider';
+import { NOTE_CHARGE_PREFIX } from '@/modules/receivables/domain/receivable';
 
 const PAID_EVENTS = new Set([
   'OPENPIX:CHARGE_COMPLETED',
@@ -173,6 +174,9 @@ export class WooviConnector implements Connector {
     const correlationId = body.charge?.correlationID;
     if (!correlationId)
       throw new ConnectorDataError('Woovi charge has no correlationID');
+    // A charge made for a note already issued ("Cobrar com Pix"): issuing again would duplicate it.
+    if (correlationId.startsWith(NOTE_CHARGE_PREFIX))
+      return { kind: 'ignored', externalType: body.event };
     return {
       kind: 'operation',
       deliveryId: `${body.event}:${correlationId}:${body.pix?.transactionID ?? body.charge?.transactionID ?? ''}`,
@@ -199,6 +203,8 @@ export class WooviConnector implements Connector {
     const correlationId = body.charge?.correlationID;
     if (!correlationId)
       throw new ConnectorDataError('Woovi refund names no charge');
+    if (correlationId.startsWith(NOTE_CHARGE_PREFIX))
+      return { kind: 'ignored', externalType: event };
     return {
       kind: 'operation',
       deliveryId: `${event}:${correlationId}:${body.pix?.transactionID ?? body.pix?.endToEndId ?? ''}`,

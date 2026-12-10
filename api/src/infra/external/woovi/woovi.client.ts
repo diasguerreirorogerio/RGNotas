@@ -181,6 +181,11 @@ export class WooviClient {
     return { status: charge.status, value: charge.value };
   }
 
+  /** Removes a charge that was not paid: its QR Code stops working. */
+  async deleteCharge(correlationID: string): Promise<void> {
+    await this.call('DELETE', `/charge/${encodeURIComponent(correlationID)}`);
+  }
+
   /**
    * Monthly Pix Automático, journey 3 (PAYMENT_ON_APPROVAL): the payer approves the mandate and
    * pays the first charge in one step. The payer is registered first, as Woovi expects.

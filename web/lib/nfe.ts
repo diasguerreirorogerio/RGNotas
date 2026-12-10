@@ -175,6 +175,8 @@ export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> &
     resendEmail: issue && doc.status === "authorized" && doc.documentsReady,
     // The same link the e-mail carries, sent by WhatsApp: the consumer needs no e-mail.
     shareWhatsApp: issue && doc.status === "authorized" && doc.documentsReady,
+    // "Cobrar com Pix": an authorized note (an NFC-e issued off-line is valid too).
+    chargePix: issue && (doc.status === "authorized" || doc.status === "contingency_pending"),
     discard: manage && doc.status === "rejected",
     // An off-line NFC-e is already with the consumer: its XML and DANFCE exist before the SEFAZ answers.
     download: doc.documentsReady || doc.status === "contingency_pending",

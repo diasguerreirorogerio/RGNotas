@@ -218,6 +218,19 @@ describe('WooviConnector.parse', () => {
     });
     expect(connector.parse(req(body))).toMatchObject({ kind: 'operation' });
   });
+  it('ignores the charges made for a note already issued ("Cobrar com Pix")', () => {
+    const base = JSON.parse(fixture('charge-completed.json')) as {
+      charge: Record<string, unknown>;
+    };
+    const body = JSON.stringify({
+      ...base,
+      charge: { ...base.charge, correlationID: 'nfcob-7d1c2f3a' },
+    });
+    expect(connector.parse(req(body))).toEqual({
+      kind: 'ignored',
+      externalType: 'OPENPIX:CHARGE_COMPLETED',
+    });
+  });
   it.each([
     'OPENPIX:CHARGE_CREATED',
     'OPENPIX:CHARGE_EXPIRED',

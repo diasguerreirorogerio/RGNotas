@@ -79,16 +79,19 @@ Where each part lives:
 | `invoicePackage_download` | GET | `/companies/{companyId}/invoice-package` | 0.3.0 | Download the month package (ZIP with xml/, pdf/ and resumo.csv) |
 | `invoicePackage_summary` | GET | `/companies/{companyId}/invoice-package/summary` | 0.3.0 | Count and total of the month package, without building it |
 | `invoices_calculate` | POST | `/invoices/calculate` | 0.2.0 | Calculate taxes before issuing an invoice |
+| `invoices_cancelPixCharge` | DELETE | `/invoices/{id}/pix-charge` | 0.4.0 | Cancel the open Pix charge of an invoice |
 | `invoices_cancel` | POST | `/invoices/{id}/cancel` | 0.2.0 | Cancel an invoice |
 | `invoices_correct` | POST | `/invoices/{id}/corrections` | 0.4.0 | Send a correction letter (CC-e) |
 | `invoices_createBatch` | POST | `/invoices/batches` | 0.2.0 | Emit up to 50 NFS-e in one request |
 | `invoices_createDownloadUrl` | POST | `/invoices/{id}/download-url` | 0.2.0 | Get a signed download URL for invoice PDF or XML |
 | `invoices_createInutilization` | POST | `/invoices/inutilizations` | 0.4.0 | Inutilize a range of NF-e or NFC-e numbers |
+| `invoices_createPixCharge` | POST | `/invoices/{id}/pix-charge` | 0.4.0 | Charge an authorized invoice by Pix |
 | `invoices_create` | POST | `/invoices` | 0.2.0 | Issue an invoice (NFS-e, NF-e or NFC-e), or schedule one |
 | `invoices_discard` | POST | `/invoices/{id}/discard` | 0.4.0 | Give up a rejected NF-e |
 | `invoices_downloadPdf` | GET | `/invoices/{id}/pdf` | 0.2.0 | Download invoice PDF |
 | `invoices_downloadXml` | GET | `/invoices/{id}/xml` | 0.2.0 | Download invoice XML |
 | `invoices_getByExternalId` | GET | `/invoices/external/{externalId}` | 0.4.0 | Get invoice by your own reference (externalId) |
+| `invoices_getPixCharge` | GET | `/invoices/{id}/pix-charge` | 0.4.0 | Get the Pix charge of an invoice |
 | `invoices_get` | GET | `/invoices/{id}` | 0.2.0 | Get invoice by ID |
 | `invoices_listEvents` | GET | `/invoices/{id}/events` | 0.2.0 | Get invoice status transition events |
 | `invoices_listInutilizations` | GET | `/invoices/inutilizations` | 0.4.0 | List NF-e or NFC-e inutilizations |

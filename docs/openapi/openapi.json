@@ -8795,6 +8795,291 @@
         ]
       }
     },
+    "/invoices/{id}/pix-charge": {
+      "delete": {
+        "description": "Cancels the open Pix charge of the note: its QR Code stops working and a new one can be made. A charge the customer already paid answers `409 PIX_CHARGE_ALREADY_PAID` (and becomes `paid`); no open charge, `404 PIX_CHARGE_NOT_FOUND`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "invoices_cancelPixCharge",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the invoice.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "nullable": true,
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Cancel the open Pix charge of an invoice",
+        "tags": [
+          "Invoices"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      },
+      "get": {
+        "description": "The latest Pix charge of the note, `null` when it never had one. `refresh=true` asks Woovi about a charge still `open`, in case the payment notice was missed. Permission: `nfse.invoices.view` or `nfe.documents.view`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "operationId": "invoices_getPixCharge",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the invoice.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "description": "`true` checks an open charge with Woovi.",
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/PixCharge"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true,
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get the Pix charge of an invoice",
+        "tags": [
+          "Invoices"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.view",
+          "nfe.documents.view"
+        ]
+      },
+      "post": {
+        "description": "Charges an authorized NFS-e, NF-e or NFC-e by Pix, in the company's own Woovi account (connected in the dashboard, Settings → Recebimento por Pix): the answer carries the QR Code image, the copia e cola (`pix.brCode`) and the payment link. The amount is the note total (NFS-e: amount less discount; NF-e/NFC-e: `vNF`) or `amountCents`, up to the total; `dueDays` (1 to 30, default 3) sets the due date, and the Pix expires at the end of that day (São Paulo). A note with an open charge answers it again with `created: false`. When the customer pays, the charge becomes `paid` by itself. `sendEmail: true` e-mails it to the customer on the note (`400 CUSTOMER_EMAIL_MISSING` without one), `email` to another address; the e-mail goes in the company's name. Without a connected account, `409 PIX_ACCOUNT_MISSING`; a note that is not authorized, `409 INVOICE_NOT_CHARGEABLE`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`. 20 requests per minute.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "invoices_createPixCharge",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the invoice.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePixCharge"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PixChargeResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Charge an authorized invoice by Pix",
+        "tags": [
+          "Invoices"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      }
+    },
     "/invoices/{id}/share-link": {
       "post": {
         "description": "The permanent download link of an authorized NFS-e, NF-e or NFC-e: `page` (a page with both files), `pdf` and `xml`. It is the same link the e-mail of the note carries, made the first time and reused after, so it can be sent another way (WhatsApp, chat, SMS). It does not expire; it stops working when the note is cancelled or when `POST /invoices/{id}/email` is called with `regenerateLink: true`. Before the documents are ready, `409 DOCUMENTS_NOT_READY`; for a cancelled note, `409 INVOICE_CANCELLED_NO_LINK`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`. 30 requests per minute.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
@@ -13499,6 +13784,33 @@
         "required": [
           "invoices"
         ],
+        "type": "object"
+      },
+      "CreatePixCharge": {
+        "properties": {
+          "amountCents": {
+            "description": "Amount in cents, up to the note total. Default: the note total.",
+            "minimum": 1,
+            "type": "number"
+          },
+          "dueDays": {
+            "default": 3,
+            "description": "Days until the charge is due; the Pix expires at the end of that day (São Paulo).",
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
+          "email": {
+            "description": "E-mail the charge to this address instead.",
+            "format": "email",
+            "maxLength": 254,
+            "type": "string"
+          },
+          "sendEmail": {
+            "description": "E-mail the charge to the customer on the note.",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "CreateServiceFavorite": {
@@ -18597,6 +18909,140 @@
         "required": [
           "field",
           "reason"
+        ],
+        "type": "object"
+      },
+      "PixCharge": {
+        "properties": {
+          "amountCents": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "customerEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "customerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "documentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "documentNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "documentType": {
+            "enum": [
+              "nfse",
+              "nfe",
+              "nfce"
+            ],
+            "type": "string"
+          },
+          "dueDate": {
+            "example": "2026-11-24",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "paidVia": {
+            "enum": [
+              "pix",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "pix": {
+            "nullable": true,
+            "properties": {
+              "brCode": {
+                "description": "Pix copia e cola.",
+                "type": "string"
+              },
+              "expiresAt": {
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              },
+              "paymentLink": {
+                "format": "uri",
+                "nullable": true,
+                "type": "string"
+              },
+              "qrCodeImage": {
+                "format": "uri",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "brCode",
+              "qrCodeImage",
+              "paymentLink",
+              "expiresAt"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "paid",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "documentType",
+          "documentId",
+          "documentNumber",
+          "amountCents",
+          "dueDate",
+          "status",
+          "paidAt",
+          "paidVia",
+          "customerName",
+          "customerEmail",
+          "pix",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "PixChargeResult": {
+        "properties": {
+          "charge": {
+            "$ref": "#/components/schemas/PixCharge"
+          },
+          "created": {
+            "description": "`false` when the open charge was reused.",
+            "type": "boolean"
+          },
+          "emailQueued": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "charge",
+          "created",
+          "emailQueued"
         ],
         "type": "object"
       },

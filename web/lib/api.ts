@@ -356,6 +356,35 @@ export const invoices = {
   shareLink: async (id: string) => unwrap(await request<Envelope<{ page: string; pdf: string; xml: string }>>(`/invoices/${idPath(id)}/share-link`, json({}))),
   email: async (id: string, idempotencyKey: string, to?: string) => (await request<Envelope<{ emailId: string; status: string }>>(`/invoices/${idPath(id)}/email`, { ...json(to ? { email: to } : {}), headers: { "idempotency-key": idempotencyKey } })).data,
 };
+/** A Pix charge made for a note, in the company's own Woovi account. */
+export interface PixCharge {
+  id: string;
+  documentType: "nfse" | "nfe" | "nfce";
+  documentId: string;
+  documentNumber: string | null;
+  amountCents: number;
+  dueDate: string;
+  status: "open" | "paid" | "cancelled";
+  paidAt: string | null;
+  paidVia: "pix" | "manual" | null;
+  customerName: string | null;
+  customerEmail: string | null;
+  pix: { brCode: string; qrCodeImage: string | null; paymentLink: string | null; expiresAt: string | null } | null;
+  createdAt: string;
+}
+export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string }
+export const pixCharges = {
+  get: async (invoiceId: string, refresh = false) => unwrap(await request<Envelope<PixCharge | null>>(`/invoices/${idPath(invoiceId)}/pix-charge${refresh ? "?refresh=true" : ""}`)),
+  create: async (invoiceId: string, body: CreatePixCharge) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/pix-charge`, json(body))),
+  cancel: async (invoiceId: string) => { await request<Envelope<null>>(`/invoices/${idPath(invoiceId)}/pix-charge`, { method: "DELETE" }); },
+};
+/** Settings → Recebimento por Pix: the company's Woovi account. */
+export interface PixAccount { connected: boolean; environment: FiscalEnvironment; webhookReady: boolean; appIdHint: string | null; updatedAt: string | null }
+export const pixAccount = {
+  get: async () => unwrap(await request<Envelope<PixAccount>>("/pix-account")),
+  connect: async (appId: string) => unwrap(await request<Envelope<PixAccount>>("/pix-account", json({ appId }, "PUT"))),
+  disconnect: async () => { await request<void>("/pix-account", { method: "DELETE" }); },
+};
 interface BillingWire { payment_methods?: Record<PaymentMethod, boolean>; plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean; complimentary?: boolean; complimentary_until?: string | null }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }
 export function adaptBilling(wire: BillingWire): BillingPlan {
   const u = wire.usage;

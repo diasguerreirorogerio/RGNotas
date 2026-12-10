@@ -40,11 +40,19 @@ export class EmailProcessor extends WorkerHost {
         Partial<
           Pick<
             RenderedEmail,
-            'text' | 'from' | 'replyTo' | 'headers' | 'attachments'
+            'text' | 'from' | 'fromName' | 'replyTo' | 'headers' | 'attachments'
           >
         > = 'email' in data ? data.email : data;
-      const { subject, html, text, from, replyTo, headers, attachments } =
-        message;
+      const {
+        subject,
+        html,
+        text,
+        from,
+        fromName,
+        replyTo,
+        headers,
+        attachments,
+      } = message;
 
       const result = await this.provider.send({
         to: [data.to],
@@ -52,6 +60,7 @@ export class EmailProcessor extends WorkerHost {
         html,
         ...(text ? { text } : {}),
         ...(from ? { from } : {}),
+        ...(fromName && !from ? { fromName } : {}),
         ...(replyTo ? { replyTo } : {}),
         ...(headers ? { headers } : {}),
         ...(attachments?.length
