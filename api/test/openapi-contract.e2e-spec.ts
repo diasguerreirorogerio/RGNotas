@@ -37,6 +37,8 @@ import {
 const COMPANY_TAX_ID = '11222333000181';
 const CUSTOMER_TAX_ID = '52998224725';
 const ZONE = 'America/Sao_Paulo';
+// The download links (`share-link`) are built on the public API address; CI has no .env.
+process.env.PUBLIC_API_URL ??= 'https://api.example.test';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
