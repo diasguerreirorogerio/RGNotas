@@ -4148,6 +4148,7 @@
     "issueFailed": "Could not issue the NFC-e.",
     "printFailed": "Could not open the receipt.",
     "print": "Print receipt",
+    "stockLeft": "stock: {quantity}",
     "closing": "Cash closing",
     "whatsApp": "Send by WhatsApp",
     "open": "Open the note",
@@ -4173,7 +4174,8 @@
       "code": "Code",
       "ncm": "NCM",
       "unitPrice": "Price",
-      "actions": "Actions"
+      "actions": "Actions",
+      "stock": "Stock"
     },
     "empty": {
       "title": "No saved product yet",
@@ -4204,10 +4206,45 @@
       "productsTitle": "Products that will be saved",
       "updated": "updates the saved one",
       "otherRecipient": "{name}: the note from {issuer} was issued to another CNPJ. Its items were read anyway.",
+      "addToStock": "Add the quantities bought to the stock",
+      "addToStockHint": "The quantity comes in the supplier's unit (e.g. 1 box). Check it is the unit you sell in.",
+      "stockAdd": "+{quantity} to the stock",
       "fileError": {
         "unreadable": "{name}: the file could not be read.",
         "not_nfe": "{name}: not the XML of an NF-e (model 55)."
       }
+    },
+    "stock": {
+      "optional": "optional",
+      "open": "Stock of {name}",
+      "button": "Stock",
+      "title": "Stock of {name}",
+      "notTracked": "—",
+      "low": "Low",
+      "track": "Track the stock of this product",
+      "trackHint": "Every authorized NF-e or NFC-e (also off-line) takes its items out; a cancelled or refused note gives them back. The product is matched by code, then GTIN, then description. A sale is never blocked: the stock may go negative.",
+      "quantity": "Quantity in stock",
+      "min": "Minimum stock",
+      "minHint": "At this quantity or less, the product shows as low on stock.",
+      "note": "Reason",
+      "notePlaceholder": "E.g. end-of-month count",
+      "invalid": "Use a number from 0 up, with up to 4 decimals.",
+      "save": "Save stock",
+      "saved": "Stock of {name} saved.",
+      "saveFailed": "Could not save the stock.",
+      "history": "Latest movements",
+      "historyEmpty": "No movement yet.",
+      "historyFailed": "Could not load the movements.",
+      "balance": "balance {balance}",
+      "kind": {
+        "sale": "Sale",
+        "sale_reversal": "Given back (note cancelled or refused)",
+        "purchase": "Purchase",
+        "adjustment": "Adjustment"
+      },
+      "lowBanner": "{count, plural, =1 {1 product is} other {# products are}} low on stock.",
+      "onlyLow": "Show only low stock",
+      "showAll": "Show all"
     },
     "export": "Export spreadsheet",
     "import": {

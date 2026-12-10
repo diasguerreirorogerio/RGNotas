@@ -34,6 +34,12 @@ function build(stored: NfeDocument | null) {
     }),
   };
   const cache = { delete: jest.fn().mockResolvedValue(undefined) };
+  const stock = {
+    settle: jest.fn().mockImplementation(() => {
+      calls.push('stock');
+      return Promise.resolve();
+    }),
+  };
   const service = new NfeTransitionService(
     { execute: <T>(work: () => Promise<T>) => work() },
     { locked: <T>(_t: string, work: () => Promise<T>) => work() } as never,
@@ -42,8 +48,10 @@ function build(stored: NfeDocument | null) {
     outbox as never,
     webhooks as never,
     cache as never,
+    undefined,
+    stock,
   );
-  return { service, documents, ledger, outbox, webhooks, cache, calls };
+  return { service, documents, ledger, outbox, webhooks, cache, calls, stock };
 }
 
 describe('nfeEventName', () => {
@@ -90,7 +98,18 @@ describe('NfeTransitionService', () => {
       messages: [message],
     });
     expect(result.applied).toBe(true);
-    expect(f.calls).toEqual(['save', 'history', 'outbox', 'settle', 'webhook']);
+    expect(f.calls).toEqual([
+      'save',
+      'history',
+      'outbox',
+      'settle',
+      'stock',
+      'webhook',
+    ]);
+    expect(f.stock.settle).toHaveBeenCalledWith(
+      expect.objectContaining({ id: doc.id, status: 'authorized' }),
+      'authorized',
+    );
     expect(f.ledger.settle).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'nfe', id: doc.id }),
       'processing',

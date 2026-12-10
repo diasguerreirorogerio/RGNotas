@@ -8,7 +8,17 @@ import type {
   FavoriteKind,
   NewServiceFavorite,
   ServiceFavorite,
+  StockAdjustment,
+  StockMovement,
 } from '../domain/service-favorite';
+
+export const STOCK_MOVEMENTS_LIMIT = 50;
+
+const notFound = () =>
+  new NotFoundException({
+    code: 'SERVICE_FAVORITE_NOT_FOUND',
+    message: 'Favorite not found',
+  });
 
 export const MAX_FAVORITES_PER_COMPANY = 50;
 export const MAX_PRODUCTS_PER_COMPANY = 500;
@@ -51,10 +61,38 @@ export class ServiceFavoritesService {
 
   async delete(id: string, companyId: string, tenantId: string): Promise<void> {
     const removed = await this.favorites.delete(id, companyId, tenantId);
-    if (!removed)
-      throw new NotFoundException({
-        code: 'SERVICE_FAVORITE_NOT_FOUND',
-        message: 'Favorite not found',
-      });
+    if (!removed) throw notFound();
+  }
+
+  /** Sets the counted stock of a product (a movement records the difference). */
+  async adjustStock(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    adjustment: StockAdjustment,
+  ): Promise<ServiceFavorite> {
+    const product = await this.favorites.adjustStock(
+      id,
+      companyId,
+      tenantId,
+      adjustment,
+    );
+    if (!product) throw notFound();
+    return product;
+  }
+
+  async stockMovements(
+    id: string,
+    companyId: string,
+    tenantId: string,
+  ): Promise<StockMovement[]> {
+    const movements = await this.favorites.stockMovements(
+      id,
+      companyId,
+      tenantId,
+      STOCK_MOVEMENTS_LIMIT,
+    );
+    if (!movements) throw notFound();
+    return movements;
   }
 }

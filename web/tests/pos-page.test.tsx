@@ -85,6 +85,16 @@ describe("Quick sale page", () => {
     expect(await screen.findByText(t.issued.waiting)).toBeTruthy();
   });
 
+  it("shows the stock left of a tracked product in the search", async () => {
+    mocks.list.mockResolvedValue([{ ...product("p1", "Camiseta", "CAM-1", null, 49.9), stockQuantity: 2, stockMin: 3 }, product("p2", "Calça", "CAL-1", null, 30)]);
+    renderPage();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    fireEvent.change(screen.getByRole("combobox", { name: t.search.label }), { target: { value: "ca" } });
+    const results = within(await screen.findByRole("listbox"));
+    expect(results.getByText("stock: 2").className).toContain("text-warn");
+    expect(results.queryAllByText(/stock:/)).toHaveLength(1);
+  });
+
   it("points to the catalog when there are no products", async () => {
     mocks.list.mockResolvedValue([]);
     renderPage();

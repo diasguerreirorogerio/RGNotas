@@ -24,6 +24,8 @@ export interface PurchaseItem {
   /** Position of the item in the note (`nItem`). */
   item: number;
   cells: Partial<Record<ProductColumn, string>>;
+  /** Quantity bought (`qCom`), in the supplier's unit. */
+  quantity: string;
 }
 
 const parser = new XMLParser({
@@ -119,6 +121,7 @@ export function readPurchaseXml(
     const gtin = text(prod.cEAN) || text(prod.cEANTrib);
     items.push({
       item: Number(text(entry?.['@_nItem'])) || index + 1,
+      quantity: text(prod.qCom),
       cells: {
         descricao: text(prod.xProd),
         codigo: text(prod.cProd),

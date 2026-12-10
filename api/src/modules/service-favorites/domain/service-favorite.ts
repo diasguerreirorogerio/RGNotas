@@ -26,7 +26,43 @@ export interface ServiceFavorite {
   /** 102 or 400; null follows the company. */
   csosn: string | null;
   origin: number | null;
+  /** Quantity on hand; null = the stock of this product is not tracked. */
+  stockQuantity: number | null;
+  /** At or below it the product is low on stock (null = no alert). */
+  stockMin: number | null;
   createdAt: Date;
+}
+
+export type StockMovementKind =
+  'sale' | 'sale_reversal' | 'purchase' | 'adjustment';
+
+export interface StockMovement {
+  id: string;
+  kind: StockMovementKind;
+  /** Signed: a sale takes away, a purchase adds. */
+  quantity: number;
+  balanceAfter: number;
+  nfeDocumentId: string | null;
+  note: string | null;
+  createdAt: Date;
+}
+
+/** What the person sets by hand: the counted quantity (null stops tracking) and the minimum. */
+export interface StockAdjustment {
+  quantity: number | null;
+  min: number | null;
+  note: string | null;
+}
+
+/** True when a tracked product is at or below its minimum. */
+export function isLowStock(
+  product: Pick<ServiceFavorite, 'stockQuantity' | 'stockMin'>,
+): boolean {
+  return (
+    product.stockQuantity !== null &&
+    product.stockMin !== null &&
+    product.stockQuantity <= product.stockMin
+  );
 }
 
 /** What is saved; a service leaves the product fields out and the other way round. */
@@ -46,6 +82,10 @@ export interface NewServiceFavorite {
   unitPrice?: number | null;
   csosn?: string | null;
   origin?: number | null;
+  /** Purchase XML: quantity bought, added to the stock (starts tracking it). */
+  stockAdd?: number | null;
+  /** Purchase XML: where the quantity came from, kept on the movement. */
+  stockNote?: string | null;
 }
 
 export abstract class IServiceFavoriteRepository {
@@ -66,6 +106,20 @@ export abstract class IServiceFavoriteRepository {
     tenantId: string,
     inputs: NewServiceFavorite[],
   ): Promise<{ created: number; updated: number }>;
+  /** Sets the counted quantity and the minimum of a product; null when it does not exist. */
+  abstract adjustStock(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    adjustment: StockAdjustment,
+  ): Promise<ServiceFavorite | null>;
+  /** The latest movements of a product, newest first; null when it does not exist. */
+  abstract stockMovements(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    limit: number,
+  ): Promise<StockMovement[] | null>;
   /** Returns false when the favorite does not exist for this tenant and company. */
   abstract delete(
     id: string,

@@ -28,6 +28,8 @@ const favorite = (n: number): ServiceFavorite => ({
   unitPrice: null,
   csosn: null,
   origin: null,
+  stockQuantity: null,
+  stockMin: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
 });
 

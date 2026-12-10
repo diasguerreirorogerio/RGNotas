@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
   UnauthorizedException,
@@ -50,8 +51,10 @@ import type {
   FavoriteKind,
   NewServiceFavorite,
   ServiceFavorite,
+  StockMovement,
 } from '../domain/service-favorite';
 import {
+  AdjustStockDto,
   CreateServiceFavoriteDto,
   PRODUCT_DESCRIPTION_MAX,
 } from './service-favorites.dto';
@@ -225,6 +228,7 @@ export class ServiceFavoritesController {
       properties: {
         files: { type: 'array', items: { type: 'string', format: 'binary' } },
         markupPercent: { type: 'string' },
+        addToStock: { type: 'string', enum: ['true', 'false'] },
         dryRun: { type: 'string', enum: ['true', 'false'] },
       },
     },
@@ -244,6 +248,7 @@ export class ServiceFavoritesController {
     @UploadedFiles() files: UploadedImportFile[] | undefined,
     @Body('markupPercent') markup?: string,
     @Body('dryRun') dryRun?: string,
+    @Body('addToStock') addToStock?: string,
   ): Promise<DataEnvelope<ProductImportResult>> {
     const company = await this.scopedCompany(companyId, req);
     const markupPercent = markup?.trim()
@@ -268,8 +273,50 @@ export class ServiceFavoritesController {
           bytes: file.buffer,
         })),
         markupPercent,
+        addToStock: addToStock === 'true' || addToStock === '1',
         dryRun: dryRun === 'true' || dryRun === '1',
       }),
+    );
+  }
+
+  @Put(':favoriteId/stock')
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiOperation({
+    summary:
+      'Set the counted stock and the low-stock minimum of a product (`quantity: null` stops tracking)',
+  })
+  async adjustStock(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('favoriteId', new ParseUUIDPipe()) favoriteId: string,
+    @Body() dto: AdjustStockDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<ServiceFavorite>> {
+    const tenantId = await this.scope(companyId, req);
+    return data(
+      await this.favorites.adjustStock(favoriteId, companyId, tenantId, {
+        quantity: dto.quantity,
+        min: dto.min ?? null,
+        note: dto.note || null,
+      }),
+    );
+  }
+
+  @Get(':favoriteId/stock-movements')
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.view', 'nfe.documents.view'])
+  @ApiOperation({
+    summary:
+      'The latest stock movements of a product (sales, cancellations, purchases and counts)',
+  })
+  async stockMovements(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('favoriteId', new ParseUUIDPipe()) favoriteId: string,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<StockMovement[]>> {
+    const tenantId = await this.scope(companyId, req);
+    return data(
+      await this.favorites.stockMovements(favoriteId, companyId, tenantId),
     );
   }
 

@@ -1,3 +1,5 @@
+import { NfeStockPort } from './domain/nfe-stock.port';
+import { TypeormNfeStock } from './infra/typeorm-nfe-stock';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import {
   Module,
@@ -143,6 +145,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeValidateService,
     NfeIntakeService,
     NfeTransitionService,
+    { provide: NfeStockPort, useClass: TypeormNfeStock },
     NfeOutcomeService,
     NfeConsultService,
     NfeResubmitService,

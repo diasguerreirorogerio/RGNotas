@@ -35,4 +35,5 @@ export const TENANT_RLS_TABLES = [
   'account_audit_events',
   'lifecycle_email_sends',
   'invoice_download_links',
+  'product_stock_movements',
 ] as const;

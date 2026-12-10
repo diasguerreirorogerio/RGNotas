@@ -19,6 +19,7 @@ import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
 import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
 import { useProducts } from "@/lib/nfe-products";
 import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
+import { formatQuantity, isLowStock } from "@/lib/stock";
 import type { Company, ProductFavorite } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -228,7 +229,7 @@ export default function PosPage() {
                   {results.map((product, index) => (
                     <li key={product.id} role="option" aria-selected={index === active}>
                       <button type="button" className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[14px] ${index === active ? "bg-surface-alt" : ""}`} onMouseDown={(event) => event.preventDefault()} onClick={() => add(product, parseEntry(entry).quantity)}>
-                        <span className="min-w-0 truncate">{product.description}{product.code ? <span className="ml-2 font-mono text-[12px] text-text-3">{product.code}</span> : null}</span>
+                        <span className="min-w-0 truncate">{product.description}{product.code ? <span className="ml-2 font-mono text-[12px] text-text-3">{product.code}</span> : null}{product.stockQuantity != null ? <span className={`ml-2 text-[12px] ${isLowStock(product) ? "text-warn" : "text-text-3"}`}>{t("stockLeft", { quantity: formatQuantity(product.stockQuantity, locale) })}</span> : null}</span>
                         <span className="tabular-nums text-text-2">{money(product.unitPrice)}</span>
                       </button>
                     </li>

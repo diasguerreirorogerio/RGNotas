@@ -139,11 +139,13 @@ Where each part lives:
 | `customers_search` | GET | `/customers` | 0.3.0 | List saved customers, most recently used first |
 | `customers_update` | PATCH | `/customers/{taxId}` | 0.3.0 | Correct the name, email, address or state registration of a saved customer |
 | **Service favorites** | | | | |
+| `serviceFavorites_adjustStock` | PUT | `/companies/{companyId}/service-favorites/{favoriteId}/stock` | 0.4.0 | Set the counted stock and the low-stock minimum of a product (`quantity: null` stops tracking) |
 | `serviceFavorites_create` | POST | `/companies/{companyId}/service-favorites` | 0.3.0 | Save a favorite service for the company, or a product with `kind: "product"` |
 | `serviceFavorites_delete` | DELETE | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.3.0 | Remove a favorite (service or product) |
 | `serviceFavorites_importProducts` | POST | `/companies/{companyId}/service-favorites/products/import` | 0.4.0 | Import the product catalog from a CSV or Excel spreadsheet |
 | `serviceFavorites_importPurchaseXml` | POST | `/companies/{companyId}/service-favorites/products/import-xml` | 0.4.0 | Save products from the XML of NF-e bought from suppliers |
 | `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company (`?kind=product` lists the products) |
+| `serviceFavorites_stockMovements` | GET | `/companies/{companyId}/service-favorites/{favoriteId}/stock-movements` | 0.4.0 | The latest stock movements of a product (sales, cancellations, purchases and counts) |
 | **Schedules** | | | | |
 | `schedules_cancel` | POST | `/schedules/{id}/cancel` | 0.3.0 | Cancel a schedule (final) |
 | `schedules_get` | GET | `/schedules/{id}` | 0.3.0 | Get a schedule |

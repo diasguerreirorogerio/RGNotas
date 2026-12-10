@@ -6,6 +6,10 @@ import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import { RlsConnectionScopeService } from '@/infra/database/rls-connection-scope.service';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import type { EntityManager } from 'typeorm';
+import { TypeormNfeStock } from '@/modules/nfe/infra/typeorm-nfe-stock';
+import type { NfeDocumentProps } from '@/modules/nfe/domain/nfe-document';
+import type { NfeStatus } from '@/modules/nfe/domain/nfe-status';
 import { TypeOrmServiceFavoriteRepository } from './typeorm-service-favorite.repository';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -97,6 +101,7 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
   }, 60000);
 
   afterEach(async () => {
+    await admin.query(`DELETE FROM ${table('product_stock_movements')}`);
     await admin.query(`DELETE FROM ${table('service_favorites')}`);
     await admin.query(`DELETE FROM ${table('nfse_companies')} WHERE id = $1`, [
       companyC,
@@ -229,6 +234,187 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     await expect(
       repository.list(companyA, tenantA, 'product'),
     ).resolves.toEqual([mine]);
+  });
+
+  it('counts the stock by hand, adds purchases and keeps every movement', async () => {
+    const shirt = await repository.create(companyA, tenantA, product);
+    expect(shirt).toMatchObject({ stockQuantity: null, stockMin: null });
+    const counted = await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 10,
+      min: 3,
+      note: 'Contagem',
+    });
+    expect(counted).toMatchObject({ stockQuantity: 10, stockMin: 3 });
+    // Editing the product keeps its stock.
+    await repository.create(companyA, tenantA, { ...product, unitPrice: 59.9 });
+    await repository.saveProducts(companyA, tenantA, [
+      { ...product, stockAdd: 2.5, stockNote: 'Compra: NF-e 77' },
+      {
+        ...product,
+        description: 'Boné',
+        stockAdd: 4,
+        stockNote: 'Compra: NF-e 77',
+      },
+    ]);
+    const list = await repository.list(companyA, tenantA, 'product');
+    expect(list.map((p) => [p.description, p.stockQuantity])).toEqual([
+      ['Boné', 4],
+      ['Camiseta algodão', 12.5],
+    ]);
+    const moves = await repository.stockMovements(
+      shirt.id,
+      companyA,
+      tenantA,
+      10,
+    );
+    expect(
+      moves?.map((m) => [m.kind, m.quantity, m.balanceAfter, m.note]),
+    ).toEqual([
+      ['purchase', 2.5, 12.5, 'Compra: NF-e 77'],
+      ['adjustment', 10, 10, 'Contagem'],
+    ]);
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 12.5,
+      min: 3,
+      note: null,
+    });
+    // The same count leaves no movement; null stops tracking.
+    await expect(
+      repository.stockMovements(shirt.id, companyA, tenantA, 10),
+    ).resolves.toHaveLength(2);
+    await expect(
+      repository.adjustStock(shirt.id, companyA, tenantA, {
+        quantity: null,
+        min: 3,
+        note: null,
+      }),
+    ).resolves.toMatchObject({ stockQuantity: null, stockMin: null });
+    await expect(
+      repository.adjustStock(shirt.id, companyA, tenantB, {
+        quantity: 1,
+        min: null,
+        note: null,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      repository.stockMovements(shirt.id, companyA, tenantB, 10),
+    ).resolves.toBeNull();
+  });
+
+  it('takes the items of an authorized note out once and gives them back when it is cancelled', async () => {
+    const shirt = await repository.create(companyA, tenantA, {
+      ...product,
+      code: 'CAM-1',
+    });
+    const cap = await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Boné',
+      code: '',
+      gtin: '7891234567895',
+    });
+    await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Meia',
+    });
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 10,
+      min: 8,
+      note: null,
+    });
+    await repository.adjustStock(cap.id, companyA, tenantA, {
+      quantity: 5,
+      min: null,
+      note: null,
+    });
+    let current: EntityManager = runtime.manager;
+    const stock = new TypeormNfeStock({ manager: () => current } as never);
+    const item = (
+      nItem: number,
+      code: string,
+      gtin: string | null,
+      description: string,
+      quantity: string,
+    ) =>
+      ({
+        nItem,
+        code,
+        gtin,
+        description,
+        quantity,
+      }) as NfeDocumentProps['items'][number];
+    const note = {
+      id: randomUUID(),
+      tenantId: tenantA,
+      companyId: companyA,
+      model: 65,
+      number: 42,
+      items: [
+        item(1, 'CAM-1', null, 'Outra descrição', '3'),
+        item(2, '2', '7891234567895', 'Boné azul', '1.5'),
+        // Meia is not tracked: nothing happens to it.
+        item(3, '3', null, 'meia', '1'),
+      ],
+    } as unknown as NfeDocumentProps;
+    const settle = (to: NfeStatus) =>
+      runWithTenant(tenantA, () =>
+        runtime.transaction(async (manager) => {
+          current = manager;
+          await stock.settle(note, to);
+        }),
+      );
+    const levels = async () =>
+      (await repository.list(companyA, tenantA, 'product')).map((p) => [
+        p.description,
+        p.stockQuantity,
+      ]);
+
+    await settle('contingency_pending');
+    await settle('authorized');
+    expect(await levels()).toEqual([
+      ['Boné', 3.5],
+      ['Camiseta algodão', 7],
+      ['Meia', null],
+    ]);
+    await settle('cancelled');
+    await settle('cancelled');
+    expect(await levels()).toEqual([
+      ['Boné', 5],
+      ['Camiseta algodão', 10],
+      ['Meia', null],
+    ]);
+    const moves = await repository.stockMovements(
+      shirt.id,
+      companyA,
+      tenantA,
+      10,
+    );
+    expect(
+      moves?.map((m) => [
+        m.kind,
+        m.quantity,
+        m.balanceAfter,
+        m.nfeDocumentId,
+        m.note,
+      ]),
+    ).toEqual([
+      ['sale_reversal', 3, 10, note.id, 'NFC-e 42 cancelada ou recusada'],
+      ['sale', -3, 7, note.id, 'NFC-e 42'],
+      ['adjustment', 10, 10, null, null],
+    ]);
+    // A broken note never aborts the transaction it runs in.
+    const broken = {
+      ...note,
+      id: randomUUID(),
+      items: [item(1, 'CAM-1', null, 'x', 'abc')],
+    } as unknown as NfeDocumentProps;
+    await runWithTenant(tenantA, () =>
+      runtime.transaction(async (manager) => {
+        current = manager;
+        await stock.settle(broken, 'authorized');
+        await manager.query('SELECT 1');
+      }),
+    );
+    expect(await levels()).toContainEqual(['Camiseta algodão', 10]);
   });
 
   it('rejects raw SQL that reads or writes across tenants through the runtime role', async () => {

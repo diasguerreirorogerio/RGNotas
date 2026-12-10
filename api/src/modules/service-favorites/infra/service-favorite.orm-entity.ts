@@ -22,6 +22,7 @@ import {
   'ck_service_favorites_amount',
   `amount_cents IS NULL OR amount_cents > 0`,
 )
+@Check('ck_service_favorites_stock_min', `stock_min IS NULL OR stock_min >= 0`)
 @Index('idx_service_favorites_company', ['companyId', 'createdAt'])
 @Index('idx_service_favorites_tenant', ['tenantId'])
 export class ServiceFavoriteOrmEntity {
@@ -58,6 +59,24 @@ export class ServiceFavoriteOrmEntity {
   unitPrice!: string | null;
   @Column({ type: 'varchar', length: 3, nullable: true }) csosn!: string | null;
   @Column({ type: 'smallint', nullable: true }) origin!: number | null;
+  /** Quantity on hand; null = the stock of this product is not tracked. */
+  @Column({
+    name: 'stock_quantity',
+    type: 'numeric',
+    precision: 15,
+    scale: 4,
+    nullable: true,
+  })
+  stockQuantity!: string | null;
+  /** At or below it the product is low on stock. */
+  @Column({
+    name: 'stock_min',
+    type: 'numeric',
+    precision: 15,
+    scale: 4,
+    nullable: true,
+  })
+  stockMin!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

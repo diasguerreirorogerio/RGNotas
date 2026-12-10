@@ -96,6 +96,8 @@ describe('public OpenAPI contract', () => {
       'invoices_shareLink',
       'companies_nfceCashClosing',
       'serviceFavorites_list',
+      'serviceFavorites_adjustStock',
+      'serviceFavorites_stockMovements',
       'accountantPackage_send',
       'dpsSequence_set',
       'fiscalProfiles_upsert',
