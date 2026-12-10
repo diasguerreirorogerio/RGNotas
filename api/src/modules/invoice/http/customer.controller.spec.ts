@@ -24,7 +24,11 @@ describe('CustomerController', () => {
     remove: jest.fn(),
   };
   const registry = { lookup: jest.fn() };
-  const controller = new CustomerController(directory as never, registry);
+  const controller = new CustomerController(
+    directory as never,
+    registry,
+    {} as never,
+  );
   beforeEach(() => jest.clearAllMocks());
 
   it('lists in the workspace and environment of the caller, with a cursor to the next page', async () => {

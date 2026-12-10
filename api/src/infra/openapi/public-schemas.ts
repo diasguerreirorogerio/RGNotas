@@ -1375,6 +1375,53 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ['files'],
   ),
 
+  CustomerImportRow: obj({
+    line: int({ description: 'Line of the spreadsheet (the header is 1).' }),
+    status: str({
+      enum: ['created', 'updated', 'invalid', 'duplicate'],
+      description:
+        '`duplicate`: a later row has the same document and replaces this one.',
+    }),
+    taxId: nullable(str({ description: 'CPF or CNPJ, digits only.' })),
+    name: nullable(str()),
+    email: nullable(str()),
+    hasAddress: bool({ description: 'The row brings an NF-e address.' }),
+    errors: array(
+      obj({
+        field: str({
+          enum: [
+            'documento',
+            'nome',
+            'email',
+            'logradouro',
+            'numero',
+            'complemento',
+            'bairro',
+            'cep',
+            'cidade',
+            'codigoMunicipio',
+            'uf',
+            'indicadorIe',
+            'inscricaoEstadual',
+          ],
+        }),
+        code: str({ enum: ['required', 'invalid', 'too_long'] }),
+      }),
+    ),
+  }),
+  CustomerImport: obj({
+    dryRun: bool({ description: 'True when nothing was saved.' }),
+    totals: obj({
+      rows: int(),
+      created: int(),
+      updated: int(),
+      invalid: int(),
+      duplicate: int(),
+    }),
+    unknownColumns: array(str()),
+    rows: array(ref('CustomerImportRow')),
+  }),
+
   // --- Schedules (snake_case) ---------------------------------------------
   // ScheduleResponseDto and ScheduleRunResponseDto are DTO classes.
 

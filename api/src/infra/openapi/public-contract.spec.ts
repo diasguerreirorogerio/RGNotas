@@ -92,6 +92,7 @@ describe('public OpenAPI contract', () => {
       'customers_search',
       'customers_update',
       'customers_delete',
+      'customers_import',
       'serviceFavorites_list',
       'accountantPackage_send',
       'dpsSequence_set',

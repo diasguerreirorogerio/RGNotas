@@ -3227,6 +3227,83 @@ paths:
         - Customers
       x-required-permissions:
         - nfse.invoices.issue
+  /customers/import:
+    post:
+      description: >-
+        Saves customers from a spreadsheet, to fill the recipient of NFS-e, NF-e and NFC-e. Columns
+        (header spelling is flexible, accents and case ignored): `documento` (CPF or CNPJ) and
+        `nome` (required); `email`, the NF-e address (`logradouro`, `numero`, `complemento`,
+        `bairro`, `cep`, `cidade`, `codigoMunicipio` with the 7-digit IBGE code, `uf`),
+        `indicadorIe` (1 contribuinte, 2 isento, 9 não contribuinte) and `inscricaoEstadual`
+        (optional). The address is all or nothing. A saved customer with the same document is
+        updated: empty optional cells keep what was saved. When the file repeats a document, the
+        last row wins. Invalid rows are skipped and listed with their problems; the valid ones are
+        saved together. With `dryRun=true` nothing is saved: the answer is the preview. Up to 2,000
+        rows and 10 MB. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+
+
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+      operationId: customers_import
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                dryRun:
+                  description: '`true` only checks the file and saves nothing.'
+                  enum:
+                    - 'true'
+                    - 'false'
+                  type: string
+                file:
+                  description: A `.csv` or `.xlsx` file, up to 2,000 rows and 10 MB.
+                  format: binary
+                  type: string
+              required:
+                - file
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomerImport'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Save customers from a CSV or Excel spreadsheet
+      tags:
+        - Customers
+      x-required-permissions:
+        - nfse.invoices.issue
+        - nfe.documents.issue
   /fiscal-portal/status:
     get:
       description: >-
@@ -9818,6 +9895,109 @@ components:
         - cityCode
         - city
         - state
+      type: object
+    CustomerImport:
+      properties:
+        dryRun:
+          description: True when nothing was saved.
+          type: boolean
+        rows:
+          items:
+            $ref: '#/components/schemas/CustomerImportRow'
+          type: array
+        totals:
+          properties:
+            created:
+              type: integer
+            duplicate:
+              type: integer
+            invalid:
+              type: integer
+            rows:
+              type: integer
+            updated:
+              type: integer
+          required:
+            - rows
+            - created
+            - updated
+            - invalid
+            - duplicate
+          type: object
+        unknownColumns:
+          items:
+            type: string
+          type: array
+      required:
+        - dryRun
+        - totals
+        - unknownColumns
+        - rows
+      type: object
+    CustomerImportRow:
+      properties:
+        email:
+          nullable: true
+          type: string
+        errors:
+          items:
+            properties:
+              code:
+                enum:
+                  - required
+                  - invalid
+                  - too_long
+                type: string
+              field:
+                enum:
+                  - documento
+                  - nome
+                  - email
+                  - logradouro
+                  - numero
+                  - complemento
+                  - bairro
+                  - cep
+                  - cidade
+                  - codigoMunicipio
+                  - uf
+                  - indicadorIe
+                  - inscricaoEstadual
+                type: string
+            required:
+              - field
+              - code
+            type: object
+          type: array
+        hasAddress:
+          description: The row brings an NF-e address.
+          type: boolean
+        line:
+          description: Line of the spreadsheet (the header is 1).
+          type: integer
+        name:
+          nullable: true
+          type: string
+        status:
+          description: '`duplicate`: a later row has the same document and replaces this one.'
+          enum:
+            - created
+            - updated
+            - invalid
+            - duplicate
+          type: string
+        taxId:
+          description: CPF or CNPJ, digits only.
+          nullable: true
+          type: string
+      required:
+        - line
+        - status
+        - taxId
+        - name
+        - email
+        - hasAddress
+        - errors
       type: object
     CustomerSnapshot:
       properties:

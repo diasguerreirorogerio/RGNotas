@@ -153,6 +153,66 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
     });
   }
 
+  async existingTaxIds(
+    scope: CustomerScope,
+    taxIds: string[],
+  ): Promise<Set<string>> {
+    if (taxIds.length === 0) return new Set();
+    const rows = await runWithTenant(scope.tenantId, () =>
+      this.customers()
+        .createQueryBuilder('c')
+        .select('c.taxId', 'taxId')
+        .where('c.tenantId = :tenantId AND c.environment = :environment', scope)
+        .andWhere('c.taxId IN (:...taxIds)', { taxIds })
+        .getRawMany<{ taxId: string }>(),
+    );
+    return new Set(rows.map((row) => row.taxId));
+  }
+
+  async importMany(
+    scope: CustomerScope,
+    customers: Array<
+      { taxId: string; name: string; email: string | null } & CustomerNfeData
+    >,
+  ): Promise<{ created: number; updated: number }> {
+    const table = this.customers()
+      .metadata.tablePath.split('.')
+      .map((part) => `"${part}"`)
+      .join('.');
+    return runWithTenant(scope.tenantId, () =>
+      this.dataSource.transaction(async (manager) => {
+        let created = 0;
+        for (const customer of customers) {
+          // An import is not a use: a saved customer keeps its last_used_at.
+          const rows = await manager.query<Array<{ inserted: boolean }>>(
+            `INSERT INTO ${table} AS saved (tenant_id, environment, tax_id, name, email, address, ind_ie_dest, state_registration)
+             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+             ON CONFLICT (tenant_id, environment, tax_id) DO UPDATE SET
+               name = EXCLUDED.name,
+               email = COALESCE(EXCLUDED.email, saved.email),
+               address = COALESCE(EXCLUDED.address, saved.address),
+               ind_ie_dest = COALESCE(EXCLUDED.ind_ie_dest, saved.ind_ie_dest),
+               state_registration = COALESCE(EXCLUDED.state_registration, saved.state_registration),
+               updated_at = now()
+             RETURNING (xmax = 0) AS inserted`,
+            [
+              scope.tenantId,
+              scope.environment,
+              customer.taxId,
+              customer.name,
+              customer.email,
+              customer.address ? JSON.stringify(customer.address) : null,
+              customer.indIeDest ?? null,
+              customer.stateRegistration?.trim() || null,
+            ],
+          );
+          if (rows[0]?.inserted) created += 1;
+        }
+        return { created, updated: customers.length - created };
+      }),
+    );
+  }
+
   async remove(scope: CustomerScope, taxId: string): Promise<boolean> {
     const result = await runWithTenant(scope.tenantId, () =>
       this.customers().delete({ ...scope, taxId }),
