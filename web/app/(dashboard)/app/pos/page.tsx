@@ -172,7 +172,7 @@ export default function PosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link>} />
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 

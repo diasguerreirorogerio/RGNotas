@@ -10,6 +10,7 @@ import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-t
 import { NfeDocument } from '../domain/nfe-document';
 import { documentParams } from '../testing/document-fixture';
 import { TypeOrmNfeDocumentRepository } from './typeorm-nfe-document.repository';
+import { TypeormNfceCashDayQuery } from './typeorm-nfce-cash-day.query';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 if (
@@ -30,6 +31,7 @@ describePostgres('NfeDocument repository with a restricted role', () => {
   let admin: DataSource;
   let runtime: DataSource;
   let repo: TypeOrmNfeDocumentRepository;
+  let cashDay: TypeormNfceCashDayQuery;
   const transactions = new TypeOrmTransactionContext();
 
   const newDoc = (overrides: Parameters<typeof documentParams>[0] = {}) =>
@@ -97,6 +99,9 @@ describePostgres('NfeDocument repository with a restricted role', () => {
     await runtime.initialize();
     installRlsConnectionScope(runtime);
     repo = new TypeOrmNfeDocumentRepository(
+      new TypeOrmRepositoryHelper(runtime, transactions),
+    );
+    cashDay = new TypeormNfceCashDayQuery(
       new TypeOrmRepositoryHelper(runtime, transactions),
     );
   }, 60000);
@@ -293,5 +298,72 @@ describePostgres('NfeDocument repository with a restricted role', () => {
       status: 'authorized',
     });
     expect(queued.data).toEqual([]);
+  });
+
+  it('reads the NFC-e of one company on one São Paulo day, any status, under RLS', async () => {
+    const place = async (
+      doc: NfeDocument,
+      status: string,
+      issuedAt: string | null,
+      number: number,
+    ) => {
+      await repo.insert(doc);
+      await admin.query(
+        `UPDATE "${schema}".nfe_documents SET status = $2, issued_at = $3, number = $4, series = 9,
+           payment = '{"payments":[{"tPag":"01","amount":"50.00"}],"change":"5.00"}'::jsonb
+         WHERE id = $1`,
+        [doc.id, status, issuedAt, number],
+      );
+    };
+    // 23:30 in São Paulo on the 9th is 02:30 UTC on the 10th: it belongs to the 9th.
+    await place(
+      newDoc({ model: 65 }),
+      'authorized',
+      '2026-11-10T02:30:00Z',
+      901,
+    );
+    await place(
+      newDoc({ model: 65 }),
+      'cancelled',
+      '2026-11-09T15:00:00Z',
+      902,
+    );
+    await place(
+      newDoc({ model: 65 }),
+      'authorized',
+      '2026-11-10T12:00:00Z',
+      903,
+    );
+    await place(newDoc(), 'authorized', '2026-11-09T15:00:00Z', 904);
+    await place(
+      NfeDocument.create(
+        documentParams({ tenantId: tenantB, companyId: companyB, model: 65 }),
+      ),
+      'authorized',
+      '2026-11-09T15:00:00Z',
+      905,
+    );
+    const notes = await cashDay.notes({
+      tenantId: tenantA,
+      companyId: companyA,
+      environment: 'test',
+      date: '2026-11-09',
+    });
+    expect(notes.map((n) => [n.number, n.status]).sort()).toEqual([
+      [901, 'authorized'],
+      [902, 'cancelled'],
+    ]);
+    expect(notes[0].payment).toEqual({
+      payments: [{ tPag: '01', amount: '50.00' }],
+      change: '5.00',
+    });
+    expect(
+      await cashDay.notes({
+        tenantId: tenantB,
+        companyId: companyA,
+        environment: 'test',
+        date: '2026-11-09',
+      }),
+    ).toEqual([]);
   });
 });

@@ -94,6 +94,7 @@ describe('public OpenAPI contract', () => {
       'customers_delete',
       'customers_import',
       'invoices_shareLink',
+      'companies_nfceCashClosing',
       'serviceFavorites_list',
       'accountantPackage_send',
       'dpsSequence_set',

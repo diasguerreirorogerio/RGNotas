@@ -2974,6 +2974,100 @@
         ]
       }
     },
+    "/companies/{id}/nfce-cash-closing": {
+      "get": {
+        "description": "The cash closing of the register: the NFC-e (model 65) of the company issued on `date` (YYYY-MM-DD, São Paulo time; today when absent; never a future day). `sold` counts the authorized notes and the ones issued off-line (`offline`, still to be authorized); `byMeans` adds their payments by `tPag` (for cash, what was handed over), `change` is the change given back and `cashInDrawer` the cash that stays. Cancelled notes (also the ones being cancelled), notes still being issued (`pending`) and refused or discarded ones (`notIssued`) are apart. Read-only; the day may still be open (`generatedAt`). Answers 422 `NFCE_CASH_DATE_INVALID` for a bad date.\n\nPermission: `nfe.documents.view`.\n\nPermission: `nfe.documents.view`.",
+        "operationId": "companies_nfceCashClosing",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "YYYY-MM-DD, São Paulo time. Today when absent.",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "example": "2026-12-10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NfceCashClosing"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Cash closing: the NFC-e of one day",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.view"
+        ]
+      }
+    },
     "/companies/{id}/nfe-sequences": {
       "get": {
         "description": "The NF-e (model 55) and NFC-e (model 65) numbering of the company, per series: the last number used and the number the next note takes. The default series of each model is always listed (next number 1 while unused).\n\nPermission: `nfe.documents.view`.\n\nPermission: `nfe.documents.view`.",
@@ -16278,6 +16372,140 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "NfceCashClosing": {
+        "description": "Money as decimal strings with two places.",
+        "properties": {
+          "byMeans": {
+            "items": {
+              "properties": {
+                "amount": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "tPag": {
+                  "description": "01 cash, 03 credit, 04 debit, 17 Pix, and the other SEFAZ codes.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tPag",
+                "count",
+                "amount"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "cancelled": {
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "total"
+            ],
+            "type": "object"
+          },
+          "cashInDrawer": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string"
+          },
+          "companyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "firstNumber": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastNumber": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "notIssued": {
+            "type": "integer"
+          },
+          "offline": {
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "total"
+            ],
+            "type": "object"
+          },
+          "pending": {
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "total"
+            ],
+            "type": "object"
+          },
+          "sold": {
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "total": {
+                "example": "1234.50",
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "total"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "companyId",
+          "date",
+          "generatedAt",
+          "sold",
+          "offline",
+          "byMeans",
+          "change",
+          "cashInDrawer",
+          "cancelled",
+          "pending",
+          "notIssued",
+          "firstNumber",
+          "lastNumber"
+        ],
         "type": "object"
       },
       "NfceInvoiceRequest": {

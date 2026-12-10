@@ -1015,6 +1015,34 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       description: 'Inclusive: a single number has `start` = `end`.',
     }),
   }),
+  NfceCashClosing: obj(
+    {
+      companyId: uuid(),
+      date: str({ format: 'date' }),
+      generatedAt: dateTime(),
+      sold: obj({ count: int(), total: str({ example: '1234.50' }) }),
+      offline: obj({ count: int(), total: str() }),
+      byMeans: array(
+        obj({
+          tPag: str({
+            description:
+              '01 cash, 03 credit, 04 debit, 17 Pix, and the other SEFAZ codes.',
+          }),
+          count: int(),
+          amount: str(),
+        }),
+      ),
+      change: str(),
+      cashInDrawer: str(),
+      cancelled: obj({ count: int(), total: str() }),
+      pending: obj({ count: int(), total: str() }),
+      notIssued: int(),
+      firstNumber: nullable(int()),
+      lastNumber: nullable(int()),
+    },
+    [],
+    { description: 'Money as decimal strings with two places.' },
+  ),
   NfeSequence: obj({
     model: int({ enum: [55, 65], description: '55 = NF-e, 65 = NFC-e.' }),
     type: str({ enum: ['nfe', 'nfce'] }),
