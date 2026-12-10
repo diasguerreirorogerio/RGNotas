@@ -17,7 +17,9 @@ import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
 import { useTaxCalculation } from "@/components/nfe/tax-preview";
 import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
-import { useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
+import { customerToRecipient, useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
+import { CustomerPicker } from "@/components/invoices/customer-picker";
+import type { SavedCustomer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
@@ -77,6 +79,12 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
     if (taxId !== undefined || name !== undefined || email !== undefined) setConsumer({ ...(taxId !== undefined ? { taxId } : {}), ...(name !== undefined ? { name } : {}), ...(email !== undefined ? { email } : {}) });
     if (Object.keys(address).length > 0) setAddress(address);
   });
+  /** A saved customer fills the consumer and, when it has one, the delivery address. */
+  const pickCustomer = (customer: SavedCustomer) => {
+    const { name, email, indIeDest: _ie, stateRegistration: _sr, ...address } = customerToRecipient(customer);
+    setConsumer({ taxId: maskTaxId(customer.taxId), name: name ?? "", email: email ?? "" });
+    if (Object.keys(address).length > 0) setAddress(address);
+  };
   const setPayment = (index: number, patch: Partial<NfceFormState["payments"][number]>) => setForm((current) => ({ ...current, payments: current.payments.map((payment, i) => (i === index ? { ...payment, ...patch } : payment)) }));
   const err = (field: string) => errors[field];
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
@@ -205,6 +213,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-6">
         <h2 className="font-medium sm:col-span-6">{delivery ? t("consumerRequired") : t("consumerOptional")}</h2>
+        <Field className="sm:col-span-6" label={tf("pickCustomer")} optionalLabel={tf("optional")}>{(c) => <CustomerPicker id={c.id} onPick={pickCustomer} />}</Field>
         <Field className="sm:col-span-3" label={tf("taxId")} hint={t("taxIdHint")} error={err("recipient.taxId")} optionalLabel={delivery ? undefined : tf("optional")} required={delivery}>{(c) => <Input {...c} inputMode="text" autoComplete="off" placeholder={tf("taxIdPlaceholder")} value={form.consumer.taxId} onChange={(e) => setConsumer({ taxId: maskTaxId(e.target.value) })} />}</Field>
         <Field className="sm:col-span-3" label={tf("name")} error={err("recipient.name")} optionalLabel={delivery ? undefined : tf("optional")} required={delivery}>{(c) => <Input {...c} maxLength={60} placeholder={tf("namePlaceholder")} value={form.consumer.name} onChange={(e) => setConsumer({ name: e.target.value })} />}</Field>
         {autofilled && <p role="status" className="text-[12.5px] text-text-3 sm:col-span-6">{tf(`autofilled.${autofilled}`)}</p>}

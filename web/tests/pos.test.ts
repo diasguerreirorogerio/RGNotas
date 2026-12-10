@@ -58,6 +58,12 @@ describe("quick sale", () => {
     });
   });
 
+  it("puts the name of a picked customer on the note only with the document", () => {
+    const cart = addToCart([], rice);
+    expect(toSaleInput({ companyId: "c1", cart, means: "17", received: 0, taxId: "529.982.247-25", email: "", name: " Maria da Silva " }).recipient).toEqual({ taxId: "52998224725", name: "Maria da Silva" });
+    expect(toSaleInput({ companyId: "c1", cart, means: "17", received: 0, taxId: "", email: "", name: "Maria" })).not.toHaveProperty("recipient");
+  });
+
   it("pays the total exactly with Pix or card, and sends the e-mail when there is one", () => {
     const input = toSaleInput({ companyId: "c1", cart: addToCart([], rice), means: "17", received: 100, taxId: "", email: " cliente@exemplo.com " });
     expect(input.payments).toEqual([{ tPag: "17", amount: 25.33 }]);

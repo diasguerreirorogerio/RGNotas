@@ -4133,6 +4133,8 @@
     "receivedHint": "To work out the change.",
     "receivedShort": "The amount received is less than the total.",
     "change": "Change: {amount}",
+    "customer": "Saved customer",
+    "customerClear": "Remove",
     "taxId": "CPF or CNPJ on the note",
     "taxIdHint": "Only if the customer asks.",
     "email": "Customer e-mail",
