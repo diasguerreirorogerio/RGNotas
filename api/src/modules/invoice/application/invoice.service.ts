@@ -1,4 +1,7 @@
-import { DownloadLinkService } from '@/modules/download-links/download-link.service';
+import {
+  DownloadLinkService,
+  type DownloadLinkUrls,
+} from '@/modules/download-links/download-link.service';
 import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { queueFor, queuesHolding } from '@/infra/redis/queue-routing';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
@@ -624,6 +627,47 @@ export class InvoiceService {
     // First ensure the invoice exists and belongs to tenant
     await this.findById(id, tenantId, environment);
     return this.eventRepo.findByInvoiceId(id, tenantId);
+  }
+
+  /**
+   * The permanent download link of an authorized NFS-e (the same the e-mail carries), to send it
+   * another way, such as WhatsApp. It is created the first time and reused after.
+   */
+  async getShareLink(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<DownloadLinkUrls> {
+    let invoice: Invoice;
+    try {
+      invoice = await this.findById(id, tenantId, environment);
+    } catch (e) {
+      if (e instanceof InvoiceNotFoundError) {
+        throw new NotFoundException({
+          code: 'INVOICE_NOT_FOUND',
+          message: e.message,
+        });
+      }
+      throw e;
+    }
+    if (invoice.status === 'cancelling' || invoice.status === 'cancelled') {
+      throw new ConflictException({
+        code: 'INVOICE_CANCELLED_NO_LINK',
+        message: 'Invoice is cancelled; the download link is not available',
+      });
+    }
+    if (invoice.status !== 'authorized' || !invoice.documentsReadyAt) {
+      throw new ConflictException({
+        code: 'DOCUMENTS_NOT_READY',
+        message: 'Documents not ready',
+      });
+    }
+    return this.downloadLinks.urlsFor({
+      tenantId,
+      environment,
+      kind: 'nfse',
+      invoiceId: id,
+    });
   }
 
   async getDownloadUrl(

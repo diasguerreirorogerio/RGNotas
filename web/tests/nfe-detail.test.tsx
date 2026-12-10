@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NfeDetailPage from "@/app/(dashboard)/app/nfe/[id]/page";
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ email: vi.fn(), get: vi.fn(), events: vi.fn(),
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "n1" }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => mocks.permissions.has(permission) }) }));
-vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), invoices: { email: mocks.email } }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), invoices: { email: mocks.email, shareLink: vi.fn().mockResolvedValue({ page: "https://api.test/d/t", pdf: "https://api.test/d/t/pdf", xml: "https://api.test/d/t/xml" }) } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock("qrcode", () => ({ default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,AAAA") } }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.save }));
@@ -42,6 +42,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("NF-e detail", () => {
+  it("authorized with files: sends by WhatsApp with the link of the note", async () => {
+    await renderPage();
+    fireEvent.click(button("Send by WhatsApp")!);
+    await waitFor(() => expect((screen.getByRole("link", { name: "Send by WhatsApp" }) as HTMLAnchorElement).href).toContain(encodeURIComponent("https://api.test/d/t/pdf")));
+  });
+
+  it("no WhatsApp before the files are ready or without the issue permission", async () => {
+    mocks.get.mockResolvedValue(nfe({ documentsReady: false }));
+    await renderPage();
+    expect(button("Send by WhatsApp")).toBeNull();
+    cleanup();
+    mocks.get.mockResolvedValue(nfe());
+    mocks.permissions = new Set(["nfe.documents.view"]);
+    await renderPage();
+    expect(button("Send by WhatsApp")).toBeNull();
+  });
+
   it("authorized: offers cancel and correction letter, and the files", async () => {
     await renderPage();
     expect(button("Cancel note")).toBeTruthy();
@@ -181,7 +198,7 @@ describe("NF-e detail", () => {
     fireEvent.click(button("Resend e-mail")!);
     const field = (await screen.findByDisplayValue("maria@example.com")) as HTMLInputElement;
     fireEvent.change(field, { target: { value: "contador@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Send/ }));
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     expect(mocks.email).toHaveBeenCalledWith("n1", expect.any(String), "contador@example.com");
   });

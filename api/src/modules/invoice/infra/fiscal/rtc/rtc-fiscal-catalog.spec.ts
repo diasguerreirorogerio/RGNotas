@@ -381,7 +381,9 @@ describe('RtcFiscalCatalog', () => {
       COMPETENCE,
     );
 
+    // On the day that is the competence itself, "today" cannot be told apart from it.
     const today = new Date().toISOString().slice(0, 10);
+    const todayIsCompetence = today === COMPETENCE;
     expect(
       harness.count(
         (request) =>
@@ -406,9 +408,10 @@ describe('RtcFiscalCatalog', () => {
       unknown
     >;
     expect(body.dataOcorrenciaFatoGerador).toBe(COMPETENCE);
-    expect(
-      harness.requests.filter((request) => request.url.includes(today)),
-    ).toEqual([]);
+    if (!todayIsCompetence)
+      expect(
+        harness.requests.filter((request) => request.url.includes(today)),
+      ).toEqual([]);
   });
 
   it('serves repeated validations from the cache without new calculator calls', async () => {

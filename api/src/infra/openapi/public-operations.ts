@@ -135,6 +135,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'POST /companies/{companyId}/service-favorites/products/import',
   'POST /companies/{companyId}/service-favorites/products/import-xml',
   'POST /customers/import',
+  'POST /invoices/{id}/share-link',
 ]);
 
 /**
@@ -381,6 +382,14 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'Queues the e-mail with the PDF and XML. Send `email` in the body to use another destination than the customer address (the invoice must be authorized with its documents ready).',
     ok: { 202: data(ref('InvoiceEmailRequest')) },
+  },
+  'POST /invoices/{id}/share-link': {
+    id: 'invoices_shareLink',
+    tag: 'Invoices',
+    description:
+      'The permanent download link of an authorized NFS-e, NF-e or NFC-e: `page` (a page with both files), `pdf` and `xml`. It is the same link the e-mail of the note carries, made the first time and reused after, so it can be sent another way (WhatsApp, chat, SMS). It does not expire; it stops working when the note is cancelled or when `POST /invoices/{id}/email` is called with `regenerateLink: true`. Before the documents are ready, `409 DOCUMENTS_NOT_READY`; for a cancelled note, `409 INVOICE_CANCELLED_NO_LINK`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`. 30 requests per minute.',
+    ok: { 200: data(ref('InvoiceShareLink')) },
+    errors: [409],
   },
   'POST /invoices/{id}/cancel': {
     id: 'invoices_cancel',

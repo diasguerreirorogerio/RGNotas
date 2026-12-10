@@ -79,7 +79,14 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
 
   let service: InvoiceService;
   let audit: FakeAccountAudit;
-  const downloadLinks = { revoke: jest.fn() };
+  const downloadLinks = {
+    revoke: jest.fn(),
+    urlsFor: jest.fn().mockResolvedValue({
+      page: 'https://api.test/d/tok',
+      pdf: 'https://api.test/d/tok/pdf',
+      xml: 'https://api.test/d/tok/xml',
+    }),
+  };
   // Module-level so tests can assert on the same mock queue instance
   let capturedQueueAddCalls: unknown[][] = [];
   let testQueueAddCalls: unknown[][] = [];
@@ -383,6 +390,51 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
         windowMs: 60_000,
       });
       expect(capturedQueueAddCalls).toHaveLength(1);
+    });
+  });
+
+  describe('getShareLink', () => {
+    it('returns the permanent link of an authorized NFS-e, even without an e-mail', async () => {
+      const invoice = makeAuthorizedInvoice();
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+      const out = await service.getShareLink('inv-1', 'tenant-1', 'test');
+      expect(out.pdf).toBe('https://api.test/d/tok/pdf');
+      expect(downloadLinks.urlsFor).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        environment: 'test',
+        kind: 'nfse',
+        invoiceId: 'inv-1',
+      });
+    });
+
+    it('answers 404 for an unknown invoice', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(null);
+      await expect(
+        service.getShareLink('inv-noex', 'tenant-1', 'test'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it.each(['cancelling', 'cancelled'] as const)(
+      'refuses a %s invoice',
+      async (status) => {
+        invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+          makeAuthorizedInvoice({ status }),
+        );
+        await expect(
+          service.getShareLink('inv-1', 'tenant-1', 'test'),
+        ).rejects.toMatchObject({
+          response: { code: 'INVOICE_CANCELLED_NO_LINK' },
+        });
+      },
+    );
+
+    it('refuses an invoice whose documents are not ready', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+        makeAuthorizedInvoice({ documentsReadyAt: null }),
+      );
+      await expect(
+        service.getShareLink('inv-1', 'tenant-1', 'test'),
+      ).rejects.toMatchObject({ response: { code: 'DOCUMENTS_NOT_READY' } });
     });
   });
 

@@ -75,6 +75,8 @@ export interface InvoiceRoutes {
     call: InvoiceCall,
     regenerateLink?: boolean,
   ): Promise<unknown>;
+  /** The permanent download link (page, PDF and XML) of the authorized note, to share it. */
+  shareLink(id: string, call: InvoiceCall): Promise<unknown>;
   discard(id: string, call: InvoiceCall): Promise<unknown>;
   sync(id: string, call: InvoiceCall): Promise<unknown>;
   cancel(id: string, body: unknown, call: InvoiceCall): Promise<unknown>;

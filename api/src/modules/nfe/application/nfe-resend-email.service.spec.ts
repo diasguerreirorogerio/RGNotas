@@ -20,12 +20,17 @@ function build(doc: NfeDocument | null) {
   const findById = jest.fn().mockResolvedValue(doc);
   const touch = jest.fn().mockResolvedValue(undefined);
   const revoke = jest.fn().mockResolvedValue(undefined);
+  const urlsFor = jest.fn().mockResolvedValue({
+    page: 'https://api.test/d/tok',
+    pdf: 'https://api.test/d/tok/pdf',
+    xml: 'https://api.test/d/tok/xml',
+  });
   const service = new NfeResendEmailService(
     { findById } as never,
     { touch } as never,
-    { revoke } as never,
+    { revoke, urlsFor } as never,
   );
-  return { service, findById, touch, revoke };
+  return { service, findById, touch, revoke, urlsFor };
 }
 
 const ask = (
@@ -109,5 +114,42 @@ describe('NfeResendEmailService', () => {
       code('IDEMPOTENCY_KEY_INVALID'),
     );
     expect(touch).not.toHaveBeenCalled();
+  });
+});
+
+describe('NfeResendEmailService.shareLink', () => {
+  it('returns the permanent link of the authorized note, by its model', async () => {
+    const doc = document();
+    const { service, urlsFor, findById, touch } = build(doc);
+    const out = await service.shareLink('d', 't', 'test', 65);
+    expect(out.pdf).toBe('https://api.test/d/tok/pdf');
+    expect(findById).toHaveBeenCalledWith('d', 't', 'test', { model: 65 });
+    expect(urlsFor).toHaveBeenCalledWith({
+      tenantId: 't',
+      environment: 'test',
+      kind: 'nfce',
+      invoiceId: doc.id,
+    });
+    expect(touch).not.toHaveBeenCalled();
+  });
+
+  it('works for a consumer with no e-mail', async () => {
+    const { service } = build(document({}, null));
+    await expect(service.shareLink('d', 't', 'test', 55)).resolves.toBeTruthy();
+  });
+
+  it('refuses: no note, cancelled, cancelling, not ready', async () => {
+    await expect(
+      build(null).service.shareLink('d', 't', 'test', 55),
+    ).rejects.toEqual(code('RESOURCE_NOT_FOUND'));
+    for (const status of ['cancelled', 'cancelling'])
+      await expect(
+        build(document({ status })).service.shareLink('d', 't', 'test', 55),
+      ).rejects.toEqual(code('INVOICE_CANCELLED_NO_LINK'));
+    const notReady = build(document({ documentsReadyAt: null }));
+    await expect(
+      notReady.service.shareLink('d', 't', 'test', 55),
+    ).rejects.toEqual(code('DOCUMENTS_NOT_READY'));
+    expect(notReady.urlsFor).not.toHaveBeenCalled();
   });
 });

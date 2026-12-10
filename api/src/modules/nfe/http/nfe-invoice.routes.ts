@@ -284,6 +284,12 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     );
   }
 
+  async shareLink(id: string, call: InvoiceCall) {
+    return data(
+      await this.resending.shareLink(id, call.tenantId, call.environment, 55),
+    );
+  }
+
   async discard(id: string, call: InvoiceCall) {
     return data(
       toNfeResponse(

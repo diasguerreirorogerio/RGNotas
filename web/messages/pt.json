@@ -2617,6 +2617,7 @@
     "document_not_available": "O documento só existe para nota autorizada.",
     "documents_not_ready": "Os documentos ainda estão sendo gerados. Tente em instantes.",
     "invoice_cancelled_no_email": "Nota cancelada: não é possível enviar por e-mail.",
+    "invoice_cancelled_no_link": "Nota cancelada: o link da nota não está mais disponível.",
     "storage_unavailable": "O armazenamento de documentos está indisponível. Tente novamente.",
     "idempotency_key_invalid": "Chave de idempotência inválida.",
     "idempotency_key_reused": "Esta chave já foi usada com outros dados. Abra o formulário de novo e tente outra vez.",
@@ -4143,6 +4144,7 @@
     "issueFailed": "Não foi possível emitir a NFC-e.",
     "printFailed": "Não foi possível abrir o cupom.",
     "print": "Imprimir cupom",
+    "whatsApp": "Enviar pelo WhatsApp",
     "open": "Abrir a nota",
     "newSale": "Nova venda",
     "issued": {
@@ -4243,6 +4245,25 @@
         "too_long": "{field} longo demais"
       }
     }
+  },
+  "ShareWhatsApp": {
+    "open": "Enviar pelo WhatsApp",
+    "title": "Enviar a nota pelo WhatsApp",
+    "phone": "WhatsApp do cliente",
+    "optional": "opcional",
+    "phoneHint": "Com DDD. Deixe vazio para escolher o contato no WhatsApp.",
+    "phoneInvalid": "Número inválido. Use o DDD e o número, como (62) 99999-0000.",
+    "messageLabel": "Mensagem",
+    "loading": "Preparando o link da nota...",
+    "greeting": "Olá!",
+    "greetingName": "Olá, {name}!",
+    "message": "{greeting} Segue a sua {note}.\n\nPDF: {pdf}\nXML: {xml}",
+    "note": "O link é o mesmo do e-mail da nota e não expira; para de funcionar se a nota for cancelada.",
+    "copy": "Copiar mensagem",
+    "copied": "Mensagem copiada.",
+    "copyFailed": "Não foi possível copiar. Selecione o texto e copie.",
+    "close": "Fechar",
+    "failed": "Não foi possível preparar o link da nota."
   },
   "Customers": {
     "title": "Clientes",

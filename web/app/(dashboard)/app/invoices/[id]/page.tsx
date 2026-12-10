@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { CancelInvoiceDialog } from "@/components/dashboard/cancel-invoice-dialog";
 import { SubstituteInvoiceDialog } from "@/components/dashboard/substitute-invoice-dialog";
 import { ResendEmailDialog } from "@/components/invoices/resend-email-dialog";
+import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog";
 import { ManualReviewActions } from "@/components/invoices/manual-review-actions";
 import { InvoiceWebhookDeliveries } from "@/components/invoices/invoice-webhook-deliveries";
 import { Card } from "@/components/ui/card";
@@ -29,7 +30,7 @@ const pending = new Set(["queued", "processing", "retry_pending", "reconciliatio
 const pollMs = (invoice: Invoice) => (isScheduled(invoice) ? 60000 : invoice.status === "reconciliation_required" ? 30000 : 5000);
 const TONE: Record<string, string> = { queued: "bg-text-4", processing: "bg-accent", retry_pending: "bg-warn", authorized: "bg-ok", rejected: "bg-danger", failed: "bg-danger", reconciliation_required: "bg-warn", manual_review: "bg-warn", cancelling: "bg-warn", cancelled: "bg-text-4" };
 export default function InvoiceDetailPage() {
-  const { id } = useParams<{ id: string }>(); const t = useTranslations("InvoiceDetail"); const to = useTranslations("InvoiceOrigin"); const ts = useTranslations("Invoices.status"); const tc = useTranslations("Common"); const locale = useLocale(); const { can } = useAuth(); const [cancelOpen, setCancelOpen] = useState(false); const [substituteOpen, setSubstituteOpen] = useState(false); const [resendOpen, setResendOpen] = useState(false); const router = useRouter();
+  const { id } = useParams<{ id: string }>(); const t = useTranslations("InvoiceDetail"); const to = useTranslations("InvoiceOrigin"); const ts = useTranslations("Invoices.status"); const tc = useTranslations("Common"); const locale = useLocale(); const { can } = useAuth(); const [cancelOpen, setCancelOpen] = useState(false); const [substituteOpen, setSubstituteOpen] = useState(false); const [resendOpen, setResendOpen] = useState(false); const [whatsAppOpen, setWhatsAppOpen] = useState(false); const tw = useTranslations("ShareWhatsApp"); const router = useRouter();
   const apiError = useApiErrorText();
   const invoiceError = useInvoiceErrorText();
   const tReview = useTranslations("ManualReview");
@@ -79,7 +80,7 @@ export default function InvoiceDetailPage() {
     {invoice.portalFlag && invoice.status === "authorized" && <p role="status" className="banner"><strong>{t(`portalFlag.${invoice.portalFlag}`)}.</strong> {t(`portalFlagHint.${invoice.portalFlag}`)}</p>}
     {showsInvoiceError(invoice) && <p role="alert" className="banner banner-danger">{invoice.lastErrorCode ? `${invoice.lastErrorCode}: ` : ""}{invoiceError(invoice.lastErrorCode, invoice.lastErrorMessage)}</p>}
     {showsCancellationRequested(invoice.status, invoice.cancellationRequestedAt) && <p className="banner">{t("cancel.requested")}</p>}
-    <Card className="flex flex-col gap-4 p-5"><h2 className="font-medium">{t("documents")}</h2><div className="flex gap-3"><Button disabled={!hasDocuments || downloading} onClick={() => void download("pdf")}>PDF</Button><Button disabled={!hasDocuments || downloading} onClick={() => void download("xml")}>XML</Button>{invoice.status === "authorized" && hasDocuments && can("nfse.invoices.issue") && <Button onClick={() => setResendOpen(true)}>{t("resend.open")}</Button>}</div>{!hasDocuments && <p className="text-sm text-text-3">{t("documentsHint")}</p>}</Card>
+    <Card className="flex flex-col gap-4 p-5"><h2 className="font-medium">{t("documents")}</h2><div className="flex gap-3"><Button disabled={!hasDocuments || downloading} onClick={() => void download("pdf")}>PDF</Button><Button disabled={!hasDocuments || downloading} onClick={() => void download("xml")}>XML</Button>{invoice.status === "authorized" && hasDocuments && can("nfse.invoices.issue") && <Button onClick={() => setResendOpen(true)}>{t("resend.open")}</Button>}{invoice.status === "authorized" && hasDocuments && can("nfse.invoices.issue") && <Button onClick={() => setWhatsAppOpen(true)}>{tw("open")}</Button>}</div>{!hasDocuments && <p className="text-sm text-text-3">{t("documentsHint")}</p>}</Card>
     <Card className="flex flex-col gap-5 p-5"><h2 className="font-medium">{t("events")}</h2>{events.length === 0 && <p className="text-sm text-text-3">{t("noEvents")}</p>}
       <ol className="flex flex-col">{events.map((event, index) => {
         const last = index === events.length - 1; const waiting = last && pending.has(event.to); const refused = isCancellationRefused(event); const tone = refused ? "bg-warn" : TONE[event.to];
@@ -91,6 +92,7 @@ export default function InvoiceDetailPage() {
       })}</ol>
     </Card>
     <InvoiceWebhookDeliveries invoiceId={invoice.id} />
+    {whatsAppOpen && <ShareWhatsAppDialog invoiceId={invoice.id} noteLabel={`NFS-e${invoice.nfseNumber ? ` ${invoice.nfseNumber}` : ""}`} customerName={invoice.customerSnapshot?.name} open onClose={() => setWhatsAppOpen(false)} />}
     {resendOpen && <ResendEmailDialog invoiceId={invoice.id} defaultEmail={invoice.customerSnapshot?.email ?? ""} open={resendOpen} onClose={() => setResendOpen(false)} onSent={() => setResendOpen(false)} />}
     {substituteOpen && substitutable && <SubstituteInvoiceDialog invoice={invoice} open={substituteOpen} onClose={() => setSubstituteOpen(false)} onSubstituted={(substitute) => { setSubstituteOpen(false); router.push(`/app/invoices/${substitute.id}`); }} />}
     {cancelOpen && cancellable && <CancelInvoiceDialog invoice={invoice} open={cancelOpen} onClose={() => setCancelOpen(false)} onCancelled={(updated) => { setCancelOpen(false); setInvoice(updated); setRevision((value) => value + 1); }} />}

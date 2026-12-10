@@ -98,6 +98,7 @@ Where each part lives:
 | `invoices_resubmit` | PUT | `/invoices/{id}` | 0.4.0 | Correct and send a rejected NF-e again |
 | `invoices_review` | POST | `/invoices/review` | 0.3.0 | Resolve invoices in manual review (up to 100): retry or discard |
 | `invoices_sendEmail` | POST | `/invoices/{id}/email` | 0.2.0 | Request invoice email to customer |
+| `invoices_shareLink` | POST | `/invoices/{id}/share-link` | 0.4.0 | Get the permanent download link of an authorized invoice |
 | `invoices_substitute` | POST | `/invoices/{id}/substitute` | 0.3.0 | Substitute an authorized invoice with a corrected one |
 | `invoices_sync` | POST | `/invoices/{id}/sync` | 0.4.0 | Ask the SEFAZ about the NF-e by its key |
 | `invoices_validate` | POST | `/invoices/validate` | 0.4.0 | Validate an NF-e or NFC-e without sending it (dry-run) |
