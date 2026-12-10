@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
+import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -57,6 +58,7 @@ export default function PosPage() {
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<NfeDocument | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const key = useRef<{ body: string; value: string } | null>(null);
   const inFlight = useRef(false);
@@ -188,11 +190,13 @@ export default function PosPage() {
           {issued.status === "rejected" || issued.status === "denied" ? <p className="text-[13px] text-text-2">{issued.xMotivo ?? ""}</p> : null}
           <div className="flex flex-wrap gap-2.5">
             {issued.documentsReady && <Button onClick={() => void printReceipt()} loading={printing}><Printer size={16} aria-hidden /> {t("print")}</Button>}
+            {issued.documentsReady && issued.status === "authorized" && <Button variant="secondary" onClick={() => setWhatsAppOpen(true)}><MessageCircle size={16} aria-hidden /> {t("whatsApp")}</Button>}
             <Link href={`/app/nfe/${issued.id}`} className="btn btn-secondary">{t("open")}</Link>
             <Button variant="ghost" onClick={newSale}>{t("newSale")}</Button>
           </div>
         </Card>
       )}
+      {issued && whatsAppOpen && <ShareWhatsAppDialog invoiceId={issued.id} noteLabel={`NFC-e${issued.number ? ` ${issued.number}` : ""}`} customerName={issued.recipient?.name} open onClose={() => setWhatsAppOpen(false)} />}
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
 

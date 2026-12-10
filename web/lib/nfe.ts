@@ -163,6 +163,8 @@ export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> &
     copy: issue,
     // Only an authorized note whose files are ready can be e-mailed again.
     resendEmail: issue && doc.status === "authorized" && doc.documentsReady,
+    // The same link the e-mail carries, sent by WhatsApp: the consumer needs no e-mail.
+    shareWhatsApp: issue && doc.status === "authorized" && doc.documentsReady,
     discard: manage && doc.status === "rejected",
     // An off-line NFC-e is already with the consumer: its XML and DANFCE exist before the SEFAZ answers.
     download: doc.documentsReady || doc.status === "contingency_pending",

@@ -6103,6 +6103,69 @@ paths:
       x-required-permissions:
         - nfse.invoices.view
         - nfe.documents.view
+  /invoices/{id}/share-link:
+    post:
+      description: >-
+        The permanent download link of an authorized NFS-e, NF-e or NFC-e: `page` (a page with both
+        files), `pdf` and `xml`. It is the same link the e-mail of the note carries, made the first
+        time and reused after, so it can be sent another way (WhatsApp, chat, SMS). It does not
+        expire; it stops working when the note is cancelled or when `POST /invoices/{id}/email` is
+        called with `regenerateLink: true`. Before the documents are ready, `409
+        DOCUMENTS_NOT_READY`; for a cancelled note, `409 INVOICE_CANCELLED_NO_LINK`. Permission:
+        `nfse.invoices.issue` or `nfe.documents.issue`. 30 requests per minute.
+
+
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+      operationId: invoices_shareLink
+      parameters:
+        - description: Identifier (UUID) of the invoice.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InvoiceShareLink'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Get the permanent download link of an authorized invoice
+      tags:
+        - Invoices
+      x-required-permissions:
+        - nfse.invoices.issue
+        - nfe.documents.issue
   /invoices/{id}/substitute:
     post:
       description: >-
@@ -11703,6 +11766,25 @@ components:
           description: Service profile id (UUID). Optional fiscal classification profile.
           format: uuid
           type: string
+      type: object
+    InvoiceShareLink:
+      properties:
+        page:
+          description: A page with the PDF and the XML of the note.
+          format: uri
+          type: string
+        pdf:
+          description: The PDF (DANFE, DANFCE or DANFSe).
+          format: uri
+          type: string
+        xml:
+          description: The authorized XML.
+          format: uri
+          type: string
+      required:
+        - page
+        - pdf
+        - xml
       type: object
     InvoiceSummary:
       description: >-

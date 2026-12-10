@@ -352,6 +352,8 @@ export const invoices = {
     }
     return results;
   },
+  /** The permanent download link of an authorized note (page, PDF and XML), to send it by WhatsApp or chat. */
+  shareLink: async (id: string) => unwrap(await request<Envelope<{ page: string; pdf: string; xml: string }>>(`/invoices/${idPath(id)}/share-link`, json({}))),
   email: async (id: string, idempotencyKey: string, to?: string) => (await request<Envelope<{ emailId: string; status: string }>>(`/invoices/${idPath(id)}/email`, { ...json(to ? { email: to } : {}), headers: { "idempotency-key": idempotencyKey } })).data,
 };
 interface BillingWire { payment_methods?: Record<PaymentMethod, boolean>; plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean; complimentary?: boolean; complimentary_until?: string | null }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }

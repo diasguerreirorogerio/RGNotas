@@ -1211,6 +1211,17 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     fileName: str(),
     mimeType: str({ enum: ['application/pdf', 'application/xml'] }),
   }),
+  InvoiceShareLink: obj({
+    page: str({
+      format: 'uri',
+      description: 'A page with the PDF and the XML of the note.',
+    }),
+    pdf: str({
+      format: 'uri',
+      description: 'The PDF (DANFE, DANFCE or DANFSe).',
+    }),
+    xml: str({ format: 'uri', description: 'The authorized XML.' }),
+  }),
   InvoiceEmailRequest: obj({
     emailId: str(),
     status: str({ example: 'queued' }),

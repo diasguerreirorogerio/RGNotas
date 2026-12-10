@@ -259,6 +259,13 @@ export function nfeRepeatNotNormal(): UnprocessableEntityException {
 }
 
 /** 409: a cancelled note is not sent by e-mail. */
+export function nfeCancelledNoLink(): ConflictException {
+  return new ConflictException({
+    code: 'INVOICE_CANCELLED_NO_LINK',
+    message: 'Invoice is cancelled; the download link is not available',
+  });
+}
+
 export function nfeCancelledNoEmail(): ConflictException {
   return new ConflictException({
     code: 'INVOICE_CANCELLED_NO_EMAIL',

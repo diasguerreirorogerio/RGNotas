@@ -2617,6 +2617,7 @@
     "document_not_available": "The document only exists for an authorized invoice.",
     "documents_not_ready": "The documents are still being generated. Try again shortly.",
     "invoice_cancelled_no_email": "Cancelled invoice: it cannot be e-mailed.",
+    "invoice_cancelled_no_link": "Cancelled invoice: its link is no longer available.",
     "storage_unavailable": "Document storage is unavailable. Try again.",
     "idempotency_key_invalid": "Invalid idempotency key.",
     "idempotency_key_reused": "This key was already used with different data. Open the form again and retry.",
@@ -4143,6 +4144,7 @@
     "issueFailed": "Could not issue the NFC-e.",
     "printFailed": "Could not open the receipt.",
     "print": "Print receipt",
+    "whatsApp": "Send by WhatsApp",
     "open": "Open the note",
     "newSale": "New sale",
     "issued": {
@@ -4243,6 +4245,25 @@
         "too_long": "{field} is too long"
       }
     }
+  },
+  "ShareWhatsApp": {
+    "open": "Send by WhatsApp",
+    "title": "Send the invoice by WhatsApp",
+    "phone": "Customer's WhatsApp",
+    "optional": "optional",
+    "phoneHint": "With area code. Leave empty to pick the contact in WhatsApp.",
+    "phoneInvalid": "Invalid number. Use the area code and the number, such as (62) 99999-0000.",
+    "messageLabel": "Message",
+    "loading": "Preparing the invoice link...",
+    "greeting": "Hello!",
+    "greetingName": "Hello, {name}!",
+    "message": "{greeting} Here is your {note}.\n\nPDF: {pdf}\nXML: {xml}",
+    "note": "The link is the same as in the invoice e-mail and does not expire; it stops working if the invoice is cancelled.",
+    "copy": "Copy message",
+    "copied": "Message copied.",
+    "copyFailed": "Could not copy. Select the text and copy it.",
+    "close": "Close",
+    "failed": "Could not prepare the invoice link."
   },
   "Customers": {
     "title": "Customers",

@@ -442,6 +442,19 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
     });
 
+    it('POST /invoices/{id}/share-link answers 200 with the permanent link, the same each time', async () => {
+      const first = await call('POST /invoices/{id}/share-link', {
+        path: `/invoices/${ids.authorized}/share-link`,
+        status: 200,
+      });
+      expect(first.body.data.pdf).toBe(`${first.body.data.page}/pdf`);
+      const again = await call('POST /invoices/{id}/share-link', {
+        path: `/invoices/${ids.authorized}/share-link`,
+        status: 200,
+      });
+      expect(again.body.data.page).toBe(first.body.data.page);
+    });
+
     it('the month package: summary in { data }, the ZIP as a file', async () => {
       const month = today.slice(0, 7);
       await call('GET /companies/{companyId}/invoice-package/summary', {
@@ -1821,6 +1834,11 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         body: { format: 'zip' },
         status: 400,
       });
+      const share = await call('POST /invoices/{id}/share-link', {
+        path: `/invoices/${id}/share-link`,
+        status: 200,
+      });
+      expect(share.body.data.xml).toMatch(/\/d\/[^/]+\/xml$/);
       const read = await call('GET /invoices/{id}', {
         path: `/invoices/${id}`,
         status: 200,

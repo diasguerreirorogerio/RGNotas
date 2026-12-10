@@ -637,6 +637,36 @@ export class InvoiceController {
     });
   }
 
+  @Post(':id/share-link')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequireDocumentPermission(ISSUE)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Get the permanent download link of an authorized invoice',
+  })
+  async shareLink(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.byId(
+      id,
+      req,
+      ISSUE,
+      async () =>
+        data(
+          await this.invoiceService.getShareLink(
+            id,
+            req.authContext!.activeTenantId,
+            executionEnvironment(req.authContext!),
+          ),
+        ),
+      (routes, call) => routes.shareLink(id, call),
+    );
+  }
+
   @Post(':id/email')
   @ApiKeyEndpoint()
   @RequireDocumentPermission(ISSUE)

@@ -1,10 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import { DownloadLinkService } from '@/modules/download-links/download-link.service';
+import {
+  DownloadLinkService,
+  type DownloadLinkUrls,
+} from '@/modules/download-links/download-link.service';
 import { INfeDocumentRepository } from '../domain/nfe-document.repository';
 import {
   nfeCancelledNoEmail,
+  nfeCancelledNoLink,
   nfeDocumentsNotReady,
   nfeEmailKeyInvalid,
   nfeNotFound,
@@ -64,5 +68,32 @@ export class NfeResendEmailService {
       messages: [resendEmailMessage(doc, emailId, options.toEmail)],
     });
     return { emailId, status: 'queued' };
+  }
+
+  /**
+   * The permanent download link of an authorized note (the same the e-mail carries), to send it
+   * another way, such as WhatsApp. It is created the first time and reused after.
+   */
+  async shareLink(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    model: 55 | 65,
+  ): Promise<DownloadLinkUrls> {
+    const doc = await this.documents.findById(id, tenantId, environment, {
+      model,
+    });
+    if (!doc) throw nfeNotFound();
+    const s = doc.toSnapshot();
+    if (s.status === 'cancelled' || s.status === 'cancelling')
+      throw nfeCancelledNoLink();
+    if (s.status !== 'authorized' || !s.documentsReadyAt)
+      throw nfeDocumentsNotReady();
+    return this.downloadLinks.urlsFor({
+      tenantId,
+      environment,
+      kind: model === 65 ? 'nfce' : 'nfe',
+      invoiceId: doc.id,
+    });
   }
 }
