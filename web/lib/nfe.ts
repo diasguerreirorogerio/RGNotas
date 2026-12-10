@@ -141,6 +141,16 @@ export const getNfeSettings = async (companyId: string, signal?: AbortSignal, ch
 export const updateNfeSettings = async (companyId: string, input: NfeSettingsInput) => unwrap(await request<Envelope<NfeSettings>>(`/companies/${idPath(companyId)}/nfe-settings`, body(input, "PUT")));
 /** The numbering of one NF-e (55) or NFC-e (65) series of a company. */
 export interface NfeSequence { model: 55 | 65; type: "nfe" | "nfce"; series: number; /** Last number used: emitted, reserved by an attempt or inutilized (0 = none). */ lastNumber: number; nextNumber: number; isDefault: boolean }
+/** The cash closing of the register: the NFC-e of one company on one day (São Paulo). Money as "123.45". */
+export interface NfceCashClosing {
+  companyId: string; date: string; generatedAt: string;
+  sold: { count: number; total: string }; offline: { count: number; total: string };
+  byMeans: { tPag: string; count: number; amount: string }[];
+  change: string; cashInDrawer: string;
+  cancelled: { count: number; total: string }; pending: { count: number; total: string };
+  notIssued: number; firstNumber: number | null; lastNumber: number | null;
+}
+export const getNfceCashClosing = async (companyId: string, date: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfceCashClosing>>(`/companies/${idPath(companyId)}/nfce-cash-closing?date=${encodeURIComponent(date)}`, { signal }));
 export const listNfeSequences = async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfeSequence[]>>(`/companies/${idPath(companyId)}/nfe-sequences`, { signal }));
 /** Moves the next number of a series forward; a number already used answers 422 NFE_NUMBER_BELOW_CURRENT (`details[0].minimum`). */
 export const setNfeNextNumber = async (companyId: string, model: 55 | 65, series: number, nextNumber: number) => unwrap(await request<Envelope<NfeSequence>>(`/companies/${idPath(companyId)}/nfe-sequences/${model}/${series}`, body({ nextNumber }, "PUT")));

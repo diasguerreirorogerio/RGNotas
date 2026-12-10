@@ -202,6 +202,7 @@ Where each part lives:
 | **NF-e** | | | | |
 | `companies_getNfeSettings` | GET | `/companies/{id}/nfe-settings` | 0.4.0 | Get the NF-e settings of the company |
 | `companies_listNfeSequences` | GET | `/companies/{id}/nfe-sequences` | 0.4.0 | List the NF-e and NFC-e numbering of the company, per series |
+| `companies_nfceCashClosing` | GET | `/companies/{id}/nfce-cash-closing` | 0.4.0 | Cash closing: the NFC-e of one day |
 | `companies_setNfeNextNumber` | PUT | `/companies/{id}/nfe-sequences/{model}/{series}` | 0.4.0 | Set the next number of an NF-e or NFC-e series |
 | `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |
 | **Reports** | | | | |

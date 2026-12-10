@@ -1231,6 +1231,25 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       );
     });
 
+    it('the cash closing of a day: 200 with the totals, 422 for a future day', async () => {
+      const day = await call('GET /companies/{id}/nfce-cash-closing', {
+        path: `/companies/${companyId}/nfce-cash-closing`,
+        query: { date: '2026-11-09' },
+        status: 200,
+      });
+      expect(day.body.data).toMatchObject({
+        companyId,
+        date: '2026-11-09',
+        sold: { count: expect.any(Number) },
+      });
+      const refused = await call('GET /companies/{id}/nfce-cash-closing', {
+        path: `/companies/${companyId}/nfce-cash-closing`,
+        query: { date: '2999-01-01' },
+        status: 422,
+      });
+      expect(refused.body.code).toMatch(/NFCE_CASH_DATE_INVALID$/);
+    });
+
     it('validates an NF-e without sending it: 200 when complete, 422 with the problems otherwise', async () => {
       await dataSource.query(
         `UPDATE "${schema}".nfse_companies

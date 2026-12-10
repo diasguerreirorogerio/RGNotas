@@ -136,6 +136,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'POST /companies/{companyId}/service-favorites/products/import-xml',
   'POST /customers/import',
   'POST /invoices/{id}/share-link',
+  'GET /companies/{id}/nfce-cash-closing',
 ]);
 
 /**
@@ -513,6 +514,14 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'The NF-e (model 55) and NFC-e (model 65) numbering of the company, per series: the last number used and the number the next note takes. The default series of each model is always listed (next number 1 while unused).\n\nPermission: `nfe.documents.view`.',
     ok: { 200: list(ref('NfeSequence')) },
+  },
+  'GET /companies/{id}/nfce-cash-closing': {
+    id: 'companies_nfceCashClosing',
+    tag: 'NF-e',
+    description:
+      'The cash closing of the register: the NFC-e (model 65) of the company issued on `date` (YYYY-MM-DD, São Paulo time; today when absent; never a future day). `sold` counts the authorized notes and the ones issued off-line (`offline`, still to be authorized); `byMeans` adds their payments by `tPag` (for cash, what was handed over), `change` is the change given back and `cashInDrawer` the cash that stays. Cancelled notes (also the ones being cancelled), notes still being issued (`pending`) and refused or discarded ones (`notIssued`) are apart. Read-only; the day may still be open (`generatedAt`). Answers 422 `NFCE_CASH_DATE_INVALID` for a bad date.\n\nPermission: `nfe.documents.view`.',
+    ok: { 200: data(ref('NfceCashClosing')) },
+    errors: [422],
   },
   'PUT /companies/{id}/nfe-sequences/{model}/{series}': {
     id: 'companies_setNfeNextNumber',
