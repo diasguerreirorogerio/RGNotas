@@ -7,6 +7,10 @@ import {
   defaultWooviClientFactory,
 } from './application/pix-account.service';
 import { PixChargeService } from './application/pix-charge.service';
+import { ReceivablesService } from './application/receivables.service';
+import { ReceivableRemindersService } from './application/receivable-reminders.service';
+import { ReceivableRemindersScheduler } from './jobs/receivable-reminders.scheduler';
+import { ReceivablesController } from './http/receivables.controller';
 import {
   BillableDocumentReader,
   ReceivablesRepository,
@@ -26,12 +30,16 @@ import {
     PixAccountController,
     PixChargeController,
     PixChargeWebhookController,
+    ReceivablesController,
   ],
   providers: [
     SecretsCipherService,
     { provide: WOOVI_CLIENT_FACTORY, useValue: defaultWooviClientFactory },
     PixAccountService,
     PixChargeService,
+    ReceivablesService,
+    ReceivableRemindersService,
+    ReceivableRemindersScheduler,
     { provide: ReceivablesRepository, useClass: TypeormReceivablesRepository },
     {
       provide: BillableDocumentReader,

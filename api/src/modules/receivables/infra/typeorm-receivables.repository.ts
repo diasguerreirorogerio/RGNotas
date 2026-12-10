@@ -13,6 +13,9 @@ import {
   type Receivable,
   type ReceivableDocumentType,
   type ReceivablePaidVia,
+  type ReceivableQuery,
+  type ReceivableSummary,
+  type ReminderStage,
 } from '../domain/receivable';
 import { InvoiceReceivableOrmEntity } from './invoice-receivable.orm-entity';
 import { TenantPixAccountOrmEntity } from './tenant-pix-account.orm-entity';
@@ -47,6 +50,9 @@ interface ReceivableRow {
   pix_qr_code_image: string | null;
   pix_payment_link: string | null;
   pix_expires_at: Date | null;
+  remind: boolean;
+  reminder_stage: number;
+  last_reminder_at: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -179,8 +185,8 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
       const rows = await this.dataSource.query<ReceivableRow[]>(
         `INSERT INTO ${this.receivables()} (tenant_id, environment, company_id, document_type, document_id, document_number,
            amount_cents, due_date, customer_name, customer_email, pix_correlation_id, pix_br_code, pix_qr_code_image,
-           pix_payment_link, pix_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *`,
+           pix_payment_link, pix_expires_at, remind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
         [
           input.tenantId,
           input.environment,
@@ -197,6 +203,7 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
           input.pix?.qrCodeImage ?? null,
           input.pix?.paymentLink ?? null,
           input.pix?.expiresAt ?? null,
+          input.remind ?? false,
         ],
       );
       return this.toReceivable(rows[0]);
@@ -244,6 +251,144 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
     });
   }
 
+  byId(id: string, tenantId: string): Promise<Receivable | null> {
+    return this.one(tenantId, 'id = $1 AND tenant_id = $2', [id, tenantId]);
+  }
+
+  list(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    query: ReceivableQuery,
+  ): Promise<{ items: Receivable[]; total: number }> {
+    return runWithTenant(tenantId, async () => {
+      const params: unknown[] = [tenantId, environment];
+      const where = ['tenant_id = $1', 'environment = $2'];
+      const param = (value: unknown): string => {
+        params.push(value);
+        return `$${params.length}`;
+      };
+      if (query.filter === 'open') where.push("status = 'open'");
+      if (query.filter === 'paid') where.push("status = 'paid'");
+      if (query.filter === 'cancelled') where.push("status = 'cancelled'");
+      if (query.filter === 'overdue')
+        where.push(
+          `status = 'open' AND due_date < ${param(query.today)}::date`,
+        );
+      if (query.companyId) where.push(`company_id = ${param(query.companyId)}`);
+      if (query.search) {
+        const term = param(`%${escapeLike(query.search)}%`);
+        where.push(
+          `(customer_name ILIKE ${term} OR document_number ILIKE ${term})`,
+        );
+      }
+      const order =
+        query.filter === 'paid'
+          ? 'paid_at DESC, id'
+          : query.filter === 'open' || query.filter === 'overdue'
+            ? 'due_date ASC, created_at ASC, id'
+            : "(status = 'open') DESC, due_date DESC, id";
+      const clause = where.join(' AND ');
+      const [count] = await this.dataSource.query<Array<{ total: string }>>(
+        `SELECT count(*)::text AS total FROM ${this.receivables()} WHERE ${clause}`,
+        params,
+      );
+      const limit = param(query.limit);
+      const offset = param(query.offset);
+      const rows = await this.dataSource.query<ReceivableRow[]>(
+        `SELECT * FROM ${this.receivables()} WHERE ${clause} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`,
+        params,
+      );
+      return {
+        items: rows.map((row) => this.toReceivable(row)),
+        total: Number(count?.total ?? 0),
+      };
+    });
+  }
+
+  summary(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    today: string,
+  ): Promise<ReceivableSummary> {
+    return runWithTenant(tenantId, async () => {
+      const month = `(date_trunc('month', $3::date) AT TIME ZONE 'America/Sao_Paulo')`;
+      const [row] = await this.dataSource.query<Array<Record<string, string>>>(
+        `SELECT
+           count(*) FILTER (WHERE status = 'open')::text AS open_count,
+           COALESCE(sum(amount_cents) FILTER (WHERE status = 'open'), 0)::text AS open_cents,
+           count(*) FILTER (WHERE status = 'open' AND due_date < $3::date)::text AS overdue_count,
+           COALESCE(sum(amount_cents) FILTER (WHERE status = 'open' AND due_date < $3::date), 0)::text AS overdue_cents,
+           count(*) FILTER (WHERE status = 'open' AND due_date >= $3::date AND due_date < $3::date + 7)::text AS soon_count,
+           COALESCE(sum(amount_cents) FILTER (WHERE status = 'open' AND due_date >= $3::date AND due_date < $3::date + 7), 0)::text AS soon_cents,
+           count(*) FILTER (WHERE status = 'paid' AND paid_at >= ${month})::text AS paid_count,
+           COALESCE(sum(amount_cents) FILTER (WHERE status = 'paid' AND paid_at >= ${month}), 0)::text AS paid_cents
+         FROM ${this.receivables()} WHERE tenant_id = $1 AND environment = $2`,
+        [tenantId, environment, today],
+      );
+      const pair = (count: string, cents: string) => ({
+        count: Number(row?.[count] ?? 0),
+        cents: Number(row?.[cents] ?? 0),
+      });
+      return {
+        open: pair('open_count', 'open_cents'),
+        overdue: pair('overdue_count', 'overdue_cents'),
+        dueSoon: pair('soon_count', 'soon_cents'),
+        paidThisMonth: pair('paid_count', 'paid_cents'),
+      };
+    });
+  }
+
+  setRemind(
+    id: string,
+    tenantId: string,
+    remind: boolean,
+  ): Promise<Receivable | null> {
+    return runWithTenant(tenantId, async () => {
+      const rows = rowsOf(
+        await this.dataSource.query<ReceivableRow[]>(
+          `UPDATE ${this.receivables()} SET remind = $3, updated_at = now()
+           WHERE id = $1 AND tenant_id = $2 RETURNING *`,
+          [id, tenantId, remind],
+        ),
+      );
+      return rows[0] ? this.toReceivable(rows[0]) : null;
+    });
+  }
+
+  remindable(
+    tenantId: string,
+    from: string,
+    to: string,
+  ): Promise<Receivable[]> {
+    return runWithTenant(tenantId, async () => {
+      const rows = await this.dataSource.query<ReceivableRow[]>(
+        `SELECT * FROM ${this.receivables()}
+         WHERE tenant_id = $1 AND status = 'open' AND remind AND customer_email IS NOT NULL
+           AND due_date BETWEEN $2::date AND $3::date AND reminder_stage < 3
+         ORDER BY due_date, id LIMIT 500`,
+        [tenantId, from, to],
+      );
+      return rows.map((row) => this.toReceivable(row));
+    });
+  }
+
+  claimReminder(
+    id: string,
+    tenantId: string,
+    stage: ReminderStage,
+  ): Promise<boolean> {
+    return runWithTenant(tenantId, async () => {
+      const rows = rowsOf(
+        await this.dataSource.query<Array<{ id: string }>>(
+          `UPDATE ${this.receivables()} SET reminder_stage = $3, last_reminder_at = now(), updated_at = now()
+           WHERE id = $1 AND tenant_id = $2 AND status = 'open' AND reminder_stage < $3 RETURNING id`,
+          [id, tenantId, stage],
+        ),
+      );
+      return rows.length > 0;
+    });
+  }
+
   private toAccount(row: AccountRow): PixAccount {
     return {
       id: row.id,
@@ -282,8 +427,16 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
               expiresAt: row.pix_expires_at,
             }
           : null,
+      remind: row.remind,
+      reminderStage: Number(row.reminder_stage ?? 0) as ReminderStage,
+      lastReminderAt: row.last_reminder_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
   }
+}
+
+/** `%` and `_` typed by the person are literal in ILIKE. */
+function escapeLike(value: string): string {
+  return value.replace(/[%_\\]/g, (c) => `\\${c}`);
 }

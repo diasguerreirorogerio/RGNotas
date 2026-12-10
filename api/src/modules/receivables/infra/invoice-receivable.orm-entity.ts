@@ -36,6 +36,10 @@ import {
   'ck_invoice_receivables_paid_via',
   `paid_via IS NULL OR paid_via IN ('pix', 'manual')`,
 )
+@Check(
+  'ck_invoice_receivables_reminder_stage',
+  `reminder_stage BETWEEN 0 AND 3`,
+)
 @Index(
   'uq_invoice_receivables_open_document',
   ['tenantId', 'documentType', 'documentId'],
@@ -103,6 +107,11 @@ export class InvoiceReceivableOrmEntity {
   pixPaymentLink!: string | null;
   @Column({ name: 'pix_expires_at', type: 'timestamptz', nullable: true })
   pixExpiresAt!: Date | null;
+  @Column({ type: 'boolean', default: false }) remind!: boolean;
+  @Column({ name: 'reminder_stage', type: 'smallint', default: 0 })
+  reminderStage!: number;
+  @Column({ name: 'last_reminder_at', type: 'timestamptz', nullable: true })
+  lastReminderAt!: Date | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

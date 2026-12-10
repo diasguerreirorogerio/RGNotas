@@ -370,13 +370,40 @@ export interface PixCharge {
   customerName: string | null;
   customerEmail: string | null;
   pix: { brCode: string; qrCodeImage: string | null; paymentLink: string | null; expiresAt: string | null } | null;
+  /** E-mails the customer a day before, on the due day and 3 days after. */
+  remind: boolean;
+  lastReminderAt: string | null;
   createdAt: string;
 }
-export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string }
+export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string; remind?: boolean }
 export const pixCharges = {
   get: async (invoiceId: string, refresh = false) => unwrap(await request<Envelope<PixCharge | null>>(`/invoices/${idPath(invoiceId)}/pix-charge${refresh ? "?refresh=true" : ""}`)),
   create: async (invoiceId: string, body: CreatePixCharge) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/pix-charge`, json(body))),
   cancel: async (invoiceId: string) => { await request<Envelope<null>>(`/invoices/${idPath(invoiceId)}/pix-charge`, { method: "DELETE" }); },
+};
+/** Contas a receber: what the notes still have to receive (with or without a Pix). */
+export interface Receivable extends PixCharge { companyId: string; overdue: boolean }
+export type ReceivableFilter = "open" | "overdue" | "paid" | "cancelled" | "all";
+export interface ReceivableTotals { count: number; cents: number }
+export interface ReceivableList {
+  items: Receivable[];
+  total: number;
+  summary: { open: ReceivableTotals; overdue: ReceivableTotals; dueSoon: ReceivableTotals; paidThisMonth: ReceivableTotals };
+  /** YYYY-MM-DD in São Paulo. */
+  today: string;
+}
+export const receivables = {
+  list: async (query: { filter?: ReceivableFilter; search?: string; limit?: number; offset?: number } = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
+    const qs = params.toString();
+    return unwrap(await request<Envelope<ReceivableList>>(`/receivables${qs ? `?${qs}` : ""}`));
+  },
+  /** "Registrar a receber": no Pix, the customer pays some other way. */
+  create: async (invoiceId: string, body: { dueDays?: number; amountCents?: number; remind?: boolean }) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/receivable`, json(body))),
+  markPaid: async (id: string, paidAt?: string) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}/paid`, json(paidAt ? { paidAt } : {}))),
+  setRemind: async (id: string, remind: boolean) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}`, json({ remind }, "PATCH"))),
+  cancel: async (id: string) => { await request<Envelope<null>>(`/receivables/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export interface PixAccount { connected: boolean; environment: FiscalEnvironment; webhookReady: boolean; appIdHint: string | null; updatedAt: string | null }

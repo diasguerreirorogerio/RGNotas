@@ -31,8 +31,39 @@ export interface Receivable {
     paymentLink: string | null;
     expiresAt: Date | null;
   } | null;
+  /** E-mail the customer a day before, on the due day and 3 days after. */
+  remind: boolean;
+  /** Last reminder sent: 0 none, 1 before, 2 due day, 3 overdue. */
+  reminderStage: ReminderStage;
+  lastReminderAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type ReminderStage = 0 | 1 | 2 | 3;
+
+/** Lists of the "Contas a receber" page. `overdue`: open and past the due date. */
+export type ReceivableFilter =
+  'open' | 'overdue' | 'paid' | 'cancelled' | 'all';
+
+export interface ReceivableQuery {
+  filter: ReceivableFilter;
+  /** YYYY-MM-DD, Sao Paulo: what "overdue" is measured against. */
+  today: string;
+  companyId?: string;
+  /** Customer name or note number. */
+  search?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface ReceivableSummary {
+  open: { count: number; cents: number };
+  overdue: { count: number; cents: number };
+  /** Open and due in the next 7 days (today included). */
+  dueSoon: { count: number; cents: number };
+  /** Paid since the 1st of this month. */
+  paidThisMonth: { count: number; cents: number };
 }
 
 export interface NewReceivable {
@@ -47,6 +78,7 @@ export interface NewReceivable {
   customerName: string | null;
   customerEmail: string | null;
   pix: Receivable['pix'];
+  remind?: boolean;
 }
 
 /** The note a charge is for: only an authorized one can be charged. */
@@ -124,4 +156,33 @@ export abstract class ReceivablesRepository {
   ): Promise<boolean>;
   /** Open → cancelled; false when it was not open any more. */
   abstract cancel(id: string, tenantId: string): Promise<boolean>;
+
+  abstract byId(id: string, tenantId: string): Promise<Receivable | null>;
+  abstract list(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    query: ReceivableQuery,
+  ): Promise<{ items: Receivable[]; total: number }>;
+  abstract summary(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    today: string,
+  ): Promise<ReceivableSummary>;
+  abstract setRemind(
+    id: string,
+    tenantId: string,
+    remind: boolean,
+  ): Promise<Receivable | null>;
+  /** Open receivables with reminders on, due between `from` and `to` (YYYY-MM-DD). */
+  abstract remindable(
+    tenantId: string,
+    from: string,
+    to: string,
+  ): Promise<Receivable[]>;
+  /** Moves the reminder to `stage` if it is behind; false when another run already sent it. */
+  abstract claimReminder(
+    id: string,
+    tenantId: string,
+    stage: ReminderStage,
+  ): Promise<boolean>;
 }

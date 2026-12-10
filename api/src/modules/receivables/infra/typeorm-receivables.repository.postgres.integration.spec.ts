@@ -260,4 +260,118 @@ describePostgres('Receivables (RLS integration)', () => {
     await repo.deletePixAccount(tenantA, 'test');
     await expect(repo.pixAccount(tenantA, 'test')).resolves.toBeNull();
   });
+
+  it('lists by filter and search with a summary, never across tenants', async () => {
+    const late = await repo.create(
+      receivable({ dueDate: '2026-12-01', remind: true, pix: null }),
+    );
+    const soon = await repo.create(
+      receivable({
+        documentType: 'nfce',
+        documentId: nfceA,
+        documentNumber: '77',
+        customerName: 'João_%',
+        amountCents: 4590,
+        dueDate: '2026-12-12',
+        pix: null,
+      }),
+    );
+    await repo.markPaid(
+      late.id,
+      tenantA,
+      new Date('2026-12-05T15:00:00Z'),
+      'manual',
+    );
+    const later = await repo.create(
+      receivable({ dueDate: '2026-12-02', pix: null }),
+    );
+    const query = {
+      today: '2026-12-10',
+      limit: 50,
+      offset: 0,
+    } as const;
+    const overdue = await repo.list(tenantA, 'test', {
+      ...query,
+      filter: 'overdue',
+    });
+    expect(overdue.items.map((r) => r.id)).toEqual([later.id]);
+    const open = await repo.list(tenantA, 'test', { ...query, filter: 'open' });
+    expect(open.items.map((r) => r.id)).toEqual([later.id, soon.id]);
+    expect(
+      (
+        await repo.list(tenantA, 'test', {
+          ...query,
+          filter: 'all',
+          search: '_%',
+        })
+      ).items.map((r) => r.id),
+    ).toEqual([soon.id]);
+    expect(
+      (
+        await repo.list(tenantA, 'test', {
+          ...query,
+          filter: 'all',
+          search: '77',
+        })
+      ).total,
+    ).toBe(1);
+    const page = await repo.list(tenantA, 'test', {
+      ...query,
+      filter: 'all',
+      limit: 1,
+      offset: 1,
+    });
+    expect(page.total).toBe(3);
+    expect(page.items).toHaveLength(1);
+    expect(
+      (await repo.list(tenantB, 'test', { ...query, filter: 'all' })).total,
+    ).toBe(0);
+    expect(
+      (await repo.list(tenantA, 'live', { ...query, filter: 'all' })).total,
+    ).toBe(0);
+    await expect(repo.summary(tenantA, 'test', '2026-12-10')).resolves.toEqual({
+      open: { count: 2, cents: 16590 },
+      overdue: { count: 1, cents: 12000 },
+      dueSoon: { count: 1, cents: 4590 },
+      paidThisMonth: { count: 1, cents: 12000 },
+    });
+    await expect(repo.byId(late.id, tenantB)).resolves.toBeNull();
+    await expect(repo.byId(late.id, tenantA)).resolves.toMatchObject({
+      remind: true,
+      reminderStage: 0,
+    });
+  });
+
+  it('claims each reminder stage once and lists only what can be reminded', async () => {
+    const created = await repo.create(
+      receivable({ dueDate: '2026-12-11', pix: null }),
+    );
+    await expect(
+      repo.remindable(tenantA, '2026-11-10', '2026-12-11'),
+    ).resolves.toEqual([]);
+    await expect(repo.setRemind(created.id, tenantB, true)).resolves.toBeNull();
+    await expect(
+      repo.setRemind(created.id, tenantA, true),
+    ).resolves.toMatchObject({ remind: true });
+    const due = await repo.remindable(tenantA, '2026-11-10', '2026-12-11');
+    expect(due.map((r) => r.id)).toEqual([created.id]);
+    await expect(repo.claimReminder(created.id, tenantA, 1)).resolves.toBe(
+      true,
+    );
+    await expect(repo.claimReminder(created.id, tenantA, 1)).resolves.toBe(
+      false,
+    );
+    await expect(repo.claimReminder(created.id, tenantB, 2)).resolves.toBe(
+      false,
+    );
+    await expect(repo.claimReminder(created.id, tenantA, 3)).resolves.toBe(
+      true,
+    );
+    const after = await repo.byId(created.id, tenantA);
+    expect(after).toMatchObject({ reminderStage: 3 });
+    expect(after!.lastReminderAt).toBeInstanceOf(Date);
+    await expect(
+      repo.remindable(tenantA, '2026-11-10', '2026-12-11'),
+    ).resolves.toEqual([]);
+  });
 });

@@ -7517,8 +7517,8 @@
                 "processing",
                 "manual_review",
                 "retry_pending",
-                "reconciliation_required",
-                "cancelling"
+                "cancelling",
+                "reconciliation_required"
               ],
               "type": "string"
             }
@@ -13806,6 +13806,10 @@
             "maxLength": 254,
             "type": "string"
           },
+          "remind": {
+            "description": "E-mail the customer a day before, on the due day and 3 days after (needs a customer e-mail).",
+            "type": "boolean"
+          },
           "sendEmail": {
             "description": "E-mail the charge to the customer on the note.",
             "type": "boolean"
@@ -18955,6 +18959,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "lastReminderAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "paidAt": {
             "format": "date-time",
             "nullable": true,
@@ -19000,6 +19009,10 @@
             ],
             "type": "object"
           },
+          "remind": {
+            "description": "E-mails the customer a day before, on the due day and 3 days after the due date.",
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "open",
@@ -19022,6 +19035,8 @@
           "customerName",
           "customerEmail",
           "pix",
+          "remind",
+          "lastReminderAt",
           "createdAt"
         ],
         "type": "object"

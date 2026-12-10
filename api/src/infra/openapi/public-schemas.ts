@@ -1270,6 +1270,11 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         expiresAt: nullable(dateTime()),
       }),
     ),
+    remind: bool({
+      description:
+        'E-mails the customer a day before, on the due day and 3 days after the due date.',
+    }),
+    lastReminderAt: nullable(dateTime()),
     createdAt: dateTime(),
   }),
   PixChargeResult: obj({
