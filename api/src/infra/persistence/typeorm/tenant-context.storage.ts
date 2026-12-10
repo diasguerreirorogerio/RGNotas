@@ -19,7 +19,8 @@ export type SystemPurpose =
   | 'data_retention'
   | 'download-link'
   | 'tenant-suspension'
-  | 'account-deletion';
+  | 'account-deletion'
+  | 'pix-charge-webhook';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

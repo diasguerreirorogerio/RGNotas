@@ -139,6 +139,9 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'GET /companies/{id}/nfce-cash-closing',
   'PUT /companies/{companyId}/service-favorites/{favoriteId}/stock',
   'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
+  'POST /invoices/{id}/pix-charge',
+  'GET /invoices/{id}/pix-charge',
+  'DELETE /invoices/{id}/pix-charge',
 ]);
 
 /**
@@ -393,6 +396,46 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
       'The permanent download link of an authorized NFS-e, NF-e or NFC-e: `page` (a page with both files), `pdf` and `xml`. It is the same link the e-mail of the note carries, made the first time and reused after, so it can be sent another way (WhatsApp, chat, SMS). It does not expire; it stops working when the note is cancelled or when `POST /invoices/{id}/email` is called with `regenerateLink: true`. Before the documents are ready, `409 DOCUMENTS_NOT_READY`; for a cancelled note, `409 INVOICE_CANCELLED_NO_LINK`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`. 30 requests per minute.',
     ok: { 200: data(ref('InvoiceShareLink')) },
     errors: [409],
+  },
+  'POST /invoices/{id}/pix-charge': {
+    id: 'invoices_createPixCharge',
+    tag: 'Invoices',
+    bodyOptional: true,
+    description:
+      "Charges an authorized NFS-e, NF-e or NFC-e by Pix, in the company's own Woovi account (connected in the dashboard, Settings → Recebimento por Pix): the answer carries the QR Code image, the copia e cola (`pix.brCode`) and the payment link. The amount is the note total (NFS-e: amount less discount; NF-e/NFC-e: `vNF`) or `amountCents`, up to the total; `dueDays` (1 to 30, default 3) sets the due date, and the Pix expires at the end of that day (São Paulo). A note with an open charge answers it again with `created: false`. When the customer pays, the charge becomes `paid` by itself. `sendEmail: true` e-mails it to the customer on the note (`400 CUSTOMER_EMAIL_MISSING` without one), `email` to another address; the e-mail goes in the company's name. Without a connected account, `409 PIX_ACCOUNT_MISSING`; a note that is not authorized, `409 INVOICE_NOT_CHARGEABLE`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`. 20 requests per minute.",
+    ok: { 200: data(ref('PixChargeResult')) },
+    errors: [409],
+  },
+  'GET /invoices/{id}/pix-charge': {
+    id: 'invoices_getPixCharge',
+    tag: 'Invoices',
+    description:
+      'The latest Pix charge of the note, `null` when it never had one. `refresh=true` asks Woovi about a charge still `open`, in case the payment notice was missed. Permission: `nfse.invoices.view` or `nfe.documents.view`.',
+    ok: {
+      200: data({
+        oneOf: [
+          ref('PixCharge'),
+          { type: 'object', nullable: true, enum: [null] },
+        ],
+      }),
+    },
+    extraParams: [
+      {
+        name: 'refresh',
+        in: 'query',
+        required: false,
+        description: '`true` checks an open charge with Woovi.',
+        schema: { type: 'boolean' },
+      },
+    ],
+  },
+  'DELETE /invoices/{id}/pix-charge': {
+    id: 'invoices_cancelPixCharge',
+    tag: 'Invoices',
+    description:
+      'Cancels the open Pix charge of the note: its QR Code stops working and a new one can be made. A charge the customer already paid answers `409 PIX_CHARGE_ALREADY_PAID` (and becomes `paid`); no open charge, `404 PIX_CHARGE_NOT_FOUND`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: nothing },
+    errors: [404, 409],
   },
   'POST /invoices/{id}/cancel': {
     id: 'invoices_cancel',

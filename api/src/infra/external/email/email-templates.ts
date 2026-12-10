@@ -13,6 +13,8 @@ export type RenderedEmail = {
   text: string;
   /** Full From header; when absent the provider's EMAIL_FROM is used. */
   from?: string;
+  /** Sender name on EMAIL_FROM's address (e.g. the company that charges); ignored when `from` is set. */
+  fromName?: string;
   replyTo?: string;
   /** Extra headers, e.g. List-Unsubscribe. */
   headers?: Record<string, string>;
@@ -1296,4 +1298,53 @@ export function newSignInEmail(input: {
       'Se não foi você, encerre essa sessão em Configurações → Sessões e dispositivos e ative a verificação em duas etapas.',
     ),
   ]);
+}
+
+/**
+ * A Pix charge for a note, sent to the customer on behalf of the company: no product branding, the
+ * sender name is the company's.
+ */
+export function noteChargeEmail(input: {
+  companyName: string;
+  customerName: string | null;
+  /** "NF-e 77", "NFS-e 12"... */
+  documentLabel: string;
+  amount: string;
+  dueDate: string;
+  pixCode: string;
+  payUrl: string | null;
+  isTest: boolean;
+}): RenderedEmail {
+  const company = singleLine(input.companyName);
+  const subject = `${input.isTest ? '[TESTE] ' : ''}Cobrança da ${input.documentLabel} - ${company}`;
+  const blocks: Block[] = [
+    paragraph(invoiceGreeting(input.customerName)),
+    heading(`${company} enviou uma cobrança por Pix`),
+    details([
+      ['Referente a', input.documentLabel],
+      ['Valor', input.amount],
+      ['Vencimento', input.dueDate],
+    ]),
+    paragraph('Pix copia e cola:'),
+    {
+      html: `<p style="margin:0 0 16px;padding:12px;font-size:12px;line-height:1.5;word-break:break-all;color:#18181b;background:#f4f4f5;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(input.pixCode)}</p>`,
+      text: input.pixCode,
+    },
+  ];
+  if (input.payUrl) blocks.push(button(input.payUrl, 'Pagar com Pix'));
+  if (input.isTest)
+    blocks.push(
+      note(
+        'Cobrança de teste: o código Pix não movimenta dinheiro de verdade.',
+      ),
+    );
+  blocks.push(
+    note(
+      `Se já pagou, desconsidere esta mensagem. Em caso de dúvidas, fale direto com ${company}.`,
+    ),
+  );
+  return {
+    ...emailLayout(subject, blocks, { logo: false }),
+    fromName: company,
+  };
 }

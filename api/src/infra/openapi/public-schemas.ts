@@ -1250,6 +1250,33 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     xml: str({ format: 'uri', description: 'The authorized XML.' }),
   }),
+  PixCharge: obj({
+    id: uuid(),
+    documentType: str({ enum: ['nfse', 'nfe', 'nfce'] }),
+    documentId: uuid(),
+    documentNumber: nullable(str()),
+    amountCents: int({ minimum: 1 }),
+    dueDate: date(),
+    status: str({ enum: ['open', 'paid', 'cancelled'] }),
+    paidAt: nullable(dateTime()),
+    paidVia: nullable(str({ enum: ['pix', 'manual'] })),
+    customerName: nullable(str()),
+    customerEmail: nullable(str()),
+    pix: nullable(
+      obj({
+        brCode: str({ description: 'Pix copia e cola.' }),
+        qrCodeImage: nullable(str({ format: 'uri' })),
+        paymentLink: nullable(str({ format: 'uri' })),
+        expiresAt: nullable(dateTime()),
+      }),
+    ),
+    createdAt: dateTime(),
+  }),
+  PixChargeResult: obj({
+    charge: ref('PixCharge'),
+    created: bool({ description: '`false` when the open charge was reused.' }),
+    emailQueued: bool(),
+  }),
   InvoiceEmailRequest: obj({
     emailId: str(),
     status: str({ example: 'queued' }),

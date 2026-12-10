@@ -6,8 +6,8 @@ import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog
 import { ApiError } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ shareLink: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
-vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), invoices: { shareLink: mocks.shareLink } }));
+const mocks = vi.hoisted(() => ({ shareLink: vi.fn(), pixGet: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), invoices: { shareLink: mocks.shareLink }, pixCharges: { get: mocks.pixGet } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 
 const t = messages.ShareWhatsApp;
@@ -16,7 +16,7 @@ const renderDialog = (customerName: string | null = "Maria da Silva") =>
   render(<NextIntlClientProvider locale="en" messages={messages}><ShareWhatsAppDialog invoiceId="n1" noteLabel="NF-e 12" customerName={customerName} open onClose={mocks.close} /></NextIntlClientProvider>);
 const openLink = () => screen.getByRole("link", { name: t.open }) as HTMLAnchorElement;
 
-beforeEach(() => { for (const mock of Object.values(mocks)) mock.mockReset(); mocks.shareLink.mockResolvedValue(links); });
+beforeEach(() => { for (const mock of Object.values(mocks)) mock.mockReset(); mocks.shareLink.mockResolvedValue(links); mocks.pixGet.mockResolvedValue(null); });
 afterEach(cleanup);
 
 describe("Send by WhatsApp", () => {
@@ -47,6 +47,18 @@ describe("Send by WhatsApp", () => {
     await waitFor(() => expect(openLink()).toBeTruthy());
     fireEvent.change(screen.getByLabelText(t.messageLabel), { target: { value: "Oi! https://api.test/d/tok" } });
     expect(openLink().href).toBe(`https://wa.me/?text=${encodeURIComponent("Oi! https://api.test/d/tok")}`);
+  });
+
+  it("adds the payment link of an open Pix charge, and nothing for a paid one", async () => {
+    mocks.pixGet.mockResolvedValue({ status: "open", pix: { brCode: "000201", paymentLink: "https://woovi.test/pay/1" } });
+    renderDialog();
+    await waitFor(() => expect(openLink()).toBeTruthy());
+    expect((screen.getByLabelText(t.messageLabel) as HTMLTextAreaElement).value.endsWith("\n\nPay by Pix: https://woovi.test/pay/1")).toBe(true);
+    cleanup();
+    mocks.pixGet.mockRejectedValue(new ApiError(403, "x", "PERMISSION_DENIED"));
+    renderDialog();
+    await waitFor(() => expect(openLink()).toBeTruthy());
+    expect((screen.getByLabelText(t.messageLabel) as HTMLTextAreaElement).value).not.toContain("Pix");
   });
 
   it("explains a cancelled note and offers nothing to send", async () => {

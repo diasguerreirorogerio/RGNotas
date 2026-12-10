@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import { invoices } from "@/lib/api";
+import { invoices, pixCharges } from "@/lib/api";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { whatsappPhone, whatsappUrl } from "@/lib/whatsapp";
 
@@ -36,11 +36,14 @@ export function ShareWhatsAppDialog({ invoiceId, noteLabel, customerName, open, 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    invoices.shareLink(invoiceId)
-      .then((links) => {
+    // An open Pix charge of the note goes in the same message (no charge, or no access to it, is fine).
+    Promise.all([invoices.shareLink(invoiceId), pixCharges.get(invoiceId).catch(() => null)])
+      .then(([links, charge]) => {
         if (!active) return;
         const name = customerName?.trim().split(/\s+/)[0];
-        setMessage(t("message", { greeting: name ? t("greetingName", { name }) : t("greeting"), note: noteLabel, pdf: links.pdf, xml: links.xml }));
+        const text = t("message", { greeting: name ? t("greetingName", { name }) : t("greeting"), note: noteLabel, pdf: links.pdf, xml: links.xml });
+        const pay = charge?.status === "open" ? charge.pix?.paymentLink : null;
+        setMessage(pay ? `${text}\n\n${t("pixLine", { link: pay })}` : text);
       })
       .catch((cause: unknown) => { if (active) setError(apiError(cause, t("failed"))); })
       .finally(() => { if (active) setLoading(false); });

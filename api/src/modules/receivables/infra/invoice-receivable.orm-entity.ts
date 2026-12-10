@@ -1,0 +1,110 @@
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  ForeignKey,
+  Index,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+
+@Entity('invoice_receivables')
+@ForeignKey('TenantOrmEntity', ['tenantId'], ['id'], {
+  name: 'invoice_receivables_tenant_id_fkey',
+  onDelete: 'CASCADE',
+})
+@ForeignKey('CompanyOrmEntity', ['companyId'], ['id'], {
+  name: 'invoice_receivables_company_id_fkey',
+  onDelete: 'CASCADE',
+})
+@Check('ck_invoice_receivables_environment', `environment IN ('test', 'live')`)
+@Check(
+  'ck_invoice_receivables_document_type',
+  `document_type IN ('nfse', 'nfe', 'nfce')`,
+)
+@Check('ck_invoice_receivables_amount', `amount_cents > 0`)
+@Check(
+  'ck_invoice_receivables_status',
+  `status IN ('open', 'paid', 'cancelled')`,
+)
+@Check(
+  'ck_invoice_receivables_paid',
+  `(status = 'paid') = (paid_at IS NOT NULL)`,
+)
+@Check(
+  'ck_invoice_receivables_paid_via',
+  `paid_via IS NULL OR paid_via IN ('pix', 'manual')`,
+)
+@Index(
+  'uq_invoice_receivables_open_document',
+  ['tenantId', 'documentType', 'documentId'],
+  { unique: true, where: `status = 'open'` },
+)
+@Index('uq_invoice_receivables_pix_correlation', ['pixCorrelationId'], {
+  unique: true,
+  where: `pix_correlation_id IS NOT NULL`,
+})
+@Index('idx_invoice_receivables_tenant_due', [
+  'tenantId',
+  'environment',
+  'status',
+  'dueDate',
+])
+@Index('idx_invoice_receivables_document', ['documentId'])
+export class InvoiceReceivableOrmEntity {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Column({ name: 'tenant_id', type: 'uuid' }) tenantId!: string;
+  @Column({ type: 'varchar', length: 10 }) environment!: string;
+  @Column({ name: 'company_id', type: 'uuid' }) companyId!: string;
+  @Column({ name: 'document_type', type: 'varchar', length: 10 })
+  documentType!: string;
+  @Column({ name: 'document_id', type: 'uuid' }) documentId!: string;
+  @Column({
+    name: 'document_number',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  documentNumber!: string | null;
+  @Column({ name: 'amount_cents', type: 'bigint' }) amountCents!: string;
+  @Column({ name: 'due_date', type: 'date' }) dueDate!: string;
+  @Column({ type: 'varchar', length: 12, default: 'open' }) status!: string;
+  @Column({ name: 'paid_at', type: 'timestamptz', nullable: true })
+  paidAt!: Date | null;
+  @Column({ name: 'paid_via', type: 'varchar', length: 10, nullable: true })
+  paidVia!: string | null;
+  @Column({
+    name: 'customer_name',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  customerName!: string | null;
+  @Column({
+    name: 'customer_email',
+    type: 'varchar',
+    length: 254,
+    nullable: true,
+  })
+  customerEmail!: string | null;
+  @Column({
+    name: 'pix_correlation_id',
+    type: 'varchar',
+    length: 80,
+    nullable: true,
+  })
+  pixCorrelationId!: string | null;
+  @Column({ name: 'pix_br_code', type: 'text', nullable: true })
+  pixBrCode!: string | null;
+  @Column({ name: 'pix_qr_code_image', type: 'text', nullable: true })
+  pixQrCodeImage!: string | null;
+  @Column({ name: 'pix_payment_link', type: 'text', nullable: true })
+  pixPaymentLink!: string | null;
+  @Column({ name: 'pix_expires_at', type: 'timestamptz', nullable: true })
+  pixExpiresAt!: Date | null;
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date;
+}

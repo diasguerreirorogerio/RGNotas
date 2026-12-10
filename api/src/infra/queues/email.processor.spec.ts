@@ -131,6 +131,34 @@ describe('EmailProcessor', () => {
       });
     });
 
+    it('sends a notice under a sender name (the company that charges), on EMAIL_FROM', async () => {
+      mockProvider.send.mockResolvedValue({ id: 'email_3' });
+      const job = {
+        data: {
+          emailId: 'notice_003',
+          to: 'user@example.com',
+          kind: 'notice',
+          email: {
+            subject: 'Cobrança',
+            html: '<p>Pix</p>',
+            text: 'Pix',
+            fromName: 'Padaria Boa',
+          },
+        },
+        id: 'job_5',
+      } as unknown as Job<EmailJobData>;
+
+      await processor.process(job);
+
+      expect(mockProvider.send).toHaveBeenCalledWith({
+        to: ['user@example.com'],
+        subject: 'Cobrança',
+        html: '<p>Pix</p>',
+        text: 'Pix',
+        fromName: 'Padaria Boa',
+      });
+    });
+
     it('sends the attached files of a notice (the invoice PDF) as bytes', async () => {
       const job = {
         data: {

@@ -13,6 +13,7 @@ import { useApiErrorText } from "@/lib/use-api-error";
 import { NfeCancelDialog } from "@/components/nfe/nfe-cancel-dialog";
 import { ResendEmailDialog } from "@/components/invoices/resend-email-dialog";
 import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog";
+import { PixChargeDialog } from "@/components/invoices/pix-charge-dialog";
 import { NfeCorrectionDialog } from "@/components/nfe/nfe-correction-dialog";
 import { NfeTimeline } from "@/components/nfe/nfe-timeline";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ export default function NfeDetailPage() {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+  const [pixOpen, setPixOpen] = useState(false);
+  const tpix = useTranslations("PixCharge");
   const [busy, setBusy] = useState(false);
   const [qrImage, setQrImage] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -114,6 +117,7 @@ export default function NfeDetailPage() {
             {actions.copy && <Link href={`/app/nfe/new?from=${nfe.id}`} className="btn btn-secondary">{t("copy")}</Link>}
             {actions.resendEmail && <Button onClick={() => setEmailOpen(true)}>{t("resendEmail")}</Button>}
             {actions.shareWhatsApp && <Button onClick={() => setWhatsAppOpen(true)}>{tw("open")}</Button>}
+            {actions.chargePix && <Button onClick={() => setPixOpen(true)}>{tpix("open")}</Button>}
             {actions.discard && <Button variant="danger" onClick={() => setDiscardOpen(true)}>{t("discard")}</Button>}
             {actions.correct && <Button onClick={() => setCorrectOpen(true)}>{t("correct")}</Button>}
             {actions.cancel && <Button variant="danger" onClick={() => setCancelOpen(true)}>{t("cancel")}</Button>}
@@ -194,6 +198,7 @@ export default function NfeDetailPage() {
       {cancelOpen && actions.cancel && <NfeCancelDialog nfe={nfe} open onClose={() => setCancelOpen(false)} onCancelled={() => { setCancelOpen(false); setNotice(t("cancelRequested")); setRevision((value) => value + 1); }} />}
       {correctOpen && actions.correct && <NfeCorrectionDialog nfe={nfe} open onClose={() => setCorrectOpen(false)} onCorrected={() => { setCorrectOpen(false); setNotice(t("correctionSent")); setRevision((value) => value + 1); }} />}
       {whatsAppOpen && actions.shareWhatsApp && <ShareWhatsAppDialog invoiceId={nfe.id} noteLabel={`${consumerNote ? "NFC-e" : "NF-e"}${nfe.number ? ` ${nfe.number}` : ""}`} customerName={nfe.recipient?.name} open onClose={() => setWhatsAppOpen(false)} />}
+      {pixOpen && actions.chargePix && <PixChargeDialog invoiceId={nfe.id} noteLabel={`${consumerNote ? "NFC-e" : "NF-e"}${nfe.number ? ` ${nfe.number}` : ""}`} totalCents={Math.round(Number(nfe.totals.vNF) * 100)} customerName={nfe.recipient?.name} customerEmail={nfe.recipient?.email} open onClose={() => setPixOpen(false)} />}
       {emailOpen && actions.resendEmail && <ResendEmailDialog invoiceId={nfe.id} defaultEmail={nfe.recipient?.email ?? ""} open onClose={() => setEmailOpen(false)} onSent={() => { setEmailOpen(false); setRevision((value) => value + 1); }} />}
       <Modal open={discardOpen} onClose={() => { if (!busy) setDiscardOpen(false); }} title={t("discardTitle")}>
         <p className="mb-5 text-sm text-text-3">{t("discardWarning")}</p>
