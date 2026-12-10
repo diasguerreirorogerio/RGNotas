@@ -69,7 +69,7 @@ export function changeFor(total: number, received: number): number {
   return Math.max(0, cents(received) - cents(total)) / 100;
 }
 
-export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string }
+export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string; /** Goes on the note only with the CPF/CNPJ. */ name?: string }
 
 /** The NFC-e of the sale: one payment for the total; cash also says what was received and the change. */
 export function toSaleInput(sale: PosSale): NfceCreateInput {
@@ -82,7 +82,8 @@ export function toSaleInput(sale: PosSale): NfceCreateInput {
   const cash = sale.means === CASH && sale.received > total;
   const taxId = cleanTaxId(sale.taxId);
   const email = sale.email.trim();
-  const recipient = { ...(taxId ? { taxId } : {}), ...(email ? { email } : {}) };
+  const name = sale.name?.trim().slice(0, 60) ?? "";
+  const recipient = { ...(taxId ? { taxId } : {}), ...(taxId && name ? { name } : {}), ...(email ? { email } : {}) };
   return {
     companyId: sale.companyId,
     ...(Object.keys(recipient).length > 0 ? { recipient } : {}),

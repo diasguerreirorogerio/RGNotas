@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
@@ -53,6 +54,7 @@ export default function PosPage() {
   const [means, setMeans] = useState<PosMeans>(CASH);
   const [received, setReceived] = useState("");
   const [taxId, setTaxId] = useState("");
+  const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +118,7 @@ export default function PosPage() {
   }
 
   function newSale() {
-    setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
+    setCart([]); setReceived(""); setTaxId(""); setCustomerName(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
     search.current?.focus();
   }
 
@@ -124,7 +126,7 @@ export default function PosPage() {
     if (inFlight.current || cart.length === 0 || shortCash || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
-      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email });
+      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
@@ -282,8 +284,12 @@ export default function PosPage() {
                 {receivedValue > total && <p className="text-[15px] text-text" data-testid="pos-change">{t("change", { amount: money(changeFor(total, receivedValue)) })}</p>}
               </>
             )}
+            <Field label={t("customer")} optionalLabel={t("optional")}>
+              {(c) => <CustomerPicker id={c.id} onPick={(customer) => { setTaxId(maskTaxId(customer.taxId)); setCustomerName(customer.name); setEmail(customer.email ?? ""); }} />}
+            </Field>
+            {customerName && taxId && <p className="flex items-center justify-between gap-2 text-[13px] text-text-2" data-testid="pos-customer"><span className="min-w-0 truncate">{customerName}</span><button type="button" className="underline" onClick={() => { setCustomerName(""); setTaxId(""); setEmail(""); }}>{t("customerClear")}</button></p>}
             <Field label={t("taxId")} hint={t("taxIdHint")} optionalLabel={t("optional")}>
-              {(c) => <Input {...c} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={taxId} onChange={(event) => setTaxId(maskTaxId(event.target.value))} />}
+              {(c) => <Input {...c} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={taxId} onChange={(event) => { setTaxId(maskTaxId(event.target.value)); setCustomerName(""); }} />}
             </Field>
             <Field label={t("email")} hint={t("emailHint")} optionalLabel={t("optional")}>
               {(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}

@@ -8,11 +8,12 @@ import { deliveryProblems, emptyNfceForm, toNfceInput } from "@/lib/nfce-form";
 import type { Company } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), validate: vi.fn(), resubmit: vi.fn(), push: vi.fn(), settings: vi.fn() }));
+const mocks = vi.hoisted(() => ({ customers: vi.fn(), find: vi.fn(), create: vi.fn(), validate: vi.fn(), resubmit: vi.fn(), push: vi.fn(), settings: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 const auth = vi.hoisted(() => ({ env: "test" as "test" | "live", nfeProduction: false }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ fiscalEnvironment: auth.env, features: { nfeProduction: auth.nfeProduction } }) }));
 beforeEach(() => { auth.env = "test"; auth.nfeProduction = false; });
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), customers: { list: mocks.customers, find: mocks.find } }));
 vi.mock("@/lib/nfe", async (original) => ({
   ...(await original<typeof import("@/lib/nfe")>()),
   createNfce: mocks.create, validateNfce: mocks.validate, resubmitNfe: mocks.resubmit, getNfeSettings: mocks.settings,
@@ -147,5 +148,22 @@ describe("NfceForm", () => {
   it("says there is no correction letter and the cancellation window", () => {
     renderForm();
     expect(screen.getByRole("note").textContent).toMatch(/30 minutes/);
+  });
+});
+
+describe("NFC-e form: saved customer", () => {
+  it("fills the consumer and the delivery address from the picked customer", async () => {
+    mocks.find.mockResolvedValue(null);
+    mocks.customers.mockResolvedValue({ hasMore: false, nextCursor: null, items: [{
+      taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "",
+      address: { street: "Rua A", number: "10", complement: null, district: "Centro", zip: "74000000", cityCode: "5208707", city: "Goiânia", state: "GO" },
+    }] });
+    renderForm();
+    const picker = screen.getByRole("combobox", { name: new RegExp(messages.Nfe.form.pickCustomer) });
+    fireEvent.focus(picker);
+    fireEvent.mouseDown(await screen.findByText("Maria da Silva"));
+    await waitFor(() => expect((screen.getByLabelText(new RegExp(`^${messages.Nfe.form.taxId}`)) as HTMLInputElement).value).toBe("529.982.247-25"));
+    expect((screen.getByLabelText(new RegExp(`^${messages.Nfe.form.name}`)) as HTMLInputElement).value).toBe("Maria da Silva");
+    expect((screen.getByLabelText(new RegExp(`^${messages.Nfe.form.email}`)) as HTMLInputElement).value).toBe("maria@example.com");
   });
 });

@@ -6,11 +6,11 @@ import PosPage from "@/app/(dashboard)/app/pos/page";
 import type { ProductFavorite } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+const mocks = vi.hoisted(() => ({ customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() } };
+  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers } };
 });
 vi.mock("@/lib/nfe", async (original) => {
   const nfe = await original<typeof import("@/lib/nfe")>();
@@ -24,6 +24,7 @@ const renderPage = () => render(<NextIntlClientProvider locale="en" messages={me
 beforeEach(() => {
   localStorage.clear();
   mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
+  mocks.customers.mockReset(); mocks.customers.mockResolvedValue({ items: [{ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" }], hasMore: false, nextCursor: null });
   mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset();
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1", "7891234567895", 49.9), product("p2", "Boné", "BON-1", null, 30)]);
@@ -96,5 +97,22 @@ describe("Quick sale page", () => {
     await scan("CAM-1");
     expect(screen.getByText(t.productionLocked)).toBeTruthy();
     expect((screen.getByRole("button", { name: /Issue NFC-e/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("fills the document, name and e-mail from a saved customer", async () => {
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    await scan("CAM-1");
+    const picker = screen.getByRole("combobox", { name: new RegExp(t.customer) });
+    fireEvent.focus(picker);
+    fireEvent.change(picker, { target: { value: "maria" } });
+    fireEvent.mouseDown(await screen.findByText("Maria da Silva"));
+    expect(screen.getByTestId("pos-customer").textContent).toContain("Maria da Silva");
+    expect((screen.getByLabelText(new RegExp(t.taxId)) as HTMLInputElement).value).toBe("529.982.247-25");
+    fireEvent.click(screen.getByRole("button", { name: /^Issue/ }));
+    await waitFor(() => expect(mocks.createNfce).toHaveBeenCalled());
+    expect(mocks.createNfce.mock.calls[0][0].recipient).toEqual({ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com" });
   });
 });

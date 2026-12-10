@@ -4133,6 +4133,8 @@
     "receivedHint": "Para calcular o troco.",
     "receivedShort": "O valor recebido é menor que o total.",
     "change": "Troco: {amount}",
+    "customer": "Cliente salvo",
+    "customerClear": "Tirar",
     "taxId": "CPF ou CNPJ na nota",
     "taxIdHint": "Só se o cliente pedir.",
     "email": "E-mail do cliente",
