@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { CachePort } from '@/infra/redis/cache.port';
 import { CACHE_PORT } from '@/infra/redis/redis.constants';
+import { NfeStockPort } from '../domain/nfe-stock.port';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { creditsUsageChanged } from '@/modules/billing/application/credits-usage.events';
 import { BillingRepository } from '@/modules/billing/domain/billing.repository';
@@ -98,6 +99,7 @@ export class NfeTransitionService {
     private readonly webhooks: FiscalWebhookPublisher,
     @Inject(CACHE_PORT) private readonly cache: CachePort,
     @Optional() private readonly eventBus?: ApplicationEventBus,
+    @Optional() private readonly stock?: NfeStockPort,
   ) {}
 
   async apply(
@@ -174,6 +176,7 @@ export class NfeTransitionService {
       from,
       to,
     );
+    await this.stock?.settle(document.toSnapshot(), to);
     return { applied: true, document };
   }
 

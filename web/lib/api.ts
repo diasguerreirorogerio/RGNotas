@@ -1,5 +1,5 @@
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -451,6 +451,9 @@ export const productFavorites = {
   list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductFavorite[]>>(`/companies/${idPath(companyId)}/service-favorites${query({ kind: "product" })}`, { signal })),
   save: async (companyId: string, input: ProductFavoriteInput) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites`, json({ kind: "product", ...input }))),
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
+  /** Sets the counted stock and the minimum (`quantity: null` stops tracking). */
+  adjustStock: async (companyId: string, id: string, input: StockAdjustment) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock`, json(input, "PUT"))),
+  stockMovements: async (companyId: string, id: string, signal?: AbortSignal) => unwrap(await request<Envelope<StockMovement[]>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock-movements`, { signal })),
   /** Sends a product spreadsheet: with `dryRun` only the preview comes back, otherwise the valid rows are saved. */
   importSheet: async (companyId: string, file: File, dryRun: boolean): Promise<ProductImportResult> => {
     const body = new FormData();
@@ -459,10 +462,11 @@ export const productFavorites = {
     return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import`, { method: "POST", body }));
   },
   /** Sends purchase NF-e XMLs: their items become products, the price raised by `markupPercent`. */
-  importXml: async (companyId: string, files: File[], markupPercent: number, dryRun: boolean): Promise<ProductImportResult> => {
+  importXml: async (companyId: string, files: File[], markupPercent: number, dryRun: boolean, addToStock = false): Promise<ProductImportResult> => {
     const body = new FormData();
     for (const file of files) body.append("files", file);
     body.append("markupPercent", String(markupPercent));
+    if (addToStock) body.append("addToStock", "true");
     body.append("dryRun", dryRun ? "true" : "false");
     return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import-xml`, { method: "POST", body }));
   },

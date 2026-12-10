@@ -137,6 +137,8 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'POST /customers/import',
   'POST /invoices/{id}/share-link',
   'GET /companies/{id}/nfce-cash-closing',
+  'PUT /companies/{companyId}/service-favorites/{favoriteId}/stock',
+  'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
 ]);
 
 /**
@@ -1021,6 +1023,12 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
           description:
             'Percent added to the purchase price, 0 to 1000 (default 0).',
         },
+        addToStock: {
+          type: 'string',
+          enum: ['true', 'false'],
+          description:
+            '`true` adds the quantity bought (`qCom`, in the supplier unit) to the stock of each product and starts tracking it. Repeated items add up.',
+        },
         dryRun: {
           type: 'string',
           enum: ['true', 'false'],
@@ -1028,6 +1036,22 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
         },
       },
     },
+  },
+  'PUT /companies/{companyId}/service-favorites/{favoriteId}/stock': {
+    id: 'serviceFavorites_adjustStock',
+    tag: 'Service favorites',
+    description:
+      'Sets the counted stock of a product: `quantity` on hand (`null` stops tracking it) and `min`, at or below which the product is low on stock. A change of quantity is recorded as an `adjustment` movement. Once tracked, every authorized NF-e or NFC-e (also off-line) takes its items out, matching the product by code, then GTIN, then description; a cancelled or refused note gives them back. The stock may go negative: a sale is never blocked. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ServiceFavorite')) },
+    errors: [404],
+  },
+  'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements': {
+    id: 'serviceFavorites_stockMovements',
+    tag: 'Service favorites',
+    description:
+      'The latest 50 stock movements of a product, newest first: `sale`, `sale_reversal` (the note was cancelled or refused), `purchase` (purchase XML) and `adjustment` (count by hand), with the balance after each one. Permission: `nfse.invoices.view` or `nfe.documents.view`.',
+    ok: { 200: list(ref('StockMovement')) },
+    errors: [404],
   },
   'DELETE /companies/{companyId}/service-favorites/{favoriteId}': {
     id: 'serviceFavorites_delete',

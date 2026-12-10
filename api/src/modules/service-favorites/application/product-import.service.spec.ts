@@ -30,6 +30,8 @@ const saved = (description: string): ServiceFavorite => ({
   unitPrice: 10,
   csosn: null,
   origin: null,
+  stockQuantity: null,
+  stockMin: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
 });
 
@@ -242,6 +244,29 @@ describe('ProductImportService', () => {
         ['Camiseta algodão', 'F-100', '7891234567895', 20, null, null],
         ['Refrigerante 2L', 'F-200', null, 7.3333, '5405', '500'],
       ]);
+    });
+
+    it('adds the quantity bought to the stock, summing the same product across notes', async () => {
+      const { repo, service } = build();
+      const preview = await service.importXml({
+        ...xmlInput([xml(), xml('outra.xml')], true),
+        addToStock: true,
+      });
+      expect(preview.rows.map((r) => r.stockAdd)).toEqual([10, 10, 10, 10]);
+      await service.importXml({
+        ...xmlInput([xml(), xml('outra.xml')], false),
+        addToStock: true,
+      });
+      const products = repo.saveProducts.mock.calls[0][2];
+      expect(
+        products.map((p) => [p.description, p.stockAdd, p.stockNote]),
+      ).toEqual([
+        ['Camiseta algodão', 20, 'Compra: NF-e 123'],
+        ['Refrigerante 2L', 20, 'Compra: NF-e 123'],
+      ]);
+      // Without the option, nothing goes to the stock.
+      await service.importXml(xmlInput([xml()], false));
+      expect(repo.saveProducts.mock.calls[1][2][0].stockAdd).toBeUndefined();
     });
 
     it('refuses files that are not XML, too many files, and notes without items', async () => {

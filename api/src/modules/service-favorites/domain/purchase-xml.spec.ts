@@ -23,6 +23,7 @@ describe('purchase XML', () => {
     expect(items).toEqual([
       {
         item: 1,
+        quantity: '10.0000',
         cells: {
           descricao: 'Camiseta algodão',
           codigo: 'F-100',
@@ -36,6 +37,7 @@ describe('purchase XML', () => {
       },
       {
         item: 2,
+        quantity: '10.0000',
         cells: {
           descricao: 'Refrigerante 2L',
           codigo: 'F-200',

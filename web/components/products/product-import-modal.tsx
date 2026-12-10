@@ -6,6 +6,7 @@ import { FileCode2, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { formatQuantity } from "@/lib/stock";
 import { productFavorites } from "@/lib/api";
 import { saveBlob } from "@/lib/download";
 import { productTemplateXlsx } from "@/lib/product-catalog";
@@ -37,6 +38,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [markup, setMarkup] = useState("");
+  const [addToStock, setAddToStock] = useState(false);
   const [preview, setPreview] = useState<ProductImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -49,10 +51,10 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
   })();
 
   const send = (chosen: File[], dryRun: boolean) =>
-    xml ? productFavorites.importXml(companyId, chosen, markupValue ?? 0, dryRun) : productFavorites.importSheet(companyId, chosen[0]!, dryRun);
+    xml ? productFavorites.importXml(companyId, chosen, markupValue ?? 0, dryRun, addToStock) : productFavorites.importSheet(companyId, chosen[0]!, dryRun);
 
   function close() {
-    setFiles([]); setPreview(null); setError(null); setMarkup("");
+    setFiles([]); setPreview(null); setError(null); setMarkup(""); setAddToStock(false);
     onClose();
   }
 
@@ -96,6 +98,13 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
             <Field label={tx("markup")} hint={tx("markupHint")} error={markupValue === null ? tx("markupInvalid") : undefined} optionalLabel={tx("optional")}>
               {(c) => <Input {...c} className="max-w-[160px]" inputMode="decimal" placeholder="0" value={markup} onChange={(event) => setMarkup(event.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => { if (files.length > 0) void check(files); }} />}
             </Field>
+            <div className="flex flex-col gap-1">
+              <label className="flex items-center gap-2 text-text">
+                <input type="checkbox" checked={addToStock} onChange={(event) => { setAddToStock(event.target.checked); setPreview(null); setFiles([]); }} />
+                {tx("addToStock")}
+              </label>
+              <p className="text-[13px] text-text-3">{tx("addToStockHint")}</p>
+            </div>
           </>
         ) : (
           <>
@@ -142,7 +151,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
                 <ul className="max-h-[220px] overflow-y-auto rounded-md border border-border p-3 text-[13px]" aria-label={tx("productsTitle")}>
                   {kept.slice(0, SHOWN_ROWS).map((row) => (
                     <li key={row.line} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">{row.description}{row.status === "updated" ? ` · ${tx("updated")}` : ""}{row.cfop ? ` · CFOP ${row.cfop}` : ""}</span>
+                      <span className="min-w-0 truncate">{row.description}{row.status === "updated" ? ` · ${tx("updated")}` : ""}{row.cfop ? ` · CFOP ${row.cfop}` : ""}{row.stockAdd ? ` · ${tx("stockAdd", { quantity: formatQuantity(row.stockAdd, locale) })}` : ""}</span>
                       <span className="tabular-nums">{row.unitPrice !== null ? money(row.unitPrice) : ""}</span>
                     </li>
                   ))}

@@ -6,7 +6,7 @@ import ProductsPage from "@/app/(dashboard)/app/products/page";
 import type { ProductFavorite, ProductImportResult } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn(), adjustStock: vi.fn(), stockMovements: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml },
+    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml, adjustStock: mocks.adjustStock, stockMovements: mocks.stockMovements },
   };
 });
 
@@ -24,7 +24,8 @@ const renderPage = () => render(<NextIntlClientProvider locale="en" messages={me
 
 beforeEach(() => {
   localStorage.clear();
-  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset();
+  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset(); mocks.adjustStock.mockReset(); mocks.stockMovements.mockReset();
+  mocks.stockMovements.mockResolvedValue([]);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1"), product("p2", "Calça", "CAL-2")]);
 });
@@ -143,14 +144,77 @@ describe("Products page", () => {
     fireEvent.change(dialog.getByLabelText(new RegExp(t.importXml.markup.replace(/[()%]/g, "."))), { target: { value: "50" } });
     const a = new File(["<NFe/>"], "a.xml"); const b = new File(["<NFe/>"], "b.xml");
     fireEvent.change(dialog.getByTestId("product-xml-input"), { target: { files: [a, b] } });
-    await waitFor(() => expect(mocks.importXml).toHaveBeenCalledWith("c1", [a, b], 50, true));
+    await waitFor(() => expect(mocks.importXml).toHaveBeenCalledWith("c1", [a, b], 50, true, false));
     expect(await dialog.findByText("Refrigerante 2L · CFOP 5405")).toBeTruthy();
     expect(dialog.getByText("R$11.00")).toBeTruthy();
     expect(dialog.getByText(/b.xml: the note from Outro was issued to another CNPJ/)).toBeTruthy();
     expect(dialog.getByText("c.xml: not the XML of an NF-e (model 55).")).toBeTruthy();
     expect(dialog.getByText(/b.xml, item 4/)).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Save 2 products" }));
-    await waitFor(() => expect(mocks.importXml).toHaveBeenLastCalledWith("c1", [a, b], 50, false));
+    await waitFor(() => expect(mocks.importXml).toHaveBeenLastCalledWith("c1", [a, b], 50, false, false));
     expect(await screen.findByText("Import done: 2 new products and none updated.")).toBeTruthy();
+  });
+
+  it("adds the quantities bought to the stock when asked", async () => {
+    const xmlPreview = preview({
+      totals: { rows: 1, created: 1, updated: 0, invalid: 0, duplicate: 0 }, unknownColumns: [],
+      rows: [{ line: 1, source: { file: "a.xml", item: 1 }, status: "created", description: "Camiseta", code: "F-100", ncm: "61091000", cfop: null, unit: "UN", unitPrice: 30, stockAdd: 10, errors: [] }],
+      files: [{ name: "a.xml", error: null, issuerName: "Atacadão", issuerTaxId: "11222333000181", number: "123", items: 1, otherRecipient: false }],
+    });
+    mocks.importXml.mockResolvedValue(xmlPreview);
+    renderPage();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: t.importXml.open }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByLabelText(t.importXml.addToStock));
+    const a = new File(["<NFe/>"], "a.xml");
+    fireEvent.change(dialog.getByTestId("product-xml-input"), { target: { files: [a] } });
+    await waitFor(() => expect(mocks.importXml).toHaveBeenCalledWith("c1", [a], 0, true, true));
+    expect(await dialog.findByText("Camiseta · +10 to the stock")).toBeTruthy();
+  });
+
+  it("shows the stock, warns about the low ones and filters them", async () => {
+    mocks.list.mockResolvedValue([
+      { ...product("p1", "Camiseta", "CAM-1"), stockQuantity: 2, stockMin: 3 },
+      { ...product("p2", "Calça", "CAL-2"), stockQuantity: 12.5, stockMin: 3 },
+      product("p3", "Meia", "MEI-3"),
+    ]);
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText("Low")).toBeTruthy();
+    expect(table.getByText(/12\.5 UN/)).toBeTruthy();
+    const banner = within(screen.getByTestId("low-stock"));
+    expect(banner.getByText("1 product is low on stock.")).toBeTruthy();
+    fireEvent.click(banner.getByRole("button", { name: t.stock.onlyLow }));
+    await waitFor(() => expect(within(screen.getByRole("table")).queryByText("Calça")).toBeNull());
+    expect(within(screen.getByRole("table")).getByText("Camiseta")).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId("low-stock")).getByRole("button", { name: t.stock.showAll }));
+    expect(await within(screen.getByRole("table")).findByText("Meia")).toBeTruthy();
+  });
+
+  it("counts the stock of a product, with its movements", async () => {
+    mocks.stockMovements.mockResolvedValue([
+      { id: "m2", kind: "sale", quantity: -3, balanceAfter: 7, nfeDocumentId: "d1", note: "NFC-e 42", createdAt: "2026-12-01T13:00:00Z" },
+      { id: "m1", kind: "adjustment", quantity: 10, balanceAfter: 10, nfeDocumentId: null, note: null, createdAt: "2026-11-30T13:00:00Z" },
+    ]);
+    mocks.adjustStock.mockImplementation(async (_c: string, _id: string, input: { quantity: number | null; min?: number | null }) => ({ ...product("p1", "Camiseta", "CAM-1"), stockQuantity: input.quantity, stockMin: input.min ?? null }));
+    renderPage();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Stock of Camiseta" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await waitFor(() => expect(mocks.stockMovements).toHaveBeenCalledWith("c1", "p1", expect.anything()));
+    expect(await dialog.findByText("Sale")).toBeTruthy();
+    expect(dialog.getByText("· NFC-e 42")).toBeTruthy();
+    expect(dialog.getByText("-3")).toBeTruthy();
+    expect(dialog.getByText("balance 7")).toBeTruthy();
+    fireEvent.click(dialog.getByLabelText(t.stock.track));
+    fireEvent.change(dialog.getByLabelText(t.stock.quantity), { target: { value: "-" } });
+    expect((dialog.getByRole("button", { name: t.stock.save }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText(t.stock.quantity), { target: { value: "12.5" } });
+    fireEvent.change(dialog.getByLabelText(new RegExp(t.stock.min)), { target: { value: "3" } });
+    fireEvent.change(dialog.getByLabelText(new RegExp(t.stock.note)), { target: { value: " Contagem " } });
+    fireEvent.click(dialog.getByRole("button", { name: t.stock.save }));
+    await waitFor(() => expect(mocks.adjustStock).toHaveBeenCalledWith("c1", "p1", { quantity: 12.5, min: 3, note: "Contagem" }));
+    expect(await screen.findByText("Stock of Camiseta saved.")).toBeTruthy();
+    expect(within(screen.getByRole("table")).getByText(/12\.5 UN/)).toBeTruthy();
   });
 });

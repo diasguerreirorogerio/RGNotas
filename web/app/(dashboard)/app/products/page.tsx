@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Download, FileCode2, Package, Upload } from "lucide-react";
+import { Boxes, Download, FileCode2, Package, Upload } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +12,7 @@ import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
+import { StockModal } from "@/components/products/stock-modal";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -18,6 +20,7 @@ import { saveBlob } from "@/lib/download";
 import { productCatalogXlsx } from "@/lib/product-catalog";
 import { importLocalProducts, filterProducts } from "@/lib/nfe-products";
 import { maskNcm } from "@/lib/nfe-form";
+import { formatQuantity, isLowStock } from "@/lib/stock";
 import type { Company, ProductFavorite, ProductImportResult } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -40,6 +43,8 @@ export default function ProductsPage() {
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState<"sheet" | "xml" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [stockOf, setStockOf] = useState<ProductFavorite | null>(null);
+  const [onlyLow, setOnlyLow] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,6 +83,12 @@ export default function ProductsPage() {
     saveBlob(productCatalogXlsx(rows ?? []), `produtos-${name}.xlsx`);
   }
 
+  function stockSaved(product: ProductFavorite) {
+    setRows((current) => (current ?? []).map((row) => (row.id === product.id ? product : row)));
+    setStockOf(null);
+    setNotice(t("stock.saved", { name: product.description }));
+  }
+
   async function remove() {
     if (!removing) return;
     setBusy(true);
@@ -94,13 +105,28 @@ export default function ProductsPage() {
     { id: "code", header: t("columns.code"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] text-text-3">{p.code || "—"}</span> },
     { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskNcm(p.ncm)}</span> },
     { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{money(p.unitPrice)} / {p.unit}</span> },
-    ...(canEdit ? [{
+    {
+      id: "stock", header: t("columns.stock"),
+      cell: (p) => p.stockQuantity == null ? <span className="text-text-3">{t("stock.notTracked")}</span> : (
+        <span className="inline-flex items-center gap-2 text-[13px] tabular-nums text-text-2">
+          {formatQuantity(p.stockQuantity, locale)} {p.unit}
+          {isLowStock(p) && <Badge variant="warn">{t("stock.low")}</Badge>}
+        </span>
+      ),
+    },
+    {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
-      cell: (p: ProductFavorite) => <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>,
-    }] : []),
+      cell: (p: ProductFavorite) => (
+        <span className="inline-flex gap-1">
+          <Button variant="ghost" onClick={() => setStockOf(p)} aria-label={t("stock.open", { name: p.description })}>{t("stock.button")}</Button>
+          {canEdit && <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>}
+        </span>
+      ),
+    },
   ];
 
-  const shown = filterProducts(rows ?? [], search);
+  const lowCount = (rows ?? []).filter(isLowStock).length;
+  const shown = filterProducts(onlyLow ? (rows ?? []).filter(isLowStock) : rows ?? [], search);
   const loading = companies === null || (companyId !== "" && rows === null);
 
   return (
@@ -120,7 +146,7 @@ export default function ProductsPage() {
       {companies && companies.length > 1 && (
         <Field label={t("company")}>
           {(c) => (
-            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setRows(null); setNotice(null); setCompanyId(event.target.value); }}>
+            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setRows(null); setNotice(null); setOnlyLow(false); setCompanyId(event.target.value); }}>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
             </Select>
           )}
@@ -133,6 +159,12 @@ export default function ProductsPage() {
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
       {notice && <p role="status" className="banner banner-ok">{notice}</p>}
+      {(lowCount > 0 || onlyLow) && (
+        <div className="banner banner-warn flex flex-wrap items-center justify-between gap-3" data-testid="low-stock">
+          <span className="inline-flex items-center gap-2"><Boxes size={16} aria-hidden /> {t("stock.lowBanner", { count: lowCount })}</span>
+          <Button variant="secondary" onClick={() => setOnlyLow((value) => !value)}>{onlyLow ? t("stock.showAll") : t("stock.onlyLow")}</Button>
+        </div>
+      )}
 
       {loading ? <DataTableSkeleton label={tc("loading")} /> : shown.length === 0 ? (
         <EmptyState
@@ -146,6 +178,8 @@ export default function ProductsPage() {
       )}
 
       {canEdit && companyId && <ProductImportModal key={importing ?? "closed"} open={importing !== null} mode={importing ?? "sheet"} companyId={companyId} onClose={() => setImporting(null)} onSaved={(result) => void imported(result)} />}
+
+      {stockOf && <StockModal companyId={companyId} product={stockOf} canEdit={canEdit} onClose={() => setStockOf(null)} onSaved={stockSaved} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">

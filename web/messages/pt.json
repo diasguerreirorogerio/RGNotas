@@ -4148,6 +4148,7 @@
     "issueFailed": "Não foi possível emitir a NFC-e.",
     "printFailed": "Não foi possível abrir o cupom.",
     "print": "Imprimir cupom",
+    "stockLeft": "estoque: {quantity}",
     "closing": "Fechamento de caixa",
     "whatsApp": "Enviar pelo WhatsApp",
     "open": "Abrir a nota",
@@ -4173,7 +4174,8 @@
       "code": "Código",
       "ncm": "NCM",
       "unitPrice": "Preço",
-      "actions": "Ações"
+      "actions": "Ações",
+      "stock": "Estoque"
     },
     "empty": {
       "title": "Nenhum produto salvo ainda",
@@ -4204,10 +4206,45 @@
       "productsTitle": "Produtos que serão salvos",
       "updated": "atualiza o já salvo",
       "otherRecipient": "{name}: a nota de {issuer} foi emitida para outro CNPJ. Os itens foram lidos mesmo assim.",
+      "addToStock": "Somar as quantidades compradas ao estoque",
+      "addToStockHint": "A quantidade vem na unidade do fornecedor (ex.: 1 caixa). Confira se é a mesma unidade em que você vende.",
+      "stockAdd": "+{quantity} no estoque",
       "fileError": {
         "unreadable": "{name}: não foi possível ler o arquivo.",
         "not_nfe": "{name}: não é o XML de uma NF-e (modelo 55)."
       }
+    },
+    "stock": {
+      "optional": "opcional",
+      "open": "Estoque de {name}",
+      "button": "Estoque",
+      "title": "Estoque de {name}",
+      "notTracked": "—",
+      "low": "Baixo",
+      "track": "Controlar o estoque deste produto",
+      "trackHint": "Cada NF-e ou NFC-e autorizada (também em contingência) dá baixa nos itens; a nota cancelada ou recusada devolve. O produto é reconhecido pelo código, depois pelo GTIN e depois pela descrição. A venda nunca é bloqueada: o estoque pode ficar negativo.",
+      "quantity": "Quantidade em estoque",
+      "min": "Estoque mínimo",
+      "minHint": "Com esta quantidade ou menos, o produto aparece como estoque baixo.",
+      "note": "Motivo",
+      "notePlaceholder": "Ex.: contagem do fim do mês",
+      "invalid": "Use um número de 0 em diante, com até 4 casas decimais.",
+      "save": "Salvar estoque",
+      "saved": "Estoque de {name} salvo.",
+      "saveFailed": "Não foi possível salvar o estoque.",
+      "history": "Últimas movimentações",
+      "historyEmpty": "Nenhuma movimentação ainda.",
+      "historyFailed": "Não foi possível carregar as movimentações.",
+      "balance": "saldo {balance}",
+      "kind": {
+        "sale": "Venda",
+        "sale_reversal": "Devolvido (nota cancelada ou recusada)",
+        "purchase": "Compra",
+        "adjustment": "Ajuste"
+      },
+      "lowBanner": "{count, plural, =1 {1 produto está} other {# produtos estão}} com estoque baixo.",
+      "onlyLow": "Ver só os de estoque baixo",
+      "showAll": "Ver todos"
     },
     "export": "Exportar planilha",
     "import": {

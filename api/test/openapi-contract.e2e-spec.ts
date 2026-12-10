@@ -830,6 +830,39 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       );
       expect(products.body.data).toHaveLength(1);
       expect(products.body.data[0].unitPrice).toBe(59.9);
+      expect(products.body.data[0].stockQuantity).toBeNull();
+      const stockPath = `${path}/${created.body.data.id}`;
+      const counted = await call(
+        'PUT /companies/{companyId}/service-favorites/{favoriteId}/stock',
+        {
+          path: `${stockPath}/stock`,
+          body: { quantity: 12, min: 3, note: 'Contagem' },
+          status: 200,
+        },
+      );
+      expect(counted.body.data).toMatchObject({
+        stockQuantity: 12,
+        stockMin: 3,
+      });
+      const moves = await call(
+        'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
+        { path: `${stockPath}/stock-movements`, status: 200 },
+      );
+      expect(moves.body.data).toEqual([
+        expect.objectContaining({
+          kind: 'adjustment',
+          quantity: 12,
+          balanceAfter: 12,
+          note: 'Contagem',
+        }),
+      ]);
+      await call(
+        'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
+        {
+          path: `${path}/00000000-0000-4000-8000-000000000000/stock-movements`,
+          status: 404,
+        },
+      );
       const services = await call(
         'GET /companies/{companyId}/service-favorites',
         { path, status: 200 },
@@ -869,9 +902,10 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
       const saved = await call(
         'POST /companies/{companyId}/service-favorites/products/import-xml',
-        { path, attach, status: 200 },
+        { path, attach, fields: { addToStock: 'true' }, status: 200 },
       );
       expect(saved.body.data.dryRun).toBe(false);
+      expect(saved.body.data.rows[0].stockAdd).toBe(10);
     });
 
     it('product catalog spreadsheet: preview, then save', async () => {

@@ -1683,6 +1683,202 @@
         ]
       }
     },
+    "/companies/{companyId}/service-favorites/{favoriteId}/stock": {
+      "put": {
+        "description": "Sets the counted stock of a product: `quantity` on hand (`null` stops tracking it) and `min`, at or below which the product is low on stock. A change of quantity is recorded as an `adjustment` movement. Once tracked, every authorized NF-e or NFC-e (also off-line) takes its items out, matching the product by code, then GTIN, then description; a cancelled or refused note gives them back. The stock may go negative: a sale is never blocked. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "serviceFavorites_adjustStock",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifier (UUID) of the favorite service.",
+            "in": "path",
+            "name": "favoriteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustStock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ServiceFavorite"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Set the counted stock and the low-stock minimum of a product (`quantity: null` stops tracking)",
+        "tags": [
+          "Service favorites"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      }
+    },
+    "/companies/{companyId}/service-favorites/{favoriteId}/stock-movements": {
+      "get": {
+        "description": "The latest 50 stock movements of a product, newest first: `sale`, `sale_reversal` (the note was cancelled or refused), `purchase` (purchase XML) and `adjustment` (count by hand), with the balance after each one. Permission: `nfse.invoices.view` or `nfe.documents.view`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "operationId": "serviceFavorites_stockMovements",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifier (UUID) of the favorite service.",
+            "in": "path",
+            "name": "favoriteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/StockMovement"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "The latest stock movements of a product (sales, cancellations, purchases and counts)",
+        "tags": [
+          "Service favorites"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.view",
+          "nfe.documents.view"
+        ]
+      }
+    },
     "/companies/{companyId}/service-favorites/products/import": {
       "post": {
         "description": "Saves the product catalog of the company from a spreadsheet. Columns (header spelling is flexible, accents and case ignored): `descricao`, `ncm` and `preco` (required); `codigo`, `gtin`, `cest`, `cfop`, `unidade`, `csosn` and `origem` (optional). A product whose description (any case) is already saved is updated; when the file repeats a description, the last row wins. Invalid rows are skipped and listed with their problems. With `dryRun=true` nothing is saved: the answer is the preview. Up to 1,000 rows and 10 MB; the company keeps at most 500 products (`PRODUCT_FAVORITES_LIMIT`). Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
@@ -1821,6 +2017,14 @@
             "multipart/form-data": {
               "schema": {
                 "properties": {
+                  "addToStock": {
+                    "description": "`true` adds the quantity bought (`qCom`, in the supplier unit) to the stock of each product and starts tracking it. Repeated items add up.",
+                    "enum": [
+                      "true",
+                      "false"
+                    ],
+                    "type": "string"
+                  },
                   "dryRun": {
                     "description": "`true` only reads the files and saves nothing.",
                     "enum": [
@@ -11845,6 +12049,36 @@
         ],
         "type": "object"
       },
+      "AdjustStock": {
+        "properties": {
+          "min": {
+            "description": "At or below this quantity the product is low on stock. Left out or `null`: no alert.",
+            "example": 3,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "note": {
+            "description": "Why the quantity changed, kept on the movement.",
+            "example": "Contagem do fim do mês",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Quantity on hand, up to 4 decimals. `null` stops tracking the stock of the product.",
+            "example": 12,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "quantity"
+        ],
+        "type": "object"
+      },
       "ApiError": {
         "properties": {
           "code": {
@@ -19022,6 +19256,10 @@
             ],
             "type": "string"
           },
+          "stockAdd": {
+            "description": "Purchase XML with `addToStock`: quantity this item adds.",
+            "type": "number"
+          },
           "unit": {
             "nullable": true,
             "type": "string"
@@ -20068,6 +20306,16 @@
             "nullable": true,
             "type": "string"
           },
+          "stockMin": {
+            "description": "Product: at or below it the stock is low.",
+            "nullable": true,
+            "type": "number"
+          },
+          "stockQuantity": {
+            "description": "Product: quantity on hand; null = the stock is not tracked. May be negative.",
+            "nullable": true,
+            "type": "number"
+          },
           "tenantId": {
             "format": "uuid",
             "type": "string"
@@ -20101,6 +20349,8 @@
           "unitPrice",
           "csosn",
           "origin",
+          "stockQuantity",
+          "stockMin",
           "createdAt"
         ],
         "type": "object"
@@ -20373,6 +20623,54 @@
         },
         "required": [
           "nextNumber"
+        ],
+        "type": "object"
+      },
+      "StockMovement": {
+        "properties": {
+          "balanceAfter": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "sale",
+              "sale_reversal",
+              "purchase",
+              "adjustment"
+            ],
+            "type": "string"
+          },
+          "nfeDocumentId": {
+            "description": "The NF-e or NFC-e of a sale.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Signed: a sale takes away.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "quantity",
+          "balanceAfter",
+          "nfeDocumentId",
+          "note",
+          "createdAt"
         ],
         "type": "object"
       },

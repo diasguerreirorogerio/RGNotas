@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import { Decimal } from '@/shared/types/money';
 import { MAX_IMPORT_BYTES } from '@/modules/import/domain/import';
 import {
   ImportError,
@@ -37,6 +38,8 @@ export interface ProductImportRow {
   cfop: string | null;
   unit: string | null;
   unitPrice: number | null;
+  /** Purchase XML with `addToStock`: quantity this row adds to the stock. */
+  stockAdd?: number;
   errors: ProductRowError[];
 }
 
@@ -77,12 +80,16 @@ export interface PurchaseImportInput {
   files: Array<{ name: string; bytes: Buffer }>;
   /** Added to the purchase price to make the sale price (percent, 0 keeps it). */
   markupPercent: number;
+  /** Adds the quantity bought to the stock of each product (and starts tracking it). */
+  addToStock?: boolean;
   dryRun: boolean;
 }
 
 type SourceRow = {
   line: number;
   source?: { file: string; item: number };
+  /** Purchase XML with `addToStock`: quantity bought and the note it came from. */
+  stock?: { quantity: number; note: string };
   cells: Partial<Record<ProductColumn, string>>;
 };
 
@@ -139,12 +146,18 @@ export class ProductImportService {
         input.markupPercent,
       );
       files.push(read.file);
-      for (const item of read.items)
+      const note = read.file.number ? `NF-e ${read.file.number}` : name;
+      for (const item of read.items) {
+        const quantity = Number(item.quantity);
         rows.push({
           line: rows.length + 1,
           source: { file: name, item: item.item },
           cells: item.cells,
+          ...(input.addToStock && Number.isFinite(quantity) && quantity > 0
+            ? { stock: { quantity, note } }
+            : {}),
         });
+      }
     }
     if (rows.length === 0)
       throw new BadRequestException({
@@ -171,7 +184,9 @@ export class ProductImportService {
       string,
       { row: ProductImportRow; product: NewServiceFavorite }
     >();
-    for (const { line, source, cells } of sourceRows) {
+    // Quantities bought add up even when the same product comes in many notes.
+    const bought = new Map<string, { quantity: Decimal; notes: Set<string> }>();
+    for (const { line, source, stock, cells } of sourceRows) {
       const read = readProductRow(cells);
       const where = source ? { source } : {};
       if (!read.ok) {
@@ -203,6 +218,16 @@ export class ProductImportService {
         errors: [],
       };
       const key = product.description.toLowerCase();
+      if (stock) {
+        const sum = bought.get(key) ?? {
+          quantity: new Decimal(0),
+          notes: new Set<string>(),
+        };
+        sum.quantity = sum.quantity.plus(stock.quantity);
+        sum.notes.add(stock.note);
+        bought.set(key, sum);
+        row.stockAdd = stock.quantity;
+      }
       const earlier = valid.get(key);
       if (earlier) earlier.row.status = 'duplicate';
       valid.set(key, { row, product });
@@ -248,7 +273,15 @@ export class ProductImportService {
     await this.favorites.saveProducts(
       input.companyId,
       input.tenantId,
-      [...valid.values()].map((entry) => entry.product),
+      [...valid.entries()].map(([key, entry]) => {
+        const sum = bought.get(key);
+        if (!sum) return entry.product;
+        return {
+          ...entry.product,
+          stockAdd: Number(sum.quantity.toFixed(4)),
+          stockNote: `Compra: ${[...sum.notes].join(', ')}`,
+        };
+      }),
     );
     return { ...result, dryRun: false };
   }

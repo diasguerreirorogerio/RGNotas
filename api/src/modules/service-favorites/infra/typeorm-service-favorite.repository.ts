@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
+import { Decimal } from '@/shared/types/money';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
 import type {
   FavoriteKind,
   NewServiceFavorite,
   ServiceFavorite,
+  StockAdjustment,
+  StockMovement,
+  StockMovementKind,
 } from '../domain/service-favorite';
+import { ProductStockMovementOrmEntity } from './product-stock-movement.orm-entity';
 import { ServiceFavoriteOrmEntity } from './service-favorite.orm-entity';
 
 interface Row {
@@ -29,10 +34,27 @@ interface Row {
   unit_price: string | null;
   csosn: string | null;
   origin: number | null;
+  stock_quantity: string | null;
+  stock_min: string | null;
+  created_at: Date;
+}
+
+interface MovementRow {
+  id: string;
+  kind: string;
+  quantity: string;
+  balance_after: string;
+  nfe_document_id: string | null;
+  note: string | null;
   created_at: Date;
 }
 
 const LABEL_MAX = 80;
+
+/** UPDATE ... RETURNING resolves to [rows, affected] in the pg driver. */
+function updatedRows<T>(result: T[] | [T[], number]): T[] {
+  return (Array.isArray(result[0]) ? result[0] : result) as T[];
+}
 
 @Injectable()
 export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteRepository {
@@ -41,6 +63,10 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
   /** Schema-qualified: production connections have no search_path. */
   private table(): string {
     return this.dataSource.getMetadata(ServiceFavoriteOrmEntity).tablePath;
+  }
+
+  private movements(): string {
+    return this.dataSource.getMetadata(ProductStockMovementOrmEntity).tablePath;
   }
 
   list(
@@ -115,6 +141,7 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
             input,
           );
           if (rows[0].inserted) created += 1;
+          if (input.stockAdd) await this.addPurchase(manager, rows[0], input);
         }
         return { created, updated: inputs.length - created };
       }),
@@ -153,6 +180,113 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
     );
   }
 
+  /** A purchase adds to the stock and starts tracking a product that was not tracked. */
+  private async addPurchase(
+    manager: EntityManager,
+    product: Row,
+    input: NewServiceFavorite,
+  ): Promise<void> {
+    const updated = updatedRows(
+      await manager.query<Array<{ stock_quantity: string }>>(
+        `UPDATE ${this.table()} SET stock_quantity = COALESCE(stock_quantity, 0) + $2 WHERE id = $1 RETURNING stock_quantity`,
+        [product.id, input.stockAdd],
+      ),
+    );
+    await this.record(manager, product, 'purchase', input.stockAdd ?? 0, {
+      balance: updated[0].stock_quantity,
+      note: input.stockNote ?? null,
+    });
+  }
+
+  private record(
+    manager: EntityManager,
+    product: Pick<Row, 'id' | 'tenant_id' | 'company_id'>,
+    kind: StockMovementKind,
+    quantity: number | string,
+    extra: { balance: string; note: string | null },
+  ): Promise<unknown> {
+    return manager.query(
+      `INSERT INTO ${this.movements()} (tenant_id, company_id, product_id, kind, quantity, balance_after, note) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        product.tenant_id,
+        product.company_id,
+        product.id,
+        kind,
+        quantity,
+        extra.balance,
+        extra.note?.slice(0, 200) ?? null,
+      ],
+    );
+  }
+
+  adjustStock(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    adjustment: StockAdjustment,
+  ): Promise<ServiceFavorite | null> {
+    return runWithTenant(tenantId, () =>
+      this.dataSource.transaction(async (manager) => {
+        const found = await manager.query<Row[]>(
+          `SELECT * FROM ${this.table()} WHERE id = $1 AND company_id = $2 AND tenant_id = $3 AND kind = 'product' FOR UPDATE`,
+          [id, companyId, tenantId],
+        );
+        if (found.length === 0) return null;
+        const before = found[0];
+        const quantity = adjustment.quantity;
+        const after = updatedRows(
+          await manager.query<Row[]>(
+            `UPDATE ${this.table()} SET stock_quantity = $2, stock_min = $3 WHERE id = $1 RETURNING *`,
+            [id, quantity, quantity === null ? null : adjustment.min],
+          ),
+        )[0];
+        const delta =
+          quantity === null
+            ? new Decimal(0)
+            : new Decimal(quantity).minus(before.stock_quantity ?? 0);
+        // A count that changes the quantity (or starts tracking) leaves a movement.
+        if (
+          quantity !== null &&
+          (!delta.isZero() || before.stock_quantity === null)
+        )
+          await this.record(manager, after, 'adjustment', delta.toFixed(4), {
+            balance: after.stock_quantity ?? '0',
+            note: adjustment.note,
+          });
+        return this.toDomain(after);
+      }),
+    );
+  }
+
+  stockMovements(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    limit: number,
+  ): Promise<StockMovement[] | null> {
+    return runWithTenant(tenantId, async () => {
+      const found = await this.dataSource.manager.query<Array<{ id: string }>>(
+        `SELECT id FROM ${this.table()} WHERE id = $1 AND company_id = $2 AND tenant_id = $3 AND kind = 'product'`,
+        [id, companyId, tenantId],
+      );
+      if (found.length === 0) return null;
+      const rows = await this.dataSource.manager.query<MovementRow[]>(
+        `SELECT id, kind, quantity, balance_after, nfe_document_id, note, created_at FROM ${this.movements()}
+         WHERE product_id = $1 AND tenant_id = $2 ORDER BY created_at DESC, id DESC LIMIT $3`,
+        [id, tenantId, limit],
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        kind: row.kind as StockMovementKind,
+        quantity: Number(row.quantity),
+        balanceAfter: Number(row.balance_after),
+        nfeDocumentId: row.nfe_document_id,
+        note: row.note,
+        createdAt: row.created_at,
+      }));
+    });
+  }
+
   delete(id: string, companyId: string, tenantId: string): Promise<boolean> {
     return runWithTenant(tenantId, async () => {
       const rows = await this.dataSource.manager.query<Array<{ id: string }>>(
@@ -185,6 +319,9 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
       unitPrice: row.unit_price === null ? null : Number(row.unit_price),
       csosn: row.csosn,
       origin: row.origin,
+      stockQuantity:
+        row.stock_quantity === null ? null : Number(row.stock_quantity),
+      stockMin: row.stock_min === null ? null : Number(row.stock_min),
       createdAt: row.created_at,
     };
   }

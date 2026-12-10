@@ -165,3 +165,45 @@ export class CreateServiceFavoriteDto {
   @Max(8)
   origin?: number | null;
 }
+
+export const STOCK_MAX = 99999999999;
+
+/** The counted stock of a product: quantity on hand (null stops tracking) and the low-stock minimum. */
+export class AdjustStockDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 12,
+    description:
+      'Quantity on hand, up to 4 decimals. `null` stops tracking the stock of the product.',
+  })
+  @ValidateIf((o: AdjustStockDto) => o.quantity !== null)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(STOCK_MAX)
+  quantity!: number | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 3,
+    description:
+      'At or below this quantity the product is low on stock. Left out or `null`: no alert.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(STOCK_MAX)
+  min?: number | null;
+
+  @ApiPropertyOptional({
+    maxLength: 200,
+    example: 'Contagem do fim do mês',
+    description: 'Why the quantity changed, kept on the movement.',
+  })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+}

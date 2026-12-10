@@ -1332,6 +1332,26 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     csosn: nullable(str({ enum: ['102', '101', '400', '500'] })),
     origin: nullable(int()),
+    stockQuantity: nullable(
+      num({
+        description:
+          'Product: quantity on hand; null = the stock is not tracked. May be negative.',
+      }),
+    ),
+    stockMin: nullable(
+      num({ description: 'Product: at or below it the stock is low.' }),
+    ),
+    createdAt: dateTime(),
+  }),
+  StockMovement: obj({
+    id: uuid(),
+    kind: str({ enum: ['sale', 'sale_reversal', 'purchase', 'adjustment'] }),
+    quantity: num({ description: 'Signed: a sale takes away.' }),
+    balanceAfter: num(),
+    nfeDocumentId: nullable(
+      uuid({ description: 'The NF-e or NFC-e of a sale.' }),
+    ),
+    note: nullable(str()),
     createdAt: dateTime(),
   }),
   ProductImportRow: obj(
@@ -1356,6 +1376,9 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       cfop: nullable(str()),
       unit: nullable(str()),
       unitPrice: nullable(num()),
+      stockAdd: num({
+        description: 'Purchase XML with `addToStock`: quantity this item adds.',
+      }),
       errors: array(
         obj({
           field: str({
@@ -1376,7 +1399,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
       ),
     },
-    ['source'],
+    ['source', 'stockAdd'],
   ),
   PurchaseFile: obj({
     name: str(),
