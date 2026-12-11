@@ -393,12 +393,7 @@ export interface ReceivableList {
   today: string;
 }
 export const receivables = {
-  list: async (query: { filter?: ReceivableFilter; search?: string; limit?: number; offset?: number } = {}) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
-    const qs = params.toString();
-    return unwrap(await request<Envelope<ReceivableList>>(`/receivables${qs ? `?${qs}` : ""}`));
-  },
+  list: async (params: { filter?: ReceivableFilter; search?: string; limit?: number; offset?: number } = {}) => unwrap(await request<Envelope<ReceivableList>>(`/receivables${query(params)}`)),
   /** "Registrar a receber": no Pix, the customer pays some other way. */
   create: async (invoiceId: string, body: { dueDays?: number; amountCents?: number; remind?: boolean }) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/receivable`, json(body))),
   markPaid: async (id: string, paidAt?: string) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}/paid`, json(paidAt ? { paidAt } : {}))),
