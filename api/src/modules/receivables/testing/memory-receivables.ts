@@ -9,6 +9,9 @@ import {
   type Receivable,
   type ReceivableDocumentType,
   type ReceivablePaidVia,
+  type ReceivableQuery,
+  type ReceivableSummary,
+  type ReminderStage,
 } from '../domain/receivable';
 
 /** In-memory repository for the unit tests. */
@@ -69,6 +72,9 @@ export class MemoryReceivablesRepository extends ReceivablesRepository {
       status: 'open',
       paidAt: null,
       paidVia: null,
+      remind: input.remind ?? false,
+      reminderStage: 0,
+      lastReminderAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -94,6 +100,98 @@ export class MemoryReceivablesRepository extends ReceivablesRepository {
     );
     if (!row) return Promise.resolve(false);
     row.status = 'cancelled';
+    return Promise.resolve(true);
+  }
+  byId(id: string, tenantId: string) {
+    return Promise.resolve(
+      this.rows.find((r) => r.id === id && r.tenantId === tenantId) ?? null,
+    );
+  }
+  private scoped(tenantId: string, environment: ExecutionEnvironment) {
+    return this.rows.filter(
+      (r) => r.tenantId === tenantId && r.environment === environment,
+    );
+  }
+  list(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    query: ReceivableQuery,
+  ) {
+    const term = query.search?.toLowerCase();
+    const rows = this.scoped(tenantId, environment).filter(
+      (r) =>
+        (query.filter === 'all' ||
+          (query.filter === 'overdue'
+            ? r.status === 'open' && r.dueDate < query.today
+            : r.status === query.filter)) &&
+        (!query.companyId || r.companyId === query.companyId) &&
+        (!term ||
+          (r.customerName ?? '').toLowerCase().includes(term) ||
+          (r.documentNumber ?? '').includes(term)),
+    );
+    return Promise.resolve({
+      items: rows.slice(query.offset, query.offset + query.limit),
+      total: rows.length,
+    });
+  }
+  summary(tenantId: string, environment: ExecutionEnvironment, today: string) {
+    const rows = this.scoped(tenantId, environment);
+    const sum = (pick: (r: Receivable) => boolean) => {
+      const hit = rows.filter(pick);
+      return {
+        count: hit.length,
+        cents: hit.reduce((total, r) => total + r.amountCents, 0),
+      };
+    };
+    const soon = new Date(`${today}T12:00:00Z`);
+    soon.setUTCDate(soon.getUTCDate() + 7);
+    const soonDay = soon.toISOString().slice(0, 10);
+    const summary: ReceivableSummary = {
+      open: sum((r) => r.status === 'open'),
+      overdue: sum((r) => r.status === 'open' && r.dueDate < today),
+      dueSoon: sum(
+        (r) => r.status === 'open' && r.dueDate >= today && r.dueDate < soonDay,
+      ),
+      paidThisMonth: sum(
+        (r) =>
+          r.status === 'paid' &&
+          !!r.paidAt &&
+          r.paidAt.toISOString().slice(0, 7) === today.slice(0, 7),
+      ),
+    };
+    return Promise.resolve(summary);
+  }
+  setRemind(id: string, tenantId: string, remind: boolean) {
+    const row = this.rows.find((r) => r.id === id && r.tenantId === tenantId);
+    if (!row) return Promise.resolve(null);
+    row.remind = remind;
+    return Promise.resolve({ ...row });
+  }
+  remindable(tenantId: string, from: string, to: string) {
+    return Promise.resolve(
+      this.rows.filter(
+        (r) =>
+          r.tenantId === tenantId &&
+          r.status === 'open' &&
+          r.remind &&
+          !!r.customerEmail &&
+          r.dueDate >= from &&
+          r.dueDate <= to &&
+          r.reminderStage < 3,
+      ),
+    );
+  }
+  claimReminder(id: string, tenantId: string, stage: ReminderStage) {
+    const row = this.rows.find(
+      (r) =>
+        r.id === id &&
+        r.tenantId === tenantId &&
+        r.status === 'open' &&
+        r.reminderStage < stage,
+    );
+    if (!row) return Promise.resolve(false);
+    row.reminderStage = stage;
+    row.lastReminderAt = new Date();
     return Promise.resolve(true);
   }
 }

@@ -6,8 +6,12 @@ import { PixChargeDialog, parseAmountCents } from "@/components/invoices/pix-cha
 import { ApiError, type PixCharge } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), cancel: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
-vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), pixCharges: { get: mocks.get, create: mocks.create, cancel: mocks.cancel } }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), cancel: vi.fn(), register: vi.fn(), markPaid: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
+vi.mock("@/lib/api", async (original) => ({
+  ...(await original<typeof import("@/lib/api")>()),
+  pixCharges: { get: mocks.get, create: mocks.create, cancel: mocks.cancel },
+  receivables: { create: mocks.register, markPaid: mocks.markPaid },
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 vi.mock("qrcode", () => ({ default: { toDataURL: () => Promise.resolve("data:image/png;base64,QR") } }));
 
@@ -16,7 +20,7 @@ const charge = (over: Partial<PixCharge> = {}): PixCharge => ({
   id: "c1", documentType: "nfe", documentId: "n1", documentNumber: "77", amountCents: 15000, dueDate: "2026-12-13",
   status: "open", paidAt: null, paidVia: null, customerName: "Maria Souza", customerEmail: "maria@example.com",
   pix: { brCode: "00020101021226PIXCODE", qrCodeImage: null, paymentLink: "https://woovi.test/pay/1", expiresAt: null },
-  createdAt: "2026-12-10T15:00:00Z", ...over,
+  remind: false, lastReminderAt: null, createdAt: "2026-12-10T15:00:00Z", ...over,
 });
 const renderDialog = (email: string | null = "maria@example.com") =>
   render(<NextIntlClientProvider locale="en" messages={messages}><PixChargeDialog invoiceId="n1" noteLabel="NF-e 77" totalCents={15000} customerName="Maria Souza" customerEmail={email} open onClose={mocks.close} /></NextIntlClientProvider>);
@@ -82,5 +86,28 @@ describe("Charge by Pix", () => {
     fireEvent.click(await screen.findByRole("button", { name: t.cancel }));
     await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("n1"));
     expect(await screen.findByRole("button", { name: t.create })).toBeTruthy();
+  });
+
+  it("records a receivable without Pix, with e-mail reminders, and marks it received", async () => {
+    mocks.register.mockResolvedValue({ charge: charge({ pix: null, remind: true }), created: true, emailQueued: false });
+    mocks.markPaid.mockResolvedValue({ ...charge({ pix: null, status: "paid", paidVia: "manual", paidAt: "2026-12-10T15:00:00Z" }), companyId: "co", overdue: false });
+    renderDialog();
+    fireEvent.click(await screen.findByLabelText(t.remind));
+    fireEvent.click(screen.getByRole("button", { name: t.registerWithoutPix }));
+    await waitFor(() => expect(mocks.register).toHaveBeenCalledWith("n1", { dueDays: 3, remind: true }));
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(await screen.findByText(t.noPixInfo)).toBeTruthy();
+    expect(screen.getByText(t.remindOn)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.copy })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t.markPaid }));
+    await waitFor(() => expect(mocks.markPaid).toHaveBeenCalledWith("c1"));
+    expect(await screen.findByText(t.paidManualInfo.replace("{date}", "Dec 10, 2026"))).toBeTruthy();
+  });
+
+  it("keeps reminders off when the note has no customer e-mail", async () => {
+    renderDialog(null);
+    const remind = (await screen.findByLabelText(t.remind)) as HTMLInputElement;
+    expect(remind.disabled).toBe(true);
+    expect(screen.getByText(t.remindNeedsEmail)).toBeTruthy();
   });
 });

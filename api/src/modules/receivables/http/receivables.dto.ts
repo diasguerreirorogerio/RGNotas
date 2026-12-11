@@ -1,7 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
+  IsIn,
+  IsISO8601,
+  IsUUID,
   IsInt,
   IsOptional,
   IsString,
@@ -11,6 +15,8 @@ import {
   Min,
 } from 'class-validator';
 import { MAX_DUE_DAYS } from '../application/pix-charge.service';
+import { RECEIVABLE_FILTERS } from '../application/receivables.service';
+import type { ReceivableFilter } from '../domain/receivable';
 
 export class ConnectPixAccountDto {
   @ApiProperty({ description: 'App ID of the Woovi account (API/Plugins).' })
@@ -57,4 +63,70 @@ export class CreatePixChargeDto {
   @IsEmail()
   @MaxLength(254)
   email?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'E-mail the customer a day before, on the due day and 3 days after (needs a customer e-mail).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  remind?: boolean;
+}
+
+/** "Registrar a receber": the same as a Pix charge, without the Pix. */
+export class CreateReceivableDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DUE_DAYS)
+  dueDays?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  amountCents?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  remind?: boolean;
+}
+
+export class ListReceivablesQueryDto {
+  @IsOptional()
+  @IsIn(RECEIVABLE_FILTERS)
+  filter?: ReceivableFilter;
+
+  @IsOptional()
+  @IsUUID()
+  companyId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
+}
+
+export class MarkReceivablePaidDto {
+  /** YYYY-MM-DD or an ISO date-time; now when absent. */
+  @IsOptional()
+  @IsISO8601()
+  paidAt?: string;
+}
+
+export class SetReceivableRemindDto {
+  @IsBoolean()
+  remind!: boolean;
 }

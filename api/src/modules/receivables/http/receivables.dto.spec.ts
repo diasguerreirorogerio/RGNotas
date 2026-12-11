@@ -1,6 +1,13 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { ConnectPixAccountDto, CreatePixChargeDto } from './receivables.dto';
+import {
+  ConnectPixAccountDto,
+  CreatePixChargeDto,
+  CreateReceivableDto,
+  ListReceivablesQueryDto,
+  MarkReceivablePaidDto,
+  SetReceivableRemindDto,
+} from './receivables.dto';
 
 const errors = (cls: new () => object, body: object) =>
   validateSync(plainToInstance(cls, body)).map((e) => e.property);
@@ -33,5 +40,36 @@ describe('receivables DTOs', () => {
   it('needs the App ID', () => {
     expect(errors(ConnectPixAccountDto, {})).toEqual(['appId']);
     expect(errors(ConnectPixAccountDto, { appId: 'x'.repeat(30) })).toEqual([]);
+  });
+
+  it('validates the Contas a receber inputs', () => {
+    expect(errors(CreatePixChargeDto, { remind: 'yes' })).toEqual(['remind']);
+    expect(errors(CreateReceivableDto, { dueDays: 30, remind: true })).toEqual(
+      [],
+    );
+    expect(errors(CreateReceivableDto, { dueDays: 31 })).toEqual(['dueDays']);
+    expect(
+      errors(ListReceivablesQueryDto, {
+        filter: 'overdue',
+        limit: '200',
+        offset: '0',
+        search: 'Maria',
+      }),
+    ).toEqual([]);
+    expect(errors(ListReceivablesQueryDto, { filter: 'late' })).toEqual([
+      'filter',
+    ]);
+    expect(errors(ListReceivablesQueryDto, { limit: '201' })).toEqual([
+      'limit',
+    ]);
+    expect(errors(ListReceivablesQueryDto, { companyId: 'x' })).toEqual([
+      'companyId',
+    ]);
+    expect(errors(MarkReceivablePaidDto, {})).toEqual([]);
+    expect(errors(MarkReceivablePaidDto, { paidAt: '2026-12-09' })).toEqual([]);
+    expect(errors(MarkReceivablePaidDto, { paidAt: 'ontem' })).toEqual([
+      'paidAt',
+    ]);
+    expect(errors(SetReceivableRemindDto, {})).toEqual(['remind']);
   });
 });

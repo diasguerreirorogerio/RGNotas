@@ -1348,3 +1348,61 @@ export function noteChargeEmail(input: {
     fromName: company,
   };
 }
+
+/** Reminder of a note's charge to the customer, on behalf of the company (no product branding). */
+export function receivableReminderEmail(input: {
+  stage: 'before' | 'due' | 'overdue';
+  companyName: string;
+  customerName: string | null;
+  documentLabel: string;
+  amount: string;
+  dueDate: string;
+  /** The Pix copia e cola, while the charge can still be paid. */
+  pixCode: string | null;
+  payUrl: string | null;
+  isTest: boolean;
+}): RenderedEmail {
+  const company = singleLine(input.companyName);
+  const what = `a cobrança da ${input.documentLabel}`;
+  const headline =
+    input.stage === 'before'
+      ? `Lembrete: ${what} vence amanhã`
+      : input.stage === 'due'
+        ? `Lembrete: ${what} vence hoje`
+        : `${what.charAt(0).toUpperCase()}${what.slice(1)} está vencida`;
+  const subject = `${input.isTest ? '[TESTE] ' : ''}${headline} - ${company}`;
+  const blocks: Block[] = [
+    paragraph(invoiceGreeting(input.customerName)),
+    heading(headline),
+    details([
+      ['Referente a', input.documentLabel],
+      ['Valor', input.amount],
+      ['Vencimento', input.dueDate],
+    ]),
+  ];
+  if (input.pixCode) {
+    blocks.push(paragraph('Pix copia e cola:'));
+    blocks.push({
+      html: `<p style="margin:0 0 16px;padding:12px;font-size:12px;line-height:1.5;word-break:break-all;color:#18181b;background:#f4f4f5;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(input.pixCode)}</p>`,
+      text: input.pixCode,
+    });
+    if (input.payUrl) blocks.push(button(input.payUrl, 'Pagar com Pix'));
+  } else if (input.stage === 'overdue') {
+    blocks.push(paragraph(`Para combinar o pagamento, fale com ${company}.`));
+  }
+  if (input.isTest)
+    blocks.push(
+      note(
+        'Cobrança de teste: o código Pix não movimenta dinheiro de verdade.',
+      ),
+    );
+  blocks.push(
+    note(
+      `Se já pagou, desconsidere esta mensagem. Em caso de dúvidas, fale direto com ${company}.`,
+    ),
+  );
+  return {
+    ...emailLayout(subject, blocks, { logo: false }),
+    fromName: company,
+  };
+}

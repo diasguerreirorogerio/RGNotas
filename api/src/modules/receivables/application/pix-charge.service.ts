@@ -41,6 +41,10 @@ export interface CreatePixChargeInput {
   /** E-mail the charge to the customer: `true` uses the note's e-mail, a string sends to it. */
   sendEmail?: boolean;
   email?: string;
+  /** `false`: only record what the note has to receive (no Pix, no Woovi account needed). */
+  pix?: boolean;
+  /** E-mail the customer a day before, on the due day and 3 days after. */
+  remind?: boolean;
 }
 
 export interface PixChargeView {
@@ -61,6 +65,8 @@ export interface PixChargeView {
     paymentLink: string | null;
     expiresAt: string | null;
   } | null;
+  remind: boolean;
+  lastReminderAt: string | null;
   createdAt: string;
 }
 
@@ -119,6 +125,8 @@ export function toPixChargeView(r: Receivable): PixChargeView {
           expiresAt: r.pix.expiresAt?.toISOString() ?? null,
         }
       : null,
+    remind: r.remind,
+    lastReminderAt: r.lastReminderAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
   };
 }
@@ -185,8 +193,16 @@ export class PixChargeService {
         : false;
       return { charge: toPixChargeView(existing), created: false, emailQueued };
     }
-    const client = await this.accounts.clientFor(tenantId, environment);
-    if (!client)
+    const withPix = input.pix !== false;
+    if (!withPix && recipient)
+      throw new BadRequestException({
+        code: 'RECEIVABLE_EMAIL_NEEDS_PIX',
+        message: 'Only a Pix charge can be e-mailed to the customer',
+      });
+    const client = withPix
+      ? await this.accounts.clientFor(tenantId, environment)
+      : null;
+    if (withPix && !client)
       throw new ConflictException({
         code: 'PIX_ACCOUNT_MISSING',
         message:
@@ -214,7 +230,7 @@ export class PixChargeService {
     const correlationID = `${NOTE_CHARGE_PREFIX}${randomUUID()}`;
     const label = `${DOCUMENT_LABEL[doc.type]}${doc.number ? ` ${doc.number}` : ''}`;
     const taxId = (doc.customer.taxId ?? '').replace(/\D/g, '');
-    const charge = await client.createCharge({
+    const charge = await client?.createCharge({
       correlationID,
       valueCents: amountCents,
       comment: `${label} - ${doc.companyName}`.slice(0, 140),
@@ -242,19 +258,24 @@ export class PixChargeService {
         dueDate,
         customerName: doc.customer.name,
         customerEmail: recipient ?? doc.customer.email,
-        pix: {
-          correlationId: correlationID,
-          brCode: charge.brCode,
-          qrCodeImage: charge.qrCodeImage || null,
-          paymentLink: charge.paymentLinkUrl || null,
-          expiresAt: new Date(now.getTime() + expiresIn * 1000),
-        },
+        // Reminders need somewhere to go.
+        remind: input.remind === true && !!(recipient ?? doc.customer.email),
+        pix: charge
+          ? {
+              correlationId: correlationID,
+              brCode: charge.brCode,
+              qrCodeImage: charge.qrCodeImage || null,
+              paymentLink: charge.paymentLinkUrl || null,
+              expiresAt: new Date(now.getTime() + expiresIn * 1000),
+            }
+          : null,
       });
     } catch (error) {
       // Two clicks at once: the other request saved its charge first. Drop ours and use that one.
       const winner = await this.repo.openFor(tenantId, doc.type, doc.id);
       if (!winner) throw error;
-      await client.deleteCharge(correlationID).catch(() => undefined);
+      if (charge)
+        await client?.deleteCharge(correlationID).catch(() => undefined);
       return {
         charge: toPixChargeView(winner),
         created: false,
@@ -307,6 +328,19 @@ export class PixChargeService {
         code: 'PIX_CHARGE_NOT_FOUND',
         message: 'This note has no open charge',
       });
+    await this.close(receivable, 'cancel');
+  }
+
+  /**
+   * Cancels an open receivable, or marks it paid by hand ("recebi em dinheiro"). An open Pix charge
+   * is removed at Woovi first, so the customer cannot pay it afterwards; one already paid there wins.
+   */
+  async close(
+    receivable: Receivable,
+    action: 'cancel' | 'paid',
+    paidAt?: Date,
+  ): Promise<void> {
+    const { tenantId, environment } = receivable;
     if (receivable.pix) {
       const client = await this.accounts.clientFor(tenantId, environment);
       if (client) {
@@ -315,6 +349,8 @@ export class PixChargeService {
           .catch(() => null);
         if (remote?.status === 'COMPLETED') {
           await this.repo.markPaid(receivable.id, tenantId, this.now(), 'pix');
+          // Marking it paid by hand: it is paid, by Pix.
+          if (action === 'paid') return;
           throw new ConflictException({
             code: 'PIX_CHARGE_ALREADY_PAID',
             message: 'The customer already paid this charge',
@@ -331,7 +367,20 @@ export class PixChargeService {
           );
       }
     }
-    await this.repo.cancel(receivable.id, tenantId);
+    const done =
+      action === 'cancel'
+        ? await this.repo.cancel(receivable.id, tenantId)
+        : await this.repo.markPaid(
+            receivable.id,
+            tenantId,
+            paidAt ?? this.now(),
+            'manual',
+          );
+    if (!done)
+      throw new ConflictException({
+        code: 'RECEIVABLE_NOT_OPEN',
+        message: 'This receivable is not open any more',
+      });
   }
 
   /** `POST /webhooks/woovi-pix/:accountId`: Woovi says a charge was paid. */

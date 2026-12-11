@@ -21,6 +21,7 @@ import { previousMonth } from '@/modules/invoice/application/package/package-mon
 import { brtMonthWindow } from '@/modules/lifecycle-emails/brt-time';
 import { ImportOrmEntity } from '@/modules/import/infra/import.orm-entity';
 import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
+import { InvoiceReceivableOrmEntity } from '@/modules/receivables/infra/invoice-receivable.orm-entity';
 
 export type TenantWork =
   | 'invoice-recovery'
@@ -38,6 +39,7 @@ export type TenantWork =
   | 'nonpayment'
   | 'billing-reconciliation'
   | 'accountant-package'
+  | 'receivable-reminders'
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
@@ -112,6 +114,14 @@ export class TenantWorkDiscovery {
           .where(
             "work.status = 'active' AND work.deleted_at IS NULL AND work.valid_until <= :now",
             { now },
+          );
+      } else if (kind === 'receivable-reminders') {
+        // Open receivables that asked for reminders, due from 30 days ago to tomorrow.
+        query = this.database
+          .getRepository(InvoiceReceivableOrmEntity)
+          .createQueryBuilder('work')
+          .where(
+            "work.status = 'open' AND work.remind = true AND work.customer_email IS NOT NULL AND work.reminder_stage < 3 AND work.due_date BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date - 30 AND (now() AT TIME ZONE 'America/Sao_Paulo')::date + 1",
           );
       } else if (kind === 'accountant-package') {
         query = this.database
