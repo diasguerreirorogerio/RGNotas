@@ -902,6 +902,7 @@
     "signInWithGoogle": "Sign in with Google",
     "signUpWithGitHub": "Sign up with GitHub",
     "signInWithGitHub": "Sign in with GitHub",
+    "signInWithPasskey": "Sign in with a passkey",
     "namePlaceholder": "Ana Ribeiro",
     "emailPlaceholder": "your@email.com",
     "passwordPlaceholder": "Min. 6 characters",
@@ -915,6 +916,7 @@
     "errors": {
       "somethingWentWrong": "Something went wrong",
       "invalidCredentials": "Invalid or expired code. Check the code or request a new one.",
+      "passkeyInvalid": "Could not sign in with this passkey. Try again or use the e-mail code.",
       "emailTaken": "This email is already registered. Try signing in instead.",
       "tooManyAttempts": "Too many attempts. Please wait a moment and try again.",
       "serviceUnavailable": "Service is temporarily unavailable. Please try again.",
@@ -979,6 +981,7 @@
     "methodEmail": "e-mail code",
     "methodGoogle": "Google",
     "methodGithub": "GitHub",
+    "methodPasskey": "Passkey",
     "revoke": "End",
     "revokeLabel": "End the session on {device}",
     "revokeOthers": "Sign out of all other devices",
@@ -986,6 +989,30 @@
     "revokedOthers": "{count, plural, =0 {No other session open.} =1 {1 session ended.} other {# sessions ended.}}",
     "loadError": "Could not load the sessions.",
     "error": "Could not end the session."
+  },
+  "Passkeys": {
+    "title": "Passkeys",
+    "description": "Sign in with the fingerprint, face or PIN of your phone or computer, without waiting for the e-mail code.",
+    "unsupported": "This browser does not support passkeys.",
+    "empty": "No passkeys yet.",
+    "synced": "Synced",
+    "createdAt": "Created {date}",
+    "lastUsed": "last used {date}",
+    "neverUsed": "not used yet",
+    "nameLabel": "Passkey name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "rename": "Rename",
+    "remove": "Remove",
+    "removeConfirm": "Remove this passkey?",
+    "add": "Add a passkey",
+    "limitReached": "You reached the limit of 10 passkeys. Remove one to add another.",
+    "addedToast": "Passkey added.",
+    "renamedToast": "Name updated.",
+    "removedToast": "Passkey removed.",
+    "errors": {
+      "generic": "Could not finish. Try again."
+    }
   },
   "TwoFactor": {
     "title": "Two-step verification",
@@ -2345,6 +2372,13 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "passkey_challenge_expired": "The time to confirm the passkey ran out. Try again.",
+    "passkey_invalid": "Passkey not recognized. Try again.",
+    "passkey_limit": "You reached the limit of 10 passkeys.",
+    "passkey_already_registered": "This passkey is already registered.",
+    "passkey_name_invalid": "Use a name of 1 to 60 characters.",
+    "passkey_not_found": "Passkey not found.",
+    "passkey_session_required": "Sign in to your own account to manage passkeys.",
     "pix_webhook_invalid": "Payment notice refused: the token does not match.",
     "pix_account_missing": "Connect the company's Woovi account in Settings before charging.",
     "pix_account_not_found": "No Woovi account is connected.",

@@ -1,3 +1,4 @@
+import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
 import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
@@ -186,6 +187,19 @@ export const auth = {
   /** First-time setup during sign-in (an admin who has no authenticator yet). */
   twoFactorChallengeSetup: async () => (await request<Envelope<TwoFactorSetup>>("/auth/two-factor/challenge/setup", { method: "POST" })).data,
   twoFactorChallengeVerify: async (code: string) => (await request<Envelope<TwoFactorVerified>>("/auth/two-factor/challenge/verify", json({ code }))).data,
+  /** "Entrar com passkey": the options for the browser, then its signed answer. */
+  passkeyLoginOptions: async () => (await request<Envelope<{ challengeId: string; options: PublicKeyCredentialRequestOptionsJSON }>>("/auth/passkeys/login/options", { method: "POST" })).data,
+  passkeyLogin: async (challengeId: string, response: AuthenticationResponseJSON, next?: string) => (await request<Envelope<PasskeyLoginResult | TwoFactorPending>>("/auth/passkeys/login", json({ challengeId, response, ...(next ? { next } : {}) }))).data,
+};
+export interface PasskeyLoginResult extends MagicLinkVerified { next: string | null }
+/** A passkey of the signed-in person (Settings → Passkeys). */
+export interface Passkey { id: string; name: string; synced: boolean; createdAt: string; lastUsedAt: string | null }
+export const passkeys = {
+  list: async () => unwrap(await request<Envelope<Passkey[]>>("/auth/passkeys")),
+  registerOptions: async () => unwrap(await request<Envelope<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>>("/auth/passkeys/register/options", { method: "POST" })),
+  register: async (challengeId: string, response: RegistrationResponseJSON, name?: string) => unwrap(await request<Envelope<Passkey>>("/auth/passkeys/register", json({ challengeId, response, ...(name ? { name } : {}) }))),
+  rename: async (id: string, name: string) => unwrap(await request<Envelope<Passkey>>(`/auth/passkeys/${idPath(id)}`, json({ name }, "PATCH"))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/auth/passkeys/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** A browser where the person is signed in (Settings → Sessões e dispositivos). */
 export interface SessionDevice { id: string; browser: string | null; os: string | null; mobile: boolean; loginMethod: string | null; ipPrefix: string | null; createdAt: string; lastSeenAt: string; expiresAt: string; current: boolean }

@@ -902,6 +902,7 @@
     "signInWithGoogle": "Entrar com Google",
     "signUpWithGitHub": "Cadastrar com GitHub",
     "signInWithGitHub": "Entrar com GitHub",
+    "signInWithPasskey": "Entrar com passkey",
     "namePlaceholder": "Ana Ribeiro",
     "emailPlaceholder": "seu@email.com",
     "passwordPlaceholder": "Mínimo de 6 caracteres",
@@ -915,6 +916,7 @@
     "errors": {
       "somethingWentWrong": "Algo deu errado",
       "invalidCredentials": "Código inválido ou expirado. Confira o código ou solicite outro.",
+      "passkeyInvalid": "Não foi possível entrar com essa passkey. Tente de novo ou entre com o código por e-mail.",
       "emailTaken": "Este e-mail já está cadastrado. Tente fazer login.",
       "tooManyAttempts": "Muitas tentativas. Aguarde um momento e tente novamente.",
       "serviceUnavailable": "Serviço temporariamente indisponível. Por favor, tente novamente.",
@@ -979,6 +981,7 @@
     "methodEmail": "código por e-mail",
     "methodGoogle": "Google",
     "methodGithub": "GitHub",
+    "methodPasskey": "Passkey",
     "revoke": "Encerrar",
     "revokeLabel": "Encerrar a sessão em {device}",
     "revokeOthers": "Sair de todos os outros dispositivos",
@@ -986,6 +989,30 @@
     "revokedOthers": "{count, plural, =0 {Nenhuma outra sessão aberta.} =1 {1 sessão encerrada.} other {# sessões encerradas.}}",
     "loadError": "Não foi possível carregar as sessões.",
     "error": "Não foi possível encerrar a sessão."
+  },
+  "Passkeys": {
+    "title": "Passkeys",
+    "description": "Entre com a digital, o rosto ou o PIN do celular ou do computador, sem esperar o código por e-mail.",
+    "unsupported": "Este navegador não aceita passkeys.",
+    "empty": "Nenhuma passkey cadastrada.",
+    "synced": "Sincronizada",
+    "createdAt": "Criada em {date}",
+    "lastUsed": "último uso em {date}",
+    "neverUsed": "ainda não usada",
+    "nameLabel": "Nome da passkey",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "rename": "Renomear",
+    "remove": "Remover",
+    "removeConfirm": "Remover esta passkey?",
+    "add": "Adicionar passkey",
+    "limitReached": "Limite de 10 passkeys atingido. Remova uma para adicionar outra.",
+    "addedToast": "Passkey adicionada.",
+    "renamedToast": "Nome atualizado.",
+    "removedToast": "Passkey removida.",
+    "errors": {
+      "generic": "Não foi possível concluir. Tente de novo."
+    }
   },
   "TwoFactor": {
     "title": "Verificação em duas etapas",
@@ -2345,6 +2372,13 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "passkey_challenge_expired": "O tempo para confirmar a passkey acabou. Tente de novo.",
+    "passkey_invalid": "Passkey não reconhecida. Tente de novo.",
+    "passkey_limit": "Limite de 10 passkeys atingido.",
+    "passkey_already_registered": "Esta passkey já está cadastrada.",
+    "passkey_name_invalid": "Use um nome de 1 a 60 caracteres.",
+    "passkey_not_found": "Passkey não encontrada.",
+    "passkey_session_required": "Entre na sua própria conta para gerenciar passkeys.",
     "pix_webhook_invalid": "Aviso de pagamento recusado: o token não confere.",
     "pix_account_missing": "Conecte a conta Woovi da empresa em Configurações antes de cobrar.",
     "pix_account_not_found": "Nenhuma conta Woovi está conectada.",

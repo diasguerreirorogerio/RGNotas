@@ -76,7 +76,7 @@ Copy [.env.example](.env.example) to `.env` for development outside Docker. The 
 | Group | Variables |
 | --- | --- |
 | Runtime | `NODE_ENV`, `PORT`, `WORKER_PORT`, `API_PREFIX`, `CORS_ORIGINS`, `PUBLIC_API_URL`, `DASHBOARD_URL`, `APP_URL` |
-| Deployment mode | `DEPLOYMENT_MODE` (`cloud` or `self_hosted`), `PLATFORM_ADMIN_EMAILS`, `AUTH_ADMIN_TWO_FACTOR_REQUIRED`, `OPS_ALERT_EMAILS` |
+| Deployment mode | `DEPLOYMENT_MODE` (`cloud` or `self_hosted`), `PLATFORM_ADMIN_EMAILS`, `AUTH_ADMIN_TWO_FACTOR_REQUIRED`, `AUTH_PASSKEY_RP_ID` and `AUTH_PASSKEY_ORIGINS` (optional; default from `APP_URL`), `OPS_ALERT_EMAILS` |
 | Database | `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `DB_SCHEMA`, `DB_POOL_*`, `E2E_DATABASE_URL` |
 | Database TLS | `DB_SSL`, `DB_SSL_CA`, `DB_SSL_REJECT_UNAUTHORIZED` |
 | Redis | `REDIS_URL`, `REDIS_KEY_PREFIX` |

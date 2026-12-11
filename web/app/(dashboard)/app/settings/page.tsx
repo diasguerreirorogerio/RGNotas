@@ -11,6 +11,7 @@ import { NameForm } from "@/components/profile/name-form";
 import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
 import { TwoFactorCard } from "@/components/settings/two-factor-card";
 import { SessionsCard } from "@/components/settings/sessions-card";
+import { PasskeysCard } from "@/components/settings/passkeys-card";
 import { PixAccountCard } from "@/components/settings/pix-account-card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -91,6 +92,8 @@ export default function SettingsPage() {
       </section>
 
       <TwoFactorCard />
+
+      <PasskeysCard />
 
       <SessionsCard />
 

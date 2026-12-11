@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useApiErrorText } from "@/lib/use-api-error";
 
-const METHOD_KEYS: Record<string, string> = { "magic-link": "methodEmail", "oauth-google": "methodGoogle", "oauth-github": "methodGithub" };
+const METHOD_KEYS: Record<string, string> = { "magic-link": "methodEmail", "oauth-google": "methodGoogle", "oauth-github": "methodGithub", passkey: "methodPasskey" };
 
 function when(value: string, locale: string): string {
   return new Date(value).toLocaleString(locale === "pt" ? "pt-BR" : "en-US", { dateStyle: "short", timeStyle: "short" });

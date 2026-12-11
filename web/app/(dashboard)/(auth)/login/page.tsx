@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { trackMeta } from "@/components/MetaPixel";
 import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { usePasskeySupport } from "@/lib/passkey-support";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -69,7 +70,8 @@ function LoginPageContent() {
   // Where to go after login (e.g. back to the AI-agent consent screen).
   const afterLogin = safeNextPath(searchParams.get("next")) ?? "/app";
 
-  const { verifyCode, verifyTwoFactor, refreshSession, isAuthenticated } = useAuth();
+  const { verifyCode, verifyTwoFactor, signInWithPasskey, refreshSession, isAuthenticated } = useAuth();
+  const passkeySupported = usePasskeySupport();
   // The second step decides where to go (the recovery codes must be seen first).
   const [twoFactor, setTwoFactor] = useState<{ setupRequired: boolean } | null>(null);
   const holdRedirect = useRef(false);
@@ -152,6 +154,25 @@ function LoginPageContent() {
       router.replace(afterLogin);
     } catch (cause) { showError(cause); }
     finally { busy.current = false; setLoading(false); }
+  };
+  const handlePasskey = async () => {
+    if (busy.current) return;
+    busy.current = true; setError(""); setLoading(true);
+    try {
+      const result = await signInWithPasskey(afterLogin === "/app" ? undefined : afterLogin);
+      if ("twoFactorRequired" in result && result.twoFactorRequired) {
+        holdRedirect.current = true;
+        setTwoFactor({ setupRequired: result.setupRequired }); setStep("twoFactor");
+        return;
+      }
+      if (posthogConfigured) posthog.capture("authentication_completed", { method: "passkey", mode });
+      router.replace(safeNextPath("next" in result ? result.next : null) ?? afterLogin);
+    } catch (cause) {
+      // The person closed the browser prompt or has no passkey here: nothing to explain.
+      if (cause instanceof Error && (cause.name === "NotAllowedError" || cause.name === "AbortError")) return;
+      if (cause instanceof ApiError && cause.status === 401) setError(t("errors.passkeyInvalid"));
+      else showError(cause);
+    } finally { busy.current = false; setLoading(false); }
   };
   const handleTwoFactor = (candidate: string) =>
     verifyTwoFactor(candidate, (isNewUser) => {
@@ -296,6 +317,15 @@ function LoginPageContent() {
                         </svg>
                         {mode === "signup" ? t("signUpWithGitHub") : t("signInWithGitHub")}
                       </button>
+
+                      {passkeySupported && mode === "login" && (
+                        <button type="button" disabled={loading} onClick={() => void handlePasskey()} className={cn(socialBtn, loading && "opacity-60")}>
+                          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <circle cx="9" cy="8" r="4" /><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9" /><circle cx="17.5" cy="14.5" r="2.5" /><path d="M17.5 17v4m0-2h1.5" />
+                          </svg>
+                          {t("signInWithPasskey")}
+                        </button>
+                      )}
                     </div>
 
                     {/* Divider */}
