@@ -19,25 +19,29 @@ export class MemoryReceivablesRepository extends ReceivablesRepository {
   accounts: PixAccount[] = [];
   rows: Receivable[] = [];
 
+  /** A copy, as a database read would return. */
   pixAccount(tenantId: string, environment: ExecutionEnvironment) {
-    return Promise.resolve(
-      this.accounts.find(
-        (a) => a.tenantId === tenantId && a.environment === environment,
-      ) ?? null,
+    const found = this.accounts.find(
+      (a) => a.tenantId === tenantId && a.environment === environment,
     );
+    return Promise.resolve(found ? { ...found } : null);
   }
   pixAccountById(id: string) {
-    return Promise.resolve(this.accounts.find((a) => a.id === id) ?? null);
+    const found = this.accounts.find((a) => a.id === id);
+    return Promise.resolve(found ? { ...found } : null);
   }
-  async savePixAccount(input: Omit<PixAccount, 'id' | 'updatedAt'>) {
-    const found = await this.pixAccount(input.tenantId, input.environment);
+  savePixAccount(input: Omit<PixAccount, 'id' | 'updatedAt'>) {
+    const found = this.accounts.find(
+      (a) =>
+        a.tenantId === input.tenantId && a.environment === input.environment,
+    );
     if (found) {
       Object.assign(found, input, { updatedAt: new Date() });
-      return { ...found };
+      return Promise.resolve({ ...found });
     }
     const account = { ...input, id: randomUUID(), updatedAt: new Date() };
     this.accounts.push(account);
-    return { ...account };
+    return Promise.resolve({ ...account });
   }
   deletePixAccount(tenantId: string, environment: ExecutionEnvironment) {
     this.accounts = this.accounts.filter(

@@ -188,6 +188,18 @@ describe('EfiPixClient', () => {
     ).toBeNull();
   });
 
+  it('removes the key webhook, and a missing one is fine', async () => {
+    const { calls, transport } = fake((request) =>
+      request.method === 'DELETE'
+        ? ok({ nome: 'webhook_nao_encontrado' }, 404)
+        : ok({}),
+    );
+    await new EfiPixClient(credentials, transport).deleteWebhook('a@b.com');
+    expect(calls.find((c) => c.method === 'DELETE')!.url).toBe(
+      'https://pix-h.api.efipay.com.br/v2/webhook/a%40b.com',
+    );
+  });
+
   it('turns Efí errors into 400 with its message, and outages into 502, never with credentials', async () => {
     const { transport } = fake((request) =>
       request.method === 'PUT'

@@ -20,7 +20,10 @@ import {
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { data } from '@/shared/http/response';
 import { PixAccountService } from '../application/pix-account.service';
-import { ConnectPixAccountDto } from './receivables.dto';
+import {
+  ConnectEfiPixAccountDto,
+  ConnectPixAccountDto,
+} from './receivables.dto';
 
 type SessionRequest = RequestWithAuthContext & {
   authMode?: string;
@@ -37,7 +40,7 @@ function assertOwnSession(req: SessionRequest): void {
     });
 }
 
-/** Settings → Recebimento por Pix (Woovi). */
+/** Settings → Recebimento por Pix (Woovi or Efí). */
 @Controller('pix-account')
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiExcludeController()
@@ -66,6 +69,25 @@ export class PixAccountController {
         auth.activeTenantId,
         executionEnvironment(auth),
         dto.appId,
+      ),
+    );
+  }
+
+  @Put('efi')
+  @RequirePermission('settings.manage')
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async connectEfi(
+    @Req() req: SessionRequest,
+    @Body() dto: ConnectEfiPixAccountDto,
+  ) {
+    assertOwnSession(req);
+    const auth = req.authContext!;
+    return data(
+      await this.accounts.connectEfi(
+        auth.activeTenantId,
+        executionEnvironment(auth),
+        dto,
       ),
     );
   }

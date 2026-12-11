@@ -415,10 +415,14 @@ export const receivables = {
   cancel: async (id: string) => { await request<Envelope<null>>(`/receivables/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
-export interface PixAccount { connected: boolean; environment: FiscalEnvironment; webhookReady: boolean; appIdHint: string | null; updatedAt: string | null }
+export type PixProvider = "woovi" | "efi";
+export interface PixAccount { connected: boolean; environment: FiscalEnvironment; provider?: PixProvider | null; webhookReady: boolean; appIdHint: string | null; pixKey?: string | null; updatedAt: string | null }
+/** The Efí application's credentials; the certificate is the .p12 in base64. */
+export interface EfiPixAccountInput { clientId: string; clientSecret: string; certificate: string; pixKey: string }
 export const pixAccount = {
   get: async () => unwrap(await request<Envelope<PixAccount>>("/pix-account")),
   connect: async (appId: string) => unwrap(await request<Envelope<PixAccount>>("/pix-account", json({ appId }, "PUT"))),
+  connectEfi: async (input: EfiPixAccountInput) => unwrap(await request<Envelope<PixAccount>>("/pix-account/efi", json(input, "PUT"))),
   disconnect: async () => { await request<void>("/pix-account", { method: "DELETE" }); },
 };
 interface BillingWire { payment_methods?: Record<PaymentMethod, boolean> & { pix_monthly?: boolean }; plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean; complimentary?: boolean; complimentary_until?: string | null }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }

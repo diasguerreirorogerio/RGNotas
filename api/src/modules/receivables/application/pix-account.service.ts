@@ -10,10 +10,21 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '@/infra/config/configuration.types';
+import {
+  EfiPixClient,
+  assertEfiCertificate,
+  type EfiCredentials,
+} from '@/infra/external/efi/efi-pix.client';
 import { WooviClient } from '@/infra/external/woovi/woovi.client';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
+import { normalizePixKey } from '@/modules/billing/domain/pix-br-code';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import { ReceivablesRepository, type PixAccount } from '../domain/receivable';
+import {
+  ReceivablesRepository,
+  type PixAccount,
+  type PixProvider,
+} from '../domain/receivable';
+import { efiGateway, wooviGateway, type PixGateway } from './pix-gateway';
 
 /** Woovi's two worlds: a sandbox App ID only works on the sandbox API. */
 export const WOOVI_API_URLS: Record<ExecutionEnvironment, string> = {
@@ -42,13 +53,41 @@ export const defaultWooviClientFactory: WooviClientFactory = (
     apiUrl: WOOVI_API_URLS[environment],
   });
 
+/** Test → Efí homologação; live → the real Efí API. */
+export type EfiClientFactory = (credentials: EfiCredentials) => EfiPixClient;
+
+export const EFI_ACCOUNT_CLIENT_FACTORY = Symbol('EFI_ACCOUNT_CLIENT_FACTORY');
+
+export const defaultEfiClientFactory: EfiClientFactory = (credentials) =>
+  new EfiPixClient(credentials);
+
+/** What the company pastes from its Efí account (API → Aplicações). */
+export interface EfiAccountInput {
+  clientId: string;
+  clientSecret: string;
+  /** The application's .p12, in base64 (a `data:` prefix is accepted). */
+  certificate: string;
+  pixKey: string;
+}
+
+/** Stored encrypted, as JSON, for an Efí account. */
+interface EfiSecrets {
+  clientId: string;
+  clientSecret: string;
+  certificate: string;
+  pixKey: string;
+}
+
 export interface PixAccountView {
   connected: boolean;
   environment: ExecutionEnvironment;
-  /** The webhook that marks charges as paid is registered in the Woovi account. */
+  provider: PixProvider | null;
+  /** The webhook that marks charges as paid is registered in the provider's account. */
   webhookReady: boolean;
-  /** The App ID's last 4 characters, to tell accounts apart. */
+  /** The last 4 characters of the App ID (Woovi) or the client id (Efí), to tell accounts apart. */
   appIdHint: string | null;
+  /** Efí: the Pix key the charges are made to. */
+  pixKey: string | null;
   updatedAt: string | null;
 }
 
@@ -70,8 +109,8 @@ function appIdError(error: unknown): unknown {
 }
 
 /**
- * Settings → Recebimento por Pix: the company's own Woovi account. Charges go straight to it; the
- * App ID is kept encrypted, and a webhook with a fresh token tells us when a charge is paid.
+ * Settings → Recebimento por Pix: the company's own Woovi or Efí account. Charges go straight to it;
+ * credentials are kept encrypted, and a webhook with a fresh token tells us when a charge is paid.
  */
 @Injectable()
 export class PixAccountService {
@@ -84,6 +123,9 @@ export class PixAccountService {
     @Optional()
     @Inject(WOOVI_CLIENT_FACTORY)
     private readonly clientFactory?: WooviClientFactory,
+    @Optional()
+    @Inject(EFI_ACCOUNT_CLIENT_FACTORY)
+    private readonly efiFactory: EfiClientFactory = defaultEfiClientFactory,
   ) {}
 
   private factory(): WooviClientFactory {
@@ -112,7 +154,7 @@ export class PixAccountService {
         code: 'WOOVI_APP_ID_INVALID',
         message: 'Paste the whole App ID from Woovi (API/Plugins → App ID)',
       });
-    const base = this.baseUrl();
+    const base = this.baseUrl('woovi-pix');
     const client = this.factory()(appId, environment);
     const previous = await this.repo.pixAccount(tenantId, environment);
     // The account id is part of the webhook URL, so the row is saved before the webhook exists.
@@ -125,6 +167,7 @@ export class PixAccountService {
     const saved = await this.repo.savePixAccount({
       tenantId,
       environment,
+      provider: 'woovi',
       appIdEncrypted: this.cipher.encrypt(appId),
       webhookTokenHash: hashToken(token),
       webhookReady: false,
@@ -153,14 +196,78 @@ export class PixAccountService {
       ? await this.repo.savePixAccount({
           tenantId,
           environment,
+          provider: 'woovi',
           appIdEncrypted: saved.appIdEncrypted,
           webhookTokenHash: saved.webhookTokenHash,
           webhookReady: true,
         })
       : saved;
-    // Another Woovi account was connected before: its webhook would keep calling with an old token.
-    if (previous && this.hintOf(previous, Infinity) !== appId)
-      await this.dropWebhook(previous, url);
+    // Another account was connected before: its webhook would keep calling with an old token.
+    if (
+      previous &&
+      (previous.provider !== 'woovi' ||
+        this.hintOf(previous, Infinity) !== appId)
+    )
+      await this.dropWebhook(previous);
+    return this.toView(account, environment);
+  }
+
+  /**
+   * Validates the Efí credentials (certificate and token), saves them encrypted and points the Pix
+   * key's notifications to us, with a fresh secret token in the URL (Efí skips mTLS towards us).
+   */
+  async connectEfi(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    input: EfiAccountInput,
+  ): Promise<PixAccountView> {
+    const secrets = this.cleanEfi(input);
+    const base = this.baseUrl('efi-pix-account');
+    const client = this.efiClient(secrets, environment);
+    await client.accessToken();
+    const previous = await this.repo.pixAccount(tenantId, environment);
+    const token = randomBytes(36).toString('base64url');
+    const saved = await this.repo.savePixAccount({
+      tenantId,
+      environment,
+      provider: 'efi',
+      appIdEncrypted: this.cipher.encrypt(JSON.stringify(secrets)),
+      webhookTokenHash: hashToken(token),
+      webhookReady: false,
+    });
+    let ready = false;
+    try {
+      // Efí appends "/pix" to the URL: the query string keeps it out of the path.
+      await client.setWebhook(
+        secrets.pixKey,
+        `${base}/${saved.id}/${token}?ignorar=`,
+      );
+      ready = true;
+    } catch (error) {
+      this.logger.warn({
+        event: 'pix_account_webhook_failed',
+        tenantId,
+        environment,
+        provider: 'efi',
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+    }
+    const account = ready
+      ? await this.repo.savePixAccount({
+          tenantId,
+          environment,
+          provider: 'efi',
+          appIdEncrypted: saved.appIdEncrypted,
+          webhookTokenHash: saved.webhookTokenHash,
+          webhookReady: true,
+        })
+      : saved;
+    if (
+      previous &&
+      (previous.provider !== 'efi' ||
+        this.efiSecretsOf(previous)?.pixKey !== secrets.pixKey)
+    )
+      await this.dropWebhook(previous);
     return this.toView(account, environment);
   }
 
@@ -172,30 +279,109 @@ export class PixAccountService {
     if (!account)
       throw new NotFoundException({
         code: 'PIX_ACCOUNT_NOT_FOUND',
-        message: 'No Woovi account is connected',
+        message: 'No Pix account is connected',
       });
-    const base = this.optionalBaseUrl();
-    if (base) await this.dropWebhook(account, `${base}/${account.id}`);
+    await this.dropWebhook(account);
     await this.repo.deletePixAccount(tenantId, environment);
   }
 
-  /** The Woovi client of the company's account, or null when none is connected. */
+  /** The charge API of the company's account (Woovi or Efí), or null when none is connected. */
   async clientFor(
     tenantId: string,
     environment: ExecutionEnvironment,
-  ): Promise<WooviClient | null> {
+  ): Promise<PixGateway | null> {
     const account = await this.repo.pixAccount(tenantId, environment);
     return account ? this.clientOf(account) : null;
   }
 
-  clientOf(account: PixAccount): WooviClient {
-    return this.factory()(this.appIdOf(account), account.environment);
+  clientOf(account: PixAccount): PixGateway {
+    if (account.provider === 'efi') {
+      const secrets = this.efiSecretsOf(account);
+      if (!secrets)
+        throw new BadRequestException({
+          code: 'PIX_ACCOUNT_UNREADABLE',
+          message: 'Connect the Efí account again in Settings',
+        });
+      return efiGateway(
+        this.efiClient(secrets, account.environment),
+        secrets.pixKey,
+      );
+    }
+    return wooviGateway(
+      this.factory()(this.appIdOf(account), account.environment),
+    );
   }
 
-  /** The App ID's last `size` characters, or null when it cannot be decrypted. */
+  private efiClient(
+    secrets: EfiSecrets,
+    environment: ExecutionEnvironment,
+  ): EfiPixClient {
+    return this.efiFactory({
+      sandbox: environment === 'test',
+      clientId: secrets.clientId,
+      clientSecret: secrets.clientSecret,
+      certificate: Buffer.from(secrets.certificate, 'base64'),
+    });
+  }
+
+  private cleanEfi(input: EfiAccountInput): EfiSecrets {
+    const clientId = input.clientId.trim();
+    const clientSecret = input.clientSecret.trim();
+    if (!clientId || !clientSecret || /\s/.test(clientId + clientSecret))
+      throw new BadRequestException({
+        code: 'EFI_CREDENTIALS_INVALID',
+        message:
+          'Paste the Client ID and the Client Secret of the Efí application',
+      });
+    const key = normalizePixKey(input.pixKey);
+    if (!key)
+      throw new BadRequestException({
+        code: 'PIX_KEY_INVALID',
+        message: 'Use a CPF, CNPJ, e-mail, phone (+55...) or random Pix key',
+      });
+    const certificate = input.certificate
+      .replace(/^data:[^,]*,/, '')
+      .replace(/\s/g, '');
+    const der = Buffer.from(certificate, 'base64');
+    if (!der.length)
+      throw new BadRequestException({
+        code: 'EFI_CERTIFICATE_INVALID',
+        message: 'Send the .p12 certificate of the Efí application',
+      });
+    assertEfiCertificate(der);
+    return {
+      clientId,
+      clientSecret,
+      certificate: der.toString('base64'),
+      pixKey: key.key,
+    };
+  }
+
+  private efiSecretsOf(account: PixAccount): EfiSecrets | null {
+    if (account.provider !== 'efi') return null;
+    try {
+      const parsed = JSON.parse(
+        this.cipher.decrypt(account.appIdEncrypted),
+      ) as Partial<EfiSecrets>;
+      return parsed.clientId &&
+        parsed.clientSecret &&
+        parsed.certificate &&
+        parsed.pixKey
+        ? (parsed as EfiSecrets)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The App ID's (or Efí client id's) last `size` characters, or null when unreadable. */
   private hintOf(account: PixAccount, size: number): string | null {
     try {
-      const appId = this.appIdOf(account);
+      const appId =
+        account.provider === 'efi'
+          ? (this.efiSecretsOf(account)?.clientId ?? null)
+          : this.appIdOf(account);
+      if (appId === null) return null;
       return Number.isFinite(size) ? appId.slice(-size) : appId;
     } catch {
       return null;
@@ -207,9 +393,23 @@ export class PixAccountService {
   }
 
   /** Best effort: the account is being replaced or removed either way. */
-  private async dropWebhook(account: PixAccount, url: string): Promise<void> {
+  private async dropWebhook(account: PixAccount): Promise<void> {
     try {
-      const client = this.clientOf(account);
+      if (account.provider === 'efi') {
+        const base = this.optionalBaseUrl('efi-pix-account');
+        const secrets = this.efiSecretsOf(account);
+        if (!base || !secrets) return;
+        const client = this.efiClient(secrets, account.environment);
+        // Only our own notice: the key may be used by another system of the company.
+        const url = await client.getWebhook(secrets.pixKey);
+        if (url?.startsWith(`${base}/${account.id}/`))
+          await client.deleteWebhook(secrets.pixKey);
+        return;
+      }
+      const base = this.optionalBaseUrl('woovi-pix');
+      if (!base) return;
+      const url = `${base}/${account.id}`;
+      const client = this.factory()(this.appIdOf(account), account.environment);
       for (const webhook of await client.listWebhooks(url))
         await client.deleteWebhook(webhook.id);
     } catch (error) {
@@ -221,14 +421,16 @@ export class PixAccountService {
     }
   }
 
-  private optionalBaseUrl(): string | null {
+  private optionalBaseUrl(
+    path: 'woovi-pix' | 'efi-pix-account',
+  ): string | null {
     const app = this.config.get<AppConfig>('app');
     if (!app?.publicApiUrl) return null;
-    return `${app.publicApiUrl.replace(/\/+$/, '')}/${app.apiPrefix}/webhooks/woovi-pix`;
+    return `${app.publicApiUrl.replace(/\/+$/, '')}/${app.apiPrefix}/webhooks/${path}`;
   }
 
-  private baseUrl(): string {
-    const base = this.optionalBaseUrl();
+  private baseUrl(path: 'woovi-pix' | 'efi-pix-account'): string {
+    const base = this.optionalBaseUrl(path);
     if (!base)
       throw new BadRequestException({
         code: 'PUBLIC_API_URL_MISSING',
@@ -245,16 +447,20 @@ export class PixAccountService {
       return {
         connected: false,
         environment,
+        provider: null,
         webhookReady: false,
         appIdHint: null,
+        pixKey: null,
         updatedAt: null,
       };
     const hint = this.hintOf(account, 4);
     return {
       connected: true,
       environment,
+      provider: account.provider,
       webhookReady: account.webhookReady,
       appIdHint: hint,
+      pixKey: this.efiSecretsOf(account)?.pixKey ?? null,
       updatedAt: account.updatedAt.toISOString(),
     };
   }

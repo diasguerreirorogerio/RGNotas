@@ -16,10 +16,12 @@ import {
   NOTE_CHARGE_PREFIX,
   ReceivablesRepository,
   type BillableDocument,
+  type PixAccount,
   type Receivable,
   type ReceivableDocumentType,
 } from '../domain/receivable';
 import { PixAccountService, hashToken } from './pix-account.service';
+import { correlationIdOfEfiTxid } from './pix-gateway';
 
 export const DOCUMENT_LABEL: Record<ReceivableDocumentType, string> = {
   nfse: 'NFS-e',
@@ -41,7 +43,7 @@ export interface CreatePixChargeInput {
   /** E-mail the charge to the customer: `true` uses the note's e-mail, a string sends to it. */
   sendEmail?: boolean;
   email?: string;
-  /** `false`: only record what the note has to receive (no Pix, no Woovi account needed). */
+  /** `false`: only record what the note has to receive (no Pix, no Pix account needed). */
   pix?: boolean;
   /** E-mail the customer a day before, on the due day and 3 days after. */
   remind?: boolean;
@@ -78,6 +80,11 @@ export interface WooviPixEvent {
   event?: string;
   evento?: string;
   charge?: { correlationID?: string; status?: string; paidAt?: string };
+}
+
+/** Efí's notice: the Pix received (also a test notice with no `pix` when the webhook is set). */
+export interface EfiPixEvent {
+  pix?: Array<{ txid?: string }>;
 }
 
 /** YYYY-MM-DD in São Paulo, `days` from now. */
@@ -132,9 +139,9 @@ export function toPixChargeView(r: Receivable): PixChargeView {
 }
 
 /**
- * "Cobrar com Pix" on a note: a Woovi charge in the company's own account, for the note total
+ * "Cobrar com Pix" on a note: a Woovi or Efí charge in the company's own account, for the note total
  * (or less), shown as QR Code / copia e cola, sent by e-mail or WhatsApp, and marked paid by the
- * webhook (or by asking Woovi, when the webhook was missed).
+ * webhook (or by asking the provider, when the webhook was missed).
  */
 @Injectable()
 export class PixChargeService {
@@ -206,7 +213,7 @@ export class PixChargeService {
       throw new ConflictException({
         code: 'PIX_ACCOUNT_MISSING',
         message:
-          'Connect a Woovi account in Settings → Recebimento por Pix first',
+          'Connect a Pix account (Woovi or Efí) in Settings → Recebimento por Pix first',
       });
     const amountCents = input.amountCents ?? doc.totalCents;
     if (
@@ -231,15 +238,15 @@ export class PixChargeService {
     const label = `${DOCUMENT_LABEL[doc.type]}${doc.number ? ` ${doc.number}` : ''}`;
     const taxId = (doc.customer.taxId ?? '').replace(/\D/g, '');
     const charge = await client?.createCharge({
-      correlationID,
-      valueCents: amountCents,
+      correlationId: correlationID,
+      amountCents,
       comment: `${label} - ${doc.companyName}`.slice(0, 140),
       expiresInSeconds: expiresIn,
       ...(doc.customer.name && (taxId.length === 11 || taxId.length === 14)
         ? {
             customer: {
               name: doc.customer.name.slice(0, 100),
-              taxID: taxId,
+              taxId,
               ...(doc.customer.email ? { email: doc.customer.email } : {}),
             },
           }
@@ -264,8 +271,8 @@ export class PixChargeService {
           ? {
               correlationId: correlationID,
               brCode: charge.brCode,
-              qrCodeImage: charge.qrCodeImage || null,
-              paymentLink: charge.paymentLinkUrl || null,
+              qrCodeImage: charge.qrCodeImage,
+              paymentLink: charge.paymentLink,
               expiresAt: new Date(now.getTime() + expiresIn * 1000),
             }
           : null,
@@ -288,7 +295,7 @@ export class PixChargeService {
     return { charge: toPixChargeView(receivable), created: true, emailQueued };
   }
 
-  /** The latest charge of a note; `refresh` asks Woovi when it is still open (a missed webhook). */
+  /** The latest charge of a note; `refresh` asks the provider when it is still open (a missed webhook). */
   async get(
     documentId: string,
     tenantId: string,
@@ -301,15 +308,27 @@ export class PixChargeService {
     if (!receivable) return null;
     if (refresh && receivable.status === 'open' && receivable.pix) {
       const client = await this.accounts.clientFor(tenantId, environment);
-      if (client) {
-        const remote = await client.getCharge(receivable.pix.correlationId);
-        if (
-          remote.status === 'COMPLETED' &&
-          remote.value >= receivable.amountCents
-        ) {
-          await this.repo.markPaid(receivable.id, tenantId, this.now(), 'pix');
-          receivable = (await this.repo.latestFor(tenantId, doc.type, doc.id))!;
-        }
+      // Best effort: a charge of an account replaced since then is not found any more.
+      const remote = client
+        ? await client
+            .getCharge(receivable.pix.correlationId)
+            .catch((error: unknown) => {
+              this.logger.warn({
+                event: 'pix_charge_refresh_failed',
+                tenantId,
+                reason: error instanceof Error ? error.message : 'unknown',
+              });
+              return null;
+            })
+        : null;
+      if (remote?.paid && remote.paidCents >= receivable.amountCents) {
+        await this.repo.markPaid(
+          receivable.id,
+          tenantId,
+          remote.paidAt ?? this.now(),
+          'pix',
+        );
+        receivable = (await this.repo.latestFor(tenantId, doc.type, doc.id))!;
       }
     }
     return toPixChargeView(receivable);
@@ -333,7 +352,7 @@ export class PixChargeService {
 
   /**
    * Cancels an open receivable, or marks it paid by hand ("recebi em dinheiro"). An open Pix charge
-   * is removed at Woovi first, so the customer cannot pay it afterwards; one already paid there wins.
+   * is removed at the provider first, so the customer cannot pay it afterwards; one already paid there wins.
    */
   async close(
     receivable: Receivable,
@@ -347,8 +366,13 @@ export class PixChargeService {
         const remote = await client
           .getCharge(receivable.pix.correlationId)
           .catch(() => null);
-        if (remote?.status === 'COMPLETED') {
-          await this.repo.markPaid(receivable.id, tenantId, this.now(), 'pix');
+        if (remote?.paid) {
+          await this.repo.markPaid(
+            receivable.id,
+            tenantId,
+            remote.paidAt ?? this.now(),
+            'pix',
+          );
           // Marking it paid by hand: it is paid, by Pix.
           if (action === 'paid') return;
           throw new ConflictException({
@@ -391,7 +415,12 @@ export class PixChargeService {
   ): Promise<{ received: true; marked: boolean }> {
     const account = await this.repo.pixAccountById(accountId);
     const sent = (authorization ?? '').replace(/^Bearer /i, '');
-    if (!account || !sent || !sameToken(sent, account.webhookTokenHash))
+    if (
+      !account ||
+      account.provider !== 'woovi' ||
+      !sent ||
+      !sameToken(sent, account.webhookTokenHash)
+    )
       throw new UnauthorizedException({
         code: 'PIX_WEBHOOK_INVALID',
         message: 'Invalid webhook token',
@@ -399,6 +428,50 @@ export class PixChargeService {
     const correlationId = event.charge?.correlationID;
     if (!correlationId?.startsWith(NOTE_CHARGE_PREFIX))
       return { received: true, marked: false };
+    const paidAt = event.charge?.paidAt ? new Date(event.charge.paidAt) : null;
+    const marked = await this.confirm(
+      account,
+      correlationId,
+      paidAt && !Number.isNaN(paidAt.getTime()) ? paidAt : null,
+    );
+    return { received: true, marked };
+  }
+
+  /** `POST /webhooks/efi-pix-account/:accountId/:token`: Efí says Pix were received. */
+  async handleEfiWebhook(
+    accountId: string,
+    token: string,
+    event: EfiPixEvent,
+  ): Promise<{ received: true; marked: number }> {
+    const account = await this.repo.pixAccountById(accountId);
+    if (
+      !account ||
+      account.provider !== 'efi' ||
+      !token ||
+      !sameToken(token, account.webhookTokenHash)
+    )
+      throw new UnauthorizedException({
+        code: 'PIX_WEBHOOK_INVALID',
+        message: 'Invalid webhook token',
+      });
+    const ids = new Set(
+      (Array.isArray(event.pix) ? event.pix : [])
+        .map((p) => (typeof p?.txid === 'string' ? p.txid : ''))
+        .map(correlationIdOfEfiTxid)
+        .filter((id): id is string => !!id),
+    );
+    let marked = 0;
+    for (const correlationId of [...ids].slice(0, 50))
+      if (await this.confirm(account, correlationId, null)) marked++;
+    return { received: true, marked };
+  }
+
+  /** The body is only a hint: the provider itself has to say the charge is paid. */
+  private async confirm(
+    account: PixAccount,
+    correlationId: string,
+    hintPaidAt: Date | null,
+  ): Promise<boolean> {
     const receivable = await this.repo.byCorrelationId(correlationId);
     if (
       !receivable ||
@@ -406,21 +479,17 @@ export class PixChargeService {
       receivable.environment !== account.environment ||
       receivable.status !== 'open'
     )
-      return { received: true, marked: false };
-    // The body is only a hint: Woovi itself has to say the charge is paid.
+      return false;
     const remote = await this.accounts
       .clientOf(account)
       .getCharge(correlationId);
-    if (remote.status !== 'COMPLETED' || remote.value < receivable.amountCents)
-      return { received: true, marked: false };
-    const paidAt = event.charge?.paidAt ? new Date(event.charge.paidAt) : null;
-    const marked = await this.repo.markPaid(
+    if (!remote.paid || remote.paidCents < receivable.amountCents) return false;
+    return this.repo.markPaid(
       receivable.id,
       receivable.tenantId,
-      paidAt && !Number.isNaN(paidAt.getTime()) ? paidAt : this.now(),
+      remote.paidAt ?? hintPaidAt ?? this.now(),
       'pix',
     );
-    return { received: true, marked };
   }
 
   private recipientOf(

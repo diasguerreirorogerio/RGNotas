@@ -32,6 +32,7 @@ import { RawResponse } from '@/shared/http/response.interceptor';
 import {
   PixChargeService,
   type DocumentGuard,
+  type EfiPixEvent,
   type WooviPixEvent,
 } from '../application/pix-charge.service';
 import { CreatePixChargeDto } from './receivables.dto';
@@ -161,5 +162,28 @@ export class PixChargeWebhookController {
     @Body() body: WooviPixEvent,
   ) {
     return this.charges.handleWebhook(accountId, authorization, body ?? {});
+  }
+}
+
+/**
+ * Efí calls this when Pix reach the company's key. Registered as `<url>/<token>?ignorar=` without
+ * mTLS towards us, so the secret token in the path proves the sender (Efí may add `/pix`); each
+ * txid is confirmed with Efí before anything is marked paid.
+ */
+@Controller('webhooks/efi-pix-account')
+@PublicRoute()
+@RawResponse()
+export class EfiPixChargeWebhookController {
+  constructor(private readonly charges: PixChargeService) {}
+
+  @Post([':accountId/:token', ':accountId/:token/pix'])
+  @HttpCode(200)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  async receive(
+    @Param('accountId', new ParseUUIDPipe()) accountId: string,
+    @Param('token') token: string,
+    @Body() body: EfiPixEvent,
+  ) {
+    return this.charges.handleEfiWebhook(accountId, token, body ?? {});
   }
 }

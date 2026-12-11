@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { EmailModule } from '@/modules/email/email.module';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import {
+  EFI_ACCOUNT_CLIENT_FACTORY,
   PixAccountService,
   WOOVI_CLIENT_FACTORY,
+  defaultEfiClientFactory,
   defaultWooviClientFactory,
 } from './application/pix-account.service';
 import { PixChargeService } from './application/pix-charge.service';
@@ -19,22 +21,25 @@ import { TypeormBillableDocumentReader } from './infra/typeorm-billable-document
 import { TypeormReceivablesRepository } from './infra/typeorm-receivables.repository';
 import { PixAccountController } from './http/pix-account.controller';
 import {
+  EfiPixChargeWebhookController,
   PixChargeController,
   PixChargeWebhookController,
 } from './http/pix-charge.controller';
 
-/** Charging notes by Pix in the company's own Woovi account (and, next, what is still to receive). */
+/** Charging notes by Pix in the company's own Woovi or Efí account, and what is still to receive. */
 @Module({
   imports: [EmailModule],
   controllers: [
     PixAccountController,
     PixChargeController,
     PixChargeWebhookController,
+    EfiPixChargeWebhookController,
     ReceivablesController,
   ],
   providers: [
     SecretsCipherService,
     { provide: WOOVI_CLIENT_FACTORY, useValue: defaultWooviClientFactory },
+    { provide: EFI_ACCOUNT_CLIENT_FACTORY, useValue: defaultEfiClientFactory },
     PixAccountService,
     PixChargeService,
     ReceivablesService,
