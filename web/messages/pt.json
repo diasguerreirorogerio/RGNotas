@@ -4145,6 +4145,12 @@
     },
     "failed": "Não foi possível concluir. Tente de novo."
   },
+  "PlanPaid": {
+    "title": "Pagamento do plano {plan} confirmado.",
+    "body": "Recebemos {amount} em {date}. O recibo foi enviado por e-mail.",
+    "link": "Ver cobrança",
+    "dismiss": "Fechar aviso"
+  },
   "CertificateExpiry": {
     "title": "{count, plural, one {Um certificado digital vence em breve.} other {# certificados digitais vencem em breve.}}",
     "titleExpired": "Há certificado digital vencido.",

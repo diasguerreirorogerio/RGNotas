@@ -447,7 +447,7 @@ export const billing = {
   couponPreview: async (code: string, planSlug: CheckoutPlan, cycle: "monthly" | "annual", method: PaymentMethod) =>
     unwrap(await request<Envelope<CouponPreview>>(`/billing/coupons/${idPath(code)}${query({ plan_slug: planSlug, cycle, method })}`)),
   payments: async (signal?: AbortSignal): Promise<PaymentRecord[]> => {
-    const rows = unwrap(await request<Envelope<Array<{ id: string; kind: "plan" | "avulso"; plan_slug: string | null; cycle: "monthly" | "annual" | null; units: number | null; amount_cents: number; provider: "woovi" | "stripe"; paid_at: string | null }>>>("/billing/payments", { signal }));
+    const rows = unwrap(await request<Envelope<Array<{ id: string; kind: "plan" | "avulso"; plan_slug: string | null; cycle: "monthly" | "annual" | null; units: number | null; amount_cents: number; provider: PaymentRecord["provider"]; paid_at: string | null }>>>("/billing/payments", { signal }));
     return rows.map((r) => ({ id: r.id, kind: r.kind, planSlug: r.plan_slug, cycle: r.cycle, units: r.units, amountCents: r.amount_cents, provider: r.provider, paidAt: r.paid_at }));
   },
   /** How one Pix payment stands (the screen asks this while the QR is open). */

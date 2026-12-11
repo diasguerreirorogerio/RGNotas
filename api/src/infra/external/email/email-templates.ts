@@ -1283,6 +1283,38 @@ export function paymentReceiptEmail(input: {
   ]);
 }
 
+/** To the platform admins: a customer paid a plan or extra invoices. */
+export function saleNoticeEmail(input: {
+  /** "Plano Solo (anual)" or "10 notas avulsas". */
+  item: string;
+  amount: string;
+  /** Pix (Efí), Pix (Woovi), Pix (chave) or Cartão. */
+  method: string;
+  paidAt: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  /** The coupon discount ("R$ 0,11"), when one was used. */
+  discount: string | null;
+  adminUrl: string;
+}): RenderedEmail {
+  const subject = `Nova venda: ${input.item} (${input.amount})`;
+  const rows: Array<[string, string]> = [
+    ['O que foi pago', input.item],
+    ['Valor', input.amount],
+    ['Forma de pagamento', input.method],
+    ['Pago em', input.paidAt],
+  ];
+  if (input.discount) rows.push(['Desconto de cupom', input.discount]);
+  if (input.customerName) rows.push(['Cliente', input.customerName]);
+  if (input.customerEmail)
+    rows.push(['E-mail do cliente', input.customerEmail]);
+  return emailLayout(subject, [
+    heading(subject),
+    details(rows),
+    button(input.adminUrl, 'Abrir o Admin'),
+  ]);
+}
+
 const SIGN_IN_METHOD: Record<string, string> = {
   'magic-link': 'Código por e-mail',
   'oauth-google': 'Google',

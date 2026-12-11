@@ -4145,6 +4145,12 @@
     },
     "failed": "Could not finish. Please try again."
   },
+  "PlanPaid": {
+    "title": "Payment for the {plan} plan confirmed.",
+    "body": "We received {amount} on {date}. The receipt was sent by e-mail.",
+    "link": "See billing",
+    "dismiss": "Close notice"
+  },
   "CertificateExpiry": {
     "title": "{count, plural, one {A digital certificate expires soon.} other {# digital certificates expire soon.}}",
     "titleExpired": "A digital certificate has expired.",

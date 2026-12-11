@@ -183,7 +183,7 @@ describe('PaymentFulfillmentService renewal', () => {
         paidUntil: Date;
       }
     ).paidUntil;
-  const plan = (provider: 'pix_key' | 'woovi' | 'stripe') =>
+  const plan = (provider: 'pix_key' | 'woovi' | 'stripe' | 'efi') =>
     intent({
       kind: 'plan',
       planSlug: 'solo',
@@ -232,7 +232,34 @@ describe('PaymentFulfillmentService renewal', () => {
     );
     const card = build({ from: 'solo' });
     await card.service.apply(plan('stripe'));
-    expect(card.events.publishBestEffort).not.toHaveBeenCalled();
+    expect(card.events.publishBestEffort).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'billing.plan-payment-confirmed' }),
+    );
+  });
+
+  it('announces every sale to the admins: plans of any provider and extra invoices', async () => {
+    for (const provider of ['efi', 'stripe'] as const) {
+      const f = build({ from: 'solo' });
+      await f.service.apply(plan(provider));
+      expect(f.events.publishBestEffort).toHaveBeenCalledWith({
+        name: 'billing.sale-confirmed',
+        tenantId: TENANT,
+        paymentId: 'pay-1',
+      });
+    }
+    const avulso = build();
+    await avulso.service.apply(intent());
+    expect(avulso.events.publishBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'billing.sale-confirmed' }),
+    );
+  });
+
+  it('does not announce a redelivered extra-invoice payment that granted nothing', async () => {
+    const f = build({ granted: 0 });
+    await f.service.apply(intent());
+    expect(f.events.publishBestEffort).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'billing.sale-confirmed' }),
+    );
   });
 });
 
