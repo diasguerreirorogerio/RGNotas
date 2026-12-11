@@ -1,7 +1,8 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { posthogConfigured, withPostHog } from "./posthog";
-import { ApiError, auth, isTwoFactorPending, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload, type TwoFactorPending, type TwoFactorVerified } from "./api";
+import { startAuthentication } from "@simplewebauthn/browser";
+import { ApiError, auth, isTwoFactorPending, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type PasskeyLoginResult, type SessionPayload, type TwoFactorPending, type TwoFactorVerified } from "./api";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 interface AuthContextType {
@@ -11,6 +12,8 @@ interface AuthContextType {
   refreshSession: () => Promise<void>;
   /** Resolves to the pending second step when the account asks for the authenticator code, or null once signed in. */
   verifyCode: (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => Promise<TwoFactorPending | null>;
+  /** "Entrar com passkey": the browser asks for the fingerprint, face or PIN; no e-mail, no code. */
+  signInWithPasskey: (next?: string) => Promise<TwoFactorPending | PasskeyLoginResult>;
   /** The authenticator (or recovery) code of the sign-in waiting in the two-step cookie. */
   verifyTwoFactor: (code: string, onVerified?: (isNewUser: boolean) => void) => Promise<TwoFactorVerified>;
   logout: () => Promise<void>; switchTenant: (tenantId: string) => Promise<void>;
@@ -102,6 +105,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
     } finally { transition.current = false; }
   };
+  const signInWithPasskey = async (next?: string) => {
+    if (transition.current) throw new Error("Session update in progress.");
+    transition.current = true;
+    const current = ++generation.current; controller.current?.abort();
+    try {
+    const { challengeId, options } = await auth.passkeyLoginOptions();
+    const answer = await startAuthentication({ optionsJSON: options });
+    const verified = await auth.passkeyLogin(challengeId, answer, next);
+    if (current !== generation.current) throw new Error("Session changed. Please try again.");
+    if (isTwoFactorPending(verified)) return verified;
+    setCsrfToken(verified.csrfToken);
+    await adopt(current);
+    return verified;
+    } finally { transition.current = false; }
+  };
   const verifyTwoFactor = async (code: string, onVerified?: (isNewUser: boolean) => void) => {
     if (transition.current) throw new Error("Session update in progress.");
     transition.current = true;
@@ -147,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFiscalEnv(env);
     setFiscalEnvironment(env);
   }, []);
-  return <AuthContext.Provider value={{ session, status, error, tenantId: session?.activeTenantId ?? null, permissions: session?.permissions ?? [], features: { nfeProduction: session?.features?.nfeProduction === true }, isPlatformAdmin: session?.isPlatformAdmin === true, profile: session?.profile ?? null, isLoading: status === "loading", isAuthenticated: status === "authenticated", fiscalEnvironment, switchFiscalEnvironment, refreshSession, verifyCode, verifyTwoFactor, logout, switchTenant, can }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ session, status, error, tenantId: session?.activeTenantId ?? null, permissions: session?.permissions ?? [], features: { nfeProduction: session?.features?.nfeProduction === true }, isPlatformAdmin: session?.isPlatformAdmin === true, profile: session?.profile ?? null, isLoading: status === "loading", isAuthenticated: status === "authenticated", fiscalEnvironment, switchFiscalEnvironment, refreshSession, verifyCode, signInWithPasskey, verifyTwoFactor, logout, switchTenant, can }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const context = useContext(AuthContext);

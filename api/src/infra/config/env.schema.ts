@@ -528,6 +528,9 @@ export const envSchema = z
     AUTH_SIGNUP_ALLOWLIST: z.string().optional(),
     /** Platform admins must use two-step verification (authenticator app). On unless `false`. */
     AUTH_ADMIN_TWO_FACTOR_REQUIRED: z.enum(['true', 'false']).optional(),
+    // Passkeys: the site the browser signs for. Default: the host and origin of APP_URL.
+    AUTH_PASSKEY_RP_ID: z.string().min(1).optional(),
+    AUTH_PASSKEY_ORIGINS: z.string().min(1).optional(),
     /** Public by nature: served by GET /v1/config so the web needs no rebuild. */
     TURNSTILE_SITE_KEY: optionalNonEmptyString(),
     /** Defaults to `stripe` in cloud and to none in self_hosted. */

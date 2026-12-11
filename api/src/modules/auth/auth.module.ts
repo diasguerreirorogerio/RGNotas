@@ -75,6 +75,17 @@ import {
 } from './http/two-factor.controller';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import { SessionsController } from './http/sessions.controller';
+import {
+  PasskeyLoginController,
+  PasskeysController,
+} from './http/passkeys.controller';
+import { PasskeyService } from './application/passkey.service';
+import { IPasskeyRepository } from './domain/passkey.repository';
+import { TypeOrmPasskeyRepository } from './infra/typeorm-passkey.repository';
+import {
+  AuthPasskeyChallengeOrmEntity,
+  AuthPasskeyOrmEntity,
+} from './infra/passkey.orm-entity';
 import { NewSignInNoticeService } from './application/new-sign-in-notice.service';
 
 @Module({
@@ -87,6 +98,8 @@ import { NewSignInNoticeService } from './application/new-sign-in-notice.service
       TenantOrmEntity,
       AuthUserTwoFactorOrmEntity,
       AuthTwoFactorChallengeOrmEntity,
+      AuthPasskeyOrmEntity,
+      AuthPasskeyChallengeOrmEntity,
     ]),
     AppConfigModule,
     ApplicationEventsModule,
@@ -106,6 +119,8 @@ import { NewSignInNoticeService } from './application/new-sign-in-notice.service
     TwoFactorChallengeController,
     TwoFactorController,
     SessionsController,
+    PasskeyLoginController,
+    PasskeysController,
   ],
   providers: [
     ActiveTenantService,
@@ -134,6 +149,9 @@ import { NewSignInNoticeService } from './application/new-sign-in-notice.service
     NewSignInNoticeService,
     TypeOrmTwoFactorRepository,
     { provide: ITwoFactorRepository, useExisting: TypeOrmTwoFactorRepository },
+    PasskeyService,
+    TypeOrmPasskeyRepository,
+    { provide: IPasskeyRepository, useExisting: TypeOrmPasskeyRepository },
     TenantContextGuard,
     TypeormApiKeyRepository,
     {

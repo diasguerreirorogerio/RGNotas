@@ -10,7 +10,9 @@ export type AuthAuditEventType =
   | 'mfa_failed'
   | 'mfa_recovery_used'
   | 'mfa_recovery_codes_regenerated'
-  | 'mfa_reset';
+  | 'mfa_reset'
+  | 'passkey_added'
+  | 'passkey_removed';
 
 export type AuthAuditEvent = {
   id: string;

@@ -685,6 +685,26 @@ export function twoFactorChangedEmail(input: {
   ]);
 }
 
+/** Security notice: a passkey was added to or removed from the user's account. */
+export function passkeyChangedEmail(input: {
+  change: 'added' | 'removed';
+  name: string;
+  settingsUrl: string;
+}): RenderedEmail {
+  const added = input.change === 'added';
+  return emailLayout(added ? 'Nova passkey na sua conta' : 'Passkey removida', [
+    paragraph(
+      added
+        ? `A passkey "${input.name}" foi adicionada à sua conta. Com ela, dá para entrar sem código por e-mail, usando a digital, o rosto ou o PIN do aparelho.`
+        : `A passkey "${input.name}" foi removida da sua conta e não serve mais para entrar.`,
+    ),
+    button(input.settingsUrl, 'Abrir configurações'),
+    note(
+      'Se não foi você, entre agora, remova as passkeys que não reconhece e encerre as outras sessões em Configurações.',
+    ),
+  ]);
+}
+
 export function mcpConnectedEmail(input: {
   clientName: string;
   connectionsUrl: string;

@@ -19,6 +19,7 @@ import { AuthUserOrmEntity } from '@/infra/persistence/typeorm/entities/auth.orm
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { TwoFactorService } from '../application/two-factor.service';
 import { totpCode, totpStep } from '../domain/totp';
+import { SoftAuthenticator } from '../testing/soft-authenticator';
 
 const databaseUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const redisUrl = process.env.AUTH_TEST_REDIS_URL;
@@ -76,6 +77,8 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       SENTRY_ENABLED: 'false',
       OTEL_ENABLED: 'false',
       CORS_ORIGINS: origin,
+      AUTH_PASSKEY_RP_ID: 'localhost',
+      AUTH_PASSKEY_ORIGINS: origin,
     });
     const setup = new DataSource(
       createTypeOrmOptions({
@@ -397,6 +400,133 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       .set('Cookie', challenge)
       .set('Origin', origin)
       .send({ code: totpCode(secret, totpStep(new Date())) })
+      .expect(401);
+  });
+
+  it('registers a passkey in a session and then signs in with it alone, no e-mail code', async () => {
+    const server = app.getHttpServer() as Server;
+    const person = `passkey-${randomUUID()}@example.com`;
+    const issued = await request(server)
+      .post('/v1/auth/magic-link/request')
+      .send({ email: person })
+      .expect(200);
+    const verified = await request(server)
+      .post('/v1/auth/magic-link/verify')
+      .send({
+        email: person,
+        challengeId: payload(issued).data.challengeId,
+        code: delivery.mock.calls.at(-1)![0].code,
+      })
+      .expect(200);
+    const own = (
+      verified.headers['set-cookie'] as unknown as string[]
+    )[0].split(';')[0];
+    const csrf = payload(verified).data.csrfToken;
+    const mutate = (path: string) =>
+      request(server)
+        .post(path)
+        .set('Cookie', own)
+        .set('Origin', origin)
+        .set('x-csrf-token', csrf);
+
+    // Settings → Passkeys: the browser creates the key and the API keeps the public part.
+    const device = new SoftAuthenticator(origin, 'localhost');
+    const options = await mutate('/v1/auth/passkeys/register/options').expect(
+      200,
+    );
+    const { challengeId, options: creation } = (
+      options.body as {
+        data: {
+          challengeId: string;
+          options: { challenge: string; rp: { id: string } };
+        };
+      }
+    ).data;
+    expect(creation.rp.id).toBe('localhost');
+    await mutate('/v1/auth/passkeys/register')
+      .send({
+        challengeId,
+        response: device.register(creation.challenge),
+        name: 'Notebook',
+      })
+      .expect(200);
+    const listed = await request(server)
+      .get('/v1/auth/passkeys')
+      .set('Cookie', own)
+      .expect(200);
+    expect((listed.body as { data: Array<{ name: string }> }).data).toEqual([
+      expect.objectContaining({ name: 'Notebook', lastUsedAt: null }),
+    ]);
+    expect(notices.mock.calls.at(-1)![1].subject).toBe(
+      'Nova passkey na sua conta',
+    );
+
+    // The login page: no e-mail, no cookie, only the passkey.
+    const signIn = async () => {
+      const started = await request(server)
+        .post('/v1/auth/passkeys/login/options')
+        .set('Origin', origin)
+        .expect(200);
+      return (
+        started.body as {
+          data: { challengeId: string; options: { challenge: string } };
+        }
+      ).data;
+    };
+    const login = await signIn();
+    await request(server)
+      .post('/v1/auth/passkeys/login')
+      .set('Origin', origin)
+      .send({
+        challengeId: login.challengeId,
+        response: new SoftAuthenticator(origin, 'localhost').login(
+          login.options.challenge,
+        ),
+      })
+      .expect(401);
+    const second = await signIn();
+    const opened = await request(server)
+      .post('/v1/auth/passkeys/login')
+      .set('Origin', origin)
+      .set(
+        'User-Agent',
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1',
+      )
+      .send({
+        challengeId: second.challengeId,
+        response: device.login(second.options.challenge),
+        next: '/accept-invite?token=abc',
+      })
+      .expect(200);
+    expect(opened.body).toMatchObject({
+      data: { next: '/accept-invite?token=abc', isNewUser: false },
+    });
+    const session = (opened.headers['set-cookie'] as unknown as string[])
+      .find((value) => value.startsWith('gf_session_dev='))!
+      .split(';')[0];
+    await request(server)
+      .get('/v1/auth/session')
+      .set('Cookie', session)
+      .expect(200);
+    const sessions = await request(server)
+      .get('/v1/auth/sessions')
+      .set('Cookie', session)
+      .expect(200);
+    expect(
+      (
+        sessions.body as {
+          data: Array<{ current: boolean; loginMethod: string }>;
+        }
+      ).data.find((row) => row.current),
+    ).toMatchObject({ loginMethod: 'passkey' });
+    // The challenge of a sign-in is used once.
+    await request(server)
+      .post('/v1/auth/passkeys/login')
+      .set('Origin', origin)
+      .send({
+        challengeId: second.challengeId,
+        response: device.login(second.options.challenge),
+      })
       .expect(401);
   });
 
