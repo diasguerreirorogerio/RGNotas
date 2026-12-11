@@ -15,6 +15,16 @@ export interface StoredPaymentSettings {
   /** Receiver name and city printed in the QR (max 25 and 15 characters). */
   pixKeyName: string | null;
   pixKeyCity: string | null;
+  /** Efí Pix API (mTLS): credentials and the .p12 (base64) encrypted; the Pix key is public. */
+  efiEnabled: boolean | null;
+  efiSandbox: boolean | null;
+  efiClientIdEnc: string | null;
+  efiClientSecretEnc: string | null;
+  efiCertificateEnc: string | null;
+  efiPixKey: string | null;
+  efiWebhookTokenEnc: string | null;
+  /** Who charges the "Pix" checkout method; null = Woovi. */
+  pixProvider: 'woovi' | 'efi' | null;
   /** Renewal invoice e-mails (on when unset), the days before the due date ("7,1") and the grace. */
   renewalNoticesEnabled: boolean | null;
   renewalNoticeDays: string | null;
@@ -41,6 +51,14 @@ export const EMPTY_PAYMENT_SETTINGS: StoredPaymentSettings = {
   pixKey: null,
   pixKeyName: null,
   pixKeyCity: null,
+  efiEnabled: null,
+  efiSandbox: null,
+  efiClientIdEnc: null,
+  efiClientSecretEnc: null,
+  efiCertificateEnc: null,
+  efiPixKey: null,
+  efiWebhookTokenEnc: null,
+  pixProvider: null,
   renewalNoticesEnabled: null,
   renewalNoticeDays: null,
   paymentGraceDays: null,

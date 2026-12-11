@@ -147,7 +147,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/coupons\/[^/]+$/, ["PUT"]],
   [/^platform\/payment-settings$/, ["GET", "PUT"]],
   [/^platform\/payment-settings\/deployment-mode$/, ["PUT"]],
-  [/^platform\/payment-settings\/(stripe|woovi)\/(check|provision)$/, ["POST"]],
+  [/^platform\/payment-settings\/(stripe|woovi|efi)\/(check|provision)$/, ["POST"]],
   [/^platform\/payment-settings\/pix-key\/payments$/, ["GET"]],
   [/^platform\/payment-settings\/pix-key\/payments\/[^/]+\/(confirm|reject)$/, ["POST"]],
   [/^platform\/payment-settings\/pix-key\/statement$/, ["POST"]],

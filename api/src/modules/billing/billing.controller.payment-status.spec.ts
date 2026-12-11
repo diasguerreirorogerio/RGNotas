@@ -13,6 +13,7 @@ const build = (pix: unknown) =>
     pix as never,
     {} as never,
     {} as never,
+    { refreshPending: jest.fn() } as never,
   );
 
 describe('BillingController payment status', () => {

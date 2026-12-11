@@ -11,6 +11,7 @@ import {
 import { data, type DataEnvelope } from '@/shared/http/response';
 import type { StripeCheckResult } from '@/modules/payment-settings/application/stripe-setup.service';
 import type { WooviCheckResult } from '@/modules/payment-settings/application/woovi-setup.service';
+import type { EfiCheckResult } from '@/modules/payment-settings/application/efi-setup.service';
 import { PlatformPaymentSettingsService } from '../application/platform-payment-settings.service';
 import { PlatformPixKeyPaymentsReadRepository } from '../infra/read/platform-pix-key-payments.read-repository';
 import {
@@ -89,6 +90,21 @@ export class PlatformPaymentSettingsController {
     @Req() req: RequestWithPlatformAdmin,
   ): Promise<DataEnvelope<WooviCheckResult>> {
     return data(await this.settings.wooviProvision(req.platformAdmin!));
+  }
+
+  @Post('efi/check')
+  @HttpCode(200)
+  async efiCheck(): Promise<DataEnvelope<EfiCheckResult>> {
+    return data(await this.settings.efiCheck());
+  }
+
+  /** Points the Efí Pix key's notifications to us, with a new secret token. */
+  @Post('efi/provision')
+  @HttpCode(200)
+  async efiProvision(
+    @Req() req: RequestWithPlatformAdmin,
+  ): Promise<DataEnvelope<EfiCheckResult>> {
+    return data(await this.settings.efiProvision(req.platformAdmin!));
   }
 
   /** Static Pix to the admin's own key, waiting for confirmation (and the last week's). */

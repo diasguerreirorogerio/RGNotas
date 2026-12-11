@@ -14,6 +14,7 @@ import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymen
 import { useApiErrorText } from "@/lib/use-api-error";
 import { BillingHealthCard } from "@/components/admin/billing-health-card";
 import { PixKeyCard } from "@/components/admin/pix-key-card";
+import { EfiCard } from "@/components/admin/efi-card";
 import { RenewalNoticesCard } from "@/components/admin/renewal-notices-card";
 import { DeploymentModeCard } from "@/components/admin/deployment-mode-card";
 
@@ -297,6 +298,8 @@ export default function AdminBillingPage() {
           )}
         </div>
       </Card>
+
+      <EfiCard settings={settings} onSettings={setSettings} />
 
       <PixKeyCard settings={settings} onSettings={setSettings} />
 

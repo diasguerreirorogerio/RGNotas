@@ -359,7 +359,11 @@ export type PlatformPaymentSettings = PaymentSettingsView & {
     mode: 'cloud' | 'self_hosted';
     missing: string[];
   } | null;
-  webhookUrls: { stripe: string | null; woovi: string | null };
+  webhookUrls: {
+    stripe: string | null;
+    woovi: string | null;
+    efi: string | null;
+  };
 };
 
 /** Admin → Planos: one plan of the catalog with its subscribers. */

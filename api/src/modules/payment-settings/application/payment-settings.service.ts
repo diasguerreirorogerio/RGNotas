@@ -86,6 +86,20 @@ export interface PaymentSettingsView {
     name: string | null;
     city: string | null;
   };
+  /** Efí Pix API: never a credential, only whether each one is saved. */
+  efi: {
+    enabled: boolean;
+    /** Switched on and complete: the "Pix" method can use it. */
+    ready: boolean;
+    sandbox: boolean;
+    clientId: { saved: boolean; last4: string | null };
+    clientSecret: { saved: boolean };
+    certificate: { saved: boolean };
+    pixKey: string | null;
+    webhookToken: { saved: boolean };
+  };
+  /** Who charges the "Pix" checkout method. */
+  pixProvider: 'woovi' | 'efi';
   renewalNotices: RenewalNoticeConfig;
   checkoutDisplayName: string;
   updatedAt: string | null;
@@ -107,6 +121,16 @@ export type PaymentSettingsInput = {
   pixKey?: string;
   pixKeyName?: string;
   pixKeyCity?: string;
+  efiEnabled?: boolean;
+  efiSandbox?: boolean;
+  /** A new value replaces the stored one; an empty string removes it. */
+  efiClientId?: string;
+  efiClientSecret?: string;
+  /** The .p12 in base64; an empty string removes it. */
+  efiCertificate?: string;
+  efiPixKey?: string;
+  efiWebhookToken?: string;
+  pixProvider?: 'woovi' | 'efi';
   renewalNoticesEnabled?: boolean;
   /** "7,1"; an empty string goes back to the default. */
   renewalNoticeDays?: string;
@@ -122,11 +146,26 @@ export interface PixKeyConfig {
   city: string;
 }
 
+/** What the Efí client and the webhook need; `ready` only when on and complete. */
+export interface EfiConfig {
+  ready: boolean;
+  sandbox: boolean;
+  clientId: string;
+  clientSecret: string;
+  certificate: Buffer | null;
+  pixKey: string;
+  webhookToken: string;
+}
+
 type Decrypted = {
   stripeSecretKey: string | null;
   stripeWebhookSecret: string | null;
   wooviAppId: string | null;
   wooviWebhookToken: string | null;
+  efiClientId: string | null;
+  efiClientSecret: string | null;
+  efiCertificate: string | null;
+  efiWebhookToken: string | null;
 };
 
 const last4 = (value: string) => (value ? value.slice(-4) : null);
@@ -149,6 +188,10 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
     stripeWebhookSecret: null,
     wooviAppId: null,
     wooviWebhookToken: null,
+    efiClientId: null,
+    efiClientSecret: null,
+    efiCertificate: null,
+    efiWebhookToken: null,
   };
   private timer: NodeJS.Timeout | null = null;
   /** Stable object handed to the Woovi client and webhook: its fields always read the snapshot. */
@@ -200,6 +243,10 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         stripeWebhookSecret: this.open(stored.stripeWebhookSecretEnc),
         wooviAppId: this.open(stored.wooviAppIdEnc),
         wooviWebhookToken: this.open(stored.wooviWebhookTokenEnc),
+        efiClientId: this.open(stored.efiClientIdEnc),
+        efiClientSecret: this.open(stored.efiClientSecretEnc),
+        efiCertificate: this.open(stored.efiCertificateEnc),
+        efiWebhookToken: this.open(stored.efiWebhookTokenEnc),
       };
     } catch (error) {
       this.logger.error({
@@ -231,6 +278,35 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
       webhookToken:
         this.secrets.wooviWebhookToken ?? this.envWoovi.webhookToken,
     };
+  }
+
+  efiConfig(): EfiConfig {
+    const s = this.stored;
+    const clientId = this.secrets.efiClientId ?? '';
+    const clientSecret = this.secrets.efiClientSecret ?? '';
+    const certificate = this.secrets.efiCertificate
+      ? Buffer.from(this.secrets.efiCertificate, 'base64')
+      : null;
+    const pixKey = s.efiPixKey ?? '';
+    return {
+      ready:
+        s.efiEnabled === true &&
+        !!clientId &&
+        !!clientSecret &&
+        !!certificate &&
+        !!pixKey,
+      sandbox: s.efiSandbox ?? true,
+      clientId,
+      clientSecret,
+      certificate,
+      pixKey,
+      webhookToken: this.secrets.efiWebhookToken ?? '',
+    };
+  }
+
+  /** Who charges the "Pix" method: Efí only when the admin chose it. */
+  pixProvider(): 'woovi' | 'efi' {
+    return this.stored.pixProvider ?? 'woovi';
   }
 
   pixKeyConfig(): PixKeyConfig {
@@ -321,6 +397,20 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         name: s.pixKeyName,
         city: s.pixKeyCity,
       },
+      efi: (() => {
+        const efi = this.efiConfig();
+        return {
+          enabled: s.efiEnabled === true,
+          ready: efi.ready,
+          sandbox: efi.sandbox,
+          clientId: { saved: !!efi.clientId, last4: last4(efi.clientId) },
+          clientSecret: { saved: !!efi.clientSecret },
+          certificate: { saved: !!efi.certificate },
+          pixKey: s.efiPixKey,
+          webhookToken: { saved: !!efi.webhookToken },
+        };
+      })(),
+      pixProvider: this.pixProvider(),
       renewalNotices: this.renewalNoticeConfig(),
       checkoutDisplayName: this.checkoutDisplayName(),
       updatedAt: s.updatedAt?.toISOString() ?? null,
@@ -353,6 +443,14 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         pixKey: emptyToNull(input.pixKey),
         pixKeyName: emptyToNull(input.pixKeyName),
         pixKeyCity: emptyToNull(input.pixKeyCity),
+        efiEnabled: input.efiEnabled,
+        efiSandbox: input.efiSandbox,
+        efiClientIdEnc: seal(input.efiClientId),
+        efiClientSecretEnc: seal(input.efiClientSecret),
+        efiCertificateEnc: seal(input.efiCertificate),
+        efiPixKey: emptyToNull(input.efiPixKey),
+        efiWebhookTokenEnc: seal(input.efiWebhookToken),
+        pixProvider: input.pixProvider,
         renewalNoticesEnabled: input.renewalNoticesEnabled,
         renewalNoticeDays: noticeDaysToStore(input.renewalNoticeDays),
         paymentGraceDays: input.paymentGraceDays,

@@ -14,7 +14,16 @@ import {
 const tenant = '11111111-1111-4111-8111-111111111111';
 const pixResult = { method: 'pix', brCode: 'BR', paymentLinkUrl: 'u' };
 
-function setup(wooviEnabled = true) {
+function setup(
+  wooviEnabled = true,
+  pixProvider: 'woovi' | 'efi' = 'woovi',
+  efiReady = true,
+) {
+  const efi = {
+    enabled: jest.fn().mockReturnValue(efiReady),
+    startAvulso: jest.fn(),
+    startPlan: jest.fn(),
+  };
   const audit = new FakeAccountAudit();
   const pixKey = {
     enabled: jest.fn().mockReturnValue(true),
@@ -75,9 +84,11 @@ function setup(wooviEnabled = true) {
         .fn()
         .mockResolvedValue({ plan: { slug: 'free' }, billing: null }),
     } as never,
+    efi as never,
+    { pixProvider: () => pixProvider } as never,
     { enabled: true } as never,
   );
-  return { service, woovi, stripe, billing, audit, pixKey, coupons };
+  return { service, woovi, stripe, billing, audit, pixKey, coupons, efi };
 }
 
 describe('CheckoutRouterService audit', () => {
@@ -315,9 +326,49 @@ describe('CheckoutRouterService static Pix (pix_key)', () => {
   it('lists the ways to pay', () => {
     expect(setup(false).service.methods()).toEqual({
       pix: false,
+      pix_monthly: false,
       card: true,
       pix_key: true,
     });
+  });
+});
+
+describe('CheckoutRouterService Pix by Efí', () => {
+  it('offers Pix from Efí, without the monthly plan on Pix', () => {
+    expect(setup(false, 'efi').service.methods()).toMatchObject({
+      pix: true,
+      pix_monthly: false,
+    });
+    expect(setup(true, 'efi', false).service.methods().pix).toBe(false);
+    expect(setup(true, 'woovi').service.methods()).toMatchObject({
+      pix: true,
+      pix_monthly: true,
+    });
+  });
+
+  it('sends Pix purchases to Efí when it is the chosen provider', async () => {
+    const f = setup(true, 'efi');
+    f.efi.startAvulso.mockResolvedValue({ method: 'pix', paymentId: 'p1' });
+    await f.service.start(
+      'tenant-1',
+      { kind: 'avulso', units: 10, method: 'pix', customer: { name: 'Ana' } },
+      'key-1',
+    );
+    expect(f.efi.startAvulso).toHaveBeenCalledWith('tenant-1', 10, 'key-1', {
+      name: 'Ana',
+    });
+    expect(f.woovi.startAvulso).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 when Efí is chosen but not ready', async () => {
+    const f = setup(true, 'efi', false);
+    await expect(
+      f.service.start(
+        'tenant-1',
+        { kind: 'avulso', units: 10, method: 'pix' },
+        'key-1',
+      ),
+    ).rejects.toMatchObject({ response: { code: 'PIX_UNAVAILABLE' } });
   });
 });
 

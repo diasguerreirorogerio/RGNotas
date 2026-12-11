@@ -106,17 +106,29 @@ export interface PlatformPaymentSettings {
   };
   /** Static Pix on the admin's own key (Nubank or any bank). `ready`: on and complete, customers see it. */
   pixKey: { enabled: boolean; ready: boolean; key: string | null; name: string | null; city: string | null };
+  /** Efí Pix API: credentials never come back, only whether each one is saved. */
+  efi: {
+    enabled: boolean; ready: boolean; sandbox: boolean;
+    clientId: { saved: boolean; last4: string | null };
+    clientSecret: { saved: boolean }; certificate: { saved: boolean };
+    pixKey: string | null; webhookToken: { saved: boolean };
+  };
+  /** Who charges the "Pix" checkout method. */
+  pixProvider: "woovi" | "efi";
   /** Renewal invoice e-mails: days before the due date (largest first) and the grace after it. */
   renewalNotices: { enabled: boolean; days: number[]; graceDays: number; suspendDays: number };
   checkoutDisplayName: string;
   updatedAt: string | null; updatedByEmail: string | null;
-  webhookUrls: { stripe: string | null; woovi: string | null };
+  webhookUrls: { stripe: string | null; woovi: string | null; efi: string | null };
 }
 /** Only the fields sent change; an empty string removes a value saved on the panel. */
 export interface PaymentSettingsBody {
   stripeEnabled?: boolean; stripeSecretKey?: string; stripeWebhookSecret?: string; stripePortalConfigurationId?: string;
   wooviEnabled?: boolean; wooviAppId?: string; wooviWebhookToken?: string; checkoutDisplayName?: string;
   pixKeyEnabled?: boolean; pixKey?: string; pixKeyName?: string; pixKeyCity?: string;
+  /** `efiCertificate`: the .p12 in base64. */
+  efiEnabled?: boolean; efiSandbox?: boolean; efiClientId?: string; efiClientSecret?: string; efiCertificate?: string; efiPixKey?: string;
+  pixProvider?: "woovi" | "efi";
   /** "7,1"; "0" = no notice before the due date; empty = default. */
   renewalNoticesEnabled?: boolean; renewalNoticeDays?: string; paymentGraceDays?: number; nonpaymentSuspendDays?: number;
 }
@@ -132,6 +144,8 @@ export interface StatementReview {
   credits: number;
   matches: ({ paymentId: string; status: "matched"; byTxid: boolean; credit: StatementCredit } | { paymentId: string; status: "ambiguous"; credits: StatementCredit[] })[];
 }
+/** Whether Efí notifies our address for the saved Pix key. `url` never carries the token. */
+export interface EfiCheckResult { url: string; tokenSaved: boolean; registered: boolean; registeredElsewhere: boolean; ready: boolean }
 export interface StripeCheckResult {
   account: { id: string; name: string | null; live: boolean };
   plans: { slug: string; name: string; amountCents: number; ready: boolean }[];
@@ -282,6 +296,9 @@ export const platformAdmin = {
   checkWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/check", { method: "POST" })),
   /** Registers the Pix webhooks in the Woovi account with a new token (saved encrypted). */
   provisionWoovi: async () => unwrap(await request<Envelope<WooviCheckResult>>("/platform/payment-settings/woovi/provision", { method: "POST" })),
+  checkEfi: async () => unwrap(await request<Envelope<EfiCheckResult>>("/platform/payment-settings/efi/check", { method: "POST" })),
+  /** Points the Efí Pix key's notifications to the API, with a new token (saved encrypted). */
+  provisionEfi: async () => unwrap(await request<Envelope<EfiCheckResult>>("/platform/payment-settings/efi/provision", { method: "POST" })),
   pixKeyPayments: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformPixKeyPayment[]>>("/platform/payment-settings/pix-key/payments", { signal })),
   /** Delivers the plan or the notes. `statementRef`: the statement entry that shows the money. */
   confirmPixKey: async (id: string, statementRef?: string) =>

@@ -74,6 +74,49 @@ export class PlatformPaymentSettingsDto {
 
   @IsOptional()
   @IsBoolean()
+  efiEnabled?: boolean;
+
+  /** Homologação (true) or the real Efí API (false). */
+  @IsOptional()
+  @IsBoolean()
+  efiSandbox?: boolean;
+
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(200)
+  efiClientId?: string;
+
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(200)
+  efiClientSecret?: string;
+
+  /** The .p12 Efí issued, in base64; checked by the service. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @Matches(/^$|^(data:[^,]*,)?[A-Za-z0-9+/=\s]+$/, {
+    message: 'efiCertificate must be the .p12 file in base64',
+  })
+  @MaxLength(40000)
+  efiCertificate?: string;
+
+  /** CPF, CNPJ, e-mail, phone (+55...) or random key registered in the Efí account. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(77)
+  efiPixKey?: string;
+
+  /** Who charges the "Pix" checkout method. */
+  @IsOptional()
+  @IsIn(['woovi', 'efi'])
+  pixProvider?: 'woovi' | 'efi';
+
+  @IsOptional()
+  @IsBoolean()
   pixKeyEnabled?: boolean;
 
   /** CPF, CNPJ, e-mail, phone (+55...) or random key (EVP). Validated by the service. */

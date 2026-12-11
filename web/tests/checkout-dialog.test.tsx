@@ -17,7 +17,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/checkout-dialog";
 import { ApiError } from "@/lib/api";
 
-const open = (target: CheckoutTarget, redirect = vi.fn(), extra: { onPaid?: () => void; pollMs?: number; onError?: (c: unknown) => void; resume?: { brCode: string | null; paymentLinkUrl: string }; methods?: { pix: boolean; card: boolean; pix_key: boolean } } = {}) =>
+const open = (target: CheckoutTarget, redirect = vi.fn(), extra: { onPaid?: () => void; pollMs?: number; onError?: (c: unknown) => void; resume?: { brCode: string | null; paymentLinkUrl: string }; methods?: { pix: boolean; card: boolean; pix_key: boolean; pix_monthly?: boolean } } = {}) =>
   render(
     <NextIntlClientProvider locale="pt" messages={pt}>
       <CheckoutDialog target={target} onClose={() => {}} onError={() => {}} redirect={redirect} {...extra} />
@@ -33,6 +33,16 @@ const proceed = async () => {
 describe("CheckoutDialog", () => {
   beforeEach(() => { companiesList.mockReset(); companiesList.mockResolvedValue({ items: [{ legalName: "Escritório Silva Ltda", taxId: "11222333000181" }] }); purchase.mockReset(); plan.mockReset(); paymentStatus.mockReset(); paymentStatus.mockResolvedValue({ id: "pay-1", status: "pending" }); plan.mockResolvedValue({ slug: "free", usage: { avulsoBalance: 0 } }); });
   afterEach(cleanup);
+
+  it("monthly plan: hides Pix when only Efí charges it, keeping it for the annual plan", async () => {
+    open({ kind: "plan", slug: "solo", cycle: "monthly" }, vi.fn(), { methods: { pix: true, card: true, pix_key: false, pix_monthly: false } });
+    expect(screen.queryByRole("radio", { name: /^Pix/ })).toBeNull();
+    expect(screen.getByTestId("pix-monthly-off").textContent).toContain("plano anual");
+    cleanup();
+    open({ kind: "plan", slug: "solo", cycle: "annual" }, vi.fn(), { methods: { pix: true, card: true, pix_key: false, pix_monthly: false } });
+    expect(screen.queryByTestId("pix-monthly-off")).toBeNull();
+    expect(screen.getAllByRole("radio").length).toBe(2);
+  });
 
   it("avulso: shows units x R$ 0,99 and sends a Pix purchase with an idempotency key", async () => {
     purchase.mockResolvedValue({ method: "pix", brCode: "000201BR", qrCodeImage: "data:image/png;base64,AAA", paymentLinkUrl: "https://woovi.test/p", expiresAt: "2026-11-06T00:00:00Z" });
