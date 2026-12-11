@@ -7,6 +7,7 @@ import { CreditsService } from '@/modules/credits/application/credits.service';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { planPaymentConfirmed } from '../domain/plan-payment-confirmed.event';
+import { saleConfirmed } from '../domain/sale-confirmed.event';
 import { catalogPlan } from '@/modules/plans/domain/plan-catalog';
 import type { BillingCycle } from '@/modules/plans/domain/plan';
 import {
@@ -40,7 +41,12 @@ export class PaymentFulfillmentService {
             units: granted.creditsGranted,
           }),
         );
-      if (granted.creditsGranted > 0) await this.confirmed(intent);
+      if (granted.creditsGranted > 0) {
+        await this.confirmed(intent);
+        this.eventBus.publishBestEffort(
+          saleConfirmed(intent.tenantId, intent.id),
+        );
+      }
       return;
     }
     // Paying the same plan before it ends adds the next period (an early renewal loses nothing).
@@ -55,6 +61,7 @@ export class PaymentFulfillmentService {
         discountCents: intent.discountCents ?? 0,
       });
     await this.confirmed(intent);
+    this.eventBus.publishBestEffort(saleConfirmed(intent.tenantId, intent.id));
     // Pix payments get our receipt with the PDF; the card processor sends its own.
     if (intent.provider !== 'stripe')
       this.eventBus.publishBestEffort(
