@@ -10,7 +10,7 @@ export interface PaymentRecord {
   cycle: 'monthly' | 'annual' | null;
   units: number | null;
   amount_cents: number;
-  provider: 'woovi' | 'stripe' | 'pix_key';
+  provider: 'woovi' | 'stripe' | 'pix_key' | 'efi';
   paid_at: string | null;
 }
 

@@ -565,7 +565,8 @@ export interface BillingSubscription {
 
 export interface BillingPlan {
   /** Ways to pay offered now; `pix_key` is a static QR the platform confirms. */
-  paymentMethods: { pix: boolean; card: boolean; pix_key: boolean };
+  /** `pix_monthly`: the monthly plan can be paid by Pix (Pix Automático); false when Efí charges the Pix. */
+  paymentMethods: { pix: boolean; card: boolean; pix_key: boolean; pix_monthly?: boolean };
   slug: string;
   name: string;
   monthlyPriceCents: number;

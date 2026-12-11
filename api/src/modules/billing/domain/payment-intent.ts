@@ -13,7 +13,7 @@ export type PaymentIntentStatus =
   | 'disputed';
 
 /** `pix_key`: a static QR on the platform admin's own key, confirmed by hand or by statement. */
-export type PaymentProvider = 'woovi' | 'stripe' | 'pix_key';
+export type PaymentProvider = 'woovi' | 'stripe' | 'pix_key' | 'efi';
 
 export interface PaymentIntent {
   id: string;

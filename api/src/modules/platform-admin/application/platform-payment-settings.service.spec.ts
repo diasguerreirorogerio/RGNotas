@@ -62,6 +62,17 @@ function build(opts: { invalidKey?: boolean } = {}) {
     reviewStatement: jest.fn(async () => ({ credits: 0, matches: [] })),
   };
   const modeWatcher = { checkSoon: jest.fn() };
+  const efiSetup = {
+    validate: jest.fn(async () => undefined),
+    check: jest.fn(),
+    provision: jest.fn(async () => ({
+      url: 'https://api/v1/webhooks/efi-pix',
+      tokenSaved: true,
+      registered: true,
+      registeredElsewhere: false,
+      ready: true,
+    })),
+  };
   const service = new PlatformPaymentSettingsService(
     settings as never,
     stripeSetup as never,
@@ -69,6 +80,7 @@ function build(opts: { invalidKey?: boolean } = {}) {
     audit as never,
     pixKey as never,
     modeWatcher as never,
+    efiSetup as never,
   );
   return {
     service,
@@ -78,6 +90,7 @@ function build(opts: { invalidKey?: boolean } = {}) {
     audit,
     pixKey,
     modeWatcher,
+    efiSetup,
   };
 }
 

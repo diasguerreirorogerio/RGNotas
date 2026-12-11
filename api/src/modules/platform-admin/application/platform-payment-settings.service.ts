@@ -25,6 +25,10 @@ import {
   type WooviCheckResult,
 } from '@/modules/payment-settings/application/woovi-setup.service';
 import {
+  EfiSetupService,
+  type EfiCheckResult,
+} from '@/modules/payment-settings/application/efi-setup.service';
+import {
   PlatformAdminAuditRepository,
   type PlatformAuditAction,
 } from '../infra/platform-admin-audit.repository';
@@ -64,6 +68,7 @@ export class PlatformPaymentSettingsService {
     private readonly audit: PlatformAdminAuditRepository,
     private readonly pixKey: PixKeyPaymentsService,
     private readonly modeWatcher: DeploymentModeWatcher,
+    private readonly efiSetup: EfiSetupService,
   ) {}
 
   /** The .env keys that would stop the app in a mode; tests replace it. */
@@ -89,6 +94,8 @@ export class PlatformPaymentSettingsService {
       webhookUrls: {
         stripe: this.stripeSetup.webhookUrl(),
         woovi: this.stripeSetup.wooviWebhookUrl(),
+        efi:
+          this.stripeSetup.webhookUrl()?.replace(/stripe$/, 'efi-pix') ?? null,
       },
     };
   }
@@ -104,6 +111,7 @@ export class PlatformPaymentSettingsService {
         await this.stripeSetup.validateKey(input.stripeSecretKey.trim());
       if (input.wooviAppId)
         await this.wooviSetup.validateAppId(input.wooviAppId.trim());
+      await this.efiSetup.validate(input);
       await this.settings.save(input, actor.email);
     } catch (error) {
       await this.record(actor, 'payment_settings_changed', false, {
@@ -155,6 +163,26 @@ export class PlatformPaymentSettingsService {
     }
   }
 
+  efiCheck(): Promise<EfiCheckResult> {
+    return this.efiSetup.check();
+  }
+
+  async efiProvision(actor: PlatformAdminActor): Promise<EfiCheckResult> {
+    try {
+      const result = await this.efiSetup.provision(actor.email);
+      await this.record(actor, 'pix_billing_setup', result.ready, {
+        provider: 'efi',
+      });
+      return result;
+    } catch (error) {
+      await this.record(actor, 'pix_billing_setup', false, {
+        provider: 'efi',
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
+
   /** The key as the Pix directory stores it; name and city as the QR can carry them. */
   private cleanPixKey(input: PaymentSettingsInput): PaymentSettingsInput {
     const out = { ...input };
@@ -166,6 +194,15 @@ export class PlatformPaymentSettingsService {
           message: 'Use a CPF, CNPJ, e-mail, phone (+55...) or random Pix key',
         });
       out.pixKey = key.key;
+    }
+    if (input.efiPixKey) {
+      const key = normalizePixKey(input.efiPixKey);
+      if (!key)
+        throw new BadRequestException({
+          code: 'PIX_KEY_INVALID',
+          message: 'Use a CPF, CNPJ, e-mail, phone (+55...) or random Pix key',
+        });
+      out.efiPixKey = key.key;
     }
     if (input.pixKeyName) out.pixKeyName = pixText(input.pixKeyName, 25);
     if (input.pixKeyCity) out.pixKeyCity = pixText(input.pixKeyCity, 15);

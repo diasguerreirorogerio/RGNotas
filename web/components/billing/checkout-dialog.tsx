@@ -167,7 +167,7 @@ function CheckoutDialogInner({
   onError,
   onPaid,
   resume,
-  methods = { pix: true, card: true, pix_key: false },
+  methods: offeredMethods = { pix: true, card: true, pix_key: false },
   pollMs = POLL_MS,
   redirect = (url: string) => window.location.assign(url),
 }: {
@@ -179,12 +179,15 @@ function CheckoutDialogInner({
   /** Opens a Pix that is already waiting (its QR again), instead of asking to buy. */
   resume?: { brCode: string | null; paymentLinkUrl: string; paymentId?: string };
   /** Ways to pay offered now (from the plan endpoint). A renewal by static Pix passes only `pix_key`. */
-  methods?: Record<PaymentMethod, boolean>;
+  methods?: Record<PaymentMethod, boolean> & { pix_monthly?: boolean };
   pollMs?: number;
   redirect?: (url: string) => void;
 }) {
   const t = useTranslations("Billing");
   const apiError = useApiErrorText();
+  // The monthly plan on Pix needs Pix Automático, which only the Woovi account offers.
+  const monthlyPixOff = target?.kind === "plan" && target.cycle === "monthly" && offeredMethods.pix_monthly === false;
+  const methods = { ...offeredMethods, pix: offeredMethods.pix && !monthlyPixOff };
   const offered = (["pix", "pix_key", "card"] as const).filter((m) => methods[m]);
   const [method, setMethodState] = useState<PaymentMethod>(() => offered[0] ?? "pix");
   // Coupon (Admin → Cupons): checked before paying; a different way to pay asks for it again.
@@ -326,6 +329,7 @@ function CheckoutDialogInner({
               {methods.pix_key && <MethodCard value="pix_key" selected={method === "pix_key"} onSelect={() => setMethod("pix_key")} title={t("checkout.pixKey")} description={t("checkout.pixKeyDesc")} icon={<Landmark size={18} aria-hidden />} />}
               {methods.card && <MethodCard value="card" selected={method === "card"} onSelect={() => setMethod("card")} title={t("checkout.card")} description={t("checkout.cardDesc")} icon={<CreditCard size={18} aria-hidden />} />}
             </div>
+            {monthlyPixOff && <p data-testid="pix-monthly-off" className="text-[12.5px] text-text-3">{t("checkout.pixMonthlyOff")}</p>}
             {needsBuyer && (
               <div className="grid grid-cols-6 gap-3">
                 <Field className="col-span-6" label={t("checkout.payerName")} value={payer.name} onChange={setField("name")} autoComplete="name" placeholder="Ana Souza" />

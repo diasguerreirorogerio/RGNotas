@@ -14,6 +14,8 @@ import { PaymentHistoryService } from './application/payment-history.service';
 import { StripePaymentsService } from './application/stripe-payments.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
 import { PixKeyPaymentsService } from './application/pix-key-payments.service';
+import { EfiPaymentsService } from './application/efi-payments.service';
+import { EfiClientProvider } from './application/efi-client.provider';
 import { PaymentIntentStore } from './domain/payment-intent';
 import { PaymentIntentOrmEntity } from './infra/payment-intent.orm-entity';
 import { TypeOrmPaymentIntentStore } from './infra/typeorm-payment-intent.store';
@@ -63,6 +65,8 @@ import { CouponsModule } from '@/modules/coupons/coupons.module';
     StripePaymentsService,
     WooviPaymentsService,
     PixKeyPaymentsService,
+    EfiClientProvider,
+    EfiPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
   ],
@@ -71,6 +75,8 @@ import { CouponsModule } from '@/modules/coupons/coupons.module';
     WooviPaymentsService,
     StripePaymentsService,
     PixKeyPaymentsService,
+    EfiClientProvider,
+    EfiPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
     PaymentOpsAlert,

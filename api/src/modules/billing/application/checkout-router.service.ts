@@ -30,6 +30,8 @@ import { BillingService } from './billing.service';
 import { StripePaymentsService } from './stripe-payments.service';
 import { WooviPaymentsService } from './woovi-payments.service';
 import { PixKeyPaymentsService } from './pix-key-payments.service';
+import { EfiPaymentsService } from './efi-payments.service';
+import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
 
 /** `pix_key`: static QR on the platform admin's own key, confirmed by the admin. */
 export type CheckoutMethod = 'pix' | 'card' | 'pix_key';
@@ -64,13 +66,25 @@ export class CheckoutRouterService {
     private readonly coupons: CouponService,
     private readonly pricing: PricingService,
     private readonly billingRepo: BillingRepository,
+    private readonly efi: EfiPaymentsService,
+    private readonly paymentSettings: PaymentSettingsService,
     @Optional() private readonly stripeGateway?: StripeGateway,
   ) {}
 
-  /** Which ways to pay the dashboard offers right now. */
-  methods(): Record<CheckoutMethod, boolean> {
+  /** Who charges the "Pix" method now: Efí only when chosen in Admin → Cobrança and complete. */
+  private pixByEfi(): boolean {
+    return this.paymentSettings.pixProvider() === 'efi';
+  }
+
+  /**
+   * Which ways to pay the dashboard offers right now. `pix_monthly`: the monthly plan can be paid by
+   * Pix (Pix Automático, Woovi only).
+   */
+  methods(): Record<CheckoutMethod | 'pix_monthly', boolean> {
+    const pix = this.pixByEfi() ? this.efi.enabled() : this.wooviConfig.enabled;
     return {
-      pix: this.wooviConfig.enabled,
+      pix,
+      pix_monthly: pix && !this.pixByEfi(),
       card: this.stripeGateway?.enabled ?? false,
       pix_key: this.pixKey.enabled(),
     };
@@ -158,6 +172,23 @@ export class CheckoutRouterService {
             },
         key,
       );
+    if (request.method === 'pix' && this.pixByEfi()) {
+      if (!this.efi.enabled())
+        throw new ServiceUnavailableException({
+          code: 'PIX_UNAVAILABLE',
+          message: 'Pix payments are not enabled',
+        });
+      return request.kind === 'avulso'
+        ? this.efi.startAvulso(tenantId, request.units, key, request.customer)
+        : this.efi.startPlan(
+            tenantId,
+            request.planSlug,
+            request.cycle,
+            key,
+            coupon,
+            request.customer,
+          );
+    }
     if (request.method === 'pix') {
       if (!this.wooviConfig.enabled)
         throw new ServiceUnavailableException({

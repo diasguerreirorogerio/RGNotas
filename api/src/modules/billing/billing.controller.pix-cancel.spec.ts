@@ -17,6 +17,7 @@ describe('BillingController Pix Automático cancel', () => {
       pix as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     await expect(controller.cancelPix(req)).resolves.toEqual({
       data: { cancelled: true },

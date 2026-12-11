@@ -5,6 +5,7 @@ import { PaymentSettingsService } from './application/payment-settings.service';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { StripeSetupService } from './application/stripe-setup.service';
 import { WooviSetupService } from './application/woovi-setup.service';
+import { EfiSetupService } from './application/efi-setup.service';
 import { DeploymentModeWatcher } from './application/deployment-mode-watcher.service';
 import { PaymentSettingsRepository } from './domain/payment-settings';
 import { PlatformPaymentSettingsOrmEntity } from './infra/platform-payment-settings.orm-entity';
@@ -38,11 +39,20 @@ import { TypeOrmPaymentSettingsRepository } from './infra/typeorm-payment-settin
         urls: StripeSetupService,
       ) => new WooviSetupService(settings, urls),
     },
+    {
+      provide: EfiSetupService,
+      inject: [PaymentSettingsService, StripeSetupService],
+      useFactory: (
+        settings: PaymentSettingsService,
+        urls: StripeSetupService,
+      ) => new EfiSetupService(settings, urls),
+    },
   ],
   exports: [
     PaymentSettingsService,
     StripeSetupService,
     WooviSetupService,
+    EfiSetupService,
     DeploymentModeWatcher,
   ],
 })

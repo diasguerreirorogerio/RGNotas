@@ -6,6 +6,10 @@ import { Check, Column, Entity, PrimaryColumn } from 'typeorm';
   'ck_platform_payment_settings_deployment_mode',
   `"deployment_mode" IS NULL OR "deployment_mode" IN ('cloud', 'self_hosted')`,
 )
+@Check(
+  'ck_platform_payment_settings_pix_provider',
+  `pix_provider IS NULL OR pix_provider IN ('woovi', 'efi')`,
+)
 export class PlatformPaymentSettingsOrmEntity {
   @PrimaryColumn({ type: 'smallint' }) id!: number;
   @Column({ name: 'stripe_enabled', type: 'boolean', nullable: true })
@@ -49,6 +53,22 @@ export class PlatformPaymentSettingsOrmEntity {
   pixKeyName!: string | null;
   @Column({ name: 'pix_key_city', type: 'varchar', length: 15, nullable: true })
   pixKeyCity!: string | null;
+  @Column({ name: 'efi_enabled', type: 'boolean', nullable: true })
+  efiEnabled!: boolean | null;
+  @Column({ name: 'efi_sandbox', type: 'boolean', nullable: true })
+  efiSandbox!: boolean | null;
+  @Column({ name: 'efi_client_id_enc', type: 'text', nullable: true })
+  efiClientIdEnc!: string | null;
+  @Column({ name: 'efi_client_secret_enc', type: 'text', nullable: true })
+  efiClientSecretEnc!: string | null;
+  @Column({ name: 'efi_certificate_enc', type: 'text', nullable: true })
+  efiCertificateEnc!: string | null;
+  @Column({ name: 'efi_pix_key', type: 'varchar', length: 77, nullable: true })
+  efiPixKey!: string | null;
+  @Column({ name: 'efi_webhook_token_enc', type: 'text', nullable: true })
+  efiWebhookTokenEnc!: string | null;
+  @Column({ name: 'pix_provider', type: 'varchar', length: 10, nullable: true })
+  pixProvider!: 'woovi' | 'efi' | null;
   @Column({ name: 'renewal_notices_enabled', type: 'boolean', nullable: true })
   renewalNoticesEnabled!: boolean | null;
   @Column({

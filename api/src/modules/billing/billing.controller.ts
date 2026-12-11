@@ -27,6 +27,7 @@ import type { QuotaStatus } from '@/modules/plans/application/quota.service';
 import { BillingService } from './application/billing.service';
 import { CheckoutRouterService } from './application/checkout-router.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
+import { EfiPaymentsService } from './application/efi-payments.service';
 import { PaymentHistoryService } from './application/payment-history.service';
 import { BillingUsageService } from './application/billing-usage.service';
 import {
@@ -55,6 +56,7 @@ export class BillingController {
     private readonly pix: WooviPaymentsService,
     private readonly paymentHistory: PaymentHistoryService,
     private readonly renewals: RenewalInvoiceService,
+    private readonly efi: EfiPaymentsService,
   ) {}
 
   @Get('plan')
@@ -202,10 +204,10 @@ export class BillingController {
     @Param() params: PaymentStatusParams,
     @Req() req: RequestWithAuthContext,
   ) {
-    const status = await this.pix.paymentStatus(
-      req.authContext!.activeTenantId,
-      params.paymentId,
-    );
+    const tenantId = req.authContext!.activeTenantId;
+    // An Efí charge is asked to Efí while pending: the screen does not wait for the webhook.
+    await this.efi.refreshPending(tenantId, params.paymentId);
+    const status = await this.pix.paymentStatus(tenantId, params.paymentId);
     if (!status)
       throw new NotFoundException({
         code: 'PAYMENT_NOT_FOUND',
