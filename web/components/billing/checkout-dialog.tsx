@@ -234,6 +234,8 @@ function CheckoutDialogInner({
   const plan = target.kind === "plan" ? (catalogPlan ?? null) : null;
   const price = target.kind === "plan" ? (target.amountCents ?? (plan ? chargeTotalCents(plan, target.cycle) : 0)) : target.units * AVULSO_UNIT_CENTS;
   const listed = coupon ? coupon.totalCents : price;
+  // Stripe refuses card charges below R$ 0,50: a plan that cheap is paid by Pix.
+  const cardTooLow = methods.card && target.kind === "plan" && price > 0 && price < 50;
   // A coupon discounts one charge: never an automatic monthly one (card subscription, Pix Automático).
   const couponAllowed = target.kind === "plan" && (target.cycle === "annual" || method === "pix_key");
   const total = pix?.static && pix.amountCents ? pix.amountCents : listed;
@@ -330,6 +332,7 @@ function CheckoutDialogInner({
               {methods.card && <MethodCard value="card" selected={method === "card"} onSelect={() => setMethod("card")} title={t("checkout.card")} description={t("checkout.cardDesc")} icon={<CreditCard size={18} aria-hidden />} />}
             </div>
             {monthlyPixOff && <p data-testid="pix-monthly-off" className="text-[12.5px] text-text-3">{t("checkout.pixMonthlyOff")}</p>}
+            {cardTooLow && <p data-testid="card-too-low" className="text-[12.5px] text-text-3">{t("checkout.cardTooLow")}</p>}
             {needsBuyer && (
               <div className="grid grid-cols-6 gap-3">
                 <Field className="col-span-6" label={t("checkout.payerName")} value={payer.name} onChange={setField("name")} autoComplete="name" placeholder="Ana Souza" />

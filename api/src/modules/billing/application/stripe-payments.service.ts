@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { BillingProvider } from '../domain/billing-provider.port';
 import { BillingRepository } from '../domain/billing.repository';
 import { currentPriceLock } from '../domain/price-lock';
@@ -16,7 +21,11 @@ import {
 } from '@/modules/credits/domain/avulso';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
-import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
+import {
+  CARD_MIN_CHARGE_CENTS,
+  couponDiscount,
+  type Coupon,
+} from '@/modules/coupons/domain/coupon';
 
 export type OneTimePurchase =
   | { kind: 'avulso'; units: number }
@@ -51,6 +60,15 @@ export interface CardCharge {
 }
 
 /** One-time card payments: avulso notes and prepaid annual plans. Monthly plans stay Stripe subscriptions. */
+/** Stripe refuses card charges below R$ 0,50: smaller plans are paid by Pix. */
+export function assertCardAmount(amountCents: number): void {
+  if (amountCents < CARD_MIN_CHARGE_CENTS)
+    throw new UnprocessableEntityException({
+      code: 'CARD_AMOUNT_TOO_LOW',
+      message: 'Card payments start at R$ 0,50: pay this one by Pix',
+    });
+}
+
 @Injectable()
 export class StripePaymentsService {
   private readonly logger = new Logger(StripePaymentsService.name);
@@ -112,11 +130,16 @@ export class StripePaymentsService {
         await currentPriceLock(this.billing, tenantId, purchase.planSlug),
       );
       discountCents = purchase.coupon
-        ? couponDiscount(purchase.coupon, quote.chargeTotalCents)
+        ? couponDiscount(
+            purchase.coupon,
+            quote.chargeTotalCents,
+            CARD_MIN_CHARGE_CENTS,
+          )
         : 0;
       amountCents = quote.chargeTotalCents - discountCents;
       name = `RGNotas ${quote.name} (anual)`;
     }
+    assertCardAmount(amountCents);
 
     const customerId = await this.customerId(tenantId);
     const intentId = randomUUID();

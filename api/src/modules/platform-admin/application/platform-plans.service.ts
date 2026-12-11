@@ -59,7 +59,7 @@ const NO_SUBSCRIBERS: PlanSubscribers = {
 };
 const SUPPORT_TIERS = new Set(['community', 'email', 'priority']);
 /** Stripe's minimum charge in BRL is R$ 0,50; a plan below R$ 1 is a typo. */
-const MIN_PRICE_CENTS = 100;
+const MIN_PRICE_CENTS = 1;
 const MAX_PRICE_CENTS = 10_000_000;
 
 function errorCode(error: unknown): string {
@@ -273,7 +273,7 @@ export class PlatformPlansService {
       )
         throw invalid(
           'PLAN_PRICE_INVALID',
-          'Prices start at R$ 1,00 and the annual month cannot cost more than the monthly',
+          'Prices start at R$ 0,01 and the annual month cannot cost more than the monthly',
         );
     }
     if (

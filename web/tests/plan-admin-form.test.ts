@@ -44,6 +44,13 @@ describe("Admin → Planos form", () => {
 });
 
 describe("price list from the API", () => {
+  it("accepts prices from R$ 0,01", () => {
+    const tiny = bodyFromForm({ ...formFromPlan(null), slug: "teste", name: "Teste", monthly: "0,01", annual: "0,01", allowance: "1" }, null);
+    expect("body" in tiny && tiny.body).toMatchObject({ monthlyPriceCents: 1, annualMonthlyCents: 1 });
+    const zero = bodyFromForm({ ...formFromPlan(null), slug: "teste", name: "Teste", monthly: "0,00", annual: "0,00", allowance: "1" }, null);
+    expect("errors" in zero && zero.errors).toEqual(["monthly", "annual"]);
+  });
+
   it("joins the monthly and the annual quotes", () => {
     const quote = { slug: "solo", name: "Solo", monthlyAllowance: 100, basePriceCents: 5990, featured: true };
     expect(tiersFromQuotes([{ ...quote, monthlyEquivalentCents: 5990 }], [{ ...quote, monthlyEquivalentCents: 4190 }])).toEqual([

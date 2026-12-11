@@ -197,6 +197,21 @@ describe('PlatformPlansService', () => {
     });
   });
 
+  it('accepts prices from R$ 0,01, and nothing below', async () => {
+    const { service } = build([row('solo')]);
+    await service.update(
+      actor,
+      'solo',
+      { monthlyPriceCents: 1, annualMonthlyCents: 1 },
+      new Map(),
+    );
+    expect(
+      await code(
+        service.update(actor, 'solo', { annualMonthlyCents: 0 }, new Map()),
+      ),
+    ).toBe('PLAN_PRICE_INVALID');
+  });
+
   it('rejects an annual month dearer than the monthly price', async () => {
     const { service } = build([row('solo')]);
     expect(
