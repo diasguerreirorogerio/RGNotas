@@ -104,10 +104,15 @@ export abstract class BillableDocumentReader {
   ): Promise<BillableDocument | null>;
 }
 
+/** Where the company receives the Pix of its notes. */
+export type PixProvider = 'woovi' | 'efi';
+
 export interface PixAccount {
   id: string;
   tenantId: string;
   environment: ExecutionEnvironment;
+  provider: PixProvider;
+  /** Woovi: the App ID. Efí: JSON with the client id, secret, .p12 (base64) and Pix key. */
   appIdEncrypted: string;
   webhookTokenHash: string;
   webhookReady: boolean;
@@ -124,6 +129,7 @@ export abstract class ReceivablesRepository {
   abstract savePixAccount(input: {
     tenantId: string;
     environment: ExecutionEnvironment;
+    provider: PixProvider;
     appIdEncrypted: string;
     webhookTokenHash: string;
     webhookReady: boolean;

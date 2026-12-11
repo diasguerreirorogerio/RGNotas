@@ -231,10 +231,11 @@ describePostgres('Receivables (RLS integration)', () => {
     await expect(repo.cancel(created.id, tenantB)).resolves.toBe(false);
   });
 
-  it('saves one Woovi account per tenant and environment, and finds it by id for the webhook', async () => {
+  it('saves one Pix account per tenant and environment (Woovi, then Efí), and finds it by id for the webhook', async () => {
     const first = await repo.savePixAccount({
       tenantId: tenantA,
       environment: 'test',
+      provider: 'woovi',
       appIdEncrypted: 'enc-1',
       webhookTokenHash: 'h1',
       webhookReady: false,
@@ -242,12 +243,14 @@ describePostgres('Receivables (RLS integration)', () => {
     const second = await repo.savePixAccount({
       tenantId: tenantA,
       environment: 'test',
+      provider: 'efi',
       appIdEncrypted: 'enc-2',
       webhookTokenHash: 'h2',
       webhookReady: true,
     });
     expect(second.id).toBe(first.id);
     await expect(repo.pixAccount(tenantA, 'test')).resolves.toMatchObject({
+      provider: 'efi',
       appIdEncrypted: 'enc-2',
       webhookReady: true,
     });

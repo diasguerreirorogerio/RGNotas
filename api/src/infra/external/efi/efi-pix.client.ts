@@ -284,6 +284,15 @@ export class EfiPixClient {
     );
   }
 
+  /** Stops the key's notifications; nothing to do when there is no webhook. */
+  async deleteWebhook(pixKey: string): Promise<void> {
+    try {
+      await this.call('DELETE', `/v2/webhook/${encodeURIComponent(pixKey)}`);
+    } catch (error) {
+      if (!(error instanceof EfiNotFound)) throw error;
+    }
+  }
+
   /** The URL registered for the key, or null when there is none. */
   async getWebhook(pixKey: string): Promise<string | null> {
     try {
@@ -315,7 +324,8 @@ export class EfiPixClient {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    if (response.status === 404 && method === 'GET') throw new EfiNotFound();
+    if (response.status === 404 && (method === 'GET' || method === 'DELETE'))
+      throw new EfiNotFound();
     if (response.status < 200 || response.status >= 300)
       this.fail(response, method, path);
     return response.body ? this.parse<T>(response) : ({} as T);

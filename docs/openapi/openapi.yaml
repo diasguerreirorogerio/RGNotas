@@ -6464,7 +6464,7 @@ paths:
         - nfe.documents.view
     post:
       description: >-
-        Charges an authorized NFS-e, NF-e or NFC-e by Pix, in the company's own Woovi account
+        Charges an authorized NFS-e, NF-e or NFC-e by Pix, in the company's own Woovi or Efí account
         (connected in the dashboard, Settings → Recebimento por Pix): the answer carries the QR Code
         image, the copia e cola (`pix.brCode`) and the payment link. The amount is the note total
         (NFS-e: amount less discount; NF-e/NFC-e: `vNF`) or `amountCents`, up to the total;

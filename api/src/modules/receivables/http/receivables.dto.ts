@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -23,6 +24,30 @@ export class ConnectPixAccountDto {
   @IsString()
   @Length(20, 400)
   appId!: string;
+}
+
+/** Settings → Recebimento por Pix → Efí: the application's credentials and the receiving key. */
+export class ConnectEfiPixAccountDto {
+  @IsString()
+  @Length(1, 200)
+  clientId!: string;
+
+  @IsString()
+  @Length(1, 200)
+  clientSecret!: string;
+
+  /** The .p12 of the Efí application, in base64. */
+  @IsString()
+  @Matches(/^(data:[^,]*,)?[A-Za-z0-9+/=\s]+$/, {
+    message: 'certificate must be the .p12 file in base64',
+  })
+  @MaxLength(40000)
+  certificate!: string;
+
+  /** CPF, CNPJ, e-mail, phone (+55...) or random key registered in the same Efí account. */
+  @IsString()
+  @Length(1, 77)
+  pixKey!: string;
 }
 
 export class CreatePixChargeDto {

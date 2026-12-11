@@ -104,6 +104,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^invoices\/[^/]+\/share-link$/, ["POST"]],
   [/^invoices\/[^/]+\/pix-charge$/, ["GET", "POST", "DELETE"]],
   [/^pix-account$/, ["GET", "PUT", "DELETE"]],
+  [/^pix-account\/efi$/, ["PUT"]],
   [/^invoices\/[^/]+\/receivable$/, ["POST"]],
   [/^receivables$/, ["GET"]],
   [/^receivables\/[^/]+$/, ["PATCH", "DELETE"]],

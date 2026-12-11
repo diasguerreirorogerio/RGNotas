@@ -10,6 +10,7 @@ import {
   ReceivablesRepository,
   type NewReceivable,
   type PixAccount,
+  type PixProvider,
   type Receivable,
   type ReceivableDocumentType,
   type ReceivablePaidVia,
@@ -24,6 +25,7 @@ interface AccountRow {
   id: string;
   tenant_id: string;
   environment: string;
+  provider: string;
   app_id_encrypted: string;
   webhook_token_hash: string;
   webhook_ready: boolean;
@@ -107,15 +109,16 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
   savePixAccount(input: {
     tenantId: string;
     environment: ExecutionEnvironment;
+    provider: PixProvider;
     appIdEncrypted: string;
     webhookTokenHash: string;
     webhookReady: boolean;
   }): Promise<PixAccount> {
     return runWithTenant(input.tenantId, async () => {
       const rows = await this.dataSource.query<AccountRow[]>(
-        `INSERT INTO ${this.accounts()} (tenant_id, environment, app_id_encrypted, webhook_token_hash, webhook_ready)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (tenant_id, environment) DO UPDATE SET app_id_encrypted = EXCLUDED.app_id_encrypted,
+        `INSERT INTO ${this.accounts()} (tenant_id, environment, app_id_encrypted, webhook_token_hash, webhook_ready, provider)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (tenant_id, environment) DO UPDATE SET provider = EXCLUDED.provider, app_id_encrypted = EXCLUDED.app_id_encrypted,
            webhook_token_hash = EXCLUDED.webhook_token_hash, webhook_ready = EXCLUDED.webhook_ready, updated_at = now()
          RETURNING *`,
         [
@@ -124,6 +127,7 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
           input.appIdEncrypted,
           input.webhookTokenHash,
           input.webhookReady,
+          input.provider,
         ],
       );
       return this.toAccount(rows[0]);
@@ -394,6 +398,7 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
       id: row.id,
       tenantId: row.tenant_id,
       environment: row.environment as ExecutionEnvironment,
+      provider: row.provider === 'efi' ? 'efi' : 'woovi',
       appIdEncrypted: row.app_id_encrypted,
       webhookTokenHash: row.webhook_token_hash,
       webhookReady: row.webhook_ready,

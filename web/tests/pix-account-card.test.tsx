@@ -6,8 +6,8 @@ import { PixAccountCard } from "@/components/settings/pix-account-card";
 import { ApiError } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), success: vi.fn(), error: vi.fn(), can: vi.fn() }));
-vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), pixAccount: { get: mocks.get, connect: mocks.connect, disconnect: mocks.disconnect } }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), connect: vi.fn(), connectEfi: vi.fn(), disconnect: vi.fn(), success: vi.fn(), error: vi.fn(), can: vi.fn() }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), pixAccount: { get: mocks.get, connect: mocks.connect, connectEfi: mocks.connectEfi, disconnect: mocks.disconnect } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: mocks.can }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 
@@ -71,5 +71,37 @@ describe("Pix payments card", () => {
     const second = renderCard();
     await waitFor(() => expect(mocks.get).toHaveBeenCalled());
     await waitFor(() => expect(second.container.innerHTML).toBe(""));
+  });
+
+  it("connects an Efí account with the credentials, the .p12 and the Pix key", async () => {
+    mocks.get.mockResolvedValue(off);
+    mocks.connectEfi.mockResolvedValue({ ...on, provider: "efi", appIdHint: "1234", pixKey: "12345678000195" });
+    renderCard();
+    fireEvent.click(await screen.findByLabelText(t.providerEfi));
+    expect(screen.queryByLabelText(t.appIdLabel)).toBeNull();
+    const save = screen.getByRole("button", { name: t.save }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(t.efiClientId), { target: { value: " Client_Id_1234 " } });
+    fireEvent.change(screen.getByLabelText(t.efiClientSecret), { target: { value: "Client_Secret_9" } });
+    fireEvent.change(screen.getByLabelText(t.efiPixKey), { target: { value: "12.345.678/0001-95" } });
+    expect(save.disabled).toBe(true);
+    const file = new File([new Uint8Array([1, 2, 3])], "app.p12", { type: "application/x-pkcs12" });
+    fireEvent.change(screen.getByLabelText(t.efiCertificate), { target: { files: [file] } });
+    await screen.findByText(/app\.p12/);
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(mocks.connectEfi).toHaveBeenCalledWith({ clientId: "Client_Id_1234", clientSecret: "Client_Secret_9", certificate: "AQID", pixKey: "12.345.678/0001-95" }));
+    expect(mocks.connect).not.toHaveBeenCalled();
+    expect(mocks.success).toHaveBeenCalledWith(t.connectedEfi);
+    expect(await screen.findByText(/12345678000195/)).toBeTruthy();
+    expect(screen.queryByLabelText(t.efiClientSecret)).toBeNull();
+  });
+
+  it("shows the Efí account and warns about open charges when switching", async () => {
+    mocks.get.mockResolvedValue({ ...on, provider: "efi", appIdHint: "1234", pixKey: "a@b.com" });
+    renderCard();
+    expect(await screen.findByText(/Efí · Client ID ending in 1234 · key a@b.com/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t.replace }));
+    expect((screen.getByLabelText(t.providerEfi) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(t.switchWarning)).toBeTruthy();
   });
 });
