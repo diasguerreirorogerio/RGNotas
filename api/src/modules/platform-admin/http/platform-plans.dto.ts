@@ -35,14 +35,14 @@ export class PlatformPlanUpdateDto {
   /** Full monthly price, in cents. */
   @IsOptional()
   @IsInt()
-  @Min(100)
+  @Min(1)
   @Max(10_000_000)
   monthlyPriceCents?: number;
 
   /** Price per month in the annual cycle, in cents. */
   @IsOptional()
   @IsInt()
-  @Min(100)
+  @Min(1)
   @Max(10_000_000)
   annualMonthlyCents?: number;
 
@@ -102,12 +102,12 @@ export class PlatformPlanCreateDto extends PlatformPlanUpdateDto {
   declare name: string;
 
   @IsInt()
-  @Min(100)
+  @Min(1)
   @Max(10_000_000)
   declare monthlyPriceCents: number;
 
   @IsInt()
-  @Min(100)
+  @Min(1)
   @Max(10_000_000)
   declare annualMonthlyCents: number;
 

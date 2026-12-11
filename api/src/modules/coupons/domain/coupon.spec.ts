@@ -39,7 +39,7 @@ describe('coupon rules', () => {
     expect(COUPON_CODE_PATTERN.test('A B C')).toBe(false);
   });
 
-  it('discounts a percentage or a fixed amount, keeping at least R$ 1,00', () => {
+  it('discounts a percentage or a fixed amount, keeping at least R$ 0,01 by Pix and R$ 0,50 by card', () => {
     expect(couponDiscount(coupon({ percentOff: 10 }), 120000)).toBe(12000);
     expect(couponDiscount(coupon({ percentOff: 15 }), 3333)).toBe(500);
     expect(
@@ -50,8 +50,11 @@ describe('coupon rules', () => {
     ).toBe(5000);
     expect(
       couponDiscount(coupon({ percentOff: null, amountOffCents: 5000 }), 3000),
-    ).toBe(2900);
-    expect(couponDiscount(coupon({ percentOff: 90 }), 100)).toBe(0);
+    ).toBe(2999);
+    expect(couponDiscount(coupon({ percentOff: 100 }), 100)).toBe(99);
+    expect(couponDiscount(coupon({ percentOff: 90 }), 1)).toBe(0);
+    expect(couponDiscount(coupon({ percentOff: 100 }), 3000, 50)).toBe(2950);
+    expect(couponDiscount(coupon({ percentOff: 90 }), 40, 50)).toBe(0);
   });
 
   it('accepts a coupon that fits the purchase', () => {

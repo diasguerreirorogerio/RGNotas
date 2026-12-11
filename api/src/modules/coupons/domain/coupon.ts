@@ -22,19 +22,23 @@ export const COUPON_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,29}$/;
 
 export const normalizeCouponCode = (code: string) => code.trim().toUpperCase();
 
-/** A charge never goes below R$ 1,00 (Stripe and the Pix providers refuse tiny amounts). */
-export const MIN_CHARGE_CENTS = 100;
+/** A Pix charge never goes below R$ 0,01. */
+export const MIN_CHARGE_CENTS = 1;
 
-/** What the coupon takes off a charge, keeping at least R$ 1,00 to pay. */
+/** Stripe refuses card charges below R$ 0,50. */
+export const CARD_MIN_CHARGE_CENTS = 50;
+
+/** What the coupon takes off a charge, keeping at least `minChargeCents` to pay. */
 export function couponDiscount(
   coupon: Pick<Coupon, 'percentOff' | 'amountOffCents'>,
   amountCents: number,
+  minChargeCents: number = MIN_CHARGE_CENTS,
 ): number {
   const raw =
     coupon.percentOff !== null
       ? Math.round((amountCents * coupon.percentOff) / 100)
       : (coupon.amountOffCents ?? 0);
-  return Math.max(0, Math.min(raw, amountCents - MIN_CHARGE_CENTS));
+  return Math.max(0, Math.min(raw, amountCents - minChargeCents));
 }
 
 export type CouponRefusal =

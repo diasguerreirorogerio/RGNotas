@@ -76,8 +76,8 @@ export function bodyFromForm(form: PlanFormState, original: PlatformPlan | null)
   const sortOrder = form.sortOrder.trim() === "" ? undefined : wholeNumber(form.sortOrder, 0, 100_000);
   if (!original && !/^[a-z][a-z0-9-]{1,19}$/.test(form.slug)) errors.push("slug");
   if (form.name.trim().length < 2 || form.name.trim().length > 50) errors.push("name");
-  if (monthly === null || monthly < 100 || monthly > 10_000_000) errors.push("monthly");
-  if (annual === null || annual < 100 || (monthly !== null && annual > monthly)) errors.push("annual");
+  if (monthly === null || monthly < 1 || monthly > 10_000_000) errors.push("monthly");
+  if (annual === null || annual < 1 || (monthly !== null && annual > monthly)) errors.push("annual");
   if (allowance === null) errors.push("allowance");
   if (companies === null) errors.push("companies");
   if (form.dailyLimit.trim() !== "" && dailyLimit === null) errors.push("dailyLimit");

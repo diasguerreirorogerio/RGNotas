@@ -34,6 +34,14 @@ describe("CheckoutDialog", () => {
   beforeEach(() => { companiesList.mockReset(); companiesList.mockResolvedValue({ items: [{ legalName: "Escritório Silva Ltda", taxId: "11222333000181" }] }); purchase.mockReset(); plan.mockReset(); paymentStatus.mockReset(); paymentStatus.mockResolvedValue({ id: "pay-1", status: "pending" }); plan.mockResolvedValue({ slug: "free", usage: { avulsoBalance: 0 } }); });
   afterEach(cleanup);
 
+  it("says the card starts at R$ 0,50 on a cheaper plan", async () => {
+    open({ kind: "plan", slug: "solo", cycle: "monthly", amountCents: 1 }, vi.fn(), { methods: { pix: true, card: true, pix_key: false } });
+    expect(screen.getByTestId("card-too-low").textContent).toContain("R$ 0,50");
+    cleanup();
+    open({ kind: "plan", slug: "solo", cycle: "monthly", amountCents: 5990 }, vi.fn(), { methods: { pix: true, card: true, pix_key: false } });
+    expect(screen.queryByTestId("card-too-low")).toBeNull();
+  });
+
   it("monthly plan: hides Pix when only Efí charges it, keeping it for the annual plan", async () => {
     open({ kind: "plan", slug: "solo", cycle: "monthly" }, vi.fn(), { methods: { pix: true, card: true, pix_key: false, pix_monthly: false } });
     expect(screen.queryByRole("radio", { name: /^Pix/ })).toBeNull();

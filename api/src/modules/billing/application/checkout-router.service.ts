@@ -8,7 +8,12 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { CouponService } from '@/modules/coupons/application/coupon.service';
-import { couponDiscount, type Coupon } from '@/modules/coupons/domain/coupon';
+import {
+  CARD_MIN_CHARGE_CENTS,
+  MIN_CHARGE_CENTS,
+  couponDiscount,
+  type Coupon,
+} from '@/modules/coupons/domain/coupon';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { BillingRepository } from '../domain/billing.repository';
 import { currentPriceLock } from '../domain/price-lock';
@@ -27,7 +32,10 @@ import {
 } from '@/modules/plans/domain/plan-catalog';
 import { WOOVI_CONFIG } from '../http/woovi-webhook.controller';
 import { BillingService } from './billing.service';
-import { StripePaymentsService } from './stripe-payments.service';
+import {
+  StripePaymentsService,
+  assertCardAmount,
+} from './stripe-payments.service';
 import { WooviPaymentsService } from './woovi-payments.service';
 import { PixKeyPaymentsService } from './pix-key-payments.service';
 import { EfiPaymentsService } from './efi-payments.service';
@@ -223,6 +231,13 @@ export class CheckoutRouterService {
         },
         key,
       );
+    assertCardAmount(
+      this.pricing.calculateQuote(
+        request.planSlug,
+        'monthly',
+        await currentPriceLock(this.billingRepo, tenantId, request.planSlug),
+      ).chargeTotalCents,
+    );
     const session = await this.billing.checkout(
       tenantId,
       request.planSlug,
@@ -253,7 +268,11 @@ export class CheckoutRouterService {
       input.cycle,
       await currentPriceLock(this.billingRepo, tenantId, input.planSlug),
     );
-    const discountCents = couponDiscount(coupon, quote.chargeTotalCents);
+    const discountCents = couponDiscount(
+      coupon,
+      quote.chargeTotalCents,
+      input.method === 'card' ? CARD_MIN_CHARGE_CENTS : MIN_CHARGE_CENTS,
+    );
     return {
       code: coupon.code,
       description: coupon.description,

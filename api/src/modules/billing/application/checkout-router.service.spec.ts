@@ -88,7 +88,17 @@ function setup(
     { pixProvider: () => pixProvider } as never,
     { enabled: true } as never,
   );
-  return { service, woovi, stripe, billing, audit, pixKey, coupons, efi };
+  return {
+    service,
+    woovi,
+    stripe,
+    billing,
+    audit,
+    pixKey,
+    coupons,
+    efi,
+    pricing,
+  };
 }
 
 describe('CheckoutRouterService audit', () => {
@@ -207,6 +217,25 @@ describe('CheckoutRouterService', () => {
     ).resolves.toEqual({ method: 'card', url: 'https://s/sub' });
     expect(f.billing.checkout).toHaveBeenCalledWith(tenant, 'solo', 'k');
   });
+  it('sells a R$ 0,01 plan by Pix, but not by card (Stripe starts at R$ 0,50)', async () => {
+    const f = setup();
+    f.pricing.calculateQuote.mockReturnValue({ chargeTotalCents: 1 });
+    await expect(
+      f.service.start(
+        tenant,
+        { kind: 'plan', planSlug: 'solo', cycle: 'monthly', method: 'card' },
+        'k',
+      ),
+    ).rejects.toMatchObject({ response: { code: 'CARD_AMOUNT_TOO_LOW' } });
+    expect(f.billing.checkout).not.toHaveBeenCalled();
+    await f.service.start(
+      tenant,
+      { kind: 'plan', planSlug: 'solo', cycle: 'annual', method: 'pix' },
+      'k2',
+    );
+    expect(f.woovi.startPlan).toHaveBeenCalled();
+  });
+
   it('refuses pix when Woovi is not enabled', async () => {
     const f = setup(false);
     await expect(
