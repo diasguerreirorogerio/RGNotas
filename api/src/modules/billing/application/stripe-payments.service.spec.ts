@@ -20,6 +20,7 @@ function setup(customerId: string | null = null) {
   };
   const credits = { grantAvulso: jest.fn().mockResolvedValue({}) };
   const ops = { notify: jest.fn().mockResolvedValue(undefined) };
+  const events = { publishBestEffort: jest.fn() };
   const billing = {
     billing: jest.fn().mockResolvedValue({
       stripeCustomerId: customerId,
@@ -43,8 +44,9 @@ function setup(customerId: string | null = null) {
     ),
     new PricingService(),
     ops,
+    events as never,
   );
-  return { service, store, provider, credits, billing, ops };
+  return { service, store, provider, credits, billing, ops, events };
 }
 
 describe('StripePaymentsService.start', () => {
@@ -340,6 +342,17 @@ describe('StripePaymentsService.recordSubscriptionInvoice', () => {
       f.service.recordSubscriptionInvoice(tenant, 'solo', invoice),
     ).resolves.toBeUndefined();
     expect(f.store.rows).toHaveLength(1);
+  });
+  it('avisa os admins da venda uma vez só, mesmo com a fatura reenviada', async () => {
+    const f = setup('cus_1');
+    await f.service.recordSubscriptionInvoice(tenant, 'solo', invoice);
+    await f.service.recordSubscriptionInvoice(tenant, 'solo', invoice);
+    expect(f.events.publishBestEffort).toHaveBeenCalledTimes(1);
+    expect(f.events.publishBestEffort).toHaveBeenCalledWith({
+      name: 'billing.sale-confirmed',
+      tenantId: tenant,
+      paymentId: f.store.rows[0].id,
+    });
   });
   it('outro erro do banco é propagado', async () => {
     const f = setup('cus_1');

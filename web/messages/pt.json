@@ -4148,6 +4148,7 @@
   "PlanPaid": {
     "title": "Pagamento do plano {plan} confirmado.",
     "body": "Recebemos {amount} em {date}. O recibo foi enviado por e-mail.",
+    "bodyCard": "Recebemos {amount} em {date} no cartão.",
     "link": "Ver cobrança",
     "dismiss": "Fechar aviso"
   },
