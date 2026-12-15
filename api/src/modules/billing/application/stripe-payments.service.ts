@@ -3,8 +3,11 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { ApplicationEventBus } from '@/shared/events/application-event-bus';
+import { saleConfirmed } from '../domain/sale-confirmed.event';
 import { BillingProvider } from '../domain/billing-provider.port';
 import { BillingRepository } from '../domain/billing.repository';
 import { currentPriceLock } from '../domain/price-lock';
@@ -80,6 +83,7 @@ export class StripePaymentsService {
     private readonly fulfillment: PaymentFulfillmentService,
     private readonly pricing: PricingService,
     private readonly ops: PaymentOpsAlert,
+    @Optional() private readonly eventBus?: ApplicationEventBus,
   ) {}
 
   async start(
@@ -270,15 +274,19 @@ export class StripePaymentsService {
     });
   }
 
-  /** Records a paid Stripe subscription charge as revenue. A redelivered invoice is a no-op. */
+  /**
+   * Records a paid Stripe subscription charge as revenue (it shows in the payment history and the
+   * "plan paid" notice) and tells the admins about the sale. A redelivered invoice is a no-op.
+   */
   async recordSubscriptionInvoice(
     tenantId: string,
     planSlug: string,
     invoice: { id: string; amountCents: number; paidAt: Date },
   ): Promise<void> {
+    const id = randomUUID();
     try {
       await this.intents.insert({
-        id: randomUUID(),
+        id,
         tenantId,
         kind: 'plan',
         planSlug,
@@ -296,7 +304,10 @@ export class StripePaymentsService {
       });
     } catch (error) {
       if ((error as { code?: string } | null)?.code !== '23505') throw error;
+      return;
     }
+    // Only the first delivery of the invoice gets here, so the admins hear about it once.
+    this.eventBus?.publishBestEffort(saleConfirmed(tenantId, id));
   }
 
   private async customerId(tenantId: string): Promise<string> {

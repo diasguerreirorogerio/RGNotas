@@ -64,7 +64,7 @@ export function PlanPaidBanner({ environment }: { environment: string }) {
       <CircleCheck size={16} className="mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <strong className="font-medium text-text">{t("title", { plan: name })}</strong>{" "}
-        {t("body", {
+        {t(payment.provider === "stripe" ? "bodyCard" : "body", {
           amount: formatBRL(payment.amountCents),
           date: new Date(payment.paidAt!).toLocaleDateString(tag, { timeZone: "America/Sao_Paulo" }),
         })}{" "}

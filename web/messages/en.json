@@ -4148,6 +4148,7 @@
   "PlanPaid": {
     "title": "Payment for the {plan} plan confirmed.",
     "body": "We received {amount} on {date}. The receipt was sent by e-mail.",
+    "bodyCard": "We received {amount} on {date} by card.",
     "link": "See billing",
     "dismiss": "Close notice"
   },

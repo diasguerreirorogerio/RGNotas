@@ -43,6 +43,14 @@ describe("PlanPaidBanner", () => {
     expect(screen.getByRole("link", { name: "Ver cobrança" }).getAttribute("href")).toBe("/app/billing");
   });
 
+  it("does not promise our receipt for a card renewal", async () => {
+    mocks.payments.mockResolvedValue([pay({ provider: "stripe", amountCents: 4900, cycle: "monthly" })]);
+    renderBanner();
+    const banner = await screen.findByTestId("plan-paid-banner");
+    expect(banner.textContent).toMatch(/Recebemos R\$ 49,00 em .* no cartão/);
+    expect(banner.textContent).not.toContain("recibo");
+  });
+
   it("stays silent without a recent plan payment or when the history fails", async () => {
     mocks.payments.mockResolvedValue([pay({ paidAt: new Date(Date.now() - 5 * 24 * HOUR).toISOString() })]);
     const { container } = renderBanner();
