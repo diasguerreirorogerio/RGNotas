@@ -144,4 +144,40 @@ describe('EmailService', () => {
       );
     });
   });
+
+  describe('e-mail log', () => {
+    const log = { queued: jest.fn().mockResolvedValue(undefined) };
+    const logged = new EmailService(
+      mockQueue,
+      { get: jest.fn() } as unknown as ConfigService,
+      log as never,
+    );
+    beforeEach(() => log.queued.mockClear());
+
+    it('notes each queued e-mail with its subject', async () => {
+      await logged.enqueueNotice('ana@cliente.test', {
+        subject: 'Recebemos o pagamento',
+        html: '<p>ok</p>',
+        text: 'ok',
+      });
+      expect(log.queued).toHaveBeenCalledWith({
+        emailId: expect.stringMatching(/^notice_/),
+        kind: 'notice',
+        recipient: 'ana@cliente.test',
+        subject: 'Recebemos o pagamento',
+      });
+    });
+
+    it('never stores the subject of a login code', async () => {
+      await logged.enqueueOtp({
+        to: 'user@example.com',
+        code: '123456',
+        expiresInMinutes: 5,
+        productKey: 'rgnotas',
+      });
+      expect(log.queued).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'otp', subject: null }),
+      );
+    });
+  });
 });

@@ -76,6 +76,7 @@ describe('platform-admin invariants (source scan)', () => {
     expect(offenders.map(rel)).toEqual([]);
     const writers = new Set([
       'platform-credit-grant.service.ts',
+      'platform-emails.service.ts',
       'platform-nonpayment.service.ts',
       'platform-plan-grant.service.ts',
     ]);
@@ -96,6 +97,7 @@ describe('platform-admin invariants (source scan)', () => {
     expect(users).toEqual([
       'infra/persistence/typeorm/tenant-context.storage.ts',
       'modules/platform-admin/application/platform-credit-grant.service.ts',
+      'modules/platform-admin/application/platform-emails.service.ts',
       'modules/platform-admin/application/platform-nonpayment.service.ts',
       'modules/platform-admin/application/platform-plan-grant.service.ts',
     ]);
@@ -164,11 +166,13 @@ describe('route table invariant', () => {
       'PlatformContingencyController',
       'PlatformCouponsController',
       'PlatformCreditGrantController',
+      'PlatformEmailsController',
       'PlatformNonpaymentController',
       'PlatformOverviewController',
       'PlatformPaymentSettingsController',
       'PlatformPlanGrantController',
       'PlatformPlansController',
+      'PlatformTenantPaymentsController',
       'PlatformUserDetailController',
       'PlatformUserLifecycleController',
       'PlatformUsersController',

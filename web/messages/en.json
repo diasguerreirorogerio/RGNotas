@@ -2375,6 +2375,8 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "receipt_not_available": "This payment has no receipt to resend. Only plans paid by Pix get our receipt; for cards, Stripe sends the receipt.",
+    "receipt_no_recipient": "The account has no billing e-mail and no owner with an e-mail to receive the receipt.",
     "efi_certificate_invalid": "The file is not a valid Efí .p12 certificate (it must have no password).",
     "efi_credentials_invalid": "Efí rejected the Client ID, the Client Secret or the certificate. Check the three and the environment (sandbox or production).",
     "efi_setup_incomplete": "Save the Efí Client ID, Client Secret, certificate and Pix key first.",
@@ -3661,7 +3663,7 @@
       "back": "Back",
       "notFound": "Sale not found.",
       "amount": "Amount (comes from the payment)",
-      "paidAt": "Paid on",
+      "paidAt": "Paid at",
       "source": "Source",
       "customerTitle": "Customer",
       "taxId": "CPF or CNPJ",
@@ -5206,7 +5208,8 @@
       "coupons": "Coupons",
       "billing": "Billing",
       "communication": "Communication",
-      "nonpayment": "Nonpayment"
+      "nonpayment": "Nonpayment",
+      "emails": "E-mails"
     },
     "common": {
       "loadFailed": "Could not load. Try again.",
@@ -5312,6 +5315,18 @@
       "source": "Source",
       "provider": "Method",
       "paidAt": "Paid on",
+      "resendReceipt": "Resend receipt",
+      "resendReceiptTitle": "Resend receipt",
+      "resendReceiptDescription": "The receipt of this payment goes again, with the PDF attached, to the account's billing e-mail (or to the owners when it is empty).",
+      "resendReceiptReason": "Reason",
+      "resendReceiptReasonHint": "Kept in the admin history. 5 to 500 characters.",
+      "resendReceiptReasonError": "Write a reason with 5 to 500 characters.",
+      "resendReceiptConfirm": "Resend",
+      "resendReceiptCancel": "Cancel",
+      "resendReceiptClose": "Close",
+      "resendReceiptDone": "Receipt sent to {emails}.",
+      "resendReceiptError": "Could not resend the receipt. Try again.",
+      "actions": "Actions",
       "name": "Name",
       "prefix": "Key start",
       "client": "App",
@@ -5384,6 +5399,16 @@
       "validUntil": "Expires on {date}",
       "since": "Since {date}"
     },
+    "emails": {
+      "title": "Sent e-mails",
+      "description": "The e-mails RG Notas put on the queue in the last 30 days. Login code subjects are not kept. Invoice e-mails to the companies' customers are not listed here.",
+      "search": "Search by e-mail or subject",
+      "statusFilter": "Status",
+      "allStatuses": "All",
+      "status": { "queued": "Queued", "sent": "Sent", "failed": "Failed" },
+      "columns": { "when": "When", "recipient": "To", "subject": "Subject", "kind": "Type", "status": "Status", "attempts": "Attempts", "error": "Error" },
+      "noSubject": "(not kept)"
+    },
     "audit": {
       "title": "Admin history",
       "columns": {
@@ -5423,7 +5448,8 @@
         "impersonation_ended": "Stopped viewing as the customer",
         "nonpayment_hold": "Gave more days (nonpayment)",
         "nonpayment_resend": "Resent payment notice",
-        "two_factor_reset": "Removed two-step verification"
+        "two_factor_reset": "Removed two-step verification",
+        "receipt_resend": "Resent receipt"
       },
       "success": "Done",
       "failure": "Failed"
