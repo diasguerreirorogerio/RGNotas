@@ -42,6 +42,15 @@ describe("CheckoutDialog", () => {
     expect(screen.queryByTestId("card-too-low")).toBeNull();
   });
 
+  it("says so when no way to pay is on, keeping Continuar off", async () => {
+    open({ kind: "plan", slug: "solo", cycle: "annual" }, vi.fn(), { methods: { pix: false, card: false, pix_key: false } });
+    expect(screen.getByTestId("no-payment-method").textContent).toContain("não há forma de pagamento");
+    expect((screen.getByText("Continuar").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    open({ kind: "plan", slug: "solo", cycle: "annual" }, vi.fn(), { methods: { pix: true, card: false, pix_key: false } });
+    expect(screen.queryByTestId("no-payment-method")).toBeNull();
+  });
+
   it("monthly plan: hides Pix when only Efí charges it, keeping it for the annual plan", async () => {
     open({ kind: "plan", slug: "solo", cycle: "monthly" }, vi.fn(), { methods: { pix: true, card: true, pix_key: false, pix_monthly: false } });
     expect(screen.queryByRole("radio", { name: /^Pix/ })).toBeNull();

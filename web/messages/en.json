@@ -1831,6 +1831,7 @@
       "failedNote": "If you were charged and this persists, contact support."
     },
     "checkout": {
+      "noMethod": "No payment method is available right now. Try again later or contact support.",
       "title": "Complete purchase",
       "method": "Payment method",
       "pix": "Pix",
@@ -5999,6 +6000,8 @@
     }
   },
   "PaymentSettings": {
+    "noMethodTitle": "No payment method is on.",
+    "noMethodBody": "Customers cannot pay for plans or buy extra invoices. Turn on Pix (Woovi or Efí), the Pix key or the card below.",
     "title": "Billing",
     "subtitle": "Set up how customers pay for subscriptions and single invoices. Keys are stored encrypted and never shown again on this page.",
     "selfHosted": "This server runs without billing (self-hosted): customers see no plans or payments. To turn billing on, use \"Switch to cloud\" under Instance mode below. You can already save the keys; they take effect once the mode is cloud.",
