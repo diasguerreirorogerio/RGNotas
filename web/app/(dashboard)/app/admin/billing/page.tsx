@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/i18n-helpers";
 import { formatBrl, platformAdmin, type PaymentSettingsBody, type PlatformPaymentSettings, type SecretSource, type StripeCheckResult, type WooviCheckResult } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { BillingHealthCard } from "@/components/admin/billing-health-card";
+import { NoPaymentMethodBanner } from "@/components/admin/no-payment-method-banner";
 import { PixKeyCard } from "@/components/admin/pix-key-card";
 import { EfiCard } from "@/components/admin/efi-card";
 import { RenewalNoticesCard } from "@/components/admin/renewal-notices-card";
@@ -170,6 +171,7 @@ export default function AdminBillingPage() {
     <div className="flex max-w-[900px] flex-col gap-6">
       {header}
 
+      <NoPaymentMethodBanner refreshKey={settings} />
       {settings.deploymentMode === "self_hosted" && <p role="status" className="banner banner-warn">{t("selfHosted")}</p>}
       {message && <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "banner banner-danger" : "banner banner-info"}>{message.text}</p>}
 

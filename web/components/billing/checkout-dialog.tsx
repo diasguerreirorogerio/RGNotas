@@ -326,6 +326,7 @@ function CheckoutDialogInner({
 
         {!pix && (
           <>
+            {offered.length === 0 && <p role="alert" data-testid="no-payment-method" className="banner banner-warn">{t("checkout.noMethod")}</p>}
             <div role="radiogroup" aria-label={t("checkout.method")} className={cn("grid gap-3", offered.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : offered.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
               {methods.pix && <MethodCard value="pix" selected={method === "pix"} onSelect={() => setMethod("pix")} title={t("checkout.pix")} description={t("checkout.pixDesc")} icon={<QrCode size={18} aria-hidden />} />}
               {methods.pix_key && <MethodCard value="pix_key" selected={method === "pix_key"} onSelect={() => setMethod("pix_key")} title={t("checkout.pixKey")} description={t("checkout.pixKeyDesc")} icon={<Landmark size={18} aria-hidden />} />}

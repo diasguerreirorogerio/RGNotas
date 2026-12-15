@@ -1831,6 +1831,7 @@
       "failedNote": "Se houve cobrança e isso persistir, fale com o suporte."
     },
     "checkout": {
+      "noMethod": "No momento não há forma de pagamento disponível. Tente de novo mais tarde ou fale com o suporte.",
       "title": "Finalizar compra",
       "method": "Forma de pagamento",
       "pix": "Pix",
@@ -5999,6 +6000,8 @@
     }
   },
   "PaymentSettings": {
+    "noMethodTitle": "Nenhuma forma de pagamento está ligada.",
+    "noMethodBody": "Os clientes não conseguem pagar planos nem comprar notas avulsas. Ligue o Pix (Woovi ou Efí), a chave Pix ou o cartão abaixo.",
     "title": "Cobrança",
     "subtitle": "Configure aqui como os clientes pagam as assinaturas e as notas avulsas. As chaves ficam guardadas criptografadas e nunca aparecem de novo nesta página.",
     "selfHosted": "Este servidor está no modo sem cobrança (self-hosted): os clientes não veem planos nem pagamentos. Para ativar a cobrança, use \"Mudar para cloud\" em Modo da instalação, logo abaixo. Você já pode salvar as chaves; elas passam a valer quando o modo for cloud.",
