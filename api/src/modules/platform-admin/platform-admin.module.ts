@@ -17,6 +17,7 @@ import { PlatformUsersModule } from './platform-users.module';
 
 /** Platform owner area (`/v1/platform/*`). API only: the worker never loads it. */
 import { PlatformEmailsModule } from './platform-emails.module';
+import { PlatformSalesModule } from './platform-sales.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { PlatformEmailsModule } from './platform-emails.module';
     PlatformNonpaymentModule,
     PlatformContingencyModule,
     PlatformEmailsModule,
+    PlatformSalesModule,
   ],
 })
 export class PlatformAdminModule {}
