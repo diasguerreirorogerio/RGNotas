@@ -50,6 +50,7 @@ function context(
     tpEmis: 1,
     contingency: null,
     cbsRatesByYear: {},
+    simplesGIbsCbs: false,
     ...overrides,
   };
 }

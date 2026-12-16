@@ -119,8 +119,8 @@ Preencha depois de rodar (data, UF, resultado). Itens que dependem de PRs futuro
 
 ## O que foi verificado neste PR, sem a SEFAZ
 
-- **XSD**: pacote oficial **PL_010h v1.03** (13/11/2026) vendorizado em
-  `api/src/infra/external/nfe/sefaz/schemas/PL_010h_v1.03/`. A origem, o SHA-256 e a nota sobre o
+- **XSD**: pacote oficial **PL_010i v1.02** (07/12/2026) vendorizado em
+  `api/src/infra/external/nfe/sefaz/schemas/PL_010i_v1.02/`. A origem, o SHA-256 e a nota sobre o
   pacote de diferenças estão em `schemas/README.md`. Uma NF-e mínima do Simples (CSOSN 102, PIS e
   COFINS CST 49 zerados), o `enviNFe` com a nota assinada, `consStatServ` e `consSitNFe` passam no
   XSD.

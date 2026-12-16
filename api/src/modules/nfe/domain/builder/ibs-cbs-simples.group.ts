@@ -6,14 +6,14 @@ import type { BuildContext, XmlNode } from './context';
 /**
  * IBS/CBS of the Simples Nacional without the regular regime (CRT 1), NT 2026.005 item 2.3:
  * `cAtivSN` on each item, the `IBSCBS` group with `gTribSN` and the `gTribSN` totals.
- * The NT table says "não informar gIBSCBS", but its footnote says to inform it when the CST requires it,
- * and CST 000 does (ind_gIBSCBS = 1): the SEFAZ-GO homologação answered 1022 ("Grupo gIBSCBS não
- * informado") without it. With zero rates it answered 1026 ("Alíquota do IBS da UF inválida"): the
- * rules UB18-10, UB37-10 and UB56-10 require the rates of the test phase in `gIBSCBS`, with no
- * exception for the Simples. So `gIBSCBS` carries the item base and those rates; the tax of the
- * Simples itself is the one in `gTribSN`, paid in the DAS.
+ * `gIBSCBS` is left out, as the NT 2026.005 table says: NT 2025.002 v1.60 exempts CRT 1 without
+ * `tpRegimeIBSCBS` from rule UB13-30 (exception 2), which used to demand it for CST 000 (the
+ * SEFAZ-GO homologação answered 1022 on 02/12/2026, before v1.60). `NFE_SIMPLES_GIBSCBS=send` puts it
+ * back with the item base and the test-phase rates (UB18-10, UB37-10 and UB56-10 refuse zero rates).
+ * The tax of the Simples itself is the one in `gTribSN`, paid in the DAS.
+ * A NF-e de ajuste (finNFe 3) never carries IBSCBS (rule UB12-05).
  * The SEFAZ only checks these groups when they are present; in production no rule requires them yet
- * (UB12-10 is "implementação futura"), so the switch stays off in production for now.
+ * (UB12-10 is "implementação futura" and only for CRT 3), so the switch stays off in production.
  */
 export const NFE_IBS_CBS_SIMPLES_IN_PRODUCTION = false;
 
@@ -21,10 +21,17 @@ export const NFE_IBS_CBS_SIMPLES_IN_PRODUCTION = false;
 export const SIMPLES_IBS_CBS_CST = '000';
 export const SIMPLES_IBS_CBS_CCLASSTRIB = '000001';
 
-/** What this note uses: null while the company did not turn it on, the CRT is not 1 or it is production. */
+/** NF-e de ajuste: the IBSCBS group is refused there (UB12-05). */
+const FIN_NFE_AJUSTE = 3;
+
+/**
+ * What this note uses: null while the company did not turn it on, the CRT is not 1, it is a NF-e de
+ * ajuste or it is production.
+ */
 export function ibsCbsSimplesOf(ctx: BuildContext): NfeIbsCbsSimples | null {
   const { issuer } = ctx.draft;
   if (!issuer.ibsCbsSimples || issuer.crt !== 1) return null;
+  if (ctx.draft.finNfe === FIN_NFE_AJUSTE) return null;
   if (ctx.tpAmb === 1 && !NFE_IBS_CBS_SIMPLES_IN_PRODUCTION) return null;
   return issuer.ibsCbsSimples;
 }
@@ -133,7 +140,7 @@ export function gIbsCbsItemValues(
   };
 }
 
-/** `gIBSCBS` required by CST 000: the item base with the rates of the year. */
+/** `gIBSCBS` (only with `NFE_SIMPLES_GIBSCBS=send`): the item base with the rates of the year. */
 function gIbsCbsGroup(item: NfeDraftItem, rates: TestPhaseRates): XmlNode {
   const v = gIbsCbsItemValues(item, rates);
   return {
@@ -149,13 +156,14 @@ function gIbsCbsGroup(item: NfeDraftItem, rates: TestPhaseRates): XmlNode {
 export function simplesItemGroup(
   item: NfeDraftItem,
   config: NfeIbsCbsSimples,
-  rates: TestPhaseRates,
+  /** Null leaves `gIBSCBS` out (the default). */
+  rates: TestPhaseRates | null,
 ): XmlNode {
   const values = simplesItemValues(item, config);
   return {
     CST: SIMPLES_IBS_CBS_CST,
     cClassTrib: SIMPLES_IBS_CBS_CCLASSTRIB,
-    gIBSCBS: gIbsCbsGroup(item, rates),
+    gIBSCBS: rates ? gIbsCbsGroup(item, rates) : undefined,
     gTribSN: {
       gIBSSN: {
         pIBSSN: config.pIBSSN,
@@ -171,23 +179,25 @@ export function simplesItemGroup(
 
 /**
  * `total/IBSCBSTot`: every value is the sum of the items: `vBCIBSCBS` (1076), IBS UF, IBS Municipal,
- * IBS and CBS (1080, 1084, 1085 and the CBS ones) and `gTribSN` (1275, 1277 and 1284).
+ * IBS and CBS (1080, 1084, 1085 and the CBS ones) and `gTribSN` (1275, 1277 and 1284). Without
+ * `gIBSCBS` (`rates` null) the base, the IBS and the CBS are zero; the schema still requires them.
  */
 export function simplesTotalGroup(
   items: NfeDraftItem[],
   config: NfeIbsCbsSimples,
-  rates: TestPhaseRates,
+  rates: TestPhaseRates | null,
 ): XmlNode {
   const sum = { vBC: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vIBSSN: 0, vCBSSN: 0 };
   for (const item of items) {
     const sn = simplesItemValues(item, config);
+    sum.vIBSSN += sn.vIBSSN;
+    sum.vCBSSN += sn.vCBSSN;
+    if (!rates) continue;
     const g = gIbsCbsItemValues(item, rates);
     sum.vBC += g.vBC;
     sum.vIBSUF += g.vIBSUF;
     sum.vIBSMun += g.vIBSMun;
     sum.vCBS += g.vCBS;
-    sum.vIBSSN += sn.vIBSSN;
-    sum.vCBSSN += sn.vCBSSN;
   }
   const { vIBSSN, vCBSSN } = sum;
   return {
@@ -215,4 +225,20 @@ export function simplesTotalGroup(
       vCBSSN: centsToString(vCBSSN),
     },
   };
+}
+
+/**
+ * `det/vItem` (VB01): what the item adds to the note: goods less discount plus freight, insurance and
+ * others (VB01-10; no ICMS-ST, IPI or II in the Simples phase). Only with the IBSCBS group, where it
+ * becomes required (VB01-05) and `total/vNFTot` (W60-05) is the sum of these (W60-10).
+ */
+export function itemTotalCents(item: NfeDraftItem): number {
+  return simplesBaseCents(item);
+}
+
+/** `gIBSCBS` rates of the note, or null when it goes without `gIBSCBS` (the default). */
+export function simplesGIbsCbsRates(ctx: BuildContext): TestPhaseRates | null {
+  return ctx.simplesGIbsCbs
+    ? gIbsCbsRatesFor(ctx.dhEmi, ctx.cbsRatesByYear)
+    : null;
 }

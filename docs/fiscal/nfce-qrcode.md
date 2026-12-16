@@ -3,7 +3,7 @@
 Fonte: Manual de Padrões Técnicos do DANFE NFC-e e QR Code, v6.0 (março/2025), seção 4.4.2 e
 Tabela 7 (Portal NF-e, `exibirArquivo.aspx?conteudo=k/IuuaW4YiY=`), e a NT 2025.001 v1.03 (seção 04,
 rejeições 445, 474 e 583). O padrão do `infNFeSupl/qrCode` vem do XSD que o repositório já traz
-(`leiauteNFe_v4.00.xsd`, `PL_010h_v1.03`).
+(`leiauteNFe_v4.00.xsd`, `PL_010i_v1.02`).
 
 ## Formato
 

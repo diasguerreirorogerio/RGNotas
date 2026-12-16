@@ -64,6 +64,11 @@ export function nfeCbsRatesByYear(
   return pCBS2027 ? { '2027': pCBS2027 } : {};
 }
 
+/** Whether `gIBSCBS` goes in the IBS/CBS of the Simples (`NFE_SIMPLES_GIBSCBS`, `omit` by default). */
+export function nfeSimplesGIbsCbs(config: ConfigService): boolean {
+  return config.get<string>('NFE_SIMPLES_GIBSCBS') === 'send';
+}
+
 /** The four NFE_RESP_TEC_* settings, or nothing when any is empty. */
 export function nfeRespTec(config: ConfigService): NfeRespTec | null {
   const get = (key: string) => config.get<string>(key)?.trim() ?? '';

@@ -2,8 +2,9 @@ import { centsToString } from '../totals';
 import { approximateTaxesTotals } from '../fiscal/approximate-taxes-text';
 import type { BuildContext, XmlNode } from './context';
 import {
-  gIbsCbsRatesFor,
   ibsCbsSimplesOf,
+  itemTotalCents,
+  simplesGIbsCbsRates,
   simplesTotalGroup,
 } from './ibs-cbs-simples.group';
 
@@ -40,10 +41,12 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vTotTrib: approximateTaxesTotals(ctx.draft.items)?.vTotTrib,
     },
     IBSCBSTot: simples
-      ? simplesTotalGroup(
-          ctx.draft.items,
-          simples,
-          gIbsCbsRatesFor(ctx.dhEmi, ctx.cbsRatesByYear),
+      ? simplesTotalGroup(ctx.draft.items, simples, simplesGIbsCbsRates(ctx))
+      : undefined,
+    // W60: the sum of the items' vItem, required with IBSCBSTot (W60-05, W60-10).
+    vNFTot: simples
+      ? centsToString(
+          ctx.draft.items.reduce((sum, item) => sum + itemTotalCents(item), 0),
         )
       : undefined,
   };

@@ -79,6 +79,12 @@ export const envSchema = z
         .refine((v) => Number(v) >= 1, 'percent, e.g. 11.2, not a fraction')
         .optional(),
     ),
+    /**
+     * `gIBSCBS` in the IBS/CBS of the Simples (CRT 1 without the regular regime). `omit` (default): NT
+     * 2025.002 v1.60 exempts it (rule UB13-30, exception 2), as the NT 2026.005 table says. `send`: the
+     * group with the test-phase rates, for a SEFAZ that still answers 1022 ("Grupo gIBSCBS não informado").
+     */
+    NFE_SIMPLES_GIBSCBS: z.enum(['omit', 'send']).default('omit'),
     /** How e-mail leaves: `resend` (Resend-compatible HTTP API, the default) or `smtp` (any SMTP server). */
     EMAIL_TRANSPORT: z.enum(['resend', 'smtp']).default('resend'),
     SMTP_HOST: z.string().trim().optional(),
