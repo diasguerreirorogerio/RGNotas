@@ -142,6 +142,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/tenants\/[^/]+\/(suspend|reactivate|notes|nfe-live)$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/nonpayment\/(hold|resend)$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/payments\/[^/]+\/receipt$/, ["POST"]],
+  [/^platform\/tenants\/[^/]+\/payments\/[^/]+\/refund$/, ["POST"]],
   [/^platform\/emails$/, ["GET"]],
   [/^platform\/contingency$/, ["GET"]],
   [/^platform\/communication$/, ["GET", "PUT"]],

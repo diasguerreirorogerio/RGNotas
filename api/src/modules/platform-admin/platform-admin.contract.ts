@@ -322,6 +322,7 @@ export type PlatformAuditEvent = {
     | 'nfce_access_set'
     | 'svc_forced_exit'
     | 'receipt_resend'
+    | 'payment_refunded'
     | 'nfe_live_released'
     | 'nfe_live_revoked';
   targetTenantId: string | null;

@@ -243,6 +243,50 @@ describe('WooviClient', () => {
     expect(init.method).toBe('PUT');
   });
 
+  it('refunds a paid charge with POST /charge/{id}/refund and our own refund id', async () => {
+    const fetchFn = fetchReturning(200, {
+      refund: { status: 'IN_PROCESSING' },
+    });
+    const client = new WooviClient(config, fetchFn as never);
+    const result = await client.refundCharge({
+      chargeId: 'ref-1',
+      correlationID: 'refund-ref-1',
+      valueCents: 1290,
+      comment: 'Devolução',
+    });
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('https://api.woovi.test/api/v1/charge/ref-1/refund');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({
+      correlationID: 'refund-ref-1',
+      value: 1290,
+      comment: 'Devolução',
+    });
+    expect(result.status).toBe('processing');
+  });
+
+  it('reads a confirmed and a rejected refund', async () => {
+    const done = new WooviClient(
+      config,
+      fetchReturning(200, { refund: { status: 'CONFIRMED' } }) as never,
+    );
+    const rejected = new WooviClient(
+      config,
+      fetchReturning(200, { refund: { status: 'REJECTED' } }) as never,
+    );
+    const input = {
+      chargeId: 'c',
+      correlationID: 'r',
+      valueCents: 1,
+      comment: 'x',
+    };
+    expect((await done.refundCharge(input)).status).toBe('done');
+    expect((await rejected.refundCharge(input)).status).toBe('rejected');
+  });
+
   it("turns a Woovi validation error (4xx) into a 400 that carries Woovi's reason, never the app id", async () => {
     const fetchFn = fetchReturning(400, {
       error: 'customer.address is required, key APP_ID_FIXTURE',

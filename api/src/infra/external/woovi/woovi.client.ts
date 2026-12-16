@@ -181,6 +181,36 @@ export class WooviClient {
     return { status: charge.status, value: charge.value };
   }
 
+  /**
+   * Returns `valueCents` of a paid charge to the payer. `correlationID` is the refund's own id:
+   * asking again with the same one never returns the money twice.
+   */
+  async refundCharge(input: {
+    chargeId: string;
+    correlationID: string;
+    valueCents: number;
+    comment: string;
+  }): Promise<{ status: 'processing' | 'done' | 'rejected' }> {
+    const { refund } = await this.call<{ refund?: { status?: string } }>(
+      'POST',
+      `/charge/${encodeURIComponent(input.chargeId)}/refund`,
+      {
+        correlationID: input.correlationID,
+        value: input.valueCents,
+        comment: input.comment.slice(0, 140),
+      },
+    );
+    const status = refund?.status;
+    return {
+      status:
+        status === 'CONFIRMED'
+          ? 'done'
+          : status === 'REJECTED'
+            ? 'rejected'
+            : 'processing',
+    };
+  }
+
   /** Removes a charge that was not paid: its QR Code stops working. */
   async deleteCharge(correlationID: string): Promise<void> {
     await this.call('DELETE', `/charge/${encodeURIComponent(correlationID)}`);

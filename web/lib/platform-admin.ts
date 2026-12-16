@@ -75,7 +75,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset" | "receipt_resend" | "nfe_live_released" | "nfe_live_revoked"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset" | "receipt_resend" | "payment_refunded" | "nfe_live_released" | "nfe_live_revoked"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -244,6 +244,18 @@ export interface PlatformSalesReport {
 }
 export interface PlatformSalesPayment { id: string; tenantId: string; email: string | null; kind: string; planSlug: string | null; cycle: string | null; units: number | null; provider: string; status: string; amountCents: number; discountCents: number; coupon: string | null; paidAt: string }
 
+export type PaymentRefundResult = {
+  paymentId: string;
+  provider: string;
+  amountCents: number;
+  /** `processing`: on its way; `done`: returned; `manual`: a static Pix the admin returned in the bank. */
+  refund: "processing" | "done" | "manual";
+  unitsRevoked: number;
+  unitsUnrecovered: number;
+  planEnded: boolean;
+  contractCancelled: boolean | null;
+};
+
 export const platformAdmin = {
   /** Admin → Cupons: every coupon, newest first, with how many accounts used it. */
   coupons: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCoupon[]>>("/platform/coupons", { signal })),
@@ -324,6 +336,9 @@ export const platformAdmin = {
   /** Sends the receipt of a Pix plan payment again (to the billing e-mail, else the owners). */
   resendReceipt: async (tenantId: string, paymentId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<{ paymentId: string; sentTo: string[] }>>(`/platform/tenants/${idPath(tenantId)}/payments/${idPath(paymentId)}/receipt`, { method: "POST", body: JSON.stringify(body) })),
+  /** Returns a whole paid Pix payment to the buyer and takes back its unused notes (or the plan, when asked). */
+  refundPayment: async (tenantId: string, paymentId: string, body: { reason: string; endPlan: boolean }) =>
+    unwrap(await request<Envelope<PaymentRefundResult>>(`/platform/tenants/${idPath(tenantId)}/payments/${idPath(paymentId)}/refund`, { method: "POST", body: JSON.stringify(body) })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
   setDeploymentMode: async (mode: DeploymentMode) =>

@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -39,4 +40,17 @@ export class PlatformReceiptResendDto {
   @MinLength(5)
   @MaxLength(500)
   reason!: string;
+}
+
+export class PlatformPaymentRefundDto {
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+
+  /** Plan payments: the account goes back to the free plan now. */
+  @IsOptional()
+  @IsBoolean()
+  endPlan?: boolean;
 }

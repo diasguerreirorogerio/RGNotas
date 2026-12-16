@@ -78,6 +78,7 @@ describe('platform-admin invariants (source scan)', () => {
       'platform-credit-grant.service.ts',
       'platform-emails.service.ts',
       'platform-nonpayment.service.ts',
+      'platform-payment-refund.service.ts',
       'platform-plan-grant.service.ts',
     ]);
     const tenantWriters = adminSources.filter(
@@ -99,6 +100,7 @@ describe('platform-admin invariants (source scan)', () => {
       'modules/platform-admin/application/platform-credit-grant.service.ts',
       'modules/platform-admin/application/platform-emails.service.ts',
       'modules/platform-admin/application/platform-nonpayment.service.ts',
+      'modules/platform-admin/application/platform-payment-refund.service.ts',
       'modules/platform-admin/application/platform-plan-grant.service.ts',
     ]);
   });
