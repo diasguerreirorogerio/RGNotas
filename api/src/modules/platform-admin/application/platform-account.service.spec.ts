@@ -22,10 +22,19 @@ function build(found = true) {
       createdAt: since,
     })),
   };
+  const nfeLive = {
+    set: jest.fn(async () => found),
+    releasedAt: jest.fn(async () => since),
+  };
   return {
     suspensions,
     audit,
-    service: new PlatformAccountService(suspensions as never, audit as never),
+    nfeLive,
+    service: new PlatformAccountService(
+      suspensions as never,
+      audit as never,
+      nfeLive,
+    ),
   };
 }
 
@@ -98,5 +107,30 @@ describe('PlatformAccountService', () => {
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'ACCOUNT_ALREADY_DELETED' }),
     });
+  });
+
+  it('releases NF-e production for the account and audits it', async () => {
+    const f = build();
+    await expect(
+      f.service.setNfeLive(actor, 't1', true, 'homologação concluída'),
+    ).resolves.toEqual({ nfeLiveEnabledAt: '2026-12-04T12:00:00.000Z' });
+    expect(f.nfeLive.set).toHaveBeenCalledWith('t1', true);
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'nfe_live_released',
+        targetTenantId: 't1',
+        success: true,
+      }),
+    );
+  });
+
+  it('revoking an unknown account is 404, audited as a failure', async () => {
+    const f = build(false);
+    await expect(
+      f.service.setNfeLive(actor, 'nope', false, 'motivo x'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(f.audit.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'nfe_live_revoked', success: false }),
+    );
   });
 });

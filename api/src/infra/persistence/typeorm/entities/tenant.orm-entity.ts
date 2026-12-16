@@ -44,6 +44,10 @@ export class TenantOrmEntity {
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
   deletedAt!: Date | null;
 
+  /** NF-e and NFC-e released in production for this account (also needs NFE_PRODUCTION_ENABLED). */
+  @Column({ name: 'nfe_live_enabled_at', type: 'timestamptz', nullable: true })
+  nfeLiveEnabledAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

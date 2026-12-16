@@ -145,6 +145,8 @@ export type PlatformUserDetail = {
     }[];
     /** Suspended in Admin → Usuários: the account is blocked. Null when active. */
     suspension: { since: string; reason: string | null } | null;
+    /** NF-e and NFC-e released in production for the account (Admin → Contas), or null. */
+    nfeLiveEnabledAt: string | null;
     /** Internal notes of the team about the account, newest first (never shown to it). */
     notes: PlatformAccountNote[];
   }[];
@@ -319,7 +321,9 @@ export type PlatformAuditEvent = {
     | 'nfe_access_changed'
     | 'nfce_access_set'
     | 'svc_forced_exit'
-    | 'receipt_resend';
+    | 'receipt_resend'
+    | 'nfe_live_released'
+    | 'nfe_live_revoked';
   targetTenantId: string | null;
   targetUserId: string | null;
   reason: string | null;

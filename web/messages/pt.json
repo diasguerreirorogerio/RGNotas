@@ -4759,6 +4759,42 @@
       "loading": "Carregando…",
       "failed": "Não foi possível carregar os dados. Tente de novo."
     },
+    "production": {
+      "title": "Produção da NF-e e NFC-e",
+      "subtitle": "O que já está feito e o que falta para esta empresa emitir em produção. Quem liga a produção é a equipe do RG Notas, depois desta lista completa.",
+      "loading": "Carregando…",
+      "loadFailed": "Não foi possível carregar a lista de verificação.",
+      "nfeReady": "NF-e pronta para produção",
+      "nfeNotReady": "NF-e ainda não pronta",
+      "nfceReady": "NFC-e pronta para produção",
+      "nfceNotReady": "NFC-e ainda não pronta",
+      "optional": "recomendado",
+      "missing": "Falta: {fields}",
+      "registrationHelp": "Confira a inscrição estadual na SEFAZ nas configurações de NF-e da empresa em produção.",
+      "qrManual": "A SEFAZ-{uf} precisa confirmar se a produção aceita o QR Code v3, sem CSC, que o RG Notas gera. Até lá, a NFC-e fica fora da produção.",
+      "qrUnavailable": "O RG Notas ainda não tem os endereços da NFC-e em produção para {uf}.",
+      "footer": "Os testes contam as notas desta empresa (mesmo CNPJ) emitidas em homologação. Nada é emitido em produção por esta lista.",
+      "status": {
+        "ok": "feito",
+        "pending": "falta",
+        "manual": "confirmar com a SEFAZ"
+      },
+      "items": {
+        "platform_switch": "Produção ligada na plataforma",
+        "account_released": "Conta liberada para produção pela equipe RG Notas",
+        "live_company": "Empresa cadastrada no ambiente de produção",
+        "live_company_data": "Dados da empresa em produção completos (endereço, IE e regime)",
+        "certificate": "Certificado A1 ativo na empresa em produção",
+        "state_registration": "Inscrição estadual habilitada na SEFAZ",
+        "nfe_authorized": "Teste: NF-e autorizada em homologação",
+        "nfe_cancelled": "Teste: NF-e cancelada em homologação",
+        "nfe_corrected": "Teste: carta de correção registrada em homologação",
+        "nfce_authorized": "Teste: NFC-e autorizada em homologação",
+        "nfce_cancelled": "Teste: NFC-e cancelada em homologação",
+        "numbers_voided": "Teste: inutilização de números em homologação",
+        "nfce_qr_code": "QR Code da NFC-e aceito em produção no estado"
+      }
+    },
     "sequences": {
       "title": "Numeração",
       "subtitle": "Próximo número de cada série de NF-e e NFC-e. Use quando a empresa já emitiu notas em outro sistema.",
@@ -5348,6 +5384,7 @@
       "test": "Teste",
       "noWorkspaces": "Este usuário não participa de nenhum espaço.",
       "suspensionTitle": "Situação da conta",
+      "nfeLiveTitle": "Produção da NF-e e NFC-e",
       "notesTitle": "Anotações internas"
     },
     "grant": {
@@ -5463,7 +5500,9 @@
         "nonpayment_hold": "Deu mais dias (inadimplência)",
         "nonpayment_resend": "Reenviou cobrança",
         "two_factor_reset": "Removeu a verificação em duas etapas",
-        "receipt_resend": "Reenviou recibo"
+        "receipt_resend": "Reenviou recibo",
+        "nfe_live_released": "Liberou a produção da NF-e",
+        "nfe_live_revoked": "Retirou a produção da NF-e"
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -5486,6 +5525,21 @@
       "errorReason": "O motivo precisa ter de 5 a 500 caracteres.",
       "errorNotFound": "Esse estado já não está na contingência.",
       "errorGeneric": "Não foi possível sair da contingência. Nada foi mudado. Tente de novo."
+    },
+    "nfeLive": {
+      "badge": "Produção liberada",
+      "since": "Liberada desde {date}",
+      "off": "Produção da NF-e e NFC-e não liberada para esta conta.",
+      "help": "Só vale enquanto a produção estiver ligada na plataforma (NFE_PRODUCTION_ENABLED). Confira antes a lista de verificação da empresa.",
+      "releaseHelp": "A conta passa a poder emitir NF-e e NFC-e em produção, com valor fiscal, assim que a produção estiver ligada na plataforma.",
+      "revokeHelp": "As próximas notas em produção desta conta são recusadas. As já emitidas não mudam.",
+      "reason": "Motivo (fica na auditoria)",
+      "cancel": "Cancelar",
+      "confirmRelease": "Confirmar liberação",
+      "confirmRevoke": "Confirmar retirada",
+      "release": "Liberar produção",
+      "revoke": "Retirar liberação",
+      "error": "Não foi possível alterar a liberação."
     },
     "suspension": {
       "badge": "Suspensa",

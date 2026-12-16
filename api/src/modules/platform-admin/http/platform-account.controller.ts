@@ -18,6 +18,7 @@ import {
 import {
   PlatformAccountNoteDto,
   PlatformAccountReasonDto,
+  PlatformNfeLiveDto,
 } from './platform-account.dto';
 
 const tenantIdPipe = new ParseUUIDPipe({
@@ -55,6 +56,23 @@ export class PlatformAccountController {
   ): Promise<DataEnvelope<{ suspendedAt: null }>> {
     return data(
       await this.accounts.reactivate(req.platformAdmin!, tenantId, body.reason),
+    );
+  }
+
+  @Post(':tenantId/nfe-live')
+  @HttpCode(200)
+  async nfeLive(
+    @Req() req: RequestWithPlatformAdmin,
+    @Param('tenantId', tenantIdPipe) tenantId: string,
+    @Body() body: PlatformNfeLiveDto,
+  ): Promise<DataEnvelope<{ nfeLiveEnabledAt: string | null }>> {
+    return data(
+      await this.accounts.setNfeLive(
+        req.platformAdmin!,
+        tenantId,
+        body.enabled,
+        body.reason,
+      ),
     );
   }
 

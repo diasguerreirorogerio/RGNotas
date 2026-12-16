@@ -59,6 +59,8 @@ export interface PlatformWorkspace {
   mcpConnections: { id: string; clientName: string; lastUsedAt: string | null }[];
   /** Suspended in Admin → Usuários; null when the account is active. */
   suspension: { since: string; reason: string | null } | null;
+  /** NF-e and NFC-e released in production for the account, or null. */
+  nfeLiveEnabledAt?: string | null;
   /** Internal notes of the team, newest first; the account never sees them. */
   notes: PlatformAccountNote[];
 }
@@ -73,7 +75,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset" | "receipt_resend"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset" | "receipt_resend" | "nfe_live_released" | "nfe_live_revoked"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -278,6 +280,9 @@ export const platformAdmin = {
     unwrap(await request<Envelope<{ suspendedAt: string; reason: string | null }>>(`/platform/tenants/${idPath(tenantId)}/suspend`, { method: "POST", body: JSON.stringify(body) })),
   reactivateAccount: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<{ suspendedAt: null }>>(`/platform/tenants/${idPath(tenantId)}/reactivate`, { method: "POST", body: JSON.stringify(body) })),
+  /** Turns NF-e and NFC-e production on or off for the account (also needs the platform switch). */
+  setNfeLive: async (tenantId: string, body: { enabled: boolean; reason: string }) =>
+    unwrap(await request<Envelope<{ nfeLiveEnabledAt: string | null }>>(`/platform/tenants/${idPath(tenantId)}/nfe-live`, { method: "POST", body: JSON.stringify(body) })),
   /** "Ver como o cliente": opens the customer's dashboard read-only for 30 minutes (cookie set by the API). */
   impersonate: async (userId: string, body: { tenantId: string; reason: string }) =>
     unwrap(await request<Envelope<{ expiresAt: string }>>(`/platform/users/${idPath(userId)}/impersonate`, { method: "POST", body: JSON.stringify(body) })),

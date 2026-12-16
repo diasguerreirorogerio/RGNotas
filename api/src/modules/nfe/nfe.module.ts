@@ -90,6 +90,9 @@ import { NfceCashClosingController } from './http/nfce-cash-closing.controller';
 import { TypeormNfeEvents } from './infra/typeorm-nfe-events';
 import { TypeormNfeInutilizations } from './infra/typeorm-nfe-inutilizations';
 import { NfeNumberGapsQuery } from './infra/typeorm-nfe-number-gaps.query';
+import { NfeHomologationTestsQuery } from './infra/typeorm-nfe-homologation-tests.query';
+import { NfeProductionReadinessService } from './application/nfe-production-readiness.service';
+import { NfeProductionReadinessController } from './http/nfe-production-readiness.controller';
 import { TypeormNfeNumbering } from './infra/typeorm-nfe-numbering';
 import { NfeSequenceService } from './application/nfe-sequence.service';
 import { NfeSequenceController } from './http/nfe-sequence.controller';
@@ -133,8 +136,14 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
   ],
   // `/v1/invoices` serves NF-e through `NfeInvoiceRoutes`, registered in the router; the numbering
   // per series has its own route under the company.
-  controllers: [NfeSequenceController, NfceCashClosingController],
+  controllers: [
+    NfeSequenceController,
+    NfceCashClosingController,
+    NfeProductionReadinessController,
+  ],
   providers: [
+    NfeProductionReadinessService,
+    NfeHomologationTestsQuery,
     NfeSequenceService,
     NfceCashClosingService,
     TypeormNfceCashDayQuery,

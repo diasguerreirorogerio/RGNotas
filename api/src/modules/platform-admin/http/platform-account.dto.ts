@@ -1,5 +1,11 @@
 import { Transform } from 'class-transformer';
-import { IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -31,4 +37,10 @@ export class PlatformAccountDeletionDto extends PlatformAccountReasonDto {
   @MinLength(3)
   @MaxLength(320)
   confirmEmail!: string;
+}
+
+/** Admin → Contas: turn NF-e and NFC-e production on or off for the account. */
+export class PlatformNfeLiveDto extends PlatformAccountReasonDto {
+  @IsBoolean()
+  enabled!: boolean;
 }

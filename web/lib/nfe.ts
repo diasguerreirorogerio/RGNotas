@@ -151,6 +151,12 @@ export interface NfceCashClosing {
   notIssued: number; firstNumber: number | null; lastNumber: number | null;
 }
 export const getNfceCashClosing = async (companyId: string, date: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfceCashClosing>>(`/companies/${idPath(companyId)}/nfce-cash-closing?date=${encodeURIComponent(date)}`, { signal }));
+/** One line of the checklist before NF-e and NFC-e production. */
+export type ProductionReadinessItemId = "platform_switch" | "account_released" | "live_company" | "live_company_data" | "certificate" | "state_registration" | "nfe_authorized" | "nfe_cancelled" | "nfe_corrected" | "nfce_authorized" | "nfce_cancelled" | "numbers_voided" | "nfce_qr_code";
+export interface ProductionReadinessItem { id: ProductionReadinessItemId; status: "ok" | "pending" | "manual"; model: 55 | 65 | null; optional?: boolean; details?: { missing?: string[]; status?: string | null; uf?: string; since?: string } }
+export interface ProductionReadiness { nfeReady: boolean; nfceReady: boolean; items: ProductionReadinessItem[] }
+/** What is done and what is missing before the company can issue NF-e and NFC-e in production. Reads only. */
+export const getProductionReadiness = async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductionReadiness>>(`/companies/${idPath(companyId)}/nfe-production-readiness`, { signal }));
 export const listNfeSequences = async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfeSequence[]>>(`/companies/${idPath(companyId)}/nfe-sequences`, { signal }));
 /** Moves the next number of a series forward; a number already used answers 422 NFE_NUMBER_BELOW_CURRENT (`details[0].minimum`). */
 export const setNfeNextNumber = async (companyId: string, model: 55 | 65, series: number, nextNumber: number) => unwrap(await request<Envelope<NfeSequence>>(`/companies/${idPath(companyId)}/nfe-sequences/${model}/${series}`, body({ nextNumber }, "PUT")));

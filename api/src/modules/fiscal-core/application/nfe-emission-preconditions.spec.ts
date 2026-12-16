@@ -178,4 +178,34 @@ describe('NfeEmissionPreconditions', () => {
       });
     });
   });
+
+  describe('checkAccount', () => {
+    const withRelease = (releasedAt: Date | null) =>
+      new NfeEmissionPreconditions(
+        { get: jest.fn(() => true) } as unknown as ConfigService,
+        { releasedAt: jest.fn(async () => releasedAt) } as never,
+      );
+
+    it('never looks at the release in test', async () => {
+      await expect(
+        withRelease(null).checkAccount(tenantId, 'test', 55),
+      ).resolves.toBeNull();
+    });
+
+    it('stops a live note of an account that was not released', async () => {
+      await expect(
+        withRelease(null).checkAccount(tenantId, 'live', 65),
+      ).resolves.toMatchObject({
+        code: 'NFE_PRODUCTION_DISABLED',
+        message: 'NFC-e em produção ainda não liberada para esta conta',
+        details: { scope: 'account' },
+      });
+    });
+
+    it('lets a released account through', async () => {
+      await expect(
+        withRelease(new Date()).checkAccount(tenantId, 'live', 55),
+      ).resolves.toBeNull();
+    });
+  });
 });
