@@ -224,21 +224,51 @@ export class RenewalInvoiceService {
     }
   }
 
-  /** The receipt of a Pix payment of the plan, once per payment. */
+  /**
+   * The receipt of a Pix payment of the plan, once per payment. `force` (Admin → "Reenviar
+   * recibo") sends it again even when it already went.
+   */
   async sendReceipt(
     tenantId: string,
     paymentId: string,
+    options: { force?: boolean } = {},
   ): Promise<'sent' | 'skipped' | 'not-paid'> {
+    return (await this.receipt(tenantId, paymentId, options)).result;
+  }
+
+  /** Like sendReceipt, saying why nothing went and to whom it went. */
+  async receipt(
+    tenantId: string,
+    paymentId: string,
+    options: { force?: boolean } = {},
+  ): Promise<{
+    result: 'sent' | 'skipped' | 'not-paid';
+    reason?:
+      | 'not-found'
+      | 'not-plan'
+      | 'card'
+      | 'no-period'
+      | 'no-recipient'
+      | 'already-sent';
+    to?: string[];
+  }> {
     const intent = await this.intents.findById(tenantId, paymentId);
-    if (!intent || intent.kind !== 'plan') return 'skipped';
-    if (intent.status !== 'paid') return 'not-paid';
-    if (intent.provider === 'stripe' || !intent.planSlug) return 'skipped';
+    if (!intent) return { result: 'skipped', reason: 'not-found' };
+    if (intent.kind !== 'plan')
+      return { result: 'skipped', reason: 'not-plan' };
+    if (intent.status !== 'paid') return { result: 'not-paid' };
+    if (intent.provider === 'stripe')
+      return { result: 'skipped', reason: 'card' };
+    if (!intent.planSlug) return { result: 'skipped', reason: 'not-plan' };
     const billing = await this.billing.billing(tenantId);
-    if (!billing?.paidUntil) return 'skipped';
+    if (!billing?.paidUntil) return { result: 'skipped', reason: 'no-period' };
     const recipients = await this.to(tenantId, billing.billingEmail);
-    if (recipients.length === 0) return 'skipped';
+    if (recipients.length === 0)
+      return { result: 'skipped', reason: 'no-recipient' };
+    if (options.force)
+      await this.ledger.release(tenantId, 'payment-receipt', intent.id);
     if (!(await this.ledger.claim(tenantId, 'payment-receipt', intent.id)))
-      return 'skipped';
+      return { result: 'skipped', reason: 'already-sent' };
     try {
       const plan = await this.billing.plan(intent.planSlug);
       const cycle = intent.cycle ?? 'monthly';
@@ -273,7 +303,7 @@ export class RenewalInvoiceService {
         billingUrl: invoice.payUrl,
       });
       await this.deliver(recipients, message, invoice.number, pdf, 'recibo');
-      return 'sent';
+      return { result: 'sent', to: recipients };
     } catch (error) {
       await this.ledger.release(tenantId, 'payment-receipt', intent.id);
       throw error;

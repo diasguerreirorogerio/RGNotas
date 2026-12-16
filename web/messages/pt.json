@@ -2375,6 +2375,8 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "receipt_not_available": "Este pagamento não tem recibo para reenviar. Só planos pagos por Pix têm recibo nosso; no cartão, quem manda o recibo é a Stripe.",
+    "receipt_no_recipient": "A conta não tem e-mail de cobrança nem dono com e-mail para receber o recibo.",
     "efi_certificate_invalid": "O arquivo não é um certificado .p12 válido da Efí (ele precisa estar sem senha).",
     "efi_credentials_invalid": "A Efí recusou o Client ID, o Client Secret ou o certificado. Confira os três e o ambiente (homologação ou produção).",
     "efi_setup_incomplete": "Salve antes o Client ID, o Client Secret, o certificado e a chave Pix da Efí.",
@@ -5206,7 +5208,8 @@
       "coupons": "Cupons",
       "billing": "Cobrança",
       "communication": "Comunicação",
-      "nonpayment": "Inadimplência"
+      "nonpayment": "Inadimplência",
+      "emails": "E-mails"
     },
     "common": {
       "loadFailed": "Não foi possível carregar. Tente de novo.",
@@ -5312,6 +5315,18 @@
       "source": "Origem",
       "provider": "Forma",
       "paidAt": "Pago em",
+      "resendReceipt": "Reenviar recibo",
+      "resendReceiptTitle": "Reenviar recibo",
+      "resendReceiptDescription": "O recibo deste pagamento vai de novo, com o PDF anexo, para o e-mail de cobrança da conta (ou para os donos, se ele estiver vazio).",
+      "resendReceiptReason": "Motivo",
+      "resendReceiptReasonHint": "Fica no histórico do admin. De 5 a 500 caracteres.",
+      "resendReceiptReasonError": "Escreva um motivo de 5 a 500 caracteres.",
+      "resendReceiptConfirm": "Reenviar",
+      "resendReceiptCancel": "Cancelar",
+      "resendReceiptClose": "Fechar",
+      "resendReceiptDone": "Recibo enviado para {emails}.",
+      "resendReceiptError": "Não foi possível reenviar o recibo. Tente de novo.",
+      "actions": "Ações",
       "name": "Nome",
       "prefix": "Início da chave",
       "client": "Aplicativo",
@@ -5384,6 +5399,16 @@
       "validUntil": "Vence em {date}",
       "since": "Desde {date}"
     },
+    "emails": {
+      "title": "E-mails enviados",
+      "description": "Os e-mails que o RG Notas colocou na fila nos últimos 30 dias. O assunto dos códigos de login não é guardado. Os e-mails de notas para os clientes das empresas não aparecem aqui.",
+      "search": "Buscar por e-mail ou assunto",
+      "statusFilter": "Situação",
+      "allStatuses": "Todas",
+      "status": { "queued": "Na fila", "sent": "Enviado", "failed": "Falhou" },
+      "columns": { "when": "Quando", "recipient": "Para", "subject": "Assunto", "kind": "Tipo", "status": "Situação", "attempts": "Tentativas", "error": "Erro" },
+      "noSubject": "(não guardado)"
+    },
     "audit": {
       "title": "Histórico do admin",
       "columns": {
@@ -5423,7 +5448,8 @@
         "impersonation_ended": "Saiu de ver como o cliente",
         "nonpayment_hold": "Deu mais dias (inadimplência)",
         "nonpayment_resend": "Reenviou cobrança",
-        "two_factor_reset": "Removeu a verificação em duas etapas"
+        "two_factor_reset": "Removeu a verificação em duas etapas",
+        "receipt_resend": "Reenviou recibo"
       },
       "success": "Feito",
       "failure": "Falhou"

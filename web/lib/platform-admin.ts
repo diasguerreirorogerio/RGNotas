@@ -73,7 +73,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "plan_grant" | "plan_grant_revoked" | "payment_settings_changed" | "deployment_mode_changed" | "plan_created" | "plan_updated" | "coupon_created" | "coupon_updated" | "card_billing_setup" | "user_viewed" | "account_suspended" | "account_reactivated" | "account_note" | "communication_changed" | "broadcast_sent" | "account_deleted" | "impersonation_started" | "impersonation_ended" | "nonpayment_hold" | "nonpayment_resend" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "two_factor_reset" | "receipt_resend"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -216,6 +216,20 @@ export interface CouponEditBody {
 }
 export interface CouponCreateBody extends CouponEditBody { code: string; percentOff?: number | null; amountOffCents?: number | null }
 
+export type PlatformEmailStatus = "queued" | "sent" | "failed";
+export interface PlatformEmail {
+  emailId: string;
+  kind: string;
+  recipient: string;
+  /** Never stored for login codes. */
+  subject: string | null;
+  status: PlatformEmailStatus;
+  attempts: number;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const platformAdmin = {
   /** Admin → Cupons: every coupon, newest first, with how many accounts used it. */
   coupons: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCoupon[]>>("/platform/coupons", { signal })),
@@ -283,6 +297,12 @@ export const platformAdmin = {
   /** "Reenviar cobrança": the notice for where the account stands now (one per hour). */
   resendNonpayment: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<{ tenantId: string; sent: true }>>(`/platform/tenants/${idPath(tenantId)}/nonpayment/resend`, { method: "POST", body: JSON.stringify(body) })),
+  /** Admin → E-mails: the last 30 days of e-mails put on the queue (newest first). */
+  emails: async (filter: { q?: string; status?: PlatformEmailStatus; limit?: number } = {}, signal?: AbortSignal) =>
+    unwrap(await request<Envelope<PlatformEmail[]>>(`/platform/emails${query(filter)}`, { signal })),
+  /** Sends the receipt of a Pix plan payment again (to the billing e-mail, else the owners). */
+  resendReceipt: async (tenantId: string, paymentId: string, body: { reason: string }) =>
+    unwrap(await request<Envelope<{ paymentId: string; sentTo: string[] }>>(`/platform/tenants/${idPath(tenantId)}/payments/${idPath(paymentId)}/receipt`, { method: "POST", body: JSON.stringify(body) })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
   setDeploymentMode: async (mode: DeploymentMode) =>

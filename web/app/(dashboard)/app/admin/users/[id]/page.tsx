@@ -15,6 +15,7 @@ import { AccountNotes } from "@/components/admin/account-notes";
 import { AccountSuspension } from "@/components/admin/account-suspension";
 import { AccountDeletion } from "@/components/admin/account-deletion";
 import { TwoFactorReset } from "@/components/admin/two-factor-reset";
+import { ResendReceiptButton, canResendReceipt } from "@/components/admin/resend-receipt-button";
 import { ViewAsCustomer } from "@/components/admin/view-as-customer";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
@@ -124,8 +125,15 @@ function WorkspaceBlock({ workspace, userId, email, onGranted }: { workspace: Pl
             <Section title={t("payments")}>
               {workspace.payments.length === 0 ? <p className="text-sm text-text-3">{tc("empty")}</p> : (
                 <Rows
-                  head={[t("type"), t("provider"), t("amount"), t("status"), t("paidAt")]}
-                  rows={workspace.payments.map((payment) => [payment.kind, payment.provider, formatBrl(payment.amountCents, locale), payment.status, date(payment.paidAt)])}
+                  head={[t("type"), t("provider"), t("amount"), t("status"), t("paidAt"), t("actions")]}
+                  rows={workspace.payments.map((payment) => [
+                    payment.kind,
+                    payment.provider,
+                    formatBrl(payment.amountCents, locale),
+                    payment.status,
+                    date(payment.paidAt),
+                    canResendReceipt(payment) ? <ResendReceiptButton key={payment.id} tenantId={workspace.tenantId} paymentId={payment.id} /> : "—",
+                  ])}
                 />
               )}
             </Section>

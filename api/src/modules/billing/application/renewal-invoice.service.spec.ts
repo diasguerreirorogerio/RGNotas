@@ -222,6 +222,37 @@ describe('RenewalInvoiceService receipts', () => {
     );
   });
 
+  it('sends it again when the admin asks, and says why it cannot', async () => {
+    const { service, store, email } = setup();
+    await store.insert(paid('pix_key'));
+    await service.sendReceipt(TENANT, paid('pix_key').id);
+    expect(
+      await service.receipt(TENANT, paid('pix_key').id, { force: true }),
+    ).toEqual({ result: 'sent', to: ['dono@exemplo.com'] });
+    expect(email.enqueueNotice).toHaveBeenCalledTimes(2);
+    expect(await service.receipt(TENANT, 'missing', { force: true })).toEqual({
+      result: 'skipped',
+      reason: 'not-found',
+    });
+  });
+
+  it('refuses a card payment even when forced', async () => {
+    const { service, store } = setup();
+    await store.insert(paid('stripe'));
+    expect(
+      await service.receipt(TENANT, paid('stripe').id, { force: true }),
+    ).toEqual({ result: 'skipped', reason: 'card' });
+  });
+
+  it('says when nobody can receive it', async () => {
+    const { service, store } = setup({ recipients: [] });
+    await store.insert(paid('woovi'));
+    expect(await service.receipt(TENANT, paid('woovi').id)).toMatchObject({
+      result: 'skipped',
+      reason: 'no-recipient',
+    });
+  });
+
   it('never after a card payment (the card processor sends its own)', async () => {
     const { service, store, email } = setup();
     await store.insert(paid('stripe'));

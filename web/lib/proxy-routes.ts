@@ -139,6 +139,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/tenants\/[^/]+\/plan-grant(\/revoke|\/extend)?$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/(suspend|reactivate|notes)$/, ["POST"]],
   [/^platform\/tenants\/[^/]+\/nonpayment\/(hold|resend)$/, ["POST"]],
+  [/^platform\/tenants\/[^/]+\/payments\/[^/]+\/receipt$/, ["POST"]],
+  [/^platform\/emails$/, ["GET"]],
   [/^platform\/contingency$/, ["GET"]],
   [/^platform\/communication$/, ["GET", "PUT"]],
   [/^platform\/communication\/broadcast(\/preview)?$/, ["POST"]],

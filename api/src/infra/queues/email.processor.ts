@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  EmailLogStore,
+  shortError,
+} from '@/modules/email/infra/email-log.store';
 import { Job } from 'bullmq';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { MillionSendEmailProvider } from '@/infra/external/email/mmsend-email.provider';
@@ -24,6 +28,7 @@ export class EmailProcessor extends WorkerHost {
     private readonly provider: MillionSendEmailProvider,
     private readonly outboxService: WebhookOutboxService,
     private readonly webhookConfigRepo: IWebhookConfigRepository,
+    @Optional() private readonly log?: EmailLogStore,
   ) {
     super();
   }
@@ -77,7 +82,17 @@ export class EmailProcessor extends WorkerHost {
       this.logger.log(
         `Email ${data.kind} sent: ${result.id} → ${maskEmail(data.to)}`,
       );
+      await this.log?.sent(
+        data.emailId,
+        (job.attemptsMade ?? 0) + 1,
+        result.id ?? null,
+      );
     } catch (err) {
+      await this.log?.attemptFailed(
+        data.emailId,
+        (job.attemptsMade ?? 0) + 1,
+        shortError(err),
+      );
       this.logger.error(
         `Email ${data.kind} failed for ${maskEmail(data.to)}: ${err instanceof Error ? err.message : String(err)}`,
       );
@@ -91,6 +106,13 @@ export class EmailProcessor extends WorkerHost {
 
     this.logger.warn(
       `Email job ${data.emailId} (${data.kind}) permanently failed after ${attempts} attempts`,
+    );
+    await this.log?.failed(
+      data.emailId,
+      attempts,
+      job.failedReason
+        ? shortError(job.failedReason)
+        : 'Falhou em todas as tentativas',
     );
 
     if (data.kind !== 'invoice') {

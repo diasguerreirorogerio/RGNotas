@@ -36,6 +36,8 @@ import { MeiLimitNoticesModule } from '@/modules/mei-limit/mei-limit-notices.mod
 import { EmailExternalModule } from '@/infra/external/email/email-external.module';
 import { EmailModule } from '@/modules/email/email.module';
 import { EmailProcessor } from '@/infra/queues/email.processor';
+import { EmailLogStore } from '@/modules/email/infra/email-log.store';
+import { EmailLogRetentionScheduler } from '@/modules/email/jobs/email-log-retention.scheduler';
 import { NfseEmailProcessor } from '@/modules/invoice/jobs/nfse-email.processor';
 import { NfseDocPrepProcessor } from '@/modules/invoice/jobs/nfse-doc-prep.processor';
 import { TEST_QUEUE_PROCESSORS } from '@/modules/invoice/jobs/test-queue.processors';
@@ -136,6 +138,8 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     ...(IS_SELF_HOSTED ? [] : [BillingScheduler]),
     NfseWorkflowService,
     EmailProcessor,
+    EmailLogStore,
+    EmailLogRetentionScheduler,
     NfseEmissionProcessor,
     NfseReconciliationProcessor,
     NfseCancellationService,

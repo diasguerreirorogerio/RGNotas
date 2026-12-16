@@ -318,7 +318,8 @@ export type PlatformAuditEvent = {
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'
-    | 'svc_forced_exit';
+    | 'svc_forced_exit'
+    | 'receipt_resend';
   targetTenantId: string | null;
   targetUserId: string | null;
   reason: string | null;

@@ -16,6 +16,8 @@ import { PlatformUserLifecycleModule } from './platform-user-lifecycle.module';
 import { PlatformUsersModule } from './platform-users.module';
 
 /** Platform owner area (`/v1/platform/*`). API only: the worker never loads it. */
+import { PlatformEmailsModule } from './platform-emails.module';
+
 @Module({
   imports: [
     PlatformOverviewModule,
@@ -33,6 +35,7 @@ import { PlatformUsersModule } from './platform-users.module';
     PlatformPaymentSettingsModule,
     PlatformNonpaymentModule,
     PlatformContingencyModule,
+    PlatformEmailsModule,
   ],
 })
 export class PlatformAdminModule {}

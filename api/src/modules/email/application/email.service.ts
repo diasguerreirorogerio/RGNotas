@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { EmailLogStore } from '../infra/email-log.store';
 import { ConfigService } from '@nestjs/config';
 import { QueuePort } from '@/infra/redis/queue.port';
 import {
@@ -16,6 +17,7 @@ import type {
   ScheduleRetryEmailJobData,
   SchedulePausedEmailJobData,
   NoticeEmailJobData,
+  EmailJobData,
 } from '@/infra/queues/email-job.types';
 
 export type EnqueueOtpInput = {
@@ -71,7 +73,31 @@ export class EmailService {
   constructor(
     private readonly queue: QueuePort,
     private readonly config: ConfigService,
+    @Optional() private readonly log?: EmailLogStore,
   ) {}
+
+  /** Puts the job on the queue and notes it in the e-mail log (never the subject of a login code). */
+  private async add(
+    name: string,
+    data: EmailJobData,
+    options: Parameters<QueuePort['add']>[3],
+  ): Promise<void> {
+    await this.queue.add('email', name, data, options);
+    const subject =
+      data.kind === 'otp'
+        ? null
+        : 'email' in data
+          ? data.email.subject
+          : 'subject' in data
+            ? data.subject
+            : null;
+    await this.log?.queued({
+      emailId: data.emailId,
+      kind: data.kind,
+      recipient: data.to,
+      subject,
+    });
+  }
 
   async enqueueOtp(input: EnqueueOtpInput): Promise<void> {
     const emailId = `otp_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
@@ -89,7 +115,7 @@ export class EmailService {
       productKey: input.productKey,
     };
 
-    await this.queue.add('email', 'otp', data, {
+    await this.add('otp', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,
@@ -112,7 +138,7 @@ export class EmailService {
       kind: 'welcome',
     };
 
-    await this.queue.add('email', 'welcome', data, {
+    await this.add('welcome', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,
@@ -140,7 +166,7 @@ export class EmailService {
       kind: 'credits-low',
     };
 
-    await this.queue.add('email', 'credits-low', data, {
+    await this.add('credits-low', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,
@@ -166,7 +192,7 @@ export class EmailService {
       kind: 'schedule-retry',
     };
 
-    await this.queue.add('email', 'schedule-retry', data, {
+    await this.add('schedule-retry', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,
@@ -196,7 +222,7 @@ export class EmailService {
       kind: 'schedule-paused',
     };
 
-    await this.queue.add('email', 'schedule-paused', data, {
+    await this.add('schedule-paused', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,
@@ -212,7 +238,7 @@ export class EmailService {
   async enqueueNotice(to: string, email: RenderedEmail): Promise<void> {
     const emailId = `notice_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
-    await this.queue.add('email', 'notice', data, {
+    await this.add('notice', data, {
       attempts: 3,
       backoffMs: 5_000,
       removeOnComplete: true,

@@ -225,6 +225,54 @@ describe('EmailProcessor', () => {
   });
 });
 
+describe('EmailProcessor e-mail log', () => {
+  const log = {
+    sent: jest.fn().mockResolvedValue(undefined),
+    attemptFailed: jest.fn().mockResolvedValue(undefined),
+    failed: jest.fn().mockResolvedValue(undefined),
+  };
+  const provider = { send: jest.fn() };
+  const processor = new EmailProcessor(
+    provider as never,
+    { enqueue: jest.fn() } as never,
+    { findByTenantIdAndEvent: jest.fn().mockResolvedValue([]) } as never,
+    log as never,
+  );
+  const job = (over: Record<string, unknown> = {}) =>
+    ({
+      data: {
+        emailId: 'notice_1',
+        to: 'maria@cliente.test',
+        email: { subject: 'Recibo', html: '<p>ok</p>' },
+        kind: 'notice',
+      },
+      attemptsMade: 0,
+      ...over,
+    }) as unknown as Job<EmailJobData>;
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('notes the send with the try number and the provider id', async () => {
+    provider.send.mockResolvedValueOnce({ id: 'msg-1' });
+    await processor.process(job({ attemptsMade: 1 }));
+    expect(log.sent).toHaveBeenCalledWith('notice_1', 2, 'msg-1');
+  });
+
+  it('notes each failed try and the final failure, then lets the queue retry', async () => {
+    provider.send.mockRejectedValueOnce(
+      new Error('SMTP 550\n mailbox unavailable'),
+    );
+    await expect(processor.process(job())).rejects.toThrow('SMTP 550');
+    expect(log.attemptFailed).toHaveBeenCalledWith(
+      'notice_1',
+      1,
+      'SMTP 550 mailbox unavailable',
+    );
+    await processor.failed(job({ attemptsMade: 3, failedReason: 'SMTP 550' }));
+    expect(log.failed).toHaveBeenCalledWith('notice_1', 3, 'SMTP 550');
+  });
+});
+
 describe('maskEmail', () => {
   it('keeps only the first letter and the domain', () => {
     expect(maskEmail('fulana@gmail.com')).toBe('f***@gmail.com');
