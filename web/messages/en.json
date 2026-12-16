@@ -4759,6 +4759,42 @@
       "loading": "Loading…",
       "failed": "Could not load the data. Try again."
     },
+    "production": {
+      "title": "NF-e and NFC-e production",
+      "subtitle": "What is done and what is missing before this company issues in production. The RG Notas team turns production on once this list is complete.",
+      "loading": "Loading…",
+      "loadFailed": "Could not load the checklist.",
+      "nfeReady": "NF-e ready for production",
+      "nfeNotReady": "NF-e not ready yet",
+      "nfceReady": "NFC-e ready for production",
+      "nfceNotReady": "NFC-e not ready yet",
+      "optional": "recommended",
+      "missing": "Missing: {fields}",
+      "registrationHelp": "Check the state registration at the SEFAZ in the NF-e settings of the production company.",
+      "qrManual": "SEFAZ-{uf} must confirm that production accepts the QR Code v3, without CSC, that RG Notas builds. Until then the NFC-e stays out of production.",
+      "qrUnavailable": "RG Notas does not have the production NFC-e addresses for {uf} yet.",
+      "footer": "The tests count the notes of this company (same CNPJ) issued in homologation. This list never issues anything in production.",
+      "status": {
+        "ok": "done",
+        "pending": "missing",
+        "manual": "confirm with the SEFAZ"
+      },
+      "items": {
+        "platform_switch": "Production turned on in the platform",
+        "account_released": "Account released for production by the RG Notas team",
+        "live_company": "Company registered in the production environment",
+        "live_company_data": "Production company data complete (address, IE and regime)",
+        "certificate": "Active A1 certificate on the production company",
+        "state_registration": "State registration enabled at the SEFAZ",
+        "nfe_authorized": "Test: NF-e authorized in homologation",
+        "nfe_cancelled": "Test: NF-e cancelled in homologation",
+        "nfe_corrected": "Test: correction letter registered in homologation",
+        "nfce_authorized": "Test: NFC-e authorized in homologation",
+        "nfce_cancelled": "Test: NFC-e cancelled in homologation",
+        "numbers_voided": "Test: numbers voided in homologation",
+        "nfce_qr_code": "NFC-e QR Code accepted in production in the state"
+      }
+    },
     "sequences": {
       "title": "Numbering",
       "subtitle": "Next number of each NF-e and NFC-e series. Use it when the company already issued notes in another system.",
@@ -5348,6 +5384,7 @@
       "test": "Test",
       "noWorkspaces": "This user is not in any workspace.",
       "suspensionTitle": "Account status",
+      "nfeLiveTitle": "NF-e and NFC-e production",
       "notesTitle": "Internal notes"
     },
     "grant": {
@@ -5463,7 +5500,9 @@
         "nonpayment_hold": "Gave more days (nonpayment)",
         "nonpayment_resend": "Resent payment notice",
         "two_factor_reset": "Removed two-step verification",
-        "receipt_resend": "Resent receipt"
+        "receipt_resend": "Resent receipt",
+        "nfe_live_released": "Released NF-e production",
+        "nfe_live_revoked": "Removed NF-e production"
       },
       "success": "Done",
       "failure": "Failed"
@@ -5486,6 +5525,21 @@
       "errorReason": "The reason must have 5 to 500 characters.",
       "errorNotFound": "That state is no longer in contingency.",
       "errorGeneric": "Could not leave the contingency. Nothing was changed. Try again."
+    },
+    "nfeLive": {
+      "badge": "Production released",
+      "since": "Released since {date}",
+      "off": "NF-e and NFC-e production not released for this account.",
+      "help": "It only counts while production is on in the platform (NFE_PRODUCTION_ENABLED). Check the company's checklist first.",
+      "releaseHelp": "The account can issue NF-e and NFC-e in production, with fiscal value, as soon as production is on in the platform.",
+      "revokeHelp": "The next production notes of this account are refused. Notes already issued do not change.",
+      "reason": "Reason (kept in the audit)",
+      "cancel": "Cancel",
+      "confirmRelease": "Confirm release",
+      "confirmRevoke": "Confirm removal",
+      "release": "Release production",
+      "revoke": "Remove release",
+      "error": "Could not change the release."
     },
     "suspension": {
       "badge": "Suspended",

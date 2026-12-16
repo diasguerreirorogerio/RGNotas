@@ -13,6 +13,7 @@ import { GrantCreditsButton } from "@/components/admin/grant-credits-button";
 import { PlanGrantButton } from "@/components/admin/plan-grant-button";
 import { AccountNotes } from "@/components/admin/account-notes";
 import { AccountSuspension } from "@/components/admin/account-suspension";
+import { AccountNfeLive } from "@/components/admin/account-nfe-live";
 import { AccountDeletion } from "@/components/admin/account-deletion";
 import { TwoFactorReset } from "@/components/admin/two-factor-reset";
 import { ResendReceiptButton, canResendReceipt } from "@/components/admin/resend-receipt-button";
@@ -65,6 +66,10 @@ function WorkspaceBlock({ workspace, userId, email, onGranted }: { workspace: Pl
 
         <Section title={t("suspensionTitle")}>
           <AccountSuspension workspace={workspace} onChanged={onGranted} />
+        </Section>
+
+        <Section title={t("nfeLiveTitle")}>
+          <AccountNfeLive workspace={workspace} onChanged={onGranted} />
         </Section>
 
         {billing && (

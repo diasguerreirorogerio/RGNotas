@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Company } from '@/modules/company/domain/company';
 import { nfeReadinessMissing } from '@/modules/company/domain/nfe-readiness';
@@ -9,6 +9,7 @@ import {
   registrationMessage,
 } from '@/modules/company/domain/nfe-registration';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+import { NfeLiveRelease } from '../domain/ports/nfe-live-release.port';
 
 export type NfePreconditionCode =
   | 'NFE_PRODUCTION_DISABLED'
@@ -60,11 +61,32 @@ function configurationError(
  */
 @Injectable()
 export class NfeEmissionPreconditions {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    @Optional() private readonly release?: NfeLiveRelease,
+  ) {}
 
   /** Is live (production) emission of NF-e/NFC-e switched on? The only release switch left. */
   productionEnabled(): boolean {
     return this.config.get<boolean>('NFE_PRODUCTION_ENABLED') === true;
+  }
+
+  /**
+   * In production, the account must also be released by the platform admin (Admin → Contas). Same
+   * code as the platform switch, with `details.scope` "account". Null in test or when released.
+   */
+  async checkAccount(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    model: 55 | 65,
+  ): Promise<NfePreconditionError | null> {
+    if (environment !== 'live' || !this.release) return null;
+    if (await this.release.releasedAt(tenantId)) return null;
+    return configurationError(
+      'NFE_PRODUCTION_DISABLED',
+      `${model === 65 ? 'NFC-e' : 'NF-e'} em produção ainda não liberada para esta conta`,
+      { scope: 'account' },
+    );
   }
 
   check(input: NfeEmissionPreconditionsInput): NfePreconditionError | null {

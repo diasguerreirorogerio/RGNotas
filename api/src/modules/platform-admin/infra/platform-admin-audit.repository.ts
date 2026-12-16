@@ -32,6 +32,8 @@ export type PlatformAuditAction =
   | 'nonpayment_hold'
   | 'nonpayment_resend'
   | 'receipt_resend'
+  | 'nfe_live_released'
+  | 'nfe_live_revoked'
   | 'two_factor_reset'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'

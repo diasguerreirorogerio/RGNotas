@@ -51,6 +51,12 @@ export class NfcePreparation {
       model: 65,
     });
     if (blocked) throw nfeConfigurationError(blocked);
+    const account = await this.preconditions.checkAccount(
+      tenantId,
+      environment,
+      65,
+    );
+    if (account) throw nfeConfigurationError(account);
     const issuer = nfeIssuerOf(company, settings);
     // `settings` is set: `nfeIssuerOf` would have thrown otherwise.
     const built = buildNfceDraft(

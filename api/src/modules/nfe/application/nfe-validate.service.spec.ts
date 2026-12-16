@@ -72,7 +72,10 @@ function setup(
       {
         find: jest.fn().mockResolvedValue(settings),
       } as unknown as ICompanyNfeSettingsRepository,
-      { check } as unknown as NfeEmissionPreconditions,
+      {
+        check,
+        checkAccount: async () => null,
+      } as unknown as NfeEmissionPreconditions,
       new ProductFiscalService({
         lookup: () => Promise.resolve({ status: 'unavailable' }),
       }),

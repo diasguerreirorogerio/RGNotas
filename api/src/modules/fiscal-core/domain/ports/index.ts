@@ -4,3 +4,4 @@ export * from './numbering.port';
 export * from './renderer.port';
 export * from './tax-validator.port';
 export * from './xml.port';
+export * from './nfe-live-release.port';

@@ -3,7 +3,9 @@ import {
   HttpException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { NfeLiveRelease } from '@/modules/fiscal-core/domain/ports/nfe-live-release.port';
 import { TenantSuspensionService } from '@/modules/auth/infra/tenant-suspension.service';
 import { PlatformAdminAuditRepository } from '../infra/platform-admin-audit.repository';
 import type { PlatformAdminActor } from '../platform-admin.guard';
@@ -33,7 +35,33 @@ export class PlatformAccountService {
   constructor(
     private readonly suspensions: TenantSuspensionService,
     private readonly audit: PlatformAdminAuditRepository,
+    @Optional() private readonly nfeLive?: NfeLiveRelease,
   ) {}
+
+  /**
+   * Turns NF-e and NFC-e production on or off for the account. It only counts while the platform
+   * switch `NFE_PRODUCTION_ENABLED` is on too; turning it on keeps the first date.
+   */
+  async setNfeLive(
+    actor: PlatformAdminActor,
+    tenantId: string,
+    enabled: boolean,
+    reason: string,
+  ): Promise<{ nfeLiveEnabledAt: string | null }> {
+    const action = enabled ? 'nfe_live_released' : 'nfe_live_revoked';
+    try {
+      if (!this.nfeLive || !(await this.nfeLive.set(tenantId, enabled)))
+        throw notFound();
+      const since = await this.nfeLive.releasedAt(tenantId);
+      await this.record(actor, action, tenantId, true, reason);
+      return { nfeLiveEnabledAt: since ? since.toISOString() : null };
+    } catch (error) {
+      await this.record(actor, action, tenantId, false, reason, {
+        error: errorCode(error),
+      });
+      throw error;
+    }
+  }
 
   async suspend(
     actor: PlatformAdminActor,
@@ -104,7 +132,11 @@ export class PlatformAccountService {
 
   private async record(
     actor: PlatformAdminActor,
-    action: 'account_suspended' | 'account_reactivated',
+    action:
+      | 'account_suspended'
+      | 'account_reactivated'
+      | 'nfe_live_released'
+      | 'nfe_live_revoked',
     tenantId: string,
     success: boolean,
     reason: string,

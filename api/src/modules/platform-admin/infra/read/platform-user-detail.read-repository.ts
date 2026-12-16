@@ -144,6 +144,7 @@ function toWorkspace(m: Row, userId: string, l: TenantLists): Workspace {
     suspension: m.suspended_at
       ? { since: iso(m.suspended_at)!, reason: strOrNull(m.suspended_reason) }
       : null,
+    nfeLiveEnabledAt: iso(m.nfe_live_enabled_at),
     notes: rows(l.notes).map(toNote),
   };
 }
@@ -182,7 +183,7 @@ export class PlatformUserDetailReadRepository {
     const memberships = await q(
       `SELECT m.tenant_id, m.role, p.slug AS plan_slug, p.name AS plan_name,
               b.complimentary_since, b.complimentary_until,
-              t.suspended_at, t.suspended_reason
+              t.suspended_at, t.suspended_reason, t.nfe_live_enabled_at
          FROM ${t('tenant_memberships')} m
          JOIN ${t('tenants')} t ON t.id = m.tenant_id
          LEFT JOIN ${t('plans')} p ON p.id = t.plan_id
