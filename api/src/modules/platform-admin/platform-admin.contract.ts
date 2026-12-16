@@ -418,3 +418,63 @@ export type PlatformCoupon = {
   redemptions: number;
   createdAt: string;
 };
+
+/** Admin → Vendas: by day (periods up to 92 days) or by month. */
+export type PlatformSalesGroup = 'day' | 'month';
+
+/** The days of a sales report, in America/Sao_Paulo (YYYY-MM-DD, `to` included). */
+export interface PlatformSalesRange {
+  from: string;
+  to: string;
+  group: PlatformSalesGroup;
+}
+
+export interface PlatformSalesReport {
+  from: string;
+  to: string;
+  group: PlatformSalesGroup;
+  totals: {
+    count: number;
+    amountCents: number;
+    discountCents: number;
+    /** Sales later refunded or disputed (still counted in the totals above). */
+    reversedCount: number;
+    reversedCents: number;
+    /** Accounts that paid something in the period. */
+    accounts: number;
+  };
+  series: Array<{ period: string; count: number; amountCents: number }>;
+  byPlan: Array<{
+    kind: 'plan' | 'avulso';
+    planSlug: string | null;
+    planName: string | null;
+    cycle: string | null;
+    count: number;
+    /** Notes bought (avulso). */
+    units: number;
+    amountCents: number;
+  }>;
+  byProvider: Array<{ provider: string; count: number; amountCents: number }>;
+  byCoupon: Array<{
+    code: string;
+    count: number;
+    amountCents: number;
+    discountCents: number;
+  }>;
+}
+
+export interface PlatformSalesPayment {
+  id: string;
+  tenantId: string;
+  email: string | null;
+  kind: string;
+  planSlug: string | null;
+  cycle: string | null;
+  units: number | null;
+  provider: string;
+  status: string;
+  amountCents: number;
+  discountCents: number;
+  coupon: string | null;
+  paidAt: string;
+}

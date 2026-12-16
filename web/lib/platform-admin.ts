@@ -232,6 +232,18 @@ export interface PlatformEmail {
   updatedAt: string;
 }
 
+/** Admin → Vendas. */
+export type PlatformSalesGroup = "day" | "month";
+export interface PlatformSalesReport {
+  from: string; to: string; group: PlatformSalesGroup;
+  totals: { count: number; amountCents: number; discountCents: number; reversedCount: number; reversedCents: number; accounts: number };
+  series: Array<{ period: string; count: number; amountCents: number }>;
+  byPlan: Array<{ kind: "plan" | "avulso"; planSlug: string | null; planName: string | null; cycle: string | null; count: number; units: number; amountCents: number }>;
+  byProvider: Array<{ provider: string; count: number; amountCents: number }>;
+  byCoupon: Array<{ code: string; count: number; amountCents: number; discountCents: number }>;
+}
+export interface PlatformSalesPayment { id: string; tenantId: string; email: string | null; kind: string; planSlug: string | null; cycle: string | null; units: number | null; provider: string; status: string; amountCents: number; discountCents: number; coupon: string | null; paidAt: string }
+
 export const platformAdmin = {
   /** Admin → Cupons: every coupon, newest first, with how many accounts used it. */
   coupons: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCoupon[]>>("/platform/coupons", { signal })),
@@ -303,6 +315,10 @@ export const platformAdmin = {
   resendNonpayment: async (tenantId: string, body: { reason: string }) =>
     unwrap(await request<Envelope<{ tenantId: string; sent: true }>>(`/platform/tenants/${idPath(tenantId)}/nonpayment/resend`, { method: "POST", body: JSON.stringify(body) })),
   /** Admin → E-mails: the last 30 days of e-mails put on the queue (newest first). */
+  sales: async (range: { from?: string; to?: string; group?: PlatformSalesGroup } = {}, signal?: AbortSignal) =>
+    unwrap(await request<Envelope<PlatformSalesReport>>(`/platform/sales${query(range)}`, { signal })),
+  salesPayments: async (range: { from?: string; to?: string } = {}, signal?: AbortSignal) =>
+    unwrap(await request<Envelope<PlatformSalesPayment[]>>(`/platform/sales/payments${query(range)}`, { signal })),
   emails: async (filter: { q?: string; status?: PlatformEmailStatus; limit?: number } = {}, signal?: AbortSignal) =>
     unwrap(await request<Envelope<PlatformEmail[]>>(`/platform/emails${query(filter)}`, { signal })),
   /** Sends the receipt of a Pix plan payment again (to the billing e-mail, else the owners). */

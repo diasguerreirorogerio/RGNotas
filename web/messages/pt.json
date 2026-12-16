@@ -2548,6 +2548,8 @@
     "payment_required": "Pagamento necessário.",
     "forbidden": "Você não tem acesso a isso.",
     "not_found": "Não encontrado.",
+    "sales_range_invalid": "A data inicial precisa ser igual ou anterior à data final.",
+    "sales_range_too_long": "Escolha um período de até 731 dias.",
     "resource_not_found": "Não encontrado.",
     "method_not_allowed": "Ação não permitida.",
     "conflict": "Esta ação conflita com o estado atual. Atualize a página e tente de novo.",
@@ -5259,7 +5261,8 @@
       "billing": "Cobrança",
       "communication": "Comunicação",
       "nonpayment": "Inadimplência",
-      "emails": "E-mails"
+      "emails": "E-mails",
+      "sales": "Vendas"
     },
     "common": {
       "loadFailed": "Não foi possível carregar. Tente de novo.",
@@ -5540,6 +5543,45 @@
       "release": "Liberar produção",
       "revoke": "Retirar liberação",
       "error": "Não foi possível alterar a liberação."
+    },
+    "sales": {
+      "title": "Vendas",
+      "description": "O que foi pago no período: planos e notas avulsas, por dia ou mês, por plano, por forma de pagamento e por cupom. Horário de Brasília.",
+      "loading": "Carregando…",
+      "from": "De",
+      "to": "Até",
+      "last7": "7 dias",
+      "last30": "30 dias",
+      "thisYear": "Este ano",
+      "export": "Exportar CSV",
+      "exportFailed": "Não foi possível exportar as vendas.",
+      "totals": {
+        "amount": "Vendido",
+        "count": "Vendas",
+        "average": "Ticket médio",
+        "discount": "Descontos de cupom"
+      },
+      "accounts": "{count, plural, =1 {# conta pagou} other {# contas pagaram}} no período",
+      "reversed": "{count, plural, =1 {# venda devolvida ou contestada} other {# vendas devolvidas ou contestadas}} ({amount}), já incluídas no total",
+      "chartDay": "Vendido por dia",
+      "chartMonth": "Vendido por mês",
+      "byPlan": "Por plano",
+      "byProvider": "Por forma de pagamento",
+      "byCoupon": "Por cupom",
+      "noCoupons": "Nenhum cupom usado no período.",
+      "count": "{count, plural, =1 {# venda} other {# vendas}}",
+      "avulso": "Notas avulsas ({units})",
+      "couponAmount": "{amount} (−{discount})",
+      "providers": {
+        "efi": "Pix (Efí)",
+        "woovi": "Pix (Woovi)",
+        "pix_key": "Pix (chave)",
+        "card": "Cartão"
+      },
+      "cycles": {
+        "monthly": "mensal",
+        "annual": "anual"
+      }
     },
     "suspension": {
       "badge": "Suspensa",
