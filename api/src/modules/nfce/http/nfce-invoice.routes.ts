@@ -1,6 +1,7 @@
 import {
   Inject,
   Injectable,
+  Optional,
   StreamableFile,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import {
   InvoiceTypeRouter,
   invoiceOperationNotSupported,
 } from '@/modules/fiscal-core/application/invoice-type.router';
+import { NfeAuditTrail } from '@/modules/nfe/application/nfe-audit-trail';
 import { NfeCancelService } from '@/modules/nfe/application/nfe-cancel.service';
 import { NfeConsultService } from '@/modules/nfe/application/nfe-consult.service';
 import { nfeNotFound } from '@/modules/nfe/application/nfe-errors';
@@ -108,6 +110,7 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     private readonly gaps: NfeNumberGapsQuery,
     @Inject(INfeDocumentRepository)
     private readonly documents: INfeDocumentRepository,
+    @Optional() private readonly trail?: NfeAuditTrail,
   ) {}
 
   onModuleInit(): void {
@@ -184,6 +187,12 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
         dto,
         key,
       );
+      if (!result.replayed)
+        await this.trail?.issued(
+          call,
+          { id: result.id, model: 65 },
+          dto.recipient?.name,
+        );
       return data(
         accepted(
           result,
@@ -206,6 +215,12 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       { model: 65 },
     );
     if (!doc) throw nfeNotFound();
+    if (!result.replayed)
+      await this.trail?.issued(
+        call,
+        { id: result.id, model: 65 },
+        dto.recipient?.name,
+      );
     res.status(result.replayed ? 200 : 201);
     return data({
       ...accepted(
@@ -315,13 +330,15 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     call: InvoiceCall,
     regenerateLink?: boolean,
   ) {
-    return data(
-      await this.resending.request(id, call.tenantId, call.environment, 65, {
-        toEmail: email,
-        idempotencyKey,
-        regenerateLink,
-      }),
+    const sent = await this.resending.request(
+      id,
+      call.tenantId,
+      call.environment,
+      65,
+      { toEmail: email, idempotencyKey, regenerateLink },
     );
+    await this.trail?.emailResent(call, { id, model: 65 });
+    return data(sent);
   }
 
   async shareLink(id: string, call: InvoiceCall) {
@@ -348,16 +365,16 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
 
   async cancel(id: string, body: unknown, call: InvoiceCall) {
     const dto = await validateDto(CancelNfeDto, body);
-    return data(
-      toNfeResponse(
-        await this.cancellation.cancel(
-          id,
-          call.tenantId,
-          call.environment,
-          dto.justification,
-        ),
+    const view = toNfeResponse(
+      await this.cancellation.cancel(
+        id,
+        call.tenantId,
+        call.environment,
+        dto.justification,
       ),
     );
+    await this.trail?.cancelled(call, view);
+    return data(view);
   }
 
   correct(): Promise<unknown> {
@@ -442,6 +459,7 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       idempotencyKey,
     );
     if (result.replayed) res.status(200);
+    else await this.trail?.numbersVoided(call, result.inutilization);
     return data({
       ...toNfeInutilizationResponse(result.inutilization),
       ...(result.replayed ? { replayed: true as const } : {}),

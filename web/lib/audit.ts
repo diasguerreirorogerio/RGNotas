@@ -42,6 +42,15 @@ export const AUDIT_ACTIONS = [
   "integration.connection_paused",
   "integration.connection_disconnected",
   "integration.credentials_changed",
+  "invoice.corrected",
+  "invoice.numbers_voided",
+  "pix_account.connected",
+  "pix_account.disconnected",
+  "receivable.paid",
+  "receivable.cancelled",
+  "customer.imported",
+  "product.imported",
+  "product.stock_adjusted",
 ] as const;
 
 export type AuditActorFilter = "all" | "user" | "agent" | "api_key" | "system";
@@ -65,6 +74,13 @@ export function auditItemText(event: AuditEvent, t: Translate): string {
     if ((method === "pix" || method === "card") && typeof units === "number") {
       return `${t(`charge.${method}`)} · ${t("credits", { count: units })}`;
     }
+  }
+  const { series, start, end, created, updated } = event.metadata;
+  if (event.action === "invoice.numbers_voided" && typeof start === "number" && typeof end === "number") {
+    return t("voided", { series: String(series ?? "—"), start, end });
+  }
+  if ((event.action === "product.imported" || event.action === "customer.imported") && typeof created === "number" && typeof updated === "number") {
+    return t("imported", { created, updated });
   }
   return event.target.label || "—";
 }

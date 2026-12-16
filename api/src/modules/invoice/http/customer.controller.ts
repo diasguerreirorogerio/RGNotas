@@ -13,6 +13,7 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
+  Optional,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -34,6 +35,8 @@ import {
   invalidCursor,
   normalizeLimit,
 } from '@/shared/http/pagination';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import { recordSafely } from '@/shared/audit/record-safely';
 import { data } from '@/shared/http/response';
 import { parseCustomerTaxId } from '@/shared/tax-id';
 import { CustomerRegistryPort } from '../domain/customer-registry';
@@ -66,6 +69,7 @@ export class CustomerController {
     private readonly customers: CustomerDirectory,
     private readonly registry: CustomerRegistryPort,
     private readonly customerImport: CustomerImportService,
+    @Optional() private readonly audit?: AccountAuditRecorder,
   ) {}
 
   private scope(req: RequestWithAuthContext): CustomerScope {
@@ -134,14 +138,24 @@ export class CustomerController {
     @Body('dryRun') dryRun?: string,
   ) {
     if (!file) throw new ImportFileInvalidError();
-    return data(
-      await this.customerImport.import({
-        scope: this.scope(req),
-        fileName: file.originalname,
-        bytes: file.buffer,
-        dryRun: dryRun === 'true' || dryRun === '1',
-      }),
-    );
+    const scope = this.scope(req);
+    const result = await this.customerImport.import({
+      scope,
+      fileName: file.originalname,
+      bytes: file.buffer,
+      dryRun: dryRun === 'true' || dryRun === '1',
+    });
+    if (!result.dryRun && this.audit)
+      await recordSafely(this.audit, {
+        tenantId: scope.tenantId,
+        environment: scope.environment,
+        action: 'customer.imported',
+        metadata: {
+          created: result.totals.created,
+          updated: result.totals.updated,
+        },
+      });
+    return data(result);
   }
 
   /** Public registry data to prefill a new customer. Null data when it is not a CNPJ or the registry has no answer. */

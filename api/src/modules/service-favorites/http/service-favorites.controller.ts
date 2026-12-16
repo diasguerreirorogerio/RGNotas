@@ -16,6 +16,7 @@ import {
   UploadedFiles,
   UseGuards,
   UseInterceptors,
+  Optional,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
@@ -41,6 +42,8 @@ import type {
   RequestWithAuthContext,
 } from '@/modules/auth/auth-context';
 import { CompanyService } from '@/modules/company/application/company.service';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import { recordSafely } from '@/shared/audit/record-safely';
 import { data } from '@/shared/http/response';
 import type { DataEnvelope } from '@/shared/http/response';
 import { ProductImportService } from '../application/product-import.service';
@@ -107,7 +110,43 @@ export class ServiceFavoritesController {
     private readonly favorites: ServiceFavoritesService,
     private readonly companies: CompanyService,
     private readonly productImport: ProductImportService,
+    @Optional() private readonly audit?: AccountAuditRecorder,
   ) {}
+
+  /** Account audit of catalog changes made in bulk or to the stock (never on a dry run). */
+  private async record(
+    req: RequestWithAuthContext,
+    action: 'product.imported' | 'product.stock_adjusted',
+    target: { type: 'company' | 'product'; id: string; label?: string | null },
+    metadata: Record<string, unknown>,
+  ) {
+    if (!this.audit) return;
+    await recordSafely(this.audit, {
+      tenantId: req.authContext!.activeTenantId,
+      action,
+      target,
+      metadata,
+    });
+  }
+
+  private async recordImport(
+    req: RequestWithAuthContext,
+    companyId: string,
+    source: 'spreadsheet' | 'purchase_xml',
+    result: ProductImportResult,
+  ) {
+    if (result.dryRun) return;
+    await this.record(
+      req,
+      'product.imported',
+      { type: 'company', id: companyId },
+      {
+        source,
+        created: result.totals.created,
+        updated: result.totals.updated,
+      },
+    );
+  }
 
   private requireAuthContext(req: RequestWithAuthContext): AuthContext {
     const context = req.authContext;
@@ -204,15 +243,15 @@ export class ServiceFavoritesController {
   ): Promise<DataEnvelope<ProductImportResult>> {
     const tenantId = await this.scope(companyId, req);
     if (!file) throw new ImportFileInvalidError();
-    return data(
-      await this.productImport.import({
-        companyId,
-        tenantId,
-        fileName: file.originalname,
-        bytes: file.buffer,
-        dryRun: dryRun === 'true' || dryRun === '1',
-      }),
-    );
+    const result = await this.productImport.import({
+      companyId,
+      tenantId,
+      fileName: file.originalname,
+      bytes: file.buffer,
+      dryRun: dryRun === 'true' || dryRun === '1',
+    });
+    await this.recordImport(req, companyId, 'spreadsheet', result);
+    return data(result);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -263,20 +302,20 @@ export class ServiceFavoritesController {
         code: 'ERROR_VALIDATION',
         message: `markupPercent goes from 0 to ${MAX_MARKUP_PERCENT}`,
       });
-    return data(
-      await this.productImport.importXml({
-        companyId,
-        tenantId: company.tenantId,
-        companyTaxId: company.taxId,
-        files: (files ?? []).map((file) => ({
-          name: file.originalname,
-          bytes: file.buffer,
-        })),
-        markupPercent,
-        addToStock: addToStock === 'true' || addToStock === '1',
-        dryRun: dryRun === 'true' || dryRun === '1',
-      }),
-    );
+    const result = await this.productImport.importXml({
+      companyId,
+      tenantId: company.tenantId,
+      companyTaxId: company.taxId,
+      files: (files ?? []).map((file) => ({
+        name: file.originalname,
+        bytes: file.buffer,
+      })),
+      markupPercent,
+      addToStock: addToStock === 'true' || addToStock === '1',
+      dryRun: dryRun === 'true' || dryRun === '1',
+    });
+    await this.recordImport(req, companyId, 'purchase_xml', result);
+    return data(result);
   }
 
   @Put(':favoriteId/stock')
@@ -293,13 +332,19 @@ export class ServiceFavoritesController {
     @Req() req: RequestWithAuthContext,
   ): Promise<DataEnvelope<ServiceFavorite>> {
     const tenantId = await this.scope(companyId, req);
-    return data(
-      await this.favorites.adjustStock(favoriteId, companyId, tenantId, {
-        quantity: dto.quantity,
-        min: dto.min ?? null,
-        note: dto.note || null,
-      }),
+    const product = await this.favorites.adjustStock(
+      favoriteId,
+      companyId,
+      tenantId,
+      { quantity: dto.quantity, min: dto.min ?? null, note: dto.note || null },
     );
+    await this.record(
+      req,
+      'product.stock_adjusted',
+      { type: 'product', id: favoriteId, label: product.description },
+      { quantity: dto.quantity ?? null, min: dto.min ?? null },
+    );
+    return data(product);
   }
 
   @Get(':favoriteId/stock-movements')

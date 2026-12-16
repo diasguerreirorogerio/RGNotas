@@ -1,6 +1,6 @@
 /**
- * Stable action codes of the account audit trail. The list is frozen once the
- * audit foundation ships: every later task records only codes from here.
+ * Stable action codes of the account audit trail. Codes are never renamed or
+ * removed (old rows keep them); new actions are only appended.
  */
 export const ACCOUNT_AUDIT_ACTIONS = [
   'company.created',
@@ -41,6 +41,15 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'integration.connection_paused',
   'integration.connection_disconnected',
   'integration.credentials_changed',
+  'invoice.corrected',
+  'invoice.numbers_voided',
+  'pix_account.connected',
+  'pix_account.disconnected',
+  'receivable.paid',
+  'receivable.cancelled',
+  'customer.imported',
+  'product.imported',
+  'product.stock_adjusted',
 ] as const;
 
 export type AccountAuditAction = (typeof ACCOUNT_AUDIT_ACTIONS)[number];

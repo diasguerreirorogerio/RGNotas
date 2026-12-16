@@ -815,11 +815,13 @@
       "pix": "Pix",
       "card": "Card"
     },
+    "voided": "Series {series}: no. {start} to {end}",
+    "imported": "{created} new, {updated} updated",
     "credits": "{count, plural, one {# credit} other {# credits}}",
     "actions": {
       "company": { "created": "Created a company", "updated": "Updated a company", "deleted": "Deleted a company" },
       "certificate": { "uploaded": "Uploaded a certificate", "replaced": "Replaced a certificate", "revoked": "Removed a certificate" },
-      "invoice": { "issued": "Issued an invoice", "cancelled": "Cancelled an invoice", "substituted": "Replaced an invoice", "email_resent": "Resent an invoice email", "batch_issued": "Issued invoices in a batch", "review_retried": "Retried an invoice in review", "review_discarded": "Discarded an invoice in review" },
+      "invoice": { "issued": "Issued an invoice", "cancelled": "Cancelled an invoice", "substituted": "Replaced an invoice", "email_resent": "Resent an invoice email", "batch_issued": "Issued invoices in a batch", "review_retried": "Retried an invoice in review", "review_discarded": "Discarded an invoice in review", "corrected": "Sent a correction letter", "numbers_voided": "Voided numbers" },
       "import": { "emitted": "Issued invoices from an import" },
       "schedule": { "created": "Created a schedule", "paused": "Paused a schedule", "resumed": "Resumed a schedule", "cancelled": "Cancelled a schedule" },
       "billing": { "charge_created": "Created a charge", "payment_confirmed": "Payment confirmed", "payment_reversed": "Payment refunded or disputed", "plan_changed": "Changed plan" },
@@ -828,6 +830,10 @@
       "api_key": { "created": "Created an API key", "revoked": "Revoked an API key" },
       "agent": { "connected": "Connected an agent", "disconnected": "Disconnected an agent" },
       "accountant": { "package_sent": "Sent the package to the accountant", "email_changed": "Changed the accountant's email" },
+      "pix_account": { "connected": "Connected the Pix receiving account", "disconnected": "Disconnected the Pix receiving account" },
+      "receivable": { "paid": "Marked a receivable as received", "cancelled": "Cancelled a receivable" },
+      "customer": { "imported": "Imported customers from a spreadsheet" },
+      "product": { "imported": "Imported products", "stock_adjusted": "Adjusted a product's stock" },
       "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
     }
   },

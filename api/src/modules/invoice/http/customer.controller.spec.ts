@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { CustomerController } from './customer.controller';
 import { UpdateCustomerDto } from './customer.dto';
 
@@ -124,6 +125,36 @@ describe('CustomerController', () => {
     await expect(
       controller.remove('52998224725', request()),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('CustomerController import audit', () => {
+  const totals = { rows: 3, created: 2, updated: 1, invalid: 0, duplicate: 0 };
+  const file = { originalname: 'clientes.csv', buffer: Buffer.from('x') };
+
+  it('records the import in the account history, never the preview', async () => {
+    const audit = new FakeAccountAudit();
+    const importer = {
+      import: jest.fn((input: { dryRun: boolean }) =>
+        Promise.resolve({ dryRun: input.dryRun, totals, unknownColumns: [] }),
+      ),
+    };
+    const controller = new CustomerController(
+      {} as never,
+      { lookup: jest.fn() },
+      importer as never,
+      audit,
+    );
+    await controller.importSheet(request('test'), file as never, 'true');
+    expect(audit.events).toEqual([]);
+    await controller.importSheet(request('test'), file as never);
+    expect(audit.events).toHaveLength(1);
+    expect(audit.events[0]).toMatchObject({
+      tenantId: TENANT,
+      environment: 'test',
+      action: 'customer.imported',
+      metadata: { created: 2, updated: 1 },
+    });
   });
 });
 

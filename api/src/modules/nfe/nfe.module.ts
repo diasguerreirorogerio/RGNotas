@@ -70,6 +70,7 @@ import { NfeValidateService } from './application/nfe-validate.service';
 import { INfeDocumentRepository } from './domain/nfe-document.repository';
 import { INfeNumberPreview } from './domain/nfe-number-preview';
 import { NfeInvoiceRoutes } from './http/nfe-invoice.routes';
+import { NfeAuditTrail } from './application/nfe-audit-trail';
 import { NfeNumberGapsScheduler } from './jobs/nfe-number-gaps.scheduler';
 import { NfeSvcSwitchScheduler } from './jobs/nfe-svc-switch.scheduler';
 import { NfeDocumentEventOrmEntity } from './infra/nfe-document-event.orm-entity';
@@ -159,6 +160,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeEventSender,
     NfeEventReconcile,
     NfeCancelService,
+    NfeAuditTrail,
     NfeCancelHandler,
     NfeCorrectService,
     NfeCorrectHandler,
@@ -211,6 +213,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeFilesService,
     NfeResendEmailService,
     NfeInutilizeService,
+    NfeAuditTrail,
     TypeormNfeInutilizations,
     NfeNumberGapsQuery,
     NfeSvcSwitchService,
