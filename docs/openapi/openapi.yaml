@@ -3536,7 +3536,7 @@ paths:
         `available` is false, invoices wait in the queue and are sent once the portal answers again.
 
 
-        Permission: `nfse.invoices.view`.
+        Permission: `nfse.invoices.view` or `nfe.documents.view`.
       operationId: fiscalPortal_status
       responses:
         '200':
@@ -3574,6 +3574,7 @@ paths:
         - Invoices
       x-required-permissions:
         - nfse.invoices.view
+        - nfe.documents.view
   /health/live:
     get:
       description: >-
