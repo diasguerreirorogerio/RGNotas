@@ -13,6 +13,7 @@ import {
   Req,
   Res,
   UseGuards,
+  Optional,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -24,6 +25,8 @@ import {
   executionEnvironment,
 } from '@/modules/auth/execution-environment.guard';
 import { RequireDocumentPermission } from '@/modules/auth/require-permission.decorator';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import { recordSafely } from '@/shared/audit/record-safely';
 import { data } from '@/shared/http/response';
 import {
   PixChargeService,
@@ -53,7 +56,26 @@ export class ReceivablesController {
   constructor(
     private readonly receivables: ReceivablesService,
     private readonly charges: PixChargeService,
+    @Optional() private readonly audit?: AccountAuditRecorder,
   ) {}
+
+  /** Account audit: "Recebi" and cancelling a receivable (the invoice itself is untouched). */
+  private async record(
+    req: RequestWithAuthContext,
+    action: 'receivable.paid' | 'receivable.cancelled',
+    id: string,
+    view?: { customerName: string | null; amountCents: number },
+  ) {
+    if (!this.audit) return;
+    const auth = req.authContext!;
+    await recordSafely(this.audit, {
+      tenantId: auth.activeTenantId,
+      environment: executionEnvironment(auth),
+      action,
+      target: { type: 'receivable', id, label: view?.customerName ?? null },
+      metadata: view ? { amountCents: view.amountCents } : {},
+    });
+  }
 
   private allows(req: RequestWithAuthContext, permission: TenantPermission) {
     return this.permissions.hasPermission(req.authContext!, permission);
@@ -120,15 +142,15 @@ export class ReceivablesController {
     @Req() req: RequestWithAuthContext,
   ) {
     const auth = req.authContext!;
-    return data(
-      await this.receivables.markPaid(
-        id,
-        auth.activeTenantId,
-        executionEnvironment(auth),
-        dto?.paidAt,
-        this.guard(req, ISSUE),
-      ),
+    const view = await this.receivables.markPaid(
+      id,
+      auth.activeTenantId,
+      executionEnvironment(auth),
+      dto?.paidAt,
+      this.guard(req, ISSUE),
     );
+    await this.record(req, 'receivable.paid', id, view);
+    return data(view);
   }
 
   @Patch('receivables/:id')
@@ -164,6 +186,7 @@ export class ReceivablesController {
       executionEnvironment(auth),
       this.guard(req, ISSUE),
     );
+    await this.record(req, 'receivable.cancelled', id);
     return data(null);
   }
 }

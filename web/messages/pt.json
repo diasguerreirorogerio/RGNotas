@@ -815,11 +815,13 @@
       "pix": "Pix",
       "card": "Cartão"
     },
+    "voided": "Série {series}: nº {start} a {end}",
+    "imported": "{created} novos, {updated} atualizados",
     "credits": "{count, plural, one {# crédito} other {# créditos}}",
     "actions": {
       "company": { "created": "Criou empresa", "updated": "Atualizou empresa", "deleted": "Excluiu empresa" },
       "certificate": { "uploaded": "Enviou certificado", "replaced": "Substituiu certificado", "revoked": "Removeu certificado" },
-      "invoice": { "issued": "Emitiu nota", "cancelled": "Cancelou nota", "substituted": "Substituiu nota", "email_resent": "Reenviou e-mail da nota", "batch_issued": "Emitiu notas em lote", "review_retried": "Tentou de novo a nota em revisão", "review_discarded": "Descartou a nota em revisão" },
+      "invoice": { "issued": "Emitiu nota", "cancelled": "Cancelou nota", "substituted": "Substituiu nota", "email_resent": "Reenviou e-mail da nota", "batch_issued": "Emitiu notas em lote", "review_retried": "Tentou de novo a nota em revisão", "review_discarded": "Descartou a nota em revisão", "corrected": "Enviou carta de correção", "numbers_voided": "Inutilizou números" },
       "import": { "emitted": "Emitiu notas de uma importação" },
       "schedule": { "created": "Criou agendamento", "paused": "Pausou agendamento", "resumed": "Retomou agendamento", "cancelled": "Cancelou agendamento" },
       "billing": { "charge_created": "Gerou cobrança", "payment_confirmed": "Pagamento confirmado", "payment_reversed": "Pagamento estornado ou contestado", "plan_changed": "Mudou de plano" },
@@ -828,6 +830,10 @@
       "api_key": { "created": "Criou chave de API", "revoked": "Revogou chave de API" },
       "agent": { "connected": "Conectou agente", "disconnected": "Desconectou agente" },
       "accountant": { "package_sent": "Enviou pacote ao contador", "email_changed": "Mudou e-mail do contador" },
+      "pix_account": { "connected": "Conectou a conta de recebimento por Pix", "disconnected": "Desconectou a conta de recebimento por Pix" },
+      "receivable": { "paid": "Marcou conta a receber como recebida", "cancelled": "Cancelou conta a receber" },
+      "customer": { "imported": "Importou clientes por planilha" },
+      "product": { "imported": "Importou produtos", "stock_adjusted": "Ajustou o estoque de um produto" },
       "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" }
     }
   },
