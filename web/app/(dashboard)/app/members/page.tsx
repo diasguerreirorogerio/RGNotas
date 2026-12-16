@@ -15,6 +15,9 @@ import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { useApiErrorText } from "@/lib/use-api-error";
 
+/** Roles with a translated name; anything else (an old role) is shown as stored. */
+const KNOWN_ROLES = new Set(["admin", "developer", "billing", "accountant"]);
+
 export default function MembersPage() {
   const t = useTranslations("Members");
   const tCommon = useTranslations("Common");
@@ -119,7 +122,8 @@ export default function MembersPage() {
     }
   }
 
-  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info" };
+  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info", accountant: "warn" };
+  const roleLabel = (role: string) => (KNOWN_ROLES.has(role) ? t(`roles.${role}.label`) : role);
 
   const openInvite = () => {
     setModalOpen(true);
@@ -149,7 +153,7 @@ export default function MembersPage() {
     {
       id: "role",
       header: t("table.role"),
-      cell: (m) => <Badge variant={roleVariant[m.role] ?? "gray"}>{m.role}</Badge>,
+      cell: (m) => <Badge variant={roleVariant[m.role] ?? "gray"}>{roleLabel(m.role)}</Badge>,
     },
     {
       id: "joined",
@@ -190,7 +194,7 @@ export default function MembersPage() {
     {
       id: "role",
       header: t("table.role"),
-      cell: (i) => <Badge variant={roleVariant[i.role] ?? "gray"}>{i.role}</Badge>,
+      cell: (i) => <Badge variant={roleVariant[i.role] ?? "gray"}>{roleLabel(i.role)}</Badge>,
     },
     {
       id: "expires",
@@ -244,7 +248,7 @@ export default function MembersPage() {
               <Check size={12} strokeWidth={3} />
             </span>
             <span className="text-[13.5px] text-text-2">
-              {t("invitationSent", { email: inviteResult.email, role: inviteResult.role })}
+              {t("invitationSent", { email: inviteResult.email, role: roleLabel(inviteResult.role) })}
             </span>
           </div>
           <p className="text-sm text-text-3">{t("codeLoginHint")}</p>
@@ -329,6 +333,7 @@ export default function MembersPage() {
               { value: "admin", label: t("roles.admin.label"), desc: t("roles.admin.desc") },
               { value: "developer", label: t("roles.developer.label"), desc: t("roles.developer.desc") },
               { value: "billing", label: t("roles.billing.label"), desc: t("roles.billing.desc") },
+              { value: "accountant", label: t("roles.accountant.label"), desc: t("roles.accountant.desc") },
             ].map((role) => (
               <label key={role.value} className="choice">
                 <input

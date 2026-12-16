@@ -12,6 +12,14 @@ describe('NF-e permissions', () => {
     expect(billing).not.toContain('nfe.documents.manage');
   });
 
+  it('gives the accountant only the view permission', () => {
+    const accountant = permissionsForTenantRole('accountant');
+    expect(accountant).toContain('nfe.documents.view');
+    expect(accountant).not.toContain('nfe.documents.issue');
+    expect(accountant).not.toContain('nfse.invoices.issue');
+    expect(accountant).not.toContain('credits.view');
+  });
+
   it('gives admin and developer all three', () => {
     for (const role of ['admin', 'developer'] as const)
       expect(permissionsForTenantRole(role)).toEqual(

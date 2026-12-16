@@ -1,5 +1,9 @@
 import { IsEmail, IsIn, IsNotEmpty, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  TENANT_MEMBERSHIP_ROLES,
+  type TenantMembershipRole,
+} from '../domain/permission';
 
 export class InviteMemberDto {
   @ApiProperty({ example: 'colleague@company.com' })
@@ -11,7 +15,7 @@ export class InviteMemberDto {
   @IsNotEmpty()
   name!: string;
 
-  @ApiProperty({ enum: ['admin', 'developer', 'billing'] })
-  @IsIn(['admin', 'developer', 'billing'])
-  role!: 'admin' | 'developer' | 'billing';
+  @ApiProperty({ enum: TENANT_MEMBERSHIP_ROLES })
+  @IsIn(TENANT_MEMBERSHIP_ROLES)
+  role!: TenantMembershipRole;
 }

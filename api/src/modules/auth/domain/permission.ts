@@ -20,7 +20,16 @@ export type TenantPermission =
   | 'nfe.documents.manage';
 
 /** Roles supported for tenant memberships. */
-export type TenantMembershipRole = 'admin' | 'developer' | 'billing';
+export type TenantMembershipRole =
+  'admin' | 'developer' | 'billing' | 'accountant';
+
+/** Every role a member can be invited with, in the order the panel lists them. */
+export const TENANT_MEMBERSHIP_ROLES: readonly TenantMembershipRole[] = [
+  'admin',
+  'developer',
+  'billing',
+  'accountant',
+];
 
 export interface PermissionCatalogItem {
   id: TenantPermission;
@@ -85,12 +94,23 @@ const BILLING_PERMISSIONS: TenantPermission[] = [
   'nfe.documents.view',
 ];
 
+/**
+ * The accountant only reads: companies, NFS-e, NF-e/NFC-e, reports and the XML/PDF
+ * packages (all `GET`). No issuing, cancelling, credits, keys, webhooks or settings.
+ */
+const ACCOUNTANT_PERMISSIONS: TenantPermission[] = [
+  'nfse.companies.view',
+  'nfse.invoices.view',
+  'nfe.documents.view',
+];
+
 export const TENANT_ROLE_PERMISSIONS: Readonly<
   Record<TenantMembershipRole, readonly TenantPermission[]>
 > = {
   admin: TENANT_ADMIN_PERMISSIONS,
   developer: DEVELOPER_PERMISSIONS,
   billing: BILLING_PERMISSIONS,
+  accountant: ACCOUNTANT_PERMISSIONS,
 };
 
 export function permissionsForTenantRole(
