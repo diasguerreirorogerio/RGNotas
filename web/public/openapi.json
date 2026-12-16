@@ -4917,7 +4917,7 @@
     },
     "/fiscal-portal/status": {
       "get": {
-        "description": "Whether the national NFS-e portal is answering for the environment of the key. While `available` is false, invoices wait in the queue and are sent once the portal answers again.\n\nPermission: `nfse.invoices.view`.",
+        "description": "Whether the national NFS-e portal is answering for the environment of the key. While `available` is false, invoices wait in the queue and are sent once the portal answers again.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
         "operationId": "fiscalPortal_status",
         "responses": {
           "200": {
@@ -4975,7 +4975,8 @@
           "Invoices"
         ],
         "x-required-permissions": [
-          "nfse.invoices.view"
+          "nfse.invoices.view",
+          "nfe.documents.view"
         ]
       }
     },
