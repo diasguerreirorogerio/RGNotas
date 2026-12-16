@@ -71,6 +71,13 @@ export interface EfiChargeState {
   paidAt: Date | null;
 }
 
+/** What Efí said about a refund (`devolucao`): it can still be on its way. */
+export interface EfiRefund {
+  status: 'processing' | 'done' | 'rejected';
+  /** Efí's `rtrId`, the refund's id at the Central Bank. */
+  reference: string | null;
+}
+
 const TOKEN_MARGIN_MS = 60_000;
 
 /** A txid Efí accepts: 32 hex characters (within 26-35, letters and digits only). */
@@ -261,6 +268,42 @@ export class EfiPixClient {
       amountCents: efiCents(charge.valor?.original),
       paidCents: pix.reduce((sum, p) => sum + efiCents(p.valor), 0),
       paidAt: last ?? null,
+    };
+  }
+
+  /**
+   * Returns `amountCents` of a paid charge to the payer (`devolucao`). `refundId` is ours (letters and
+   * digits, up to 35): asking again with the same id gets the same refund, never a second one.
+   */
+  async refund(
+    txid: string,
+    refundId: string,
+    amountCents: number,
+  ): Promise<EfiRefund> {
+    const charge = await this.call<{
+      pix?: Array<{ endToEndId?: string; valor?: string }>;
+    }>('GET', `/v2/cob/${encodeURIComponent(txid)}`);
+    const pix = (charge.pix ?? []).find(
+      (p) => p.endToEndId && efiCents(p.valor) >= amountCents,
+    );
+    if (!pix?.endToEndId)
+      throw new BadRequestException({
+        code: 'PIX_REFUND_UNAVAILABLE',
+        message: 'Efí has no Pix received for this charge to return.',
+      });
+    const refund = await this.call<{ status?: string; rtrId?: string }>(
+      'PUT',
+      `/v2/pix/${encodeURIComponent(pix.endToEndId)}/devolucao/${encodeURIComponent(refundId)}`,
+      { valor: money(amountCents) },
+    );
+    return {
+      status:
+        refund.status === 'DEVOLVIDO'
+          ? 'done'
+          : refund.status === 'NAO_REALIZADO'
+            ? 'rejected'
+            : 'processing',
+      reference: refund.rtrId ?? null,
     };
   }
 

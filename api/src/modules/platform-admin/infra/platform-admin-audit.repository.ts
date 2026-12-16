@@ -32,6 +32,7 @@ export type PlatformAuditAction =
   | 'nonpayment_hold'
   | 'nonpayment_resend'
   | 'receipt_resend'
+  | 'payment_refunded'
   | 'nfe_live_released'
   | 'nfe_live_revoked'
   | 'two_factor_reset'

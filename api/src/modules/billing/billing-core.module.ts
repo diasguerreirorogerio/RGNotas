@@ -7,6 +7,7 @@ import type { WooviConfig } from '@/infra/config/configuration.types';
 import { PaymentFulfillmentService } from './application/payment-fulfillment.service';
 import { CheckoutRouterService } from './application/checkout-router.service';
 import { PaymentReversalService } from './application/payment-reversal.service';
+import { PixRefundService } from './application/pix-refund.service';
 import { PaymentOpsAlert } from './domain/payment-ops-alert';
 import { EmailPaymentOpsAlert } from './infra/email-payment-ops-alert';
 import { EmailModule } from '@/modules/email/email.module';
@@ -69,6 +70,7 @@ import { CouponsModule } from '@/modules/coupons/coupons.module';
     EfiPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
+    PixRefundService,
   ],
   exports: [
     BillingService,
@@ -79,6 +81,7 @@ import { CouponsModule } from '@/modules/coupons/coupons.module';
     EfiPaymentsService,
     CheckoutRouterService,
     PaymentHistoryService,
+    PixRefundService,
     PaymentOpsAlert,
     PaymentIntentStore,
     WOOVI_CONFIG,

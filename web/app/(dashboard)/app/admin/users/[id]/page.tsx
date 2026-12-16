@@ -17,6 +17,7 @@ import { AccountNfeLive } from "@/components/admin/account-nfe-live";
 import { AccountDeletion } from "@/components/admin/account-deletion";
 import { TwoFactorReset } from "@/components/admin/two-factor-reset";
 import { ResendReceiptButton, canResendReceipt } from "@/components/admin/resend-receipt-button";
+import { RefundPaymentButton, canRefundPayment } from "@/components/admin/refund-payment-button";
 import { ViewAsCustomer } from "@/components/admin/view-as-customer";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
@@ -137,7 +138,12 @@ function WorkspaceBlock({ workspace, userId, email, onGranted }: { workspace: Pl
                     formatBrl(payment.amountCents, locale),
                     payment.status,
                     date(payment.paidAt),
-                    canResendReceipt(payment) ? <ResendReceiptButton key={payment.id} tenantId={workspace.tenantId} paymentId={payment.id} /> : "—",
+                    canResendReceipt(payment) || canRefundPayment(payment) ? (
+                      <div key={payment.id} className="flex flex-wrap gap-2">
+                        {canResendReceipt(payment) && <ResendReceiptButton tenantId={workspace.tenantId} paymentId={payment.id} />}
+                        {canRefundPayment(payment) && <RefundPaymentButton tenantId={workspace.tenantId} payment={{ id: payment.id, kind: payment.kind, provider: payment.provider, amount: formatBrl(payment.amountCents, locale) }} onDone={onGranted} />}
+                      </div>
+                    ) : "—",
                   ])}
                 />
               )}

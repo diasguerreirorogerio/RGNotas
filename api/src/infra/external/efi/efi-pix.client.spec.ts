@@ -35,6 +35,64 @@ const credentials = {
 };
 
 describe('EfiPixClient', () => {
+  it('returns a paid charge with PUT /v2/pix/{e2eId}/devolucao/{id}', async () => {
+    const { calls, transport } = fake((request) => {
+      if (request.method === 'GET')
+        return ok({
+          txid: 'tx1',
+          pix: [{ endToEndId: 'E123', valor: '12.90' }],
+        });
+      return ok({ id: 'rf1', rtrId: 'D999', status: 'EM_PROCESSAMENTO' });
+    });
+    const result = await new EfiPixClient(credentials, transport).refund(
+      'tx1',
+      'rf1',
+      1290,
+    );
+    const put = calls.find((c) => c.method === 'PUT')!;
+    expect(put.url).toBe(
+      'https://pix-h.api.efipay.com.br/v2/pix/E123/devolucao/rf1',
+    );
+    expect(JSON.parse(put.body!)).toEqual({ valor: '12.90' });
+    expect(result).toEqual({ status: 'processing', reference: 'D999' });
+  });
+
+  it('reads a finished and a refused refund', async () => {
+    const answer = (status: string) =>
+      fake((request) =>
+        request.method === 'GET'
+          ? ok({ pix: [{ endToEndId: 'E1', valor: '1.00' }] })
+          : ok({ status }),
+      ).transport;
+    expect(
+      (
+        await new EfiPixClient(credentials, answer('DEVOLVIDO')).refund(
+          't',
+          'r',
+          100,
+        )
+      ).status,
+    ).toBe('done');
+    expect(
+      (
+        await new EfiPixClient(credentials, answer('NAO_REALIZADO')).refund(
+          't',
+          'r',
+          100,
+        )
+      ).status,
+    ).toBe('rejected');
+  });
+
+  it('refuses to refund a charge that has no Pix received', async () => {
+    const { transport } = fake(() => ok({ txid: 't', pix: [] }));
+    await expect(
+      new EfiPixClient(credentials, transport).refund('t', 'r', 100),
+    ).rejects.toMatchObject({
+      response: { code: 'PIX_REFUND_UNAVAILABLE' },
+    });
+  });
+
   it('gets one OAuth token with Basic auth and reuses it until it expires', async () => {
     let now = 1_000_000;
     const { calls, transport } = fake(() => ok({ webhookUrl: 'https://x' }));
