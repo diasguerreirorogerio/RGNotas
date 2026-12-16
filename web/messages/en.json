@@ -855,6 +855,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Manage credits and payment methods."
+      },
+      "accountant": {
+        "label": "Accountant",
+        "desc": "Only views and downloads invoices, reports and XML/PDF packages. Cannot issue, cancel or change settings."
       }
     },
     "modal": {

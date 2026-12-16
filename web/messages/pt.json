@@ -855,6 +855,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Gerenciar créditos e formas de pagamento."
+      },
+      "accountant": {
+        "label": "Contador",
+        "desc": "Só vê e baixa notas, relatórios e pacotes de XML e PDF. Não emite, não cancela e não muda configurações."
       }
     },
     "modal": {
