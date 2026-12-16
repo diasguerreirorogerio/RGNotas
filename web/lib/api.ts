@@ -322,7 +322,9 @@ export type ReviewOutcome =
   | { id: string; outcome: "accepted" }
   | { id: string; outcome: "skipped"; reason: "not_found" | "not_in_manual_review" | "changed" | "dps_used_by_other_nfse" };
 const REVIEW_BATCH = 100;
-export interface FiscalPortalStatus { environment: "test" | "live"; available: boolean; since: string | null; retryAt: string | null; connection?: { state: string; since: string | null; ourSide: boolean } }
+/** A SEFAZ that authorizes the NF-e (55) or NFC-e (65) of the account companies' states and is not answering. */
+export interface SefazOutage { authority: string; model: 55 | 65; ufs: string[]; authorizer: string; available: false; since: string | null }
+export interface FiscalPortalStatus { environment: "test" | "live"; available: boolean; since: string | null; retryAt: string | null; connection?: { state: string; since: string | null; ourSide: boolean }; sefaz?: SefazOutage[] }
 /** Whether the national NFS-e portal is answering; while it is not, invoices wait in the queue. */
 export const fiscalPortal = {
   status: async (signal?: AbortSignal) => unwrap(await request<Envelope<FiscalPortalStatus>>("/fiscal-portal/status", { signal })),

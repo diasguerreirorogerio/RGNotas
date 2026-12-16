@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Optional,
   Post,
   Req,
   UseGuards,
@@ -17,10 +18,18 @@ import {
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { data } from '@/shared/http/response';
 import { FiscalPortalBreaker } from '../application/fiscal-portal-breaker';
-import { AuthorityReachabilityStore } from '@/modules/portal-reachability/authority-reachability.store';
+import {
+  AuthorityReachabilityStore,
+  type AuthorityReachability,
+} from '@/modules/portal-reachability/authority-reachability.store';
+import { ICompanyRepository } from '@/modules/company/domain/company.repository';
+import { sefazOutages } from '../application/sefaz-status';
 import { PortalReachabilityStore } from '@/modules/portal-reachability/reachability.store';
 import { InvoiceReviewService } from '../application/invoice-review.service';
 import { ReviewInvoicesDto } from './invoice-review.dto';
+
+/** Enough for any account: the UFs, not the companies, decide which SEFAZ matters. */
+const SEFAZ_COMPANY_LIMIT = 500;
 
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiTags('invoices')
@@ -31,7 +40,37 @@ export class InvoiceReviewController {
     private readonly portal: FiscalPortalBreaker,
     private readonly reachability: PortalReachabilityStore,
     private readonly authorityReachability: AuthorityReachabilityStore,
+    @Optional() private readonly companies?: ICompanyRepository,
   ) {}
+
+  /** The SEFAZ of the account's companies that is not answering (empty when it cannot be read). */
+  private async sefaz(
+    req: RequestWithAuthContext,
+    probed: AuthorityReachability[],
+  ) {
+    if (!this.companies) return [];
+    try {
+      const auth = req.authContext!;
+      const environment = executionEnvironment(auth);
+      const [companies, breakers] = await Promise.all([
+        this.companies.findByTenantId(
+          auth.activeTenantId,
+          SEFAZ_COMPANY_LIMIT,
+          undefined,
+          environment,
+        ),
+        this.portal.authorities(),
+      ]);
+      return sefazOutages(
+        companies.map((company) => company.addressState),
+        environment,
+        breakers,
+        probed,
+      );
+    } catch {
+      return [];
+    }
+  }
 
   @Post('invoices/review')
   @HttpCode(202)
@@ -59,12 +98,12 @@ export class InvoiceReviewController {
 
   @Get('fiscal-portal/status')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequirePermission(['nfse.invoices.view', 'nfe.documents.view'])
   @ApiOperation({
     summary:
       'Whether the national NFS-e portal is answering for this environment',
     description:
-      'available is false while emission is paused because the portal stopped answering; invoices wait in the queue and are sent once it answers again. connection says what the connection tests see: ok, portal_down (the portal is down), or a problem on the RGNotas side (gov_unreachable_from_us, no_internet, emission_failures); invoices wait in the queue in every case.',
+      'available is false while emission is paused because the portal stopped answering; invoices wait in the queue and are sent once it answers again. connection says what the connection tests see: ok, portal_down (the portal is down), or a problem on the RGNotas side (gov_unreachable_from_us, no_internet, emission_failures); invoices wait in the queue in every case. sefaz lists the SEFAZ authorities of the UFs of the account companies (NF-e model 55 and NFC-e model 65, in this environment) that are not answering: emissions are failing or the last connection test failed; empty when all answer.',
   })
   async portalStatus(@Req() req: RequestWithAuthContext) {
     const [status, connection, authorities, probed] = await Promise.all([
@@ -83,6 +122,7 @@ export class InvoiceReviewController {
       ...status,
       connection: { ...connection, authorities: probed },
       authorities,
+      sefaz: await this.sefaz(req, probed),
     });
   }
 }

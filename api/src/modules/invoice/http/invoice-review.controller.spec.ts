@@ -84,6 +84,66 @@ describe('GET /fiscal-portal/status', () => {
     });
   });
 
+  it('lists the SEFAZ of the account companies that is down', async () => {
+    const since = new Date('2026-12-16T13:00:00Z');
+    const down = [
+      { authority: 'nfce-go-1', available: false, since, retryAt: null },
+    ];
+    // Read twice: for `authorities` and for `sefaz`.
+    breaker.authorities.mockResolvedValueOnce(down).mockResolvedValueOnce(down);
+    const companies = {
+      findByTenantId: jest
+        .fn()
+        .mockResolvedValue([{ addressState: 'GO' }, { addressState: 'GO' }]),
+    };
+    const controller = new InvoiceReviewController(
+      {} as InvoiceReviewService,
+      breaker as unknown as FiscalPortalBreaker,
+      {
+        current: async () => ({ state: 'ok', since: null, ourSide: false }),
+      } as never,
+      { all: async () => [] } as never,
+      companies as never,
+    );
+    const answer = await controller.portalStatus({
+      authContext: { ...request.authContext, activeTenantId: 't-1' },
+    } as never);
+    expect(answer).toEqual({
+      data: expect.objectContaining({
+        sefaz: [
+          {
+            authority: 'nfce-go-1',
+            model: 65,
+            ufs: ['GO'],
+            authorizer: 'GO',
+            available: false,
+            since,
+          },
+        ],
+      }),
+    });
+    expect(companies.findByTenantId).toHaveBeenCalledWith(
+      't-1',
+      500,
+      undefined,
+      'live',
+    );
+  });
+
+  it('answers an empty sefaz list when the companies cannot be read', async () => {
+    const controller = new InvoiceReviewController(
+      {} as InvoiceReviewService,
+      breaker as unknown as FiscalPortalBreaker,
+      {
+        current: async () => ({ state: 'ok', since: null, ourSide: false }),
+      } as never,
+      { all: async () => [] } as never,
+      { findByTenantId: () => Promise.reject(new Error('db down')) } as never,
+    );
+    const answer = await controller.portalStatus(request);
+    expect(answer).toEqual({ data: expect.objectContaining({ sefaz: [] }) });
+  });
+
   it('answers with an empty list, not a 500, when Redis is down', async () => {
     const controller = build(
       { current: async () => ({ state: 'ok', since: null, ourSide: false }) },
