@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '../typeorm.options';
+import { undoMigrationsThrough } from '../testing/undo-migrations';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 if (
@@ -74,41 +75,7 @@ describePostgres('off-line NFC-e migrations', () => {
   });
 
   it('down of the contingency columns fails while a contingency_pending row exists; then up again', async () => {
-    // Newest first: the quotes, the schedule Pix charge, the session devices, the two-step verification, the nonpayment hold, the unpaid plan suspension, the account deletion and impersonation, the banner and maintenance mode, the account suspension, the stored deployment mode, the coupons, the plan catalog, the renewal notices, the Pix key settings, the payment settings, the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings, the externalId indexes, the download links, the IE check, the release gates, the SVC state table, then the off-line option.
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
+    await undoMigrationsThrough(db, schema, 'AddNfceAutoOffline1793700000001');
     expect(await columns('company_nfe_settings')).not.toContain(
       'nfce_auto_offline',
     );
