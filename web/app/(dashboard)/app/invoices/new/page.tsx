@@ -12,14 +12,14 @@ import { ServiceCodeCombobox } from "@/components/ui/service-code-combobox";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAuth } from "@/lib/auth";
 import { apiErrorMessage, errorCodeKey, fieldIssues, mapIssues } from "@/lib/api-errors";
-import { ApiError, companies as companiesApi, invoices as invoicesApi, schedules as schedulesApi, type CreateScheduleInput } from "@/lib/api";
+import { ApiError, companies as companiesApi, invoices as invoicesApi, quotes as quotesApi, schedules as schedulesApi, type CreateScheduleInput } from "@/lib/api";
 import { firstRecurringDate, todayInSaoPaulo } from "@/lib/recurrence";
 import type { ScheduleFrequency } from "@/lib/types";
 import { isValidCnpj, isValidCpf, maskCurrency, maskDigits, maskState, cleanTaxId, maskTaxId, parseCurrency } from "@/lib/masks";
 import type { Company, CustomerRegistryInfo, InvoiceCalculation, SavedCustomer } from "@/lib/types";
 import { InvoiceCalculationPanel } from "@/components/dashboard/invoice-calculation-panel";
 import { DEFAULT_SERVICE_CODE } from "@/lib/service-defaults";
-import { invoiceToFormValues } from "@/lib/invoice-copy";
+import { invoiceToFormValues, quoteToFormValues } from "@/lib/invoice-copy";
 import { useSavedCustomer } from "@/components/invoices/use-saved-customer";
 import { ServiceShortcuts, type ServiceFill } from "@/components/invoices/service-shortcuts";
 import { CustomerPicker } from "@/components/invoices/customer-picker";
@@ -146,6 +146,10 @@ export default function NewInvoicePage() {
   const [calcError, setCalcError] = useState<string | null>(null);
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
+  /** The quote this note comes from (`?quote=`): linked to the note once it is created. */
+  const [fromQuote, setFromQuote] = useState<{ id: string; number: number; name: string } | null>(null);
+  const [quoteInvoiced, setQuoteInvoiced] = useState(false);
+  const [quoteFailed, setQuoteFailed] = useState(false);
   const copyApplied = useRef(false);
 
   useEffect(() => {
@@ -157,8 +161,9 @@ export default function NewInvoicePage() {
         const list = data.items;
         setCompanies(list);
         setNextCursor(data.hasMore ? data.nextCursor : null);
-        // Coming back to the form (e.g. after leaving to fix something) restores what was typed; a copy (?from=) starts fresh.
-        const draft = new URLSearchParams(window.location.search).get("from") ? null : readInvoiceDraft(list.map((item) => item.id));
+        // Coming back to the form (e.g. after leaving to fix something) restores what was typed; a copy (?from=) or a quote (?quote=) starts fresh.
+        const params = new URLSearchParams(window.location.search);
+        const draft = params.get("from") || params.get("quote") ? null : readInvoiceDraft(list.map((item) => item.id));
         if (draft) {
           setForm((prev) => ({ ...prev, ...(draft.form as Partial<typeof prev>), companyId: draft.companyId }));
           setSendEmail(draft.sendEmail);
@@ -183,8 +188,23 @@ export default function NewInvoicePage() {
   // `?from=<invoiceId>` pre-fills the form with an existing invoice; applied once, after the companies are known.
   useEffect(() => {
     if (loading || copyApplied.current) return;
-    const from = new URLSearchParams(window.location.search).get("from");
+    const params = new URLSearchParams(window.location.search);
+    const from = params.get("from");
+    const quoteId = params.get("quote");
     copyApplied.current = true;
+    if (!from && quoteId) {
+      quotesApi.get(quoteId)
+        .then((quote) => {
+          // A quote that already became a note is not issued twice from here.
+          if (quote.status === "invoiced") { setQuoteInvoiced(true); return; }
+          const { sendEmail: email, companyId, ...values } = quoteToFormValues(quote, new Date().toLocaleDateString("sv-SE"));
+          setForm((prev) => ({ ...prev, ...values, companyId: companies.some((item) => item.id === companyId) ? companyId : prev.companyId }));
+          setSendEmail(email);
+          setFromQuote({ id: quote.id, number: quote.number, name: quote.customer.name });
+        })
+        .catch(() => setQuoteFailed(true));
+      return;
+    }
     if (!from) return;
     invoicesApi.get(from)
       .then((invoice) => {
@@ -304,6 +324,8 @@ export default function NewInvoicePage() {
       const input = buildInput(amount, form.externalId || `dashboard-${key}`);
       attempt.current = { key, payload: formSnapshot };
       const created = await invoicesApi.create(input, key);
+      // The note exists: mark its quote as invoiced. A failure here never undoes or blocks the note.
+      if (fromQuote) await quotesApi.linkInvoice(fromQuote.id, created.id).catch(() => undefined);
       if (repeat) {
         // The first note is already issued; the recurrence takes over from the next period. Same key
         // on a retry: the note is not issued twice and the schedule is not created twice.
@@ -391,6 +413,9 @@ export default function NewInvoicePage() {
       <PageHeader title={t("newTitle")} subtitle={t("newSubtitle")} />
       {copiedFrom && <p role="status" className="banner banner-accent">{t("copyBanner", { name: copiedFrom })}</p>}
       {copyFailed && <p role="alert" className="banner banner-warn">{t("copyFailed")}</p>}
+      {fromQuote && <p role="status" className="banner banner-accent">{t("quoteBanner", { number: fromQuote.number, name: fromQuote.name })}</p>}
+      {quoteInvoiced && <p role="alert" className="banner banner-warn">{t("quoteAlreadyInvoiced")}</p>}
+      {quoteFailed && <p role="alert" className="banner banner-warn">{t("quoteFailed")}</p>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form id={FORM_ID} onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-6" aria-busy={submitting}>
