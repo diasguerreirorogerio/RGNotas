@@ -1,8 +1,9 @@
 import { centsToString } from '../totals';
 import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
 import {
-  gIbsCbsRatesFor,
   ibsCbsSimplesOf,
+  itemTotalCents,
+  simplesGIbsCbsRates,
   simplesItemGroup,
   type TestPhaseRates,
 } from './ibs-cbs-simples.group';
@@ -114,8 +115,7 @@ function imposto(
         vCOFINS: '0.00',
       },
     },
-    IBSCBS:
-      simples && rates ? simplesItemGroup(item, simples, rates) : undefined,
+    IBSCBS: simples ? simplesItemGroup(item, simples, rates) : undefined,
   };
 }
 
@@ -126,7 +126,7 @@ function imposto(
 export function detGroup(ctx: BuildContext): XmlNode[] {
   const fixedText = ctx.draft.model === 65 && ctx.tpAmb === 2;
   const simples = ibsCbsSimplesOf(ctx);
-  const rates = simples ? gIbsCbsRatesFor(ctx.dhEmi, ctx.cbsRatesByYear) : null;
+  const rates = simples ? simplesGIbsCbsRates(ctx) : null;
   return ctx.draft.items.map((item) => ({
     '@_nItem': String(item.nItem),
     prod: prod(
@@ -137,5 +137,6 @@ export function detGroup(ctx: BuildContext): XmlNode[] {
       simples,
     ),
     imposto: imposto(item, simples, rates),
+    vItem: simples ? centsToString(itemTotalCents(item)) : undefined,
   }));
 }

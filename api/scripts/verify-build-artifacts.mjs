@@ -20,9 +20,9 @@ for (const entry of ENTRY_POINTS) {
 
 // Runtime assets of the SEFAZ layer (read from __dirname): schemas and the ICP-Brasil chain.
 const SEFAZ_ASSETS = [
-  'infra/external/nfe/sefaz/schemas/PL_010h_v1.03/nfe_v4.00.xsd',
-  'infra/external/nfe/sefaz/schemas/PL_010h_v1.03/leiauteNFe_v4.00.xsd',
-  'infra/external/nfe/sefaz/schemas/PL_010h_v1.03/procNFe_v4.00.xsd',
+  'infra/external/nfe/sefaz/schemas/PL_010i_v1.02/nfe_v4.00.xsd',
+  'infra/external/nfe/sefaz/schemas/PL_010i_v1.02/leiauteNFe_v4.00.xsd',
+  'infra/external/nfe/sefaz/schemas/PL_010i_v1.02/procNFe_v4.00.xsd',
   'infra/external/nfe/sefaz/certs/icp-brasil-chain.pem',
 ];
 for (const asset of SEFAZ_ASSETS) {

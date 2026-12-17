@@ -29,6 +29,8 @@ export interface BuildContext {
   contingency: NfeContingency | null;
   /** CBS of `gIBSCBS` for years whose rate comes from the settings (IBS/CBS of the Simples). */
   cbsRatesByYear: Readonly<Record<string, string>>;
+  /** `gIBSCBS` in the IBS/CBS of the Simples (`NFE_SIMPLES_GIBSCBS=send`); left out by default. */
+  simplesGIbsCbs: boolean;
 }
 
 /** The contingency of the emission: when it began (`dhCont`, with the UF offset) and why (`xJust`). */

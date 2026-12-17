@@ -8,7 +8,7 @@ import type {
 } from '@/modules/fiscal-core/domain/ports/xml.port';
 
 /** Official package the vendored schemas come from; see schemas/README.md. */
-export const SCHEMA_PACKAGE = 'PL_010h_v1.03';
+export const SCHEMA_PACKAGE = 'PL_010i_v1.02';
 
 const SCHEMAS_DIR = join(__dirname, 'schemas', SCHEMA_PACKAGE);
 

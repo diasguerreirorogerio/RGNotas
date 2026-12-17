@@ -36,6 +36,7 @@ const build = (
   input: NfeInput = INPUT,
   issuedAt = '2026-12-02T10:00:00-03:00',
   cbsRatesByYear: Record<string, string> = {},
+  sendGIbsCbs = false,
 ) =>
   NfeXmlBuilder.for(buildDraft(input, issuerFixture(issuer), SETTINGS, 'test'))
     .withNumber(1, 10)
@@ -44,7 +45,21 @@ const build = (
     .withVerProc('RGNotas 0.0.1')
     .withTpAmb(tpAmb)
     .withCbsRates(cbsRatesByYear)
+    .withSimplesGIbsCbs(sendGIbsCbs)
     .build();
+/** The former XML, still available with NFE_SIMPLES_GIBSCBS=send. */
+const buildSend = (
+  issuedAt = '2026-12-02T10:00:00-03:00',
+  cbsRatesByYear: Record<string, string> = {},
+) =>
+  build(
+    { crt: 1, ibsCbsSimples: SIMPLES },
+    2,
+    INPUT,
+    issuedAt,
+    cbsRatesByYear,
+    true,
+  );
 
 type Parsed = {
   NFe: {
@@ -52,8 +67,13 @@ type Parsed = {
       det: Array<{
         prod: Record<string, string>;
         imposto: { IBSCBS?: Record<string, unknown> };
+        vItem?: string;
       }>;
-      total: { IBSCBSTot?: Record<string, unknown> };
+      total: {
+        ICMSTot: Record<string, string>;
+        IBSCBSTot?: Record<string, unknown>;
+        vNFTot?: string;
+      };
     };
   };
 };
@@ -71,8 +91,69 @@ const passesXsd = async (built: { xml: string; referenceTag: 'infNFe' }) =>
   ).toEqual({ ok: true });
 
 describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
-  it('CRT 1 turned on: cAtivSN, IBSCBS with gTribSN and the totals, and it passes the XSD', async () => {
+  it('CRT 1 turned on: cAtivSN, IBSCBS with gTribSN only (no gIBSCBS), vItem and vNFTot, and it passes the XSD', async () => {
     const built = build({ crt: 1, ibsCbsSimples: SIMPLES });
+    const { det, total } = parse(built.xml).NFe.infNFe;
+    expect(det.map((d) => d.prod.cAtivSN)).toEqual(['01', '01']);
+    // NT 2025.002 v1.60, UB13-30 exception 2: CRT 1 without tpRegimeIBSCBS leaves gIBSCBS out.
+    expect(det[0].imposto.IBSCBS).toEqual({
+      CST: '000',
+      cClassTrib: '000001',
+      gTribSN: {
+        gIBSSN: { pIBSSN: '0.1000', vIBSSN: '0.02' },
+        gCBSSN: { pCBSSN: '0.9000', vCBSSN: '0.18' },
+      },
+    });
+    expect(built.xml).not.toContain('gIBSCBS');
+    // VB01: vProd - vDesc + vFrete + vSeg + vOutro of each item; W60: their sum, equal to vNF.
+    expect(det.map((d) => d.vItem)).toEqual(['19.50', '99.99']);
+    expect(total.vNFTot).toBe('119.49');
+    expect(total.vNFTot).toBe(total.ICMSTot.vNF);
+    // No gIBSCBS in the items, so the base and the IBS/CBS totals are zero.
+    expect(total.IBSCBSTot).toEqual({
+      vBCIBSCBS: '0.00',
+      gIBS: {
+        gIBSUF: { vDif: '0.00', vDevTrib: '0.00', vIBSUF: '0.00' },
+        gIBSMun: { vDif: '0.00', vDevTrib: '0.00', vIBSMun: '0.00' },
+        vIBS: '0.00',
+        vCredPres: '0.00',
+        vCredPresCondSus: '0.00',
+      },
+      gCBS: {
+        vDif: '0.00',
+        vDevTrib: '0.00',
+        vCBS: '0.00',
+        vCredPres: '0.00',
+        vCredPresCondSus: '0.00',
+      },
+      gTribSN: { vIBSSN: '0.12', vCBSSN: '1.08' },
+    });
+    expect(built.xml).not.toContain('tpRegimeIBSCBS');
+    await passesXsd(built);
+  });
+
+  it('without gIBSCBS, a year with unknown rates no longer blocks the note', async () => {
+    const built = build(
+      { crt: 1, ibsCbsSimples: SIMPLES },
+      2,
+      INPUT,
+      '2029-01-04T10:00:00-03:00',
+    );
+    expect(built.xml).toContain('gTribSN');
+    await passesXsd(built);
+  });
+
+  it('NF-e de ajuste (finNFe 3) carries no IBSCBS (UB12-05), so no vItem/vNFTot either', async () => {
+    const built = build({ crt: 1, ibsCbsSimples: SIMPLES }, 2, {
+      ...INPUT,
+      finNfe: 3,
+    });
+    expect(built.xml).not.toContain('IBSCBS');
+    expect(built.xml).toContain('<finNFe>3</finNFe>');
+  });
+
+  it('NFE_SIMPLES_GIBSCBS=send: the former XML with gIBSCBS and the 2026 rates, and it passes the XSD', async () => {
+    const built = buildSend();
     const { det, total } = parse(built.xml).NFe.infNFe;
     expect(det.map((d) => d.prod.cAtivSN)).toEqual(['01', '01']);
     // Item 1: 20.00 - 1.00 + 0.50 = 19.50 -> IBS 0.0195 (0.02), CBS 0.1755 (0.18).
@@ -171,25 +252,14 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
     expect(built.xml).not.toContain('cAtivSN');
   });
 
-  it('refuses a year whose gIBSCBS rates are not known yet, instead of a SEFAZ rejection', () => {
-    expect(() =>
-      build(
-        { crt: 1, ibsCbsSimples: SIMPLES },
-        2,
-        INPUT,
-        '2027-01-04T10:00:00-03:00',
-      ),
-    ).toThrow(NfeIbsCbsRatesUnknownError);
+  it('send: refuses a year whose gIBSCBS rates are not known yet, instead of a SEFAZ rejection', () => {
+    expect(() => buildSend('2027-01-04T10:00:00-03:00')).toThrow(
+      NfeIbsCbsRatesUnknownError,
+    );
   });
 
-  it('2027: IBS 0.05% + 0.05% and the CBS from the settings, and it passes the XSD', async () => {
-    const built = build(
-      { crt: 1, ibsCbsSimples: SIMPLES },
-      2,
-      INPUT,
-      '2027-01-04T10:00:00-03:00',
-      { '2027': '11.2' },
-    );
+  it('send, 2027: IBS 0.05% + 0.05% and the CBS from the settings, and it passes the XSD', async () => {
+    const built = buildSend('2027-01-04T10:00:00-03:00', { '2027': '11.2' });
     const { det, total } = parse(built.xml).NFe.infNFe;
     // Item 1: 19.50 -> IBS UF 0.00975 (0.01), IBS Mun 0.00975 (0.01), CBS 2.184 (2.18).
     expect(det[0].imposto.IBSCBS).toMatchObject({
@@ -219,15 +289,9 @@ describe('IBS/CBS of the Simples Nacional in the XML (NT 2026.005)', () => {
     await passesXsd(built);
   });
 
-  it('the CBS of 2027 does not serve another year', () => {
+  it('send: the CBS of 2027 does not serve another year', () => {
     expect(() =>
-      build(
-        { crt: 1, ibsCbsSimples: SIMPLES },
-        2,
-        INPUT,
-        '2029-01-04T10:00:00-03:00',
-        { '2027': '11.2' },
-      ),
+      buildSend('2029-01-04T10:00:00-03:00', { '2027': '11.2' }),
     ).toThrow(NfeIbsCbsRatesUnknownError);
   });
 
