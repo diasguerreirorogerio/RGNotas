@@ -24,6 +24,7 @@ function schedule(
     endsOn: string | null;
     companyId: string;
     documentType: 'nfse' | 'nfe';
+    pixCharge: { dueDays: number; sendEmail: boolean; remind: boolean };
   }> = {},
 ): InvoiceSchedule {
   const kind = over.kind ?? 'recurring';
@@ -38,6 +39,7 @@ function schedule(
       firstOn: over.firstOn ?? '2026-11-09',
       endsOn: over.endsOn ?? null,
       invoiceInput: { companyId: over.companyId ?? 'c1', amount: 100 },
+      pixCharge: over.pixCharge,
       createdBy: null,
     },
     NOW,
@@ -120,6 +122,12 @@ class MemoryRepo extends InvoiceScheduleRepository {
   addRuns(_tenantId: string, runs: NewScheduleRun[]) {
     this.insertStatements += 1;
     this.runs.push(...runs);
+    return Promise.resolve();
+  }
+  listPendingCharges() {
+    return Promise.resolve([]);
+  }
+  setChargeStatus() {
     return Promise.resolve();
   }
   listRuns() {
@@ -252,6 +260,31 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       }),
     ]);
     expect(s.props).toMatchObject({ nextRunOn: '2026-11-16', attempts: 0 });
+  });
+
+  it('a schedule with a Pix charge logs the issued run as waiting for its charge; without one, no charge', async () => {
+    const { runner, repo } = build();
+    const charged = schedule({
+      pixCharge: { dueDays: 3, sendEmail: true, remind: false },
+    });
+    const plain = schedule({ companyId: 'c2' });
+    await repo.insert(charged);
+    await repo.insert(plain);
+    await runner.runDue('2026-11-09');
+    expect(repo.runs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          scheduleId: charged.props.id,
+          outcome: 'issued',
+          chargeStatus: 'pending',
+        }),
+        expect.objectContaining({
+          scheduleId: plain.props.id,
+          outcome: 'issued',
+          chargeStatus: null,
+        }),
+      ]),
+    );
   });
 
   it('logs the runs of many schedules with one attempt query and one insert', async () => {

@@ -54,6 +54,8 @@ export class InvoiceScheduleOrmEntity {
   @Column({ name: 'anchor_on', type: 'date' }) declare anchorOn: string;
   @Column({ name: 'ends_on', type: 'date', nullable: true })
   declare endsOn: string | null;
+  @Column({ name: 'pix_charge', type: 'jsonb', nullable: true })
+  declare pixCharge: Record<string, unknown> | null;
   @Column({ name: 'invoice_input', type: 'jsonb' })
   declare invoiceInput: Record<string, unknown>;
   @Column({ type: 'varchar', length: 10, default: 'active' })

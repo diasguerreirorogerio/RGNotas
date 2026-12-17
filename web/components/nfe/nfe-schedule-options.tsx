@@ -6,18 +6,19 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { tomorrowInSaoPaulo } from "@/components/schedules/schedule-form";
+import { PIX_CHARGE_OFF, SchedulePixChargeFields, type PixChargeState } from "@/components/schedules/schedule-pix-charge-fields";
 
 export type NfeWhenMode = "now" | "once" | "recurring";
 /** When the NF-e is issued: now, once on a date, or repeating. */
-export interface NfeWhen { mode: NfeWhenMode; firstDate: string; frequency: ScheduleFrequency; endsOn: string }
-export const ISSUE_NOW: NfeWhen = { mode: "now", firstDate: "", frequency: "MONTHLY", endsOn: "" };
+export interface NfeWhen { mode: NfeWhenMode; firstDate: string; frequency: ScheduleFrequency; endsOn: string; pix: PixChargeState }
+export const ISSUE_NOW: NfeWhen = { mode: "now", firstDate: "", frequency: "MONTHLY", endsOn: "", pix: PIX_CHARGE_OFF };
 
 const FREQUENCIES: ScheduleFrequency[] = ["WEEKLY", "BIWEEKLY", "MONTHLY"];
 
-interface Props { value: NfeWhen; onChange: (next: NfeWhen) => void; error?: string }
+interface Props { value: NfeWhen; onChange: (next: NfeWhen) => void; error?: string; pixError?: string }
 
 /** "Emitir agora / Agendar / Repetir" of the NF-e form. The items and the price are saved as they are today. */
-export function NfeScheduleOptions({ value, onChange, error }: Props) {
+export function NfeScheduleOptions({ value, onChange, error, pixError }: Props) {
   const t = useTranslations("Nfe.form.schedule");
   const ts = useTranslations("Schedules");
   const set = (patch: Partial<NfeWhen>) => onChange({ ...value, ...patch });
@@ -54,6 +55,7 @@ export function NfeScheduleOptions({ value, onChange, error }: Props) {
               </Field>
             )}
           </div>
+          <SchedulePixChargeFields value={value.pix} onChange={(pix) => set({ pix })} error={pixError} />
         </>
       )}
     </Card>

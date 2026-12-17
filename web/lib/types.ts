@@ -614,8 +614,12 @@ export interface InvoiceSchedule {
   lastRunOn: string | null;
   /** The invoice body each run issues. */
   invoice: Record<string, unknown>;
+  /** Pix charge of each issued note, made once it is authorized; null when off. */
+  pixCharge: SchedulePixCharge | null;
   createdAt: string;
 }
+export interface SchedulePixCharge { dueDays: number; sendEmail: boolean; remind: boolean }
+export type ScheduleChargeStatus = "pending" | "created" | "skipped" | "failed";
 export interface ScheduleRun {
   id: string;
   occurrenceOn: string;
@@ -625,6 +629,9 @@ export interface ScheduleRun {
   invoiceId: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** The Pix charge of the issued note; null when the schedule has none. */
+  chargeStatus: ScheduleChargeStatus | null;
+  chargeError: string | null;
   createdAt: string;
 }
 

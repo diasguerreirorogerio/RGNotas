@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => ({
 }));
 
 const companies = [{ id: "c1", name: "Acme Ltda" }, { id: "c2", name: "Beta ME" }];
-const saved: InvoiceSchedule = { id: "s1", type: "nfse", kind: "recurring", frequency: "MONTHLY", status: "active", pauseReason: null, companyId: "c1", anchorOn: "2026-11-09", nextRunOn: "2026-11-09", endsOn: null, attempts: 0, lastRunOn: null, invoice: { amount: 150 }, createdAt: "2026-11-06T15:00:00.000Z" };
+const saved: InvoiceSchedule = { id: "s1", type: "nfse", kind: "recurring", frequency: "MONTHLY", status: "active", pauseReason: null, companyId: "c1", anchorOn: "2026-11-09", nextRunOn: "2026-11-09", endsOn: null, attempts: 0, lastRunOn: null, invoice: { amount: 150 }, pixCharge: null, createdAt: "2026-11-06T15:00:00.000Z" };
 const existing = (over: Partial<InvoiceSchedule> = {}): InvoiceSchedule => ({ ...saved, endsOn: "2027-06-30", invoice: { amount: 150, service: { description: "Consultoria" }, customer: { name: "Ana", taxId: "52998224725", email: "ana@example.com" }, options: { email: { send: true } } }, ...over });
 
 const onClose = vi.fn();
@@ -113,6 +113,51 @@ describe("ScheduleForm: create", () => {
     expect(screen.queryByText(/English from the API/)).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+});
+
+describe("ScheduleForm: Pix charge of each note", () => {
+  it("off by default; turned on, the options go into the payload", async () => {
+    mocks.create.mockResolvedValue(saved);
+    renderForm();
+    expect(screen.queryByLabelText(/Due in/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c1" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Recurring" }));
+    type(/Date of the first run/, "2026-11-09");
+    type(/^Amount/, "150");
+    fireEvent.click(screen.getByLabelText(/Charge each note by Pix/));
+    expect(field(/Due in/).value).toBe("3");
+    type(/Due in/, "5");
+    fireEvent.click(screen.getByLabelText(/Remind the customer/));
+    submit(/Create schedule/);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0][0].options).toEqual({ type: "RECURRING", recurrence: { frequency: "MONTHLY" }, pixCharge: { dueDays: 5, sendEmail: true, remind: true } });
+  });
+
+  it("refuses a due date outside 1 to 30 days before calling the API", () => {
+    renderForm();
+    fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c1" } });
+    type(/Date of the first run/, "2026-11-09");
+    type(/^Amount/, "150");
+    fireEvent.click(screen.getByLabelText(/Charge each note by Pix/));
+    type(/Due in/, "45");
+    submit(/Create schedule/);
+    expect(screen.getByText("Enter 1 to 30 days.")).toBeTruthy();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("editing turns it off with null, and leaves it out when unchanged", async () => {
+    mocks.update.mockResolvedValue(saved);
+    renderForm(existing({ pixCharge: { dueDays: 4, sendEmail: true, remind: false } }));
+    expect(field(/Due in/).value).toBe("4");
+    type(/^Amount/, "200");
+    submit(/Save changes/);
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    expect(mocks.update).toHaveBeenLastCalledWith("s1", { invoice: { amount: 200 } });
+    fireEvent.click(screen.getByLabelText(/Charge each note by Pix/));
+    submit(/Save changes/);
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2));
+    expect(mocks.update).toHaveBeenLastCalledWith("s1", { invoice: { amount: 200 }, pixCharge: null });
   });
 });
 

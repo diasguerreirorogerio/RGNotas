@@ -3798,6 +3798,15 @@
     }
   },
   "Schedules": {
+    "pix": {
+      "toggle": "Charge each note by Pix",
+      "hint": "When each note is authorized, RG Notas creates the Pix charge in the company's Pix account (Settings → Pix payments) and it shows in Receivables.",
+      "dueDays": "Due in (days)",
+      "dueDaysHint": "1 to 30 days after the note.",
+      "dueDaysInvalid": "Enter 1 to 30 days.",
+      "sendEmail": "E-mail the charge to the customer",
+      "remind": "Remind the customer before and after the due date"
+    },
     "title": "Scheduled and recurring",
     "subtitle": "Invoices that issue themselves. They run at 09:00 (Brasília) on business days; a weekend date runs on Monday, and the note takes the competence of the day it runs.",
     "empty": {
@@ -3883,6 +3892,12 @@
       "notesHint": "Free text printed on every invoice. It changes no tax."
     },
     "runs": {
+      "charge": {
+        "pending": "Pix charge: waiting for the authorization",
+        "created": "Pix charge created",
+        "skipped": "Pix charge not created",
+        "failed": "Pix charge failed"
+      },
       "title": "Run history",
       "empty": "No runs yet. The first one happens on the next business day at 09:00.",
       "issued": "Issued",
@@ -3897,6 +3912,11 @@
     "to": "For: {name}",
     "noCustomer": "no customer",
     "detail": {
+      "pixCharge": "Pix charge",
+      "pixChargeOn": "Due {days} days after the note",
+      "pixChargeEmail": "e-mailed",
+      "pixChargeRemind": "with reminders",
+      "pixChargeOff": "No charge",
       "recipient": "Recipient",
       "items": "Items",
       "noRecipient": "no recipient",

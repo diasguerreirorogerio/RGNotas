@@ -19,7 +19,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ error: vi.fn(), suc
 
 const schedule: InvoiceSchedule = {
   id: "s1", type: "nfse", kind: "recurring", frequency: "MONTHLY", status: "active", pauseReason: null, companyId: "c1",
-  anchorOn: "2026-12-06", nextRunOn: "2026-12-06", endsOn: null, attempts: 0, lastRunOn: null, createdAt: "2026-11-06T15:00:00.000Z",
+  anchorOn: "2026-12-06", nextRunOn: "2026-12-06", endsOn: null, attempts: 0, lastRunOn: null, pixCharge: null, createdAt: "2026-11-06T15:00:00.000Z",
   invoice: { amount: 200, deduction: 12.22, customer: { name: "Padaria Estrela", taxId: "52998224725", email: "ana@example.com" }, service: { description: "Consultoria" }, options: { email: { send: true } } },
 };
 const renderPage = () => render(<NextIntlClientProvider locale="en" messages={messages}><ScheduleDetailPage /></NextIntlClientProvider>);
@@ -45,6 +45,15 @@ describe("schedule details", () => {
     expect(screen.getAllByText("Acme Ltda").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12/06/2026").length).toBeGreaterThan(0);
     expect(await screen.findByTestId("schedule-run")).toBeTruthy();
+  });
+
+  it("says whether each note is charged by Pix, and how", async () => {
+    renderPage();
+    await screen.findByText("No charge");
+    cleanup();
+    mocks.get.mockResolvedValue({ ...schedule, pixCharge: { dueDays: 5, sendEmail: true, remind: true } });
+    renderPage();
+    expect(await screen.findByText("Due 5 days after the note · e-mailed · with reminders")).toBeTruthy();
   });
 
   it("an NF-e schedule shows the recipient, the items, the total and the stock warning", async () => {

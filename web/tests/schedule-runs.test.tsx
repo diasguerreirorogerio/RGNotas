@@ -10,7 +10,7 @@ import messages from "@/messages/en.json";
 const mocks = vi.hoisted(() => ({ runs: vi.fn() }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), schedules: { runs: mocks.runs } }));
 
-const run = (over: Partial<ScheduleRun> = {}): ScheduleRun => ({ id: "r1", occurrenceOn: "2026-11-07", ranOn: "2026-11-09", attempt: 1, outcome: "issued", invoiceId: "inv-1", errorCode: null, errorMessage: null, createdAt: "2026-11-09T12:00:00.000Z", ...over });
+const run = (over: Partial<ScheduleRun> = {}): ScheduleRun => ({ id: "r1", occurrenceOn: "2026-11-07", ranOn: "2026-11-09", attempt: 1, outcome: "issued", invoiceId: "inv-1", errorCode: null, errorMessage: null, chargeStatus: null, chargeError: null, createdAt: "2026-11-09T12:00:00.000Z", ...over });
 const renderRuns = () => render(<NextIntlClientProvider locale="en" messages={messages}><ScheduleRuns scheduleId="s1" /></NextIntlClientProvider>);
 
 beforeEach(() => vi.clearAllMocks());
@@ -30,6 +30,13 @@ describe("ScheduleRuns", () => {
     expect(rows[1].textContent).toContain("Attempt 2");
     expect(rows[1].textContent).toContain("Plan quota exceeded");
     expect(rows[1].querySelector("a")).toBeNull();
+  });
+
+  it("shows the Pix charge of each issued note, and why it failed", async () => {
+    mocks.runs.mockResolvedValue({ items: [run({ chargeStatus: "created" }), run({ id: "r2", chargeStatus: "pending" }), run({ id: "r3", chargeStatus: "failed", chargeError: "PIX_ACCOUNT_MISSING: Connect a Pix account" }), run({ id: "r4" })], hasMore: false, nextCursor: null });
+    renderRuns();
+    const charges = await screen.findAllByTestId("schedule-run-charge");
+    expect(charges.map((c) => c.textContent)).toEqual(["Pix charge created", "Pix charge: waiting for the authorization", "Pix charge failed: PIX_ACCOUNT_MISSING: Connect a Pix account"]);
   });
 
   it("says when nothing has run yet, and when the log cannot be loaded", async () => {

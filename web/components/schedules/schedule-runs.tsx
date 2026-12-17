@@ -62,6 +62,11 @@ export function ScheduleRuns({ scheduleId, type = "nfse" }: { scheduleId: string
             ) : (
               <span className="min-w-0 text-warn">{run.errorMessage ?? run.errorCode}</span>
             )}
+            {run.chargeStatus && (
+              <span data-testid="schedule-run-charge" className={run.chargeStatus === "failed" ? "min-w-0 text-warn" : "text-text-3"} title={run.chargeError ?? undefined}>
+                {t(`charge.${run.chargeStatus}`)}{run.chargeStatus === "failed" && run.chargeError ? `: ${run.chargeError}` : ""}
+              </span>
+            )}
           </li>
         ))}
       </ul>

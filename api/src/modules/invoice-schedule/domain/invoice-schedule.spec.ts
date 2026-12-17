@@ -289,3 +289,31 @@ describe('update', () => {
     expect(s.props.anchorOn).not.toBe('0001-01-03');
   });
 });
+
+describe('InvoiceSchedule: Pix charge of each note', () => {
+  const charge = { dueDays: 5, sendEmail: true, remind: true };
+
+  it('is off by default and kept when given', () => {
+    expect(recurring().props.pixCharge).toBeNull();
+    expect(recurring({ pixCharge: charge }).props.pixCharge).toEqual(charge);
+  });
+
+  it('refuses a due date outside 1 to 30 days', () => {
+    for (const dueDays of [0, 31, 2.5])
+      expect(() => recurring({ pixCharge: { ...charge, dueDays } })).toThrow(
+        ScheduleValidationError,
+      );
+  });
+
+  it('can be turned on, changed and off by an update', () => {
+    const s = recurring();
+    s.update({ pixCharge: charge }, '2026-11-06');
+    expect(s.props.pixCharge).toEqual(charge);
+    s.update({ pixCharge: null }, '2026-11-06');
+    expect(s.props.pixCharge).toBeNull();
+    expect(() =>
+      s.update({ pixCharge: { ...charge, dueDays: 40 } }, '2026-11-06'),
+    ).toThrow(ScheduleValidationError);
+    expect(s.props.pixCharge).toBeNull();
+  });
+});

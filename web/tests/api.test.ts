@@ -198,7 +198,7 @@ describe("schedules", () => {
     const page = await schedules.list({ cursor: "0" });
     expect(String(fetchMock.mock.calls[0][0])).toBe("/api/proxy/v1/schedules?cursor=0");
     expect(page).toMatchObject({ hasMore: true, nextCursor: "50" });
-    expect(page.items[0]).toEqual({ id: "s1", type: "nfse", kind: "recurring", frequency: "WEEKLY", status: "paused", pauseReason: "failures", companyId: "c1", anchorOn: "2026-11-09", nextRunOn: null, endsOn: "2027-01-31", attempts: 3, lastRunOn: "2026-11-11", invoice: { amount: 100 }, createdAt: "2026-11-06T15:00:00.000Z" });
+    expect(page.items[0]).toEqual({ id: "s1", type: "nfse", kind: "recurring", frequency: "WEEKLY", status: "paused", pauseReason: "failures", companyId: "c1", anchorOn: "2026-11-09", nextRunOn: null, endsOn: "2027-01-31", attempts: 3, lastRunOn: "2026-11-11", invoice: { amount: 100 }, pixCharge: null, createdAt: "2026-11-06T15:00:00.000Z" });
   });
 
   it("reads the type of document a schedule issues and can filter by it", async () => {
@@ -240,7 +240,7 @@ describe("schedules", () => {
     fetchMock.mockResolvedValue(reply({ data: [{ id: "r1", occurrence_on: "2026-11-07", ran_on: "2026-11-09", attempt: 1, outcome: "failed", invoice_id: null, error_code: "ERROR_QUOTA_EXCEEDED", error_message: "no credits", created_at: "2026-11-09T12:00:00.000Z" }], pagination: { hasMore: false, nextCursor: null } }));
     const page = await schedules.runs("s1");
     expect(String(fetchMock.mock.calls[0][0])).toBe("/api/proxy/v1/schedules/s1/runs");
-    expect(page.items[0]).toEqual({ id: "r1", occurrenceOn: "2026-11-07", ranOn: "2026-11-09", attempt: 1, outcome: "failed", invoiceId: null, errorCode: "ERROR_QUOTA_EXCEEDED", errorMessage: "no credits", createdAt: "2026-11-09T12:00:00.000Z" });
+    expect(page.items[0]).toEqual({ id: "r1", occurrenceOn: "2026-11-07", ranOn: "2026-11-09", attempt: 1, outcome: "failed", invoiceId: null, errorCode: "ERROR_QUOTA_EXCEEDED", errorMessage: "no credits", chargeStatus: null, chargeError: null, createdAt: "2026-11-09T12:00:00.000Z" });
   });
 
   it("createSchedule posts the emission with its schedule options and returns the schedule", async () => {

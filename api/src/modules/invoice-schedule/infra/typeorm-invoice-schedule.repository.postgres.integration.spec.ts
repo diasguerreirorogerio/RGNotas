@@ -377,6 +377,75 @@ describePostgres('invoice schedule repository with restricted role', () => {
     expect(await repo.findByIdempotencyKey(tenantB, 'live', key)).toBeNull();
   });
 
+  it('lists the issued runs whose Pix charge is pending, with the schedule options, and records the outcome', async () => {
+    const created = InvoiceSchedule.create(
+      {
+        tenantId: tenantA,
+        environment: 'test',
+        companyId: randomUUID(),
+        kind: 'recurring',
+        frequency: 'MONTHLY',
+        firstOn: '2026-11-09',
+        endsOn: null,
+        invoiceInput: { amount: 100 },
+        pixCharge: { dueDays: 4, sendEmail: true, remind: false },
+        createdBy: null,
+      },
+      NOW,
+      15,
+    );
+    await repo.insert(created);
+    const invoiceId = randomUUID();
+    await repo.addRuns(tenantA, [
+      {
+        tenantId: tenantA,
+        scheduleId: created.props.id,
+        occurrenceOn: '2026-12-09',
+        ranOn: '2026-12-09',
+        attempt: 1,
+        outcome: 'issued',
+        invoiceId,
+        errorCode: null,
+        errorMessage: null,
+        chargeStatus: 'pending',
+      },
+    ]);
+    const found = (await repo.listPendingCharges(100)).filter(
+      (p) => p.invoiceId === invoiceId,
+    );
+    expect(found).toEqual([
+      expect.objectContaining({
+        tenantId: tenantA,
+        environment: 'test',
+        pixCharge: { dueDays: 4, sendEmail: true, remind: false },
+      }),
+    ]);
+    await repo.setChargeStatus(
+      found[0].runId,
+      tenantA,
+      'failed',
+      'x'.repeat(600),
+    );
+    expect(
+      (await repo.listPendingCharges(100)).some(
+        (p) => p.invoiceId === invoiceId,
+      ),
+    ).toBe(false);
+    const runs = await repo.listRuns(created.props.id, tenantA, {
+      limit: 10,
+      offset: 0,
+    });
+    expect(runs.items[0]).toMatchObject({ chargeStatus: 'failed' });
+    expect(runs.items[0].chargeError).toHaveLength(500);
+    expect(
+      (await repo.findById(created.props.id, tenantA))?.props.pixCharge,
+    ).toEqual({
+      dueDays: 4,
+      sendEmail: true,
+      remind: false,
+    });
+  });
+
   it('a run is unique per (schedule, occurrence, attempt) and listRuns returns newest first', async () => {
     const created = schedule(tenantA, '2026-11-09');
     await repo.insert(created);

@@ -78,7 +78,13 @@ class MemoryRepo extends InvoiceScheduleRepository {
     return Promise.resolve([]);
   }
   addRun(run: NewScheduleRun) {
-    this.runs.push({ ...run, id: String(this.runs.length), createdAt: NOW });
+    this.runs.push({
+      ...run,
+      chargeStatus: run.chargeStatus ?? null,
+      chargeError: run.chargeError ?? null,
+      id: String(this.runs.length),
+      createdAt: NOW,
+    });
     return Promise.resolve();
   }
   nextAttempt() {
@@ -89,6 +95,12 @@ class MemoryRepo extends InvoiceScheduleRepository {
   }
   async addRuns(_tenantId: string, runs: NewScheduleRun[]) {
     for (const run of runs) await this.addRun(run);
+  }
+  listPendingCharges() {
+    return Promise.resolve([]);
+  }
+  setChargeStatus() {
+    return Promise.resolve();
   }
   listRuns(scheduleId: string) {
     const items = this.runs.filter((r) => r.scheduleId === scheduleId);

@@ -1,4 +1,8 @@
-import type { InvoiceSchedule, ScheduleStatus } from './invoice-schedule';
+import type {
+  InvoiceSchedule,
+  SchedulePixCharge,
+  ScheduleStatus,
+} from './invoice-schedule';
 
 export interface ScheduleRun {
   id: string;
@@ -13,10 +17,30 @@ export interface ScheduleRun {
   invoiceId: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** The Pix charge of the issued note: null when the schedule has none. */
+  chargeStatus: ScheduleChargeStatus | null;
+  chargeError: string | null;
   createdAt: Date;
 }
 
-export type NewScheduleRun = Omit<ScheduleRun, 'id' | 'createdAt'>;
+export type ScheduleChargeStatus = 'pending' | 'created' | 'skipped' | 'failed';
+
+export type NewScheduleRun = Omit<
+  ScheduleRun,
+  'id' | 'createdAt' | 'chargeStatus' | 'chargeError'
+> &
+  Partial<Pick<ScheduleRun, 'chargeStatus' | 'chargeError'>>;
+
+/** An issued run whose note still has to be charged (system scope). */
+export interface PendingScheduleCharge {
+  runId: string;
+  tenantId: string;
+  environment: 'test' | 'live';
+  invoiceId: string;
+  /** Null: the charge was turned off after the run, so the note is not charged. */
+  pixCharge: SchedulePixCharge | null;
+  createdAt: Date;
+}
 
 export interface ScheduleListFilter {
   status?: ScheduleStatus;
@@ -94,6 +118,20 @@ export abstract class InvoiceScheduleRepository {
   ): Promise<Map<string, number>>;
   /** Batch variant of addRun: one INSERT for the whole list. */
   abstract addRuns(tenantId: string, runs: NewScheduleRun[]): Promise<void>;
+  /**
+   * System scope: issued runs whose charge is still `pending`, oldest first. Pass the last run id
+   * of the previous page as `afterRunId`.
+   */
+  abstract listPendingCharges(
+    limit: number,
+    afterRunId?: string,
+  ): Promise<PendingScheduleCharge[]>;
+  abstract setChargeStatus(
+    runId: string,
+    tenantId: string,
+    status: Exclude<ScheduleChargeStatus, 'pending'>,
+    error: string | null,
+  ): Promise<void>;
   abstract listRuns(
     scheduleId: string,
     tenantId: string,

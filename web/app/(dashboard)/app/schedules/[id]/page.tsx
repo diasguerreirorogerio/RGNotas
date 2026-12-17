@@ -142,6 +142,11 @@ export default function ScheduleDetailPage() {
           {typeof body.purchaseOrder === "string" && body.purchaseOrder.trim() !== "" && <Row label={d("purchaseOrder")}>{body.purchaseOrder}</Row>}
           {typeof body.notes === "string" && body.notes.trim() !== "" && <Row label={d("notes")}><span className="whitespace-pre-line">{body.notes}</span></Row>}
           <Row label={d("sendEmail")}>{sendsEmail ? d("sendYes") : d("sendNo")}</Row>
+          <Row label={d("pixCharge")}>
+            {schedule.pixCharge
+              ? [d("pixChargeOn", { days: schedule.pixCharge.dueDays }), schedule.pixCharge.sendEmail ? d("pixChargeEmail") : null, schedule.pixCharge.remind ? d("pixChargeRemind") : null].filter(Boolean).join(" · ")
+              : d("pixChargeOff")}
+          </Row>
         </dl>
       </Card>
 

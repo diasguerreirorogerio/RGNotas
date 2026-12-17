@@ -51,6 +51,6 @@ import {
       useClass: TypeormBillableDocumentReader,
     },
   ],
-  exports: [PixChargeService, ReceivablesRepository],
+  exports: [PixChargeService, ReceivablesRepository, BillableDocumentReader],
 })
 export class ReceivablesModule {}

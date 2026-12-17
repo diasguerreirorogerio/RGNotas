@@ -7,6 +7,9 @@ import { CursorQuery } from '@/shared/http/pagination';
 import {
   IsBoolean,
   IsEmail,
+  IsInt,
+  Max,
+  Min,
   IsDefined,
   IsNumber,
   IsOptional,
@@ -271,6 +274,38 @@ export class RecurrenceOptionsDto {
   endsOn?: string;
 }
 
+export class PixChargeOptionsDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 30,
+    default: 3,
+    description:
+      'Days until each charge is due; the Pix expires at the end of that day.',
+  })
+  dueDays?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiPropertyOptional({
+    default: true,
+    description: "E-mail each charge to the note's customer.",
+  })
+  sendEmail?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'E-mail the customer a day before, on the due day and 3 days after.',
+  })
+  remind?: boolean;
+}
+
 export class InvoiceOptionsDto {
   @IsOptional()
   @IsIn(['IMMEDIATE', 'SCHEDULE', 'RECURRING'])
@@ -289,6 +324,16 @@ export class InvoiceOptionsDto {
     description: 'Required when type is RECURRING; not allowed otherwise.',
   })
   recurrence?: RecurrenceOptionsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PixChargeOptionsDto)
+  @ApiPropertyOptional({
+    type: PixChargeOptionsDto,
+    description:
+      "Only with SCHEDULE or RECURRING: each note the schedule issues is charged by Pix in the company's Pix account (Woovi or Efí) as soon as it is authorized, like POST /invoices/{id}/pix-charge.",
+  })
+  pixCharge?: PixChargeOptionsDto;
 
   @IsOptional()
   @ValidateNested()

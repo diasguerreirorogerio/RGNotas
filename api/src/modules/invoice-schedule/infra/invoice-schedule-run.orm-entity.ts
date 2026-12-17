@@ -17,6 +17,13 @@ import {
   onDelete: 'CASCADE',
 })
 @Check('ck_invoice_schedule_runs_outcome', `outcome IN ('issued','failed')`)
+@Check(
+  'ck_invoice_schedule_runs_charge_status',
+  `charge_status IS NULL OR charge_status IN ('pending','created','skipped','failed')`,
+)
+@Index('idx_invoice_schedule_runs_charge_pending', ['createdAt'], {
+  where: `charge_status = 'pending'`,
+})
 @Index(
   'uq_invoice_schedule_runs_attempt',
   ['scheduleId', 'occurrenceOn', 'attempt'],
@@ -37,6 +44,15 @@ export class InvoiceScheduleRunOrmEntity {
   declare errorCode: string | null;
   @Column({ name: 'error_message', type: 'text', nullable: true })
   declare errorMessage: string | null;
+  @Column({
+    name: 'charge_status',
+    type: 'varchar',
+    length: 10,
+    nullable: true,
+  })
+  declare chargeStatus: string | null;
+  @Column({ name: 'charge_error', type: 'text', nullable: true })
+  declare chargeError: string | null;
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
   declare createdAt: Date;
 }

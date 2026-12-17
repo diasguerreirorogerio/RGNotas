@@ -15,6 +15,8 @@ import {
 import {
   InvoiceScheduleRepository,
   type NewScheduleRun,
+  type PendingScheduleCharge,
+  type ScheduleChargeStatus,
   type ScheduleListFilter,
   type ScheduleListResult,
   type SchedulePage,
@@ -35,6 +37,7 @@ function toProps(row: InvoiceScheduleOrmEntity): InvoiceScheduleProps {
     anchorOn: row.anchorOn,
     endsOn: row.endsOn,
     invoiceInput: row.invoiceInput,
+    pixCharge: (row.pixCharge ?? null) as InvoiceScheduleProps['pixCharge'],
     status: row.status as InvoiceScheduleProps['status'],
     pauseReason: row.pauseReason as InvoiceScheduleProps['pauseReason'],
     occurrenceIndex: row.occurrenceIndex,
@@ -288,9 +291,64 @@ export class TypeOrmInvoiceScheduleRepository extends InvoiceScheduleRepository 
         items: rows.map((row) => ({
           ...row,
           outcome: row.outcome as ScheduleRun['outcome'],
+          chargeStatus: row.chargeStatus as ScheduleRun['chargeStatus'],
         })),
         total,
       };
     });
+  }
+
+  async listPendingCharges(
+    limit: number,
+    afterRunId?: string,
+  ): Promise<PendingScheduleCharge[]> {
+    const rows = await runAsSystem('invoice-schedule-charges', () => {
+      const query = this.manager()
+        .getRepository(InvoiceScheduleRunOrmEntity)
+        .createQueryBuilder('r')
+        .innerJoin(
+          InvoiceScheduleOrmEntity,
+          's',
+          's.id = r.schedule_id AND s.tenant_id = r.tenant_id',
+        )
+        .select('r.id', 'runId')
+        .addSelect('r.tenant_id', 'tenantId')
+        .addSelect('s.environment', 'environment')
+        .addSelect('r.invoice_id', 'invoiceId')
+        .addSelect('s.pix_charge', 'pixCharge')
+        .addSelect('r.created_at', 'createdAt')
+        .where("r.charge_status = 'pending'")
+        .andWhere('r.invoice_id IS NOT NULL');
+      if (afterRunId) query.andWhere('r.id > :afterRunId', { afterRunId });
+      return query.orderBy('r.id').limit(limit).getRawMany<{
+        runId: string;
+        tenantId: string;
+        environment: 'test' | 'live';
+        invoiceId: string;
+        pixCharge: PendingScheduleCharge['pixCharge'];
+        createdAt: Date;
+      }>();
+    });
+    return rows.map((row) => ({
+      ...row,
+      pixCharge: row.pixCharge ?? null,
+      createdAt: new Date(row.createdAt),
+    }));
+  }
+
+  async setChargeStatus(
+    runId: string,
+    tenantId: string,
+    status: Exclude<ScheduleChargeStatus, 'pending'>,
+    error: string | null,
+  ): Promise<void> {
+    await runWithTenant(tenantId, () =>
+      this.manager()
+        .getRepository(InvoiceScheduleRunOrmEntity)
+        .update(
+          { id: runId, tenantId },
+          { chargeStatus: status, chargeError: error?.slice(0, 500) ?? null },
+        ),
+    );
   }
 }
