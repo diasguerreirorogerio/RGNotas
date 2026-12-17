@@ -1,6 +1,17 @@
 import type { BuildContext, XmlNode } from './context';
 
-/** `ide`: identification. `cDV` is the last digit of the key; `procEmi` is fixed and `tpEmis` follows the contingency. */
+/** `NFref`: one `refNFe` per referenced access key, in order; left out when there is none. */
+function nfRef(references: string[] | undefined): XmlNode[] | undefined {
+  return references && references.length > 0
+    ? references.map((key) => ({ refNFe: key }))
+    : undefined;
+}
+
+/**
+ * `ide`: identification. `cDV` is the last digit of the key; `procEmi` is fixed and `tpEmis` follows
+ * the contingency. A devolução (finNFe 4) or a complementar (finNFe 2) carries the notes it refers to
+ * in `NFref`, the last tag of the group.
+ */
 export function ideGroup(ctx: BuildContext): XmlNode {
   const { draft } = ctx;
   return {
@@ -11,7 +22,7 @@ export function ideGroup(ctx: BuildContext): XmlNode {
     serie: ctx.series,
     nNF: ctx.number,
     dhEmi: ctx.dhEmi,
-    tpNF: 1,
+    tpNF: draft.tpNf ?? 1,
     idDest: draft.idDest,
     cMunFG: draft.issuer.address.cityCode,
     tpImp: draft.tpImp,
@@ -26,5 +37,6 @@ export function ideGroup(ctx: BuildContext): XmlNode {
     ...(ctx.contingency
       ? { dhCont: ctx.contingency.dhCont, xJust: ctx.contingency.xJust }
       : {}),
+    NFref: nfRef(draft.references),
   };
 }

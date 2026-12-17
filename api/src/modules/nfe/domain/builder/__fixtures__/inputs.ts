@@ -2,7 +2,7 @@ import type { NfceInput } from '@/modules/nfce/domain/nfce-input';
 import type { NfeInput } from '../../nfe-input';
 import { inputFixture } from '../../../testing/draft-fixture';
 
-/** The five request shapes the XSD spec builds, signs structurally and validates. */
+/** The request shapes the XSD spec builds, signs structurally and validates. */
 export const SIMPLES_102: NfeInput = inputFixture();
 
 export const SIMPLES_400: NfeInput = inputFixture({
@@ -84,12 +84,52 @@ export const TEXTO_ESPECIAL: NfeInput = inputFixture({
   additionalInfo: 'Obs: pedido #77 & "urgente" <ok> à vista',
 });
 
+/** Key of a sale of the issuer (series 1, number 7) and of a purchase from a supplier. */
+export const SALE_KEY = '35261111222333000181550010000000071876543211';
+export const PURCHASE_KEY = '35261199888777000166550020000003451112233448';
+
+/** A customer sends back the goods of a sale: NF-e de entrada (tpNF 0), CFOP 1202, no payment. */
+export const DEVOLUCAO_VENDA: NfeInput = inputFixture({
+  natOp: 'Devolucao de venda',
+  finNfe: 4,
+  tpNf: 0,
+  references: [SALE_KEY],
+  items: [{ ...inputFixture().items[0], cfop: '1202' }],
+  payments: [{ tPag: '90', amount: 0 }],
+});
+
+/** Goods bought go back to the supplier: NF-e de saída (tpNF 1), CFOP 5202, no payment. */
+export const DEVOLUCAO_COMPRA: NfeInput = inputFixture({
+  natOp: 'Devolucao de compra',
+  finNfe: 4,
+  references: [PURCHASE_KEY],
+  recipient: {
+    ...inputFixture().recipient,
+    taxId: '11.222.333/0001-81',
+    name: 'Fornecedor Teste LTDA',
+    indIeDest: 1,
+    stateRegistration: '110.042.490.114',
+  },
+  items: [{ ...inputFixture().items[0], cfop: '5202' }],
+  payments: [{ tPag: '90', amount: 0 }],
+});
+
+/** A price difference charged later: NF-e complementar (finNFe 2) referring to the sale. */
+export const COMPLEMENTAR: NfeInput = inputFixture({
+  natOp: 'Complemento de valor',
+  finNfe: 2,
+  references: [SALE_KEY],
+});
+
 export const ALL_FIXTURES: Record<string, NfeInput> = {
   'simples-102': SIMPLES_102,
   'simples-400': SIMPLES_400,
   interestadual: INTERESTADUAL,
   'cpf-consumidor-final': CPF_CONSUMIDOR_FINAL,
   'texto-especial': TEXTO_ESPECIAL,
+  'devolucao-venda': DEVOLUCAO_VENDA,
+  'devolucao-compra': DEVOLUCAO_COMPRA,
+  complementar: COMPLEMENTAR,
 };
 
 const NFCE_BASE: NfceInput = {
