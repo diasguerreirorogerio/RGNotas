@@ -26,9 +26,19 @@ function atLeast(version: string, min: string): boolean {
 
 /** Every copy yarn installed: the top-level one and any nested under another package. */
 function installedVersions(name: string): string[] {
-  const lockfile = readFileSync(join(__dirname, '../../../yarn.lock'), 'utf8');
-  const entry = new RegExp(`^"?${name}@[^\\n]*:\\n  version "([^"]+)"`, 'gm');
-  return [...lockfile.matchAll(entry)].map((match) => match[1]);
+  const lines = readFileSync(
+    join(__dirname, '../../../yarn.lock'),
+    'utf8',
+  ).split('\n');
+  const versions: string[] = [];
+  lines.forEach((line, i) => {
+    const header = line.startsWith('"') ? line.slice(1) : line;
+    const next = lines[i + 1] ?? '';
+    if (!header.startsWith(`${name}@`) || !next.startsWith('  version "'))
+      return;
+    versions.push(next.slice('  version "'.length, next.lastIndexOf('"')));
+  });
+  return versions;
 }
 
 describe('dependency floors', () => {
