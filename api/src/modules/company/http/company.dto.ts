@@ -239,6 +239,16 @@ export class UpsertFiscalProfileDto {
   simplesApuracao?: 'SN' | 'ISS_MUNICIPAL' | 'REGULAR' | null;
 
   @ApiPropertyOptional({
+    type: Boolean,
+    example: false,
+    description:
+      'MEI or Simples Nacional without the regular IBS/CBS option: from 2027-01-01 the DPS declares the IBSCBS group (CST and cClassTrib of the service, no values; the IBS/CBS stay in the DAS). Defaults to false, which keeps the DPS without the group. Refused for other regimes and together with ibsCbsRegularOption.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  ibsCbsSimplesDeclaration?: boolean;
+
+  @ApiPropertyOptional({
     type: String,
     example: '2027-01-01',
     description:

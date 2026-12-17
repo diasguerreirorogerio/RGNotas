@@ -34,6 +34,16 @@ describe("CompanyFiscalSetup", () => {
     await waitFor(() => expect(api.approveFiscalProfile).toHaveBeenCalledWith(company.id, profile.id));
     await screen.findByText("Fiscal profile approved");
   });
+  it("sends the 2027 IBS/CBS declaration of a MEI only when ticked, and never with the regular option", async () => {
+    api.saveFiscalProfile.mockResolvedValue({ ...profile, ibsCbsSimplesDeclaration: true });
+    renderUI(<CompanyFiscalSetup company={company} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit fiscal profile" }));
+    const declaration = screen.getByRole("checkbox", { name: "Declare IBS/CBS on the NFS-e from 2027" }) as HTMLInputElement;
+    expect(declaration.checked).toBe(false);
+    fireEvent.click(declaration);
+    fireEvent.click(screen.getByRole("button", { name: "Save fiscal profile" }));
+    await waitFor(() => expect(api.saveFiscalProfile).toHaveBeenCalledWith(company.id, expect.objectContaining({ ibsCbsRegularOption: false, ibsCbsSimplesDeclaration: true })));
+  });
   it("shows fetch failures and retries instead of reporting completion", async () => {
     api.fiscalProfiles.mockRejectedValueOnce(new Error("Connection failed"));
     renderUI(<CompanyFiscalSetup company={company} />);

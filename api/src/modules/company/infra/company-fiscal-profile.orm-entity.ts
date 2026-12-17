@@ -93,6 +93,14 @@ export class CompanyFiscalProfileOrmEntity {
   @Column({ name: 'ibs_cbs_regular_option', type: 'boolean', default: false })
   ibsCbsRegularOption!: boolean;
 
+  /** MEI/Simples: declare the IBS/CBS classification in the DPS (no values). */
+  @Column({
+    name: 'ibs_cbs_simples_declaration',
+    type: 'boolean',
+    default: false,
+  })
+  ibsCbsSimplesDeclaration!: boolean;
+
   @Column({
     name: 'ibs_cbs_regular_from',
     type: 'date',

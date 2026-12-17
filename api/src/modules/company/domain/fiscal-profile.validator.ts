@@ -17,6 +17,24 @@ export function validateFiscalProfile(input: NewFiscalProfile): FiscalIssue[] {
   const issues: FiscalIssue[] = [];
   const { simplesIssRate, simplesApuracao } = input;
 
+  if (input.ibsCbsSimplesDeclaration === true) {
+    if (input.taxRegime !== 'MEI' && input.taxRegime !== 'SIMPLES_NACIONAL') {
+      issues.push({
+        field: 'ibsCbsSimplesDeclaration',
+        code: 'invalid',
+        message:
+          'ibsCbsSimplesDeclaration only applies to MEI and Simples Nacional; other regimes already declare IBS/CBS',
+      });
+    } else if (input.ibsCbsRegularOption) {
+      issues.push({
+        field: 'ibsCbsSimplesDeclaration',
+        code: 'invalid',
+        message:
+          'ibsCbsSimplesDeclaration does not apply with the regular IBS/CBS option, which already declares and calculates IBS/CBS',
+      });
+    }
+  }
+
   if (simplesApuracao !== null && simplesApuracao !== undefined) {
     if (input.taxRegime !== 'SIMPLES_NACIONAL') {
       issues.push({

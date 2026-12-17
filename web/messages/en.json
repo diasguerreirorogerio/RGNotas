@@ -3017,6 +3017,8 @@
     "validUntil": "Effective until (exclusive)",
     "ibsOption": "Regular IBS/CBS option",
     "ibsFrom": "Regular IBS/CBS option effective from",
+    "ibsDeclaration": "Declare IBS/CBS on the NFS-e from 2027",
+    "ibsDeclarationHint": "The NFS-e then carries the CST and the tax classification of the service (no amounts: IBS and CBS stay in the DAS). Turn it on only after your accountant confirms it and after filling the NBS, CST, classification and operation indicator of each service.",
     "history": "Fiscal profile history",
     "future": "Future validity period",
     "source": "Source",
