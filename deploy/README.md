@@ -10,11 +10,19 @@ This directory contains the Dockerfiles for the API, worker, and web application
 | `.env.example` | Production configuration template. Sets `DEPLOYMENT_MODE=self_hosted` (billing off). |
 | `.env.local.example` | Local configuration template. |
 | `Caddyfile` | Optional HTTPS proxy for a VPS without its own hosting proxy (`--profile proxy` of `docker-compose.yml`). |
+| `apache/rgnotas-https-redirect.conf` | Port 80 for a VPS where Apache holds it and another proxy serves HTTPS. See "HTTPS on every visit" below. |
 | `Dockerfile.api`, `Dockerfile.web`, `Dockerfile.rtc` | Images for the API and worker (same image), the dashboard, and the tax calculator. |
 
 From the repository root, run `node scripts/setup-env.mjs` to generate the env files. Follow [the self-hosting guide](../SELF_HOSTING.md) to start either environment.
 
-## Platform admin
+## HTTPS on every visit
+
+The web and the API send `Strict-Transport-Security` (one year), so a browser that opened the site once over HTTPS keeps using it. The first visit typed without `https://` still goes to port 80, and port 80 must answer with a redirect, never with a page. With the `proxy` profile, Caddy does that by itself. When another server holds port 80 (a VPS with Apache, for example), Caddy cannot, and `http://<domain>` shows that server's default page instead. Then:
+
+1. Copy `apache/rgnotas-https-redirect.conf` to `/etc/apache2/sites-available/`, put your domains in `ServerName` and `ServerAlias`, and follow the steps at the top of the file (`a2enmod rewrite`, `a2ensite`, `apachectl configtest`, `systemctl reload apache2`). Other sites on the same Apache are not touched.
+2. Check every domain from any machine: `scripts/check-https.sh rgnotas.example.com api.rgnotas.example.com`. It only reads, and exits 1 when a domain answers over plain HTTP or sends no HSTS.
+
+
 
 `OPS_ALERT_EMAILS` (in `.env`, comma-separated) lists who is e-mailed when the servers cannot reach the government NFS-e portal. Every minute the worker opens a TLS connection to `sefin.nfse.gov.br`, `adn.nfse.gov.br`, `www.gov.br` and a control host outside the government (`PORTAL_PROBE_CONTROL_HOST`, default `1.1.1.1`); it only checks it can connect, with no certificate and no request. Three bad checks in a row open the alert, two good ones close it; each incident sends one "down" e-mail and one "recovered" e-mail. Real emissions that fail to connect (`OPS_ALERT_EMISSION_FAILURES` in 10 minutes, default 10, 0 = off) raise the same alert. The worker must be able to send e-mail (`RESEND_API_KEY`). Turn it all off with `PORTAL_PROBE_ENABLED=false`.
 
