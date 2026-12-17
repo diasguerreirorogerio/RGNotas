@@ -38,4 +38,5 @@ export const TENANT_RLS_TABLES = [
   'product_stock_movements',
   'tenant_pix_accounts',
   'invoice_receivables',
+  'quotes',
 ] as const;

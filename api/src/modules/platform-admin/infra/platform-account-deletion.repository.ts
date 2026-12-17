@@ -189,6 +189,7 @@ export class PlatformAccountDeletionRepository {
         `DELETE FROM ${t('service_favorites')} WHERE tenant_id = $1`,
         id,
       );
+      await count(`DELETE FROM ${t('quotes')} WHERE tenant_id = $1`, id);
       await count(
         `DELETE FROM ${t('webhook_deliveries')} WHERE tenant_id = $1`,
         id,
