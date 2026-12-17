@@ -55,6 +55,18 @@ import {
   createWebhookDeliveryRetryHandler,
 } from './tools/webhook-delivery.tools';
 import { WebhookDeliveryService } from '@/modules/webhooks-config/application/webhook-delivery.service';
+import { PixChargeService } from '@/modules/receivables/application/pix-charge.service';
+import { ReceivablesService } from '@/modules/receivables/application/receivables.service';
+import {
+  PIX_CHARGE_CREATE_TOOL,
+  RECEIVABLE_CANCEL_TOOL,
+  RECEIVABLE_MARK_PAID_TOOL,
+  RECEIVABLES_LIST_TOOL,
+  createPixChargeCreateHandler,
+  createReceivableCancelHandler,
+  createReceivableMarkPaidHandler,
+  createReceivablesListHandler,
+} from './tools/receivable.tools';
 import { WebhookOutboxService } from '@/modules/webhooks-config/application/webhook-outbox.service';
 import { McpServer, mcpInstructions } from './mcp.server';
 import {
@@ -320,6 +332,8 @@ export class McpService {
     private readonly nfe: McpNfe,
     private readonly meiLimit: MeiLimitService,
     private readonly revenueReports: RevenueReportService,
+    private readonly receivables: ReceivablesService,
+    private readonly pixCharges: PixChargeService,
   ) {
     this.server = new McpServer({
       instructions: mcpInstructions(IS_SELF_HOSTED),
@@ -451,6 +465,32 @@ export class McpService {
         toolPermission(WEBHOOK_DELIVERY_RETRY_TOOL),
       ),
     );
+    this.server.registerTool(
+      RECEIVABLES_LIST_TOOL,
+      this.wrapWithScopeCheck(
+        createReceivablesListHandler(this.receivables),
+        'nfse:read',
+        toolPermission(RECEIVABLES_LIST_TOOL),
+      ),
+    );
+    for (const [tool, handler] of [
+      [
+        PIX_CHARGE_CREATE_TOOL,
+        createPixChargeCreateHandler(this.pixCharges, this.nfe),
+      ],
+      [
+        RECEIVABLE_MARK_PAID_TOOL,
+        createReceivableMarkPaidHandler(this.receivables, this.nfe),
+      ],
+      [
+        RECEIVABLE_CANCEL_TOOL,
+        createReceivableCancelHandler(this.receivables, this.nfe),
+      ],
+    ] as const)
+      this.server.registerTool(
+        tool,
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+      );
     // end of write tools block
     // nfse:write tools
     this.server.registerTool(

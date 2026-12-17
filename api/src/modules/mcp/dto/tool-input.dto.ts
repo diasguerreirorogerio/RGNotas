@@ -391,3 +391,34 @@ export class NfseSubstituteInput {
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
   @IsOptional() @IsBoolean() confirm?: boolean;
 }
+
+export class ReceivablesListInput {
+  @IsOptional()
+  @IsIn(['open', 'overdue', 'paid', 'cancelled', 'all'])
+  filter?: 'open' | 'overdue' | 'paid' | 'cancelled' | 'all';
+  @IsOptional() @IsUUID() company_id?: string;
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsInt() @Min(0) offset?: number;
+}
+
+export class PixChargeCreateInput {
+  @IsUUID() invoice_id!: string;
+  @IsOptional() @IsInt() @Min(1) @Max(30) due_days?: number;
+  @IsOptional() @IsInt() @Min(1) amount_cents?: number;
+  @IsOptional() @IsBoolean() send_email?: boolean;
+  @IsOptional() @IsEmail() email?: string;
+  @IsOptional() @IsBoolean() remind?: boolean;
+  @IsOptional() @IsBoolean() pix?: boolean;
+  @IsOptional() @IsBoolean() confirm?: boolean;
+}
+
+export class ReceivableMarkPaidInput {
+  @IsUUID() receivable_id!: string;
+  @IsOptional() @IsDateString() paid_at?: string;
+}
+
+export class ReceivableCancelInput {
+  @IsUUID() receivable_id!: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
+}
