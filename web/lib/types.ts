@@ -676,3 +676,10 @@ export interface CustomerRegistryInfo { name: string; city: string | null; state
 
 /** A customer outside Brazil: its tax id (or why it has none) and the address abroad. It does not declare a service export. */
 export interface ForeignCustomer { taxId?: string; noTaxIdReason?: "exempt" | "not_required"; country: string; postalCode: string; city: string; region: string; street: string; number: string; district: string; complement?: string }
+
+/** A NF-e issued to the company's CNPJ, as the SEFAZ distributes it (Produtos → Notas de compra). */
+export interface PurchaseNote { id: string; companyId: string; accessKey: string; nsu: string | null; issuerTaxId: string; issuerName: string; issuedAt: string | null; /** Decimal text, two places. */ totalAmount: string; status: "authorized" | "denied" | "cancelled"; /** The full XML is stored: the note can go into the products. */ hasFullXml: boolean; awarenessSentAt: string | null; importedAt: string | null; stockAddedAt: string | null; createdAt: string }
+export type PurchaseNoteSyncResult = "documents" | "empty" | "throttled" | "rejected" | "unavailable";
+export interface PurchaseNoteSyncState { lastNsu: string; maxNsu: string; /** The SEFAZ asked to wait until this moment. */ nextAllowedAt: string | null; autoSync: boolean; lastSyncedAt: string | null; lastResult: PurchaseNoteSyncResult | null; lastMessage: string | null }
+export interface PurchaseNotePage { items: PurchaseNote[]; total: number; page: number; pageSize: number; sync: PurchaseNoteSyncState }
+export interface PurchaseNoteSyncOutcome { state: PurchaseNoteSyncState; received: number; /** The one-hour wait of the SEFAZ was still on: nothing was asked. */ waited: boolean }

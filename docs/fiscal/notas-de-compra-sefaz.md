@@ -1,0 +1,48 @@
+# Notas de compra direto da SEFAZ (NFeDistribuicaoDFe)
+
+Produtos → Notas de compra lista as NF-e que os fornecedores emitiram para o CNPJ da empresa,
+lidas no Ambiente Nacional com o certificado A1 da própria empresa. Fonte: NT 2014.002 (Web Service
+NFeDistribuicaoDFe, leiaute `distDFeInt` 1.01) e o Manual de Orientação do Contribuinte para o evento
+Ciência da Operação (210210).
+
+## O que acontece em cada clique
+
+| Ação | O que vai para a SEFAZ | O que muda no RGNotas |
+| --- | --- | --- |
+| Abrir a página | nada | nada |
+| **Buscar agora** | `distNSU` a partir do último NSU lido (até 5 lotes por clique) | guarda os resumos (`resNFe`) e as notas completas (`procNFe`) que vierem; um cancelamento (evento 110111) marca a nota como cancelada |
+| **Buscar sozinho** (desligado por padrão) | o mesmo `distNSU`, de hora em hora (`17 * * * *`, America/Sao_Paulo), só para quem ligou | o mesmo da busca manual |
+| **Baixar XML completo** | evento 210210 (cOrgao 91), uma vez por nota, e depois `consChNFe` | guarda o `procNFe` |
+| **Importar para produtos** | nada | a prévia usa a importação de XML de compra que já existe; só o clique em "Salvar" grava produtos, e "Somar ao estoque" vale uma vez por nota |
+
+A Ciência da Operação só registra que a empresa viu a nota: não confirma nem recusa a compra. A
+busca automática nunca registra Ciência, nunca baixa o XML completo e nunca mexe nos produtos.
+
+## Espera da SEFAZ
+
+`cStat 137` (nenhum documento) e `656` (consumo indevido) pedem uma hora sem nova consulta. O
+RGNotas guarda `next_allowed_at` por empresa e ambiente e não consulta antes disso, nem no clique;
+o mesmo vale quando a leitura chega ao `maxNSU`. O NSU guardado nunca volta para trás.
+
+## Ambientes
+
+- `test`: homologação (`hom1.nfe.fazenda.gov.br`). Com `NFE_TEST_PROVIDER=fake`, nada sai da máquina:
+  a busca responde "nenhum documento" e a Ciência responde registrada.
+- `live`: produção (`www1.nfe.fazenda.gov.br` e `www.nfe.fazenda.gov.br` para o evento), com as mesmas
+  duas chaves da emissão: `NFE_PRODUCTION_ENABLED` e a conta liberada em Admin → Usuários.
+
+Os endereços seguem a tabela de Web Services do Portal da NF-e e ainda não foram usados em produção
+com um certificado real.
+
+## Dados
+
+Migração `AddPurchaseNotes`: tabelas `purchase_notes` (uma linha por chave de acesso, empresa e
+ambiente) e `purchase_note_sync_states` (NSU, espera e busca automática por empresa e ambiente),
+as duas com RLS por conta. Os logs nunca levam o CNPJ nem a chave de acesso.
+
+## Erros da API
+
+`PURCHASE_NOTES_COMPANY_NOT_SUPPORTED` (empresa sem CNPJ ou UF), `PURCHASE_NOTE_NOT_FOUND`,
+`PURCHASE_NOTE_NOT_AUTHORIZED` (nota cancelada ou denegada), `PURCHASE_NOTE_AWARENESS_REJECTED`,
+`PURCHASE_NOTE_XML_MISSING`, `PURCHASE_NOTE_STOCK_ALREADY_ADDED` e
+`PURCHASE_NOTES_SEFAZ_UNAVAILABLE`, além dos erros de certificado e de produção da NF-e.

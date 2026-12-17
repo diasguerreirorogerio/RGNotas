@@ -2385,6 +2385,13 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "purchase_note_not_found": "Nota de compra não encontrada.",
+    "purchase_notes_sefaz_unavailable": "A SEFAZ não respondeu agora. Tente de novo em alguns minutos.",
+    "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
+    "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
+    "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
+    "purchase_note_xml_missing": "O XML completo desta nota ainda não foi baixado.",
+    "purchase_note_stock_already_added": "Os itens desta nota já entraram no estoque uma vez.",
     "receipt_not_available": "Este pagamento não tem recibo para reenviar. Só planos pagos por Pix têm recibo nosso; no cartão, quem manda o recibo é a Stripe.",
     "receipt_no_recipient": "A conta não tem e-mail de cobrança nem dono com e-mail para receber o recibo.",
     "payment_not_refundable": "Só um pagamento pago, e ainda não devolvido, pode ser devolvido.",
@@ -4296,7 +4303,65 @@
       "confirm": "Excluir produto",
       "failed": "Não foi possível excluir o produto."
     },
+    "purchases": {
+      "open": "Notas de compra",
+      "title": "Notas de compra",
+      "subtitle": "As NF-e que os fornecedores emitiram para o CNPJ da empresa, lidas na SEFAZ. Nada entra nos produtos ou no estoque sem você conferir e confirmar.",
+      "back": "Voltar aos produtos",
+      "loadFailed": "Não foi possível carregar as notas de compra.",
+      "awarenessHint": "Para baixar o XML completo, o RGNotas registra na SEFAZ a Ciência da Operação: um aviso de que a empresa viu a nota. Ele não aceita nem recusa a compra.",
+      "sync": {
+        "button": "Buscar agora",
+        "done": "{count, plural, =0 {Nenhuma nota nova na SEFAZ.} one {Uma nota nova chegou da SEFAZ.} other {# notas novas chegaram da SEFAZ.}}",
+        "waiting": "A SEFAZ pede uma pausa de uma hora entre as buscas. Dá para buscar de novo a partir de {time}.",
+        "unavailable": "A SEFAZ não respondeu agora. Tente de novo em alguns minutos.",
+        "failed": "Não foi possível buscar as notas na SEFAZ.",
+        "last": "Última busca: {time}.",
+        "nextAllowed": "Próxima busca liberada a partir de {time}."
+      },
+      "auto": {
+        "label": "Buscar novas notas sozinho, de hora em hora",
+        "hint": "Só lê a SEFAZ. Não registra Ciência, não baixa o XML completo e não mexe nos produtos.",
+        "failed": "Não foi possível mudar a busca automática."
+      },
+      "columns": {
+        "issuer": "Fornecedor",
+        "issuedAt": "Emissão",
+        "total": "Valor",
+        "status": "Situação",
+        "actions": "Ações"
+      },
+      "status": {
+        "summary": "Resumo",
+        "fullXml": "XML completo",
+        "imported": "Importada",
+        "cancelled": "Cancelada",
+        "denied": "Denegada"
+      },
+      "xml": {
+        "request": "Baixar XML completo",
+        "requestFor": "Baixar o XML completo da nota de {issuer}",
+        "ready": "O XML completo da nota de {issuer} chegou. Agora dá para importar os itens.",
+        "pending": "A Ciência foi registrada, mas a SEFAZ ainda não liberou o XML completo. Tente de novo mais tarde.",
+        "download": "Baixar XML",
+        "downloadFor": "Baixar o XML da nota de {issuer}",
+        "failed": "Não foi possível obter o XML da nota."
+      },
+      "import": {
+        "open": "Importar para produtos",
+        "openFor": "Importar para produtos os itens da nota de {issuer}",
+        "source": "Nota de {issuer}, {total}"
+      },
+      "empty": {
+        "title": "Nenhuma nota de compra ainda",
+        "description": "Use Buscar agora para ler na SEFAZ as NF-e emitidas para o CNPJ desta empresa."
+      },
+      "previous": "Anterior",
+      "next": "Próxima",
+      "page": "Página {page} de {pages}"
+    },
     "importXml": {
+      "checkSource": "Conferir os itens da nota",
       "open": "Importar XML de compra",
       "title": "Cadastrar produtos pelo XML de compra",
       "intro": "Envie os XML das NF-e que você recebeu dos fornecedores (um ou vários). Cada item vira um produto do catálogo. Primeiro conferimos sem salvar nada; depois você confirma.",
