@@ -10,6 +10,7 @@ This directory contains the Dockerfiles for the API, worker, and web application
 | `.env.example` | Production configuration template. Sets `DEPLOYMENT_MODE=self_hosted` (billing off). |
 | `.env.local.example` | Local configuration template. |
 | `Caddyfile` | Optional HTTPS proxy for a VPS without its own hosting proxy (`--profile proxy` of `docker-compose.yml`). |
+| `scripts/backup.sh`, `systemd/rgnotas-backup.*` | Daily encrypted backup of the database, the `.env` and the invoice files, with a copy outside the server. See [BACKUP.md](BACKUP.md). |
 | `Dockerfile.api`, `Dockerfile.web`, `Dockerfile.rtc` | Images for the API and worker (same image), the dashboard, and the tax calculator. |
 
 From the repository root, run `node scripts/setup-env.mjs` to generate the env files. Follow [the self-hosting guide](../SELF_HOSTING.md) to start either environment.
