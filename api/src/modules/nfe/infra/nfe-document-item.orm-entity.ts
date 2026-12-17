@@ -61,6 +61,10 @@ export class NfeDocumentItemOrmEntity {
   @Column({ type: 'varchar', length: 3 })
   csosn!: string;
 
+  /** CST of the ICMS: only on a note of the regime normal (CRT 3); null in the Simples. */
+  @Column({ name: 'icms_cst', type: 'varchar', length: 2, nullable: true })
+  icmsCst!: string | null;
+
   @Column({ name: 'pis_cst', type: 'varchar', length: 2 })
   pisCst!: string;
 

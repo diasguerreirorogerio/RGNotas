@@ -121,7 +121,8 @@ export type NfeDraftSettings = Pick<
   | 'defaultCsosn'
   | 'defaultPisCst'
   | 'defaultCofinsCst'
->;
+> &
+  Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst'>>;
 
 export function buildDraftBody(
   input: Pick<

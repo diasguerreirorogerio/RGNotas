@@ -23,6 +23,7 @@ import {
 import type { Company } from '../domain/company';
 import {
   crtForRegime,
+  NFE_NORMAL_PIS_COFINS_CST,
   NFE_SETTINGS_DEFAULTS,
   type NfeSettings,
   type NfeSettingsInput,
@@ -57,6 +58,12 @@ export interface NfeSettingsView {
   cAtivSN: string;
   pIBSSN: number | null;
   pCBSSN: number | null;
+  /** CRT 3 (regime normal): CST of the ICMS used when the item does not send one. */
+  defaultIcmsCst: string;
+  /** CRT 3: ICMS, PIS and COFINS rates (percent) used when the item does not send one; null while not informed. */
+  pICMS: number | null;
+  pPIS: number | null;
+  pCOFINS: number | null;
   enabledAt: Date | null;
   /** What the company still lacks to issue an NF-e. */
   missing: NfeMissingField[];
@@ -316,13 +323,18 @@ export class CompanyNfeSettingsService {
       NFE_SETTINGS_DEFAULTS.ibsCbsSimples;
     const pIBSSN = rate(input.pIBSSN, previous?.pIBSSN);
     const pCBSSN = rate(input.pCBSSN, previous?.pCBSSN);
+    const regime = await this.companies.currentRegime(companyId, tenantId);
+    const crt =
+      input.crt ??
+      crtForRegime(
+        regime.taxRegime ? regimeKindFromLegacy(regime.taxRegime) : null,
+      );
+    // Regime normal (CRT 3) taxes PIS/COFINS by rate (CST 01); the Simples default (49) stays for CRT 1/4.
+    const pisCofinsDefault =
+      crt === 3
+        ? NFE_NORMAL_PIS_COFINS_CST
+        : NFE_SETTINGS_DEFAULTS.defaultPisCst;
     if (ibsCbsSimples) {
-      const regime = await this.companies.currentRegime(companyId, tenantId);
-      const crt =
-        input.crt ??
-        crtForRegime(
-          regime.taxRegime ? regimeKindFromLegacy(regime.taxRegime) : null,
-        );
       if (crt !== 1 || pIBSSN === null || pCBSSN === null)
         throw new UnprocessableEntityException({
           code: 'NFE_IBS_CBS_SIMPLES_INCOMPLETE',
@@ -347,9 +359,8 @@ export class CompanyNfeSettingsService {
       defaultNatOp: input.defaultNatOp ?? NFE_SETTINGS_DEFAULTS.defaultNatOp,
       defaultCsosn: input.defaultCsosn ?? NFE_SETTINGS_DEFAULTS.defaultCsosn,
       defaultOrigin: input.defaultOrigin ?? NFE_SETTINGS_DEFAULTS.defaultOrigin,
-      defaultPisCst: input.defaultPisCst ?? NFE_SETTINGS_DEFAULTS.defaultPisCst,
-      defaultCofinsCst:
-        input.defaultCofinsCst ?? NFE_SETTINGS_DEFAULTS.defaultCofinsCst,
+      defaultPisCst: input.defaultPisCst ?? pisCofinsDefault,
+      defaultCofinsCst: input.defaultCofinsCst ?? pisCofinsDefault,
       // Like the deprecated flag above: a field that is not sent keeps the stored value; null clears it.
       pCredSN: rate(input.pCredSN, previous?.pCredSN),
       ibsCbsSimples,
@@ -357,6 +368,13 @@ export class CompanyNfeSettingsService {
         input.cAtivSN ?? previous?.cAtivSN ?? NFE_SETTINGS_DEFAULTS.cAtivSN,
       pIBSSN,
       pCBSSN,
+      defaultIcmsCst:
+        input.defaultIcmsCst ??
+        previous?.defaultIcmsCst ??
+        NFE_SETTINGS_DEFAULTS.defaultIcmsCst,
+      pICMS: rate(input.pICMS, previous?.pICMS),
+      pPIS: rate(input.pPIS, previous?.pPIS),
+      pCOFINS: rate(input.pCOFINS, previous?.pCOFINS),
     });
     // The IE just saved against the SEFAZ cadastro: a warning when it will be refused, never a block.
     const checked = await this.assess(company, tenantId, environment, ie);
@@ -485,6 +503,11 @@ function view(
     cAtivSN: stored?.cAtivSN ?? NFE_SETTINGS_DEFAULTS.cAtivSN,
     pIBSSN: stored?.pIBSSN != null ? Number(stored.pIBSSN) : null,
     pCBSSN: stored?.pCBSSN != null ? Number(stored.pCBSSN) : null,
+    defaultIcmsCst:
+      stored?.defaultIcmsCst ?? NFE_SETTINGS_DEFAULTS.defaultIcmsCst,
+    pICMS: stored?.pICMS != null ? Number(stored.pICMS) : null,
+    pPIS: stored?.pPIS != null ? Number(stored.pPIS) : null,
+    pCOFINS: stored?.pCOFINS != null ? Number(stored.pCOFINS) : null,
     enabledAt: stored?.enabledAt ?? null,
     missing,
     registrationWarning,

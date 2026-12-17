@@ -7,6 +7,8 @@ const SUPPORTED = ['102', '101', '400', '500'];
 export const csosnValidator: PreSendValidator<NfeDraft> = {
   name: 'csosn',
   validate(draft) {
+    // The regime normal (CRT 3) has no CSOSN: its ICMS CST is checked by the fiscal engine.
+    if (draft.issuer.crt === 3) return [];
     return draft.items.flatMap((item, index) =>
       SUPPORTED.includes(item.tax.csosn)
         ? []

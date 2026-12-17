@@ -56,6 +56,10 @@ function build(
     cAtivSN: '01',
     pIBSSN: null,
     pCBSSN: null,
+    defaultIcmsCst: '00',
+    pICMS: null,
+    pPIS: null,
+    pCOFINS: null,
     enabledAt: null,
   };
   const repo = {
@@ -99,6 +103,10 @@ const settingsRow = (companyId: string): NfeSettings => ({
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  defaultIcmsCst: '00',
+  pICMS: null,
+  pPIS: null,
+  pCOFINS: null,
   enabledAt: null,
 });
 
@@ -611,6 +619,92 @@ describe('CompanyNfeSettingsService', () => {
       await service.get('c', tenantId, 'test', { check: true });
       await service.get('c', tenantId, 'live', { check: true });
       expect(cadastro.lookup).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('regime normal (CRT 3, Lucro Presumido or Real)', () => {
+    const ie = { stateRegistration: '110042490114' };
+
+    it('defaults the PIS/COFINS CST to 01 and saves the CST of the ICMS and the rates', async () => {
+      const { service, repo } = build(company('SP'), 'Lucro Presumido');
+      await service.update('c', tenantId, 'test', {
+        ...ie,
+        defaultIcmsCst: '20',
+        pICMS: 18,
+        pPIS: 0.65,
+        pCOFINS: 3,
+      });
+      expect(repo.upsert).toHaveBeenLastCalledWith(
+        'c',
+        tenantId,
+        expect.objectContaining({
+          crt: null,
+          defaultPisCst: '01',
+          defaultCofinsCst: '01',
+          defaultIcmsCst: '20',
+          pICMS: '18.0000',
+          pPIS: '0.6500',
+          pCOFINS: '3.0000',
+        }),
+      );
+    });
+
+    it('keeps the Simples defaults (CST 49, ICMS 00, no rates) for CRT 1', async () => {
+      const { service, repo } = build(company('SP'));
+      await service.update('c', tenantId, 'test', ie);
+      expect(repo.upsert).toHaveBeenLastCalledWith(
+        'c',
+        tenantId,
+        expect.objectContaining({
+          defaultPisCst: '49',
+          defaultCofinsCst: '49',
+          defaultIcmsCst: '00',
+          pICMS: null,
+          pPIS: null,
+          pCOFINS: null,
+        }),
+      );
+    });
+
+    it('keeps the stored ICMS CST and rates when they are not sent, and null clears a rate', async () => {
+      const stored = {
+        ...settingsRow('c'),
+        crt: 3 as const,
+        defaultIcmsCst: '40' as const,
+        pICMS: '12.0000',
+        pPIS: '1.6500',
+        pCOFINS: '7.6000',
+      };
+      const { service, repo } = build(company('SP'), 'Lucro Real', stored);
+      await service.update('c', tenantId, 'test', { ...ie, pICMS: null });
+      expect(repo.upsert).toHaveBeenLastCalledWith(
+        'c',
+        tenantId,
+        expect.objectContaining({
+          defaultIcmsCst: '40',
+          pICMS: null,
+          pPIS: '1.6500',
+          pCOFINS: '7.6000',
+        }),
+      );
+    });
+
+    it('shows the regime normal fields in the view', async () => {
+      const stored = {
+        ...settingsRow('c'),
+        crt: 3 as const,
+        pICMS: '18.0000',
+        pPIS: '0.6500',
+        pCOFINS: '3.0000',
+      };
+      const { service } = build(company('SP'), 'Lucro Presumido', stored);
+      expect(await service.get('c', tenantId, 'test')).toMatchObject({
+        crt: 3,
+        defaultIcmsCst: '00',
+        pICMS: 18,
+        pPIS: 0.65,
+        pCOFINS: 3,
+      });
     });
   });
 });

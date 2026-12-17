@@ -2,7 +2,10 @@ import type { PreSendValidator } from '@/modules/fiscal-core/application/emissio
 import type { ValidationIssue } from '@/modules/fiscal-core/domain/ports/tax-validator.port';
 import type { NfeDraft } from '../nfe-draft';
 
-/** Phase 1 issues only normal NF-e (finNFe 1) for Simples Nacional (CRT 1) and MEI (CRT 4). */
+/**
+ * Phase 1 issues only normal NF-e (finNFe 1) for Simples Nacional (CRT 1), MEI (CRT 4) and the regime
+ * normal (CRT 3, Lucro Presumido or Real).
+ */
 export const phase1ScopeValidator: PreSendValidator<NfeDraft> = {
   name: 'phase1-scope',
   validate(draft) {
@@ -13,11 +16,16 @@ export const phase1ScopeValidator: PreSendValidator<NfeDraft> = {
         code: 'OUT_OF_PHASE1_SCOPE',
         message: 'Only the normal NF-e (finNfe 1) is supported',
       });
-    if (draft.issuer.crt !== 1 && draft.issuer.crt !== 4)
+    if (
+      draft.issuer.crt !== 1 &&
+      draft.issuer.crt !== 3 &&
+      draft.issuer.crt !== 4
+    )
       issues.push({
         field: 'company.crt',
         code: 'OUT_OF_PHASE1_SCOPE',
-        message: 'Only Simples Nacional (CRT 1) and MEI (CRT 4) are supported',
+        message:
+          'Only Simples Nacional (CRT 1), regime normal (CRT 3) and MEI (CRT 4) are supported',
       });
     return issues;
   },

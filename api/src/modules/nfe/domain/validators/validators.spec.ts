@@ -198,8 +198,14 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
       ]);
     });
 
-    it('refuses a CRT that is not Simples or MEI', async () => {
-      expect(await run({}, { crt: 3 })).toEqual([
+    it('accepts the regime normal (CRT 3) and skips the CSOSN for it', async () => {
+      expect(
+        await run({ items: [item({ tax: { csosn: '900' } })] }, { crt: 3 }),
+      ).toEqual([]);
+    });
+
+    it('refuses a CRT that is not Simples, MEI or regime normal', async () => {
+      expect(await run({}, { crt: 2 })).toEqual([
         expect.objectContaining({
           field: 'company.crt',
           code: 'OUT_OF_PHASE1_SCOPE',

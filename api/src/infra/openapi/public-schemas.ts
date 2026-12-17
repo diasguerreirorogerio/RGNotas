@@ -927,44 +927,53 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   ProductCalculation: obj(
     {
       items: array(
-        obj({
-          nItem: int({ minimum: 1 }),
-          vProd: str({ description: 'Item amount, 2 decimal places.' }),
-          vTotTrib: nullable(
-            str({
-              description:
-                'Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT total; null when unknown.',
-            }),
-          ),
-          icmsSn: obj(
-            {
-              csosn: str({ example: '102' }),
-              pCredSN: str({ description: 'Credit rate, CSOSN 101 only.' }),
-              vCredICMSSN: str({
-                description: 'Credit amount, CSOSN 101 only.',
+        obj(
+          {
+            nItem: int({ minimum: 1 }),
+            vProd: str({ description: 'Item amount, 2 decimal places.' }),
+            vTotTrib: nullable(
+              str({
+                description:
+                  'Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT total; null when unknown.',
               }),
+            ),
+            icmsSn: obj(
+              {
+                csosn: str({ example: '102' }),
+                pCredSN: str({ description: 'Credit rate, CSOSN 101 only.' }),
+                vCredICMSSN: str({
+                  description: 'Credit amount, CSOSN 101 only.',
+                }),
+              },
+              ['pCredSN', 'vCredICMSSN'],
+            ),
+            approximateTaxes: nullable(
+              obj({
+                federal: str(),
+                state: str(),
+                municipal: str(),
+                total: str(),
+                percent: str(),
+                source: str({ enum: ['IBPT'] }),
+                version: str(),
+              }),
+            ),
+            normal: {
+              type: 'object',
+              additionalProperties: true,
+              description:
+                'Regime normal (CRT 3, NF-e only): `icms` {cst, vBC?, pRedBC?, pICMS?, vICMS?}, `pis` and `cofins` {cst, group Aliq|NT|Outr, vBC?, rate?, value?}. Absent for the Simples Nacional and the MEI.',
             },
-            ['pCredSN', 'vCredICMSSN'],
-          ),
-          approximateTaxes: nullable(
-            obj({
-              federal: str(),
-              state: str(),
-              municipal: str(),
-              total: str(),
-              percent: str(),
-              source: str({ enum: ['IBPT'] }),
-              version: str(),
+            ibsCbs: nullable({
+              type: 'object',
+              additionalProperties: true,
+              description:
+                'The IBS/CBS group of the item; null while the NF-e does not require it.',
             }),
-          ),
-          ibsCbs: nullable({
-            type: 'object',
-            additionalProperties: true,
-            description:
-              'The IBS/CBS group of the item; null while the NF-e does not require it.',
-          }),
-          warnings: array(ref('CalculationWarning')),
-        }),
+            warnings: array(ref('CalculationWarning')),
+          },
+          ['normal'],
+        ),
       ),
       totals: obj({
         vProd: str(),
