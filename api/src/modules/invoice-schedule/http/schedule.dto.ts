@@ -6,9 +6,18 @@ import {
   IsOptional,
   IsUUID,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { CursorQuery } from '@/shared/http/pagination';
+import { PixChargeOptionsDto } from '@/modules/invoice/http/invoice.dto';
 import type { InvoiceSchedule } from '../domain/invoice-schedule';
+
+export class SchedulePixChargeResponseDto {
+  @ApiProperty({ example: 3 }) due_days!: number;
+  @ApiProperty() send_email!: boolean;
+  @ApiProperty() remind!: boolean;
+}
 
 export class ScheduleResponseDto {
   @ApiProperty() id!: string;
@@ -36,6 +45,13 @@ export class ScheduleResponseDto {
   @ApiProperty({ nullable: true }) last_run_on!: string | null;
   @ApiProperty({ description: 'The invoice body each run issues.' })
   invoice!: Record<string, unknown>;
+  @ApiProperty({
+    nullable: true,
+    type: SchedulePixChargeResponseDto,
+    description:
+      'Pix charge of each issued note (made once the note is authorized); null when off.',
+  })
+  pix_charge!: SchedulePixChargeResponseDto | null;
   @ApiProperty() created_at!: string;
 }
 
@@ -57,6 +73,13 @@ export function toScheduleResponse(
     attempts: p.attempts,
     last_run_on: p.lastRunOn,
     invoice: p.invoiceInput,
+    pix_charge: p.pixCharge
+      ? {
+          due_days: p.pixCharge.dueDays,
+          send_email: p.pixCharge.sendEmail,
+          remind: p.pixCharge.remind,
+        }
+      : null,
     created_at: p.createdAt.toISOString(),
   };
 }
@@ -78,6 +101,14 @@ export class ScheduleRunResponseDto {
   @ApiProperty({ nullable: true }) invoice_id!: string | null;
   @ApiProperty({ nullable: true }) error_code!: string | null;
   @ApiProperty({ nullable: true }) error_message!: string | null;
+  @ApiProperty({
+    enum: ['pending', 'created', 'skipped', 'failed'],
+    nullable: true,
+    description:
+      'The Pix charge of the issued note: pending until the note is authorized; null when the schedule has no charge.',
+  })
+  charge_status!: string | null;
+  @ApiProperty({ nullable: true }) charge_error!: string | null;
   @ApiProperty() created_at!: string;
 }
 
@@ -121,4 +152,15 @@ export class UpdateScheduleDto {
   @IsOptional()
   @IsDateString()
   anchorOn?: string;
+
+  @ApiPropertyOptional({
+    type: PixChargeOptionsDto,
+    nullable: true,
+    description:
+      'Turn on or change the Pix charge of each note (merged over the stored options); null turns it off. Notes already issued keep their charge.',
+  })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @ValidateNested()
+  @Type(() => PixChargeOptionsDto)
+  pixCharge?: PixChargeOptionsDto | null;
 }

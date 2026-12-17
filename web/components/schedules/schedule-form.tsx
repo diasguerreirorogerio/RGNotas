@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
+import { SchedulePixChargeFields, pixChargeOf, pixChargeStateOf, type PixChargeState } from "@/components/schedules/schedule-pix-charge-fields";
 
 export interface ScheduleCompanyOption { id: string; name: string }
 interface Props {
@@ -55,6 +56,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
   const [taxId, setTaxId] = useState(maskTaxId(String(customer.taxId ?? "")));
   const [email, setEmail] = useState(String(customer.email ?? ""));
   const [sendEmail, setSendEmail] = useState(Boolean(sub(sub(stored, "options"), "email").send));
+  const [pix, setPix] = useState<PixChargeState>(pixChargeStateOf(schedule?.pixCharge));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -67,6 +69,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
     if (!firstDate) found.firstDate = required;
     if (!isNfe && !(toNumber(amount) > 0)) found.amount = required;
     if (!isNfe && (name.trim() || email.trim()) && !digits(taxId)) found.taxId = required;
+    if (pixChargeOf(pix) === undefined) found.pixDueDays = t("pix.dueDaysInvalid");
     setErrors(found);
     return Object.keys(found).length === 0;
   };
@@ -91,6 +94,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
       type: recurring ? "RECURRING" : "SCHEDULE",
       ...(recurring ? { recurrence: { frequency, ...(endsOn ? { endsOn } : {}) } } : {}),
       ...(sendEmail ? { email: { send: true } } : {}),
+      ...(pixChargeOf(pix) ? { pixCharge: pixChargeOf(pix)! } : {}),
     },
   });
 
@@ -112,6 +116,8 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
     if (recurring && frequency !== schedule?.frequency) patch.frequency = frequency;
     if (recurring && endsOn !== (schedule?.endsOn ?? "")) patch.endsOn = endsOn || null;
     if (firstDate && firstDate !== schedule?.anchorOn) patch.anchorOn = firstDate;
+    const charge = pixChargeOf(pix);
+    if (charge !== undefined && JSON.stringify(charge) !== JSON.stringify(schedule?.pixCharge ?? null)) patch.pixCharge = charge;
     return patch;
   };
 
@@ -216,6 +222,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
           {t("form.sendEmail")}
         </label>
         </>)}
+        <SchedulePixChargeFields value={pix} onChange={setPix} error={errors.pixDueDays} />
         {apiError && <p role="alert" className="text-[13px] text-danger">{apiError}</p>}
         <div className="flex justify-end gap-3">
           <Button type="submit" variant="accent" loading={saving}>{editing ? t("form.save") : t("form.create")}</Button>

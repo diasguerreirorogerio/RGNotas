@@ -24,9 +24,11 @@ import {
   InvoiceSchedule,
   ScheduleValidationError,
   type ScheduleKind,
+  type SchedulePixCharge,
   type ScheduleStatus,
   type UpdateScheduleInput,
 } from '../domain/invoice-schedule';
+import { DEFAULT_DUE_DAYS } from '@/modules/receivables/application/pix-charge.service';
 import {
   InvoiceScheduleRepository,
   type SchedulePage,
@@ -53,6 +55,19 @@ export type ScheduleInvoicePort = Pick<
 interface ScheduleOptions {
   type?: string;
   recurrence?: { frequency?: Frequency; endsOn?: string };
+  pixCharge?: { dueDays?: number; sendEmail?: boolean; remind?: boolean };
+}
+
+/** The schedule's Pix charge from the request options, with the same defaults as "Cobrar com Pix". */
+export function pixChargeOf(
+  options: ScheduleOptions['pixCharge'] | null | undefined,
+): SchedulePixCharge | null {
+  if (!options) return null;
+  return {
+    dueDays: options.dueDays ?? DEFAULT_DUE_DAYS,
+    sendEmail: options.sendEmail ?? true,
+    remind: options.remind ?? false,
+  };
 }
 
 export interface UpdateSchedulePatch {
@@ -61,6 +76,8 @@ export interface UpdateSchedulePatch {
   endsOn?: string | null;
   frequency?: Frequency;
   anchorOn?: string;
+  /** null turns the charge off. */
+  pixCharge?: ScheduleOptions['pixCharge'] | null;
 }
 
 const KIND_BY_TYPE: Record<string, ScheduleKind> = {
@@ -146,6 +163,7 @@ export class ScheduleService {
         firstOn: dto.competenceDate.slice(0, 10),
         endsOn: options.recurrence?.endsOn ?? null,
         invoiceInput: { ...withoutCompanyTaxId(body), companyId },
+        pixCharge: pixChargeOf(options.pixCharge),
         createdBy: authContext.authUserId ?? null,
         idempotencyKey: idempotencyKey ?? null,
         requestHash: idempotencyKey ? requestHash : null,
@@ -228,6 +246,7 @@ export class ScheduleService {
         firstOn: competenceDate.slice(0, 10),
         endsOn: options.recurrence?.endsOn ?? null,
         invoiceInput: body,
+        pixCharge: pixChargeOf(options.pixCharge),
         createdBy: authContext.authUserId ?? null,
         idempotencyKey: idempotencyKey ?? null,
         requestHash: idempotencyKey ? requestHash : null,
@@ -349,6 +368,17 @@ export class ScheduleService {
         endsOn: patch.endsOn,
         frequency: patch.frequency,
         anchorOn: patch.anchorOn,
+        ...(patch.pixCharge !== undefined
+          ? {
+              pixCharge:
+                patch.pixCharge === null
+                  ? null
+                  : {
+                      ...(schedule.props.pixCharge ?? pixChargeOf({})!),
+                      ...stripUndefined(patch.pixCharge),
+                    },
+            }
+          : {}),
       };
       if (patch.invoice) {
         const merged = { ...schedule.props.invoiceInput, ...patch.invoice };
@@ -506,4 +536,10 @@ function hashRequest(dto: unknown): string {
   return createHash('sha256')
     .update(JSON.stringify(canonical(dto)))
     .digest('hex');
+}
+
+function stripUndefined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined),
+  ) as Partial<T>;
 }

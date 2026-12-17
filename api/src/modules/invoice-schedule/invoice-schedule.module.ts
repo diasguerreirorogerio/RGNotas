@@ -8,6 +8,7 @@ import { CompanyModule } from '@/modules/company/company.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
 import { EmailModule } from '@/modules/email/email.module';
 import { CreditsAlertsModule } from '@/modules/credits-alerts/credits-alerts.module';
+import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { InvoiceService } from '@/modules/invoice/application/invoice.service';
 import { InvoiceScheduleRepository } from './domain/invoice-schedule.repository';
 import { InvoiceScheduleOrmEntity } from './infra/invoice-schedule.orm-entity';
@@ -23,6 +24,8 @@ import { EmissionRouterService } from './application/emission-router.service';
 import { ScheduleController } from './http/schedule.controller';
 import { ScheduleRunner } from './application/schedule-runner.service';
 import { ScheduleCron } from './jobs/schedule.cron';
+import { ScheduleChargeCron } from './jobs/schedule-charge.cron';
+import { ScheduleChargeService } from './application/schedule-charge.service';
 import {
   SCHEDULE_HORIZON_DAYS,
   SCHEDULE_INVOICE_PORT,
@@ -37,6 +40,7 @@ import {
     forwardRef(() => NfeModule),
     EmailModule,
     CreditsAlertsModule,
+    ReceivablesModule,
     TypeOrmModule.forFeature([
       InvoiceScheduleOrmEntity,
       InvoiceScheduleRunOrmEntity,
@@ -67,6 +71,8 @@ import {
     EmissionRouterService,
     ScheduleRunner,
     ScheduleCron,
+    ScheduleChargeService,
+    ScheduleChargeCron,
   ],
   controllers: [ScheduleController],
   exports: [ScheduleService, EmissionRouterService, InvoiceScheduleRepository],

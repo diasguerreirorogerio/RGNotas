@@ -17,6 +17,16 @@ export type ScheduleStatus = 'active' | 'paused' | 'completed' | 'cancelled';
 export type PauseReason = 'customer' | 'failures';
 export type ScheduleEnvironment = 'test' | 'live';
 
+/**
+ * Pix charge made for each note the schedule issues, once the note is authorized: due in `dueDays`
+ * (1-30), optionally e-mailed to the note's customer and with reminders. Null: no charge.
+ */
+export interface SchedulePixCharge {
+  dueDays: number;
+  sendEmail: boolean;
+  remind: boolean;
+}
+
 /** Failures in a row on the same occurrence before the schedule pauses itself. */
 export const MAX_FAILED_ATTEMPTS = 3;
 
@@ -39,6 +49,31 @@ export class ScheduleStateError extends Error {
   }
 }
 
+export const PIX_CHARGE_MAX_DUE_DAYS = 30;
+
+export function validatePixCharge(
+  charge: SchedulePixCharge | null,
+  documentType: ScheduleDocumentType,
+): void {
+  if (!charge) return;
+  if (
+    !Number.isInteger(charge.dueDays) ||
+    charge.dueDays < 1 ||
+    charge.dueDays > PIX_CHARGE_MAX_DUE_DAYS
+  )
+    throw new ScheduleValidationError(
+      'pixCharge.dueDays',
+      'out_of_range',
+      `pixCharge.dueDays must be 1 to ${PIX_CHARGE_MAX_DUE_DAYS}`,
+    );
+  if (documentType !== 'nfse' && documentType !== 'nfe')
+    throw new ScheduleValidationError(
+      'pixCharge',
+      'not_allowed',
+      'This kind of note cannot be charged',
+    );
+}
+
 export interface InvoiceScheduleProps {
   id: string;
   tenantId: string;
@@ -51,6 +86,8 @@ export interface InvoiceScheduleProps {
   anchorOn: string;
   endsOn: string | null;
   invoiceInput: Record<string, unknown>;
+  /** Pix charge per issued note; null = none. */
+  pixCharge: SchedulePixCharge | null;
   status: ScheduleStatus;
   pauseReason: PauseReason | null;
   occurrenceIndex: number;
@@ -76,6 +113,7 @@ export interface CreateScheduleInput {
   firstOn: string;
   endsOn: string | null;
   invoiceInput: Record<string, unknown>;
+  pixCharge?: SchedulePixCharge | null;
   createdBy: string | null;
   idempotencyKey?: string | null;
   requestHash?: string | null;
@@ -83,6 +121,8 @@ export interface CreateScheduleInput {
 
 export interface UpdateScheduleInput {
   invoiceInput?: Record<string, unknown>;
+  /** null turns the charge off. */
+  pixCharge?: SchedulePixCharge | null;
   endsOn?: string | null;
   frequency?: Frequency;
   anchorOn?: string;
@@ -141,6 +181,7 @@ export class InvoiceSchedule {
         'ends_before_start',
         'recurrence.endsOn must be after the first date',
       );
+    validatePixCharge(input.pixCharge ?? null, input.documentType ?? 'nfse');
     return new InvoiceSchedule({
       id: randomUUID(),
       tenantId: input.tenantId,
@@ -152,6 +193,7 @@ export class InvoiceSchedule {
       anchorOn: input.firstOn,
       endsOn: input.endsOn,
       invoiceInput: input.invoiceInput,
+      pixCharge: input.pixCharge ?? null,
       status: 'active',
       pauseReason: null,
       occurrenceIndex: 0,
@@ -272,7 +314,10 @@ export class InvoiceSchedule {
         'ends_before_start',
         'recurrence.endsOn must be after the first date',
       );
+    if (patch.pixCharge !== undefined)
+      validatePixCharge(patch.pixCharge, this.state.documentType);
     if (patch.invoiceInput) this.state.invoiceInput = patch.invoiceInput;
+    if (patch.pixCharge !== undefined) this.state.pixCharge = patch.pixCharge;
     if (patch.endsOn !== undefined) this.state.endsOn = patch.endsOn;
     const reschedules =
       (patch.frequency && patch.frequency !== this.state.frequency) ||

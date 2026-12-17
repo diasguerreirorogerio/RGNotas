@@ -213,6 +213,9 @@ export class ScheduleRunner {
           invoiceId: final.invoiceId,
           errorCode: null,
           errorMessage: null,
+          // Charged by the ScheduleChargeSweeper once the note is authorized.
+          chargeStatus: schedule.props.pixCharge ? 'pending' : null,
+          chargeError: null,
         });
         result.issued += 1;
       } else if (final.state === 'failed') {

@@ -21,7 +21,8 @@ export type SystemPurpose =
   | 'tenant-suspension'
   | 'account-deletion'
   | 'pix-charge-webhook'
-  | 'nfe-live-release';
+  | 'nfe-live-release'
+  | 'invoice-schedule-charges';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

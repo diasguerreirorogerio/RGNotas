@@ -12123,6 +12123,13 @@ components:
       properties:
         email:
           $ref: '#/components/schemas/EmailOptions'
+        pixCharge:
+          allOf:
+            - $ref: '#/components/schemas/PixChargeOptions'
+          description: >-
+            Only with SCHEDULE or RECURRING: each note the schedule issues is charged by Pix in the
+            company's Pix account (Woovi or Efí) as soon as it is authorized, like POST
+            /invoices/{id}/pix-charge.
         recurrence:
           allOf:
             - $ref: '#/components/schemas/RecurrenceOptions'
@@ -14175,6 +14182,23 @@ components:
         - lastReminderAt
         - createdAt
       type: object
+    PixChargeOptions:
+      properties:
+        dueDays:
+          default: 3
+          description: Days until each charge is due; the Pix expires at the end of that day.
+          maximum: 30
+          minimum: 1
+          type: number
+        remind:
+          default: false
+          description: E-mail the customer a day before, on the due day and 3 days after.
+          type: boolean
+        sendEmail:
+          default: true
+          description: E-mail each charge to the note's customer.
+          type: boolean
+      type: object
     PixChargeResult:
       properties:
         charge:
@@ -15338,6 +15362,14 @@ components:
             - null
           nullable: true
           type: string
+        pix_charge:
+          anyOf:
+            - $ref: '#/components/schemas/SchedulePixChargeResponse'
+            - enum:
+                - null
+              nullable: true
+              type: object
+          description: Pix charge of each issued note (made once the note is authorized); null when off.
         status:
           enum:
             - active
@@ -15365,12 +15397,42 @@ components:
         - attempts
         - last_run_on
         - invoice
+        - pix_charge
         - created_at
+      type: object
+    SchedulePixChargeResponse:
+      properties:
+        due_days:
+          example: 3
+          type: number
+        remind:
+          type: boolean
+        send_email:
+          type: boolean
+      required:
+        - due_days
+        - send_email
+        - remind
       type: object
     ScheduleRun:
       properties:
         attempt:
           type: number
+        charge_error:
+          nullable: true
+          type: string
+        charge_status:
+          description: >-
+            The Pix charge of the issued note: pending until the note is authorized; null when the
+            schedule has no charge.
+          enum:
+            - pending
+            - created
+            - skipped
+            - failed
+            - null
+          nullable: true
+          type: string
         created_at:
           type: string
         error_code:
@@ -15406,6 +15468,8 @@ components:
         - invoice_id
         - error_code
         - error_message
+        - charge_status
+        - charge_error
         - created_at
       type: object
     SendAccountantPackage:
@@ -16099,6 +16163,16 @@ components:
             Invoice body fields to change; merged over the stored body and validated like an
             emission.
           type: object
+        pixCharge:
+          anyOf:
+            - $ref: '#/components/schemas/PixChargeOptions'
+            - enum:
+                - null
+              nullable: true
+              type: object
+          description: >-
+            Turn on or change the Pix charge of each note (merged over the stored options); null
+            turns it off. Notes already issued keep their charge.
       type: object
     UpdateServiceTaxProfile:
       properties:

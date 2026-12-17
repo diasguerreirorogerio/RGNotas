@@ -18,6 +18,7 @@ import { useTaxCalculation } from "@/components/nfe/tax-preview";
 import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { ISSUE_NOW, NfeScheduleOptions, type NfeWhen } from "@/components/nfe/nfe-schedule-options";
+import { pixChargeOf } from "@/components/schedules/schedule-pix-charge-fields";
 import { customerToRecipient, useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
 import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const t = useTranslations("Nfe.form");
   const tPay = useTranslations("Nfe.form.paymentMeans");
   const te = useTranslations("ApiErrors");
+  const ts = useTranslations("Schedules");
   const locale = useLocale();
   const router = useRouter();
   const apiError = useApiErrorText();
@@ -119,8 +121,10 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       if (scheduling) {
         if (!when.firstDate) { setErrors({ firstDate: t("schedule.dateRequired") }); setBanner(t("fixFields")); return; }
+        const pixCharge = pixChargeOf(when.pix);
+        if (pixCharge === undefined) { setErrors({ pixDueDays: ts("pix.dueDaysInvalid") }); setBanner(t("fixFields")); return; }
         // The NF-e is checked now, as a dry-run would: it never becomes a schedule while it is broken.
-        const created = await schedulesApi.createNfe(input, { firstDate: when.firstDate, ...(when.mode === "recurring" ? { frequency: when.frequency, ...(when.endsOn ? { endsOn: when.endsOn } : {}) } : {}) }, key.current.value);
+        const created = await schedulesApi.createNfe(input, { firstDate: when.firstDate, ...(when.mode === "recurring" ? { frequency: when.frequency, ...(when.endsOn ? { endsOn: when.endsOn } : {}) } : {}), ...(pixCharge ? { pixCharge } : {}) }, key.current.value);
         router.push(`/app/schedules/${created.id}`);
         return;
       }
@@ -229,7 +233,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         <label className="flex items-center gap-2 text-sm text-text-2"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} />{t("sendEmail")}</label>
       </Card>
 
-      {resubmitId === undefined && <NfeScheduleOptions value={when} onChange={setWhen} error={err("firstDate")} />}
+      {resubmitId === undefined && <NfeScheduleOptions value={when} onChange={setWhen} error={err("firstDate")} pixError={err("pixDueDays")} />}
     </form>
 
     <NfeSummary

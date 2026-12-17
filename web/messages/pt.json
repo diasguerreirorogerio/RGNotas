@@ -3798,6 +3798,15 @@
     }
   },
   "Schedules": {
+    "pix": {
+      "toggle": "Cobrar com Pix a cada nota",
+      "hint": "Quando cada nota for autorizada, o RG Notas gera a cobrança Pix na conta de recebimento da empresa (Configurações → Recebimento por Pix) e ela aparece em Contas a receber.",
+      "dueDays": "Vencimento (dias)",
+      "dueDaysHint": "De 1 a 30 dias depois da nota.",
+      "dueDaysInvalid": "Informe de 1 a 30 dias.",
+      "sendEmail": "Enviar a cobrança por e-mail ao cliente",
+      "remind": "Lembrar o cliente antes e depois do vencimento"
+    },
     "title": "Agendadas e recorrentes",
     "subtitle": "Notas que se emitem sozinhas. Rodam às 09h (Brasília) em dias úteis; uma data de fim de semana roda na segunda, e a nota leva a competência do dia em que roda.",
     "empty": {
@@ -3883,6 +3892,12 @@
       "notesHint": "Texto livre impresso em cada nota. Não muda nenhum imposto."
     },
     "runs": {
+      "charge": {
+        "pending": "Cobrança Pix: aguardando a autorização",
+        "created": "Cobrança Pix gerada",
+        "skipped": "Cobrança Pix não gerada",
+        "failed": "Cobrança Pix falhou"
+      },
       "title": "Histórico de execuções",
       "empty": "Nenhuma execução ainda. A primeira acontece no próximo dia útil às 09h.",
       "issued": "Emitida",
@@ -3897,6 +3912,11 @@
     "to": "Para: {name}",
     "noCustomer": "sem tomador",
     "detail": {
+      "pixCharge": "Cobrança Pix",
+      "pixChargeOn": "Vence {days} dias depois da nota",
+      "pixChargeEmail": "enviada por e-mail",
+      "pixChargeRemind": "com lembretes",
+      "pixChargeOff": "Não cobra",
       "recipient": "Destinatário",
       "items": "Itens",
       "noRecipient": "sem destinatário",

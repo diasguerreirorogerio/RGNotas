@@ -147,6 +147,8 @@ export class ScheduleController {
       outcome: run.outcome,
       invoice_id: run.invoiceId,
       error_code: run.errorCode,
+      charge_status: run.chargeStatus,
+      charge_error: run.chargeError,
       error_message: run.errorMessage,
       created_at: run.createdAt.toISOString(),
     }));
@@ -171,6 +173,7 @@ export class ScheduleController {
         invoice: dto.invoice,
         endsOn: dto.endsOn,
         frequency: dto.frequency,
+        pixCharge: dto.pixCharge,
         anchorOn: dto.anchorOn,
       },
     );
