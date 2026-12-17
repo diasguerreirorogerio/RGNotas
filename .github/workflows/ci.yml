@@ -217,6 +217,8 @@ jobs:
         run: node scripts/setup-env.mjs
       - name: Test the HTTPS check
         run: scripts/check-https.test.sh
+      - name: Test the backup script
+        run: deploy/scripts/backup.test.sh
       - name: Validate local Compose
         run: >-
           docker compose --env-file deploy/.env.local
