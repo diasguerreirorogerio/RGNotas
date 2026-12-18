@@ -2558,6 +2558,7 @@
     "out_of_phase1_scope": "Esta nota ainda não é aceita: por enquanto só NF-e normal, complementar ou de devolução de empresas do Simples Nacional ou MEI.",
     "nfe_reference_required": "A nota complementar ou de devolução precisa da chave de acesso da nota original.",
     "nfe_reference_invalid": "Essa chave de acesso não é válida ou já está na lista (44 caracteres, com o dígito verificador certo).",
+    "nfe_reference_nfce_on_sale": "Uma NF-e de venda não pode citar uma NFC-e (NT 2026.002, rejeição 679 da SEFAZ). Só a NF-e complementar ou de devolução pode citar a chave de uma NFC-e.",
     "nfe_entry_only_return": "Nota de entrada só é emitida como devolução.",
     "nfe_return_cfop_required": "Na devolução, use um CFOP de devolução (1202, 2202, 5202, 6202, 1411, 5411...).",
     "nfe_return_cfop_not_return": "CFOP de devolução só vale em nota de devolução.",
