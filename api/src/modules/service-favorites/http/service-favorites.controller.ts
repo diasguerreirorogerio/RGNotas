@@ -22,6 +22,7 @@ import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
+  ApiExcludeEndpoint,
   ApiOperation,
   ApiQuery,
   ApiTags,
@@ -50,6 +51,8 @@ import { ProductImportService } from '../application/product-import.service';
 import type { ProductImportResult } from '../application/product-import.service';
 import { MAX_MARKUP_PERCENT, MAX_PURCHASE_FILES } from '../domain/purchase-xml';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
+import { defaultInventoryDate } from '../domain/inventory';
+import type { Inventory } from '../domain/inventory';
 import type {
   FavoriteKind,
   NewServiceFavorite,
@@ -58,6 +61,7 @@ import type {
 } from '../domain/service-favorite';
 import {
   AdjustStockDto,
+  InventoryQueryDto,
   CreateServiceFavoriteDto,
   SetProductPricingDto,
   PRODUCT_DESCRIPTION_MAX,
@@ -377,6 +381,29 @@ export class ServiceFavoritesController {
       { costPrice: dto.costPrice, unitPrice: dto.unitPrice },
     );
     return data(product);
+  }
+
+  /** Panel only (not in the public contract): the stock position of a day, for the year-end inventory. */
+  @Get('inventory')
+  @ApiExcludeEndpoint()
+  @RequirePermission(['nfse.invoices.view', 'nfe.documents.view'])
+  @ApiOperation({
+    summary:
+      'The products on hand at the end of a day, valued at their unit cost',
+  })
+  async inventory(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Query() query: InventoryQueryDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<Inventory>> {
+    const tenantId = await this.scope(companyId, req);
+    return data(
+      await this.favorites.inventory(
+        companyId,
+        tenantId,
+        query.date ?? defaultInventoryDate(),
+      ),
+    );
   }
 
   @Get(':favoriteId/stock-movements')

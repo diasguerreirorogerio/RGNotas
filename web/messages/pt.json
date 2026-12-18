@@ -4465,6 +4465,35 @@
       "saveFailed": "Não foi possível salvar o custo e o preço.",
       "unknown": "—"
     },
+    "inventory": {
+      "open": "Inventário",
+      "back": "Voltar para Produtos",
+      "title": "Inventário de estoque",
+      "subtitle": "O que havia em estoque no fim de um dia, com o valor pelo custo de cada produto. É a lista que o contador pede em 31/12.",
+      "loadFailed": "Não foi possível montar o inventário.",
+      "company": "Empresa",
+      "date": "Posição no fim do dia",
+      "download": "Baixar planilha",
+      "print": "Imprimir ou salvar PDF",
+      "partial": "Esse dia ainda não terminou: a lista mostra o estoque de agora ({when}).",
+      "withoutCost": "{count, plural, =1 {1 produto está} other {# produtos estão}} sem custo e não entram no total. Corrija em Produtos, no botão Preços.",
+      "negative": "{count, plural, =1 {1 produto ficou} other {# produtos ficaram}} com saldo negativo (vendeu mais do que foi contado) e não entram no total. Vale fazer uma contagem.",
+      "empty": {
+        "title": "Nenhum produto em estoque nesse dia",
+        "body": "Só entram os produtos com estoque controlado que já tinham movimentação até o fim do dia escolhido."
+      },
+      "columns": {
+        "code": "Código",
+        "description": "Produto",
+        "quantity": "Quantidade",
+        "unitCost": "Custo unitário",
+        "total": "Total"
+      },
+      "noCost": "sem custo",
+      "sheetTitle": "Inventário de {company} em {date}",
+      "sheetNote": "Quantidades pelas movimentações do estoque até o fim do dia; valores pelo custo unitário salvo hoje.",
+      "total": "Valor total do estoque"
+    },
     "export": "Exportar planilha",
     "import": {
       "open": "Importar planilha",

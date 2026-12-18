@@ -349,6 +349,63 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     ).resolves.toBeNull();
   });
 
+  it('reads the stock as it was at the end of a day, from the movements', async () => {
+    const shirt = await repository.create(companyA, tenantA, product);
+    const cap = await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Boné',
+    });
+    await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Meia',
+    });
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 10,
+      min: null,
+      note: null,
+    });
+    await admin.query(
+      `UPDATE ${table('product_stock_movements')} SET created_at = '2025-12-20T12:00:00Z' WHERE product_id = $1`,
+      [shirt.id],
+    );
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 7,
+      min: null,
+      note: null,
+    });
+    await repository.adjustStock(cap.id, companyA, tenantA, {
+      quantity: 3,
+      min: null,
+      note: null,
+    });
+    const endOf2025 = new Date('2026-01-01T03:00:00Z');
+    const then = await repository.stockAt(companyA, tenantA, endOf2025);
+    expect(then.map((s) => [s.product.description, s.quantity])).toEqual([
+      ['Camiseta algodão', 10],
+    ]);
+    const now = await repository.stockAt(
+      companyA,
+      tenantA,
+      new Date(Date.now() + 60_000),
+    );
+    expect(now.map((s) => [s.product.description, s.quantity])).toEqual([
+      ['Boné', 3],
+      ['Camiseta algodão', 7],
+    ]);
+    // Another tenant reads nothing; a product no longer tracked leaves the list.
+    await expect(
+      repository.stockAt(companyA, tenantB, endOf2025),
+    ).resolves.toEqual([]);
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: null,
+      min: null,
+      note: null,
+    });
+    await expect(
+      repository.stockAt(companyA, tenantA, endOf2025),
+    ).resolves.toEqual([]);
+  });
+
   it('takes the items of an authorized note out once and gives them back when it is cancelled', async () => {
     const shirt = await repository.create(companyA, tenantA, {
       ...product,

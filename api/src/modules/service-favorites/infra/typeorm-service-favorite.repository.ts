@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Decimal } from '@/shared/types/money';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
+import type { StockAt } from '../domain/inventory';
 import type {
   FavoriteKind,
   NewServiceFavorite,
@@ -277,6 +278,34 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
         ),
       );
       return rows.length === 0 ? null : this.toDomain(rows[0]);
+    });
+  }
+
+  stockAt(
+    companyId: string,
+    tenantId: string,
+    until: Date,
+  ): Promise<StockAt[]> {
+    return runWithTenant(tenantId, async () => {
+      const rows = await this.dataSource.manager.query<
+        Array<Row & { balance_at: string }>
+      >(
+        `SELECT f.*, m.balance_after AS balance_at
+         FROM ${this.table()} f
+         JOIN LATERAL (
+           SELECT balance_after FROM ${this.movements()}
+           WHERE product_id = f.id AND tenant_id = f.tenant_id AND created_at < $3
+           ORDER BY created_at DESC, id DESC LIMIT 1
+         ) m ON true
+         WHERE f.company_id = $1 AND f.tenant_id = $2 AND f.kind = 'product'
+           AND f.stock_quantity IS NOT NULL
+         ORDER BY lower(f.description), f.id`,
+        [companyId, tenantId, until],
+      );
+      return rows.map((row) => ({
+        product: this.toDomain(row),
+        quantity: Number(row.balance_at),
+      }));
     });
   }
 

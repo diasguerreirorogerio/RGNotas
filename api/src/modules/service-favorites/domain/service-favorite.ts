@@ -1,3 +1,4 @@
+import type { StockAt } from './inventory';
 /** A favorite is a service (to fill the NFS-e) or a product (to fill the NF-e and NFC-e items). */
 export type FavoriteKind = 'service' | 'product';
 
@@ -143,6 +144,15 @@ export abstract class IServiceFavoriteRepository {
     tenantId: string,
     pricing: ProductPricing,
   ): Promise<ServiceFavorite | null>;
+  /**
+   * The products whose stock is tracked now and had a movement before `until`, each with its balance
+   * after the last movement before that moment.
+   */
+  abstract stockAt(
+    companyId: string,
+    tenantId: string,
+    until: Date,
+  ): Promise<StockAt[]>;
   /** The latest movements of a product, newest first; null when it does not exist. */
   abstract stockMovements(
     id: string,
