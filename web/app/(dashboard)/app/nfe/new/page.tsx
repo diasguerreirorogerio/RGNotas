@@ -58,16 +58,17 @@ function NewNfe() {
   }, [sourceId]);
 
   // The kind is a fact of the note being fixed; otherwise the person chooses.
-  const kind: NfeKind = doc ? doc.type : chosen;
+  // A devolução of a NFC-e is an NF-e de entrada.
+  const kind: NfeKind = doc ? (purpose === "return" ? "nfe" : doc.type) : chosen;
   const chooser = !sourceId;
   const only = companies && companies.length === 1 ? companies[0].id : "";
-  const nfeInitial: NfeFormState | null = loaded ? (doc && doc.type === "nfe" ? (purpose === "return" ? returnFromDocument(doc) : purpose === "complement" ? complementFromDocument(doc) : fromDocument(doc)) : emptyForm(only)) : null;
+  const nfeInitial: NfeFormState | null = loaded ? (doc && purpose === "return" ? returnFromDocument(doc) : doc && doc.type === "nfe" ? (purpose === "complement" ? complementFromDocument(doc) : fromDocument(doc)) : emptyForm(only)) : null;
   const title = kind === "nfce"
     ? (resubmitId ? tc("resubmitTitle") : copyId ? tc("copyTitle") : tc("title"))
     : resubmitId ? t("resubmitTitle") : purpose === "return" ? t("returnTitle") : purpose === "complement" ? t("complementTitle") : copyId ? t("copyTitle") : t("title");
   const subtitle = kind === "nfce"
     ? (resubmitId ? tc("resubmitSubtitle") : copyId ? tc("copySubtitle") : tc("subtitle"))
-    : resubmitId ? t("resubmitSubtitle") : purpose === "return" ? t("returnSubtitle") : purpose === "complement" ? t("complementSubtitle") : copyId ? t("copySubtitle") : t("subtitle");
+    : resubmitId ? t("resubmitSubtitle") : purpose === "return" ? t(doc?.type === "nfce" ? "returnCounterSubtitle" : "returnSubtitle") : purpose === "complement" ? t("complementSubtitle") : copyId ? t("copySubtitle") : t("subtitle");
 
   return (
     <div className="flex max-w-[900px] flex-col gap-6">

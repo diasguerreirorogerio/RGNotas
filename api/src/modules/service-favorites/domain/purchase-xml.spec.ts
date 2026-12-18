@@ -1,5 +1,5 @@
 import { purchaseXml } from '../testing/purchase-xml.fixture';
-import { readPurchaseXml, salePrice } from './purchase-xml';
+import { readPurchaseXml, salePrice, unitCost } from './purchase-xml';
 
 const COMPANY = '45.678.901/0001-23';
 
@@ -32,6 +32,7 @@ describe('purchase XML', () => {
           cest: '',
           unidade: 'UN',
           preco: '20',
+          custo: '20',
           origem: '0',
         },
       },
@@ -46,6 +47,7 @@ describe('purchase XML', () => {
           cest: '0300700',
           unidade: 'CX',
           preco: '7.3333',
+          custo: '7.3333',
           origem: '0',
           cfop: '5405',
           csosn: '500',
@@ -87,6 +89,40 @@ describe('purchase XML', () => {
     expect(readPurchaseXml('x.xml', Buffer.from(bomb), COMPANY, 0)).toEqual({
       file: expect.objectContaining({ error: 'unreadable' }),
       items: [],
+    });
+  });
+
+  describe('unit cost', () => {
+    it('is the item value less the discount plus freight, insurance, other costs, IPI and ST, per unit', () => {
+      const cost = unitCost(
+        {
+          qCom: '4.0000',
+          vUnCom: '10.00',
+          vProd: '40.00',
+          vDesc: '4.00',
+          vFrete: '2.00',
+          vSeg: '1.00',
+          vOutro: '1.00',
+        },
+        {
+          ICMS: {
+            ICMS10: { orig: '0', CST: '10', vICMSST: '3.00', vFCPST: '1.00' },
+          },
+          IPI: { IPITrib: { vIPI: '4.00' } },
+        },
+      );
+      // (40 - 4 + 2 + 1 + 1 + 4 + 3 + 1) / 4
+      expect(cost).toBe('12');
+    });
+
+    it('rounds to 4 decimals and falls back to the unit price without vProd', () => {
+      expect(unitCost({ qCom: '3', vProd: '10.00' })).toBe('3.3333');
+      expect(unitCost({ qCom: '2', vUnCom: '1.5' })).toBe('1.5');
+    });
+
+    it('is empty when the quantity cannot be read', () => {
+      expect(unitCost({ qCom: '0', vProd: '10.00' })).toBe('');
+      expect(unitCost({ vProd: '10.00' })).toBe('');
     });
   });
 });

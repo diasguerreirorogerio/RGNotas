@@ -4,9 +4,11 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Decimal } from '@/shared/types/money';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
+import type { StockAt } from '../domain/inventory';
 import type {
   FavoriteKind,
   NewServiceFavorite,
+  ProductPricing,
   ServiceFavorite,
   StockAdjustment,
   StockMovement,
@@ -36,6 +38,7 @@ interface Row {
   origin: number | null;
   stock_quantity: string | null;
   stock_min: string | null;
+  cost_price: string | null;
   created_at: Date;
 }
 
@@ -156,11 +159,12 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
     input: NewServiceFavorite,
   ): Promise<Array<Row & { inserted: boolean }>> {
     return manager.query<Array<Row & { inserted: boolean }>>(
-      `INSERT INTO ${this.table()} (tenant_id, company_id, kind, label, description, code, gtin, ncm, cest, cfop, unit, unit_price, csosn, origin)
-       VALUES ($1, $2, 'product', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      `INSERT INTO ${this.table()} AS f (tenant_id, company_id, kind, label, description, code, gtin, ncm, cest, cfop, unit, unit_price, csosn, origin, cost_price)
+       VALUES ($1, $2, 'product', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (company_id, (lower(description))) WHERE kind = 'product' DO UPDATE SET
          label = EXCLUDED.label, code = EXCLUDED.code, gtin = EXCLUDED.gtin, ncm = EXCLUDED.ncm, cest = EXCLUDED.cest,
-         cfop = EXCLUDED.cfop, unit = EXCLUDED.unit, unit_price = EXCLUDED.unit_price, csosn = EXCLUDED.csosn, origin = EXCLUDED.origin
+         cfop = EXCLUDED.cfop, unit = EXCLUDED.unit, unit_price = EXCLUDED.unit_price, csosn = EXCLUDED.csosn, origin = EXCLUDED.origin,
+         cost_price = COALESCE(EXCLUDED.cost_price, f.cost_price)
        RETURNING *, (xmax = 0) AS inserted`,
       [
         tenantId,
@@ -176,6 +180,7 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
         input.unitPrice ?? null,
         input.csosn ?? null,
         input.origin ?? null,
+        input.costPrice ?? null,
       ],
     );
   }
@@ -258,6 +263,52 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
     );
   }
 
+  setPricing(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    pricing: ProductPricing,
+  ): Promise<ServiceFavorite | null> {
+    return runWithTenant(tenantId, async () => {
+      const rows = updatedRows(
+        await this.dataSource.manager.query<Row[]>(
+          `UPDATE ${this.table()} SET cost_price = $4, unit_price = $5
+           WHERE id = $1 AND company_id = $2 AND tenant_id = $3 AND kind = 'product' RETURNING *`,
+          [id, companyId, tenantId, pricing.costPrice, pricing.unitPrice],
+        ),
+      );
+      return rows.length === 0 ? null : this.toDomain(rows[0]);
+    });
+  }
+
+  stockAt(
+    companyId: string,
+    tenantId: string,
+    until: Date,
+  ): Promise<StockAt[]> {
+    return runWithTenant(tenantId, async () => {
+      const rows = await this.dataSource.manager.query<
+        Array<Row & { balance_at: string }>
+      >(
+        `SELECT f.*, m.balance_after AS balance_at
+         FROM ${this.table()} f
+         JOIN LATERAL (
+           SELECT balance_after FROM ${this.movements()}
+           WHERE product_id = f.id AND tenant_id = f.tenant_id AND created_at < $3
+           ORDER BY created_at DESC, id DESC LIMIT 1
+         ) m ON true
+         WHERE f.company_id = $1 AND f.tenant_id = $2 AND f.kind = 'product'
+           AND f.stock_quantity IS NOT NULL
+         ORDER BY lower(f.description), f.id`,
+        [companyId, tenantId, until],
+      );
+      return rows.map((row) => ({
+        product: this.toDomain(row),
+        quantity: Number(row.balance_at),
+      }));
+    });
+  }
+
   stockMovements(
     id: string,
     companyId: string,
@@ -317,6 +368,7 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
       cfop: row.cfop,
       unit: row.unit,
       unitPrice: row.unit_price === null ? null : Number(row.unit_price),
+      costPrice: row.cost_price === null ? null : Number(row.cost_price),
       csosn: row.csosn,
       origin: row.origin,
       stockQuantity:
