@@ -41,4 +41,7 @@ export const TENANT_RLS_TABLES = [
   'purchase_notes',
   'purchase_note_sync_states',
   'quotes',
+  'cash_sessions',
+  'cash_session_movements',
+  'cash_session_notes',
 ] as const;

@@ -26,6 +26,7 @@ import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favo
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
 import { QuotesModule } from '@/modules/quotes/quotes.module';
+import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { InvoiceScheduleModule } from '@/modules/invoice-schedule/invoice-schedule.module';
@@ -79,6 +80,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     ReceivablesModule,
     PurchaseNotesModule,
     QuotesModule,
+    CashSessionsModule,
     CertificateModule,
     InvoiceModule,
     InvoiceScheduleModule,
