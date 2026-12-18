@@ -308,4 +308,31 @@ describe('reconcile', () => {
     expect(outcome.status).toBe('matched');
     expect(outcome.differences).toEqual([]);
   });
+
+  it('records but never compares the IBS/CBS the Sefin consolidates for a MEI/Simples declaration', () => {
+    const base = resultOf({});
+    const local: FiscalCalculationResult = {
+      ...base,
+      taxRegime: 'SIMPLES_NACIONAL',
+      applicability: {
+        ...base.applicability,
+        cbs: { status: 'NOT_APPLICABLE', reason: 'DAS' },
+        ibs: { status: 'NOT_APPLICABLE', reason: 'DAS' },
+        ibsCbsDeclaration: true,
+      },
+    };
+    const authorized = nfseOf(
+      {},
+      ibscbsOf({ vBC: 1000, vCBS: 9, vIBSTot: 1, vIBSUF: 1, vIBSMun: 0 }),
+    );
+
+    const outcome = reconcile(local, authorized, TOLERANCE);
+
+    expect(outcome.status).toBe('matched');
+    expect(outcome.differences).toEqual([]);
+    expect(outcome.authorizedValues).toMatchObject({
+      cbs: '9',
+      ibs_total: '1',
+    });
+  });
 });

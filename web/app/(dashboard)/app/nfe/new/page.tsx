@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { collectAll, companies as companiesApi } from "@/lib/api";
 import { getNfe, type NfeDocument, type NfeKind } from "@/lib/nfe";
-import { emptyForm, fromDocument, type NfeFormState } from "@/lib/nfe-form";
+import { complementFromDocument, emptyForm, fromDocument, returnFromDocument, type NfeFormState } from "@/lib/nfe-form";
 import { emptyNfceForm, fromNfceDocument } from "@/lib/nfce-form";
 import type { Company } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -21,7 +21,8 @@ export default function NewNfePage() {
 /**
  * A new NF-e or consumer sale (NFC-e), or (with `?resubmit=<id>`) a rejected note filled in to be
  * fixed and sent again, or (with `?from=<id>`) a copy of a note, filled in to be reviewed and issued as
- * a new one. The chooser lets the person pick one; `?type=nfce` opens on the sale.
+ * a new one. With `&purpose=return` or `&purpose=complement` the copy becomes the devolução or the
+ * complementar of that authorized NF-e. The chooser lets the person pick one; `?type=nfce` opens on the sale.
  */
 function NewNfe() {
   const t = useTranslations("Nfe.new");
@@ -31,6 +32,8 @@ function NewNfe() {
   const resubmitId = params.get("resubmit") ?? undefined;
   const copyId = resubmitId ? undefined : (params.get("from") ?? undefined);
   const sourceId = resubmitId ?? copyId;
+  const purposeParam = copyId ? params.get("purpose") : null;
+  const purpose = purposeParam === "return" || purposeParam === "complement" ? purposeParam : null;
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [doc, setDoc] = useState<NfeDocument | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -58,13 +61,13 @@ function NewNfe() {
   const kind: NfeKind = doc ? doc.type : chosen;
   const chooser = !sourceId;
   const only = companies && companies.length === 1 ? companies[0].id : "";
-  const nfeInitial: NfeFormState | null = loaded ? (doc && doc.type === "nfe" ? fromDocument(doc) : emptyForm(only)) : null;
+  const nfeInitial: NfeFormState | null = loaded ? (doc && doc.type === "nfe" ? (purpose === "return" ? returnFromDocument(doc) : purpose === "complement" ? complementFromDocument(doc) : fromDocument(doc)) : emptyForm(only)) : null;
   const title = kind === "nfce"
     ? (resubmitId ? tc("resubmitTitle") : copyId ? tc("copyTitle") : tc("title"))
-    : resubmitId ? t("resubmitTitle") : copyId ? t("copyTitle") : t("title");
+    : resubmitId ? t("resubmitTitle") : purpose === "return" ? t("returnTitle") : purpose === "complement" ? t("complementTitle") : copyId ? t("copyTitle") : t("title");
   const subtitle = kind === "nfce"
     ? (resubmitId ? tc("resubmitSubtitle") : copyId ? tc("copySubtitle") : tc("subtitle"))
-    : resubmitId ? t("resubmitSubtitle") : copyId ? t("copySubtitle") : t("subtitle");
+    : resubmitId ? t("resubmitSubtitle") : purpose === "return" ? t("returnSubtitle") : purpose === "complement" ? t("complementSubtitle") : copyId ? t("copySubtitle") : t("subtitle");
 
   return (
     <div className="flex max-w-[900px] flex-col gap-6">
@@ -83,7 +86,7 @@ function NewNfe() {
         : !companies || !loaded ? <DetailSkeleton label={t("loading")} />
         : kind === "nfce"
           ? <NfceForm key="nfce" companies={companies} initial={doc && doc.type === "nfce" ? fromNfceDocument(doc) : emptyNfceForm(only)} resubmitId={resubmitId} />
-          : <NfeForm key="nfe" companies={companies} initial={nfeInitial!} resubmitId={resubmitId} />}
+          : <NfeForm key={`nfe-${purpose ?? "plain"}`} companies={companies} initial={nfeInitial!} resubmitId={resubmitId} />}
     </div>
   );
 }

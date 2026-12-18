@@ -86,6 +86,10 @@ export interface NfeDocumentProps {
   indFinal: number;
   indPres: number;
   finNfe: number;
+  /** 0 entrada (a devolução of goods sold), 1 saída. */
+  tpNf: number;
+  /** Access keys of the notes this one refers to (`NFref/refNFe`). */
+  references: string[];
   tpImp: number;
   status: NfeStatus;
   cStat: string | null;
@@ -146,6 +150,10 @@ export interface CreateNfeDocumentParams {
   indFinal: number;
   indPres: number;
   finNfe: number;
+  /** Default 1 (saída). */
+  tpNf?: number;
+  /** Default none. */
+  references?: string[];
   tpImp: number;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
   recipient: NfeRecipient | null;
@@ -191,6 +199,8 @@ export interface NfeContent {
   indFinal: number;
   indPres: number;
   finNfe: number;
+  tpNf: number;
+  references: string[];
   tpImp: number;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
   recipient: NfeRecipient | null;
@@ -242,6 +252,8 @@ export class NfeDocument {
       indFinal: params.indFinal,
       indPres: params.indPres,
       finNfe: params.finNfe,
+      tpNf: params.tpNf ?? 1,
+      references: params.references ?? [],
       tpImp: params.tpImp,
       status: 'queued',
       cStat: null,

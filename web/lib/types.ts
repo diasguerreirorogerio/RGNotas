@@ -389,12 +389,14 @@ export interface CompanyFiscalProfile {
   id: string; tenantId: string; companyId: string; taxRegime: TaxRegimeKind;
   simpleNational: boolean; specialTaxRegime: string | null;
   ibsCbsRegularOption: boolean; ibsCbsRegularFrom: string | null;
+  /** MEI/Simples without the regular option: the NFS-e declares the IBS/CBS classification from 2027. */
+  ibsCbsSimplesDeclaration?: boolean;
   validFrom: string; validUntil: string | null; source: string;
   reviewStatus: FiscalReviewStatus; reviewedBy: string | null; reviewedAt: string | null; createdAt: string;
 }
 export interface FiscalProfileInput {
   taxRegime: TaxRegimeKind; simpleNational?: boolean; specialTaxRegime?: string | null;
-  ibsCbsRegularOption?: boolean; ibsCbsRegularFrom?: string | null; validFrom?: string; confirm?: boolean;
+  ibsCbsRegularOption?: boolean; ibsCbsRegularFrom?: string | null; ibsCbsSimplesDeclaration?: boolean; validFrom?: string; confirm?: boolean;
 }
 export type WithholdingTax = "irrf" | "pis" | "cofins" | "csll" | "inss";
 export interface CompanyServiceTaxProfile {

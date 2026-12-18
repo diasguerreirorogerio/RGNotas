@@ -2,6 +2,7 @@ import { runValidators } from '@/modules/fiscal-core/application/emission-pipeli
 import { NFE_PRE_SEND_VALIDATORS } from './index';
 import { draftFixture, inputFixture } from '../../testing/draft-fixture';
 import type { NfeInput, NfeItemInput } from '../nfe-input';
+import { buildAccessKey } from '../access-key';
 
 const run = (input: Partial<NfeInput> = {}, issuer = {}) =>
   runValidators(NFE_PRE_SEND_VALIDATORS, draftFixture(input, issuer), {
@@ -189,8 +190,8 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
   });
 
   describe('phase 1 scope', () => {
-    it('refuses finNfe other than 1', async () => {
-      expect(await run({ finNfe: 2 })).toEqual([
+    it('refuses the purposes it does not issue (3, ajuste)', async () => {
+      expect(await run({ finNfe: 3 })).toEqual([
         expect.objectContaining({
           field: 'finNfe',
           code: 'OUT_OF_PHASE1_SCOPE',
@@ -205,6 +206,97 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
           code: 'OUT_OF_PHASE1_SCOPE',
         }),
       ]);
+    });
+  });
+
+  describe('purpose: complementar and devolução', () => {
+    const sale = buildAccessKey({
+      cUF: '35',
+      issuedAt: '2026-12-01T10:00:00-03:00',
+      cnpj: '11222333000181',
+      model: 55,
+      series: 1,
+      number: 1,
+      tpEmis: 1,
+      cNF: '12345678',
+    });
+    const codes = (issues: Array<{ code: string; field: string }>) =>
+      issues.map((i) => `${i.field}:${i.code}`);
+    /** A customer sends back the goods of the sale: entrada, CFOP 1202, no payment. */
+    const devolution = (overrides: Partial<NfeInput> = {}) =>
+      run({
+        finNfe: 4,
+        tpNf: 0,
+        references: [sale],
+        items: [item({ cfop: '1202' })],
+        payments: [{ tPag: '90', amount: 0 }],
+        ...overrides,
+      });
+
+    it('accepts a devolução of a sale (entrada, 1202, no payment)', async () => {
+      expect(await devolution()).toEqual([]);
+    });
+
+    it('accepts a devolução of a purchase (saída, 5202) and keys typed with spaces', async () => {
+      expect(
+        await devolution({
+          tpNf: 1,
+          items: [item({ cfop: '5202' })],
+          references: [sale.replace(/(\d{4})/g, '$1 ').trim()],
+        }),
+      ).toEqual([]);
+    });
+
+    it('accepts a complementar with the original key and a normal payment', async () => {
+      expect(await run({ finNfe: 2, references: [sale] })).toEqual([]);
+    });
+
+    it('asks for the original key on a complementar or a devolução', async () => {
+      expect(codes(await run({ finNfe: 2 }))).toEqual([
+        'references:NFE_REFERENCE_REQUIRED',
+      ]);
+      expect(codes(await devolution({ references: [] }))).toEqual([
+        'references:NFE_REFERENCE_REQUIRED',
+      ]);
+    });
+
+    it('refuses a key with a wrong check digit, another model or twice the same', async () => {
+      const wrongDv = `${sale.slice(0, 43)}${(Number(sale[43]) + 1) % 10}`;
+      const nfse = `${sale.slice(0, 20)}99${sale.slice(22)}`;
+      expect(
+        codes(await devolution({ references: [sale, wrongDv, nfse, sale] })),
+      ).toEqual([
+        'references[1]:NFE_REFERENCE_INVALID',
+        'references[2]:NFE_REFERENCE_INVALID',
+        'references[3]:NFE_REFERENCE_INVALID',
+      ]);
+    });
+
+    it('keeps return CFOPs to the devolução, and the devolução to them', async () => {
+      expect(codes(await run({ items: [item({ cfop: '5202' })] }))).toEqual([
+        'items[0].cfop:NFE_RETURN_CFOP_NOT_RETURN',
+      ]);
+      expect(
+        codes(await devolution({ items: [item({ cfop: '1102' })] })),
+      ).toEqual(['items[0].cfop:NFE_RETURN_CFOP_REQUIRED']);
+    });
+
+    it('checks the first digit of the CFOP against the direction', async () => {
+      expect(
+        codes(await devolution({ items: [item({ cfop: '5202' })] })),
+      ).toEqual(['items[0].cfop:CFOP_DESTINATION_MISMATCH']);
+    });
+
+    it('only issues an entrada as a devolução', async () => {
+      expect(
+        codes(await run({ tpNf: 0, items: [item({ cfop: '1102' })] })),
+      ).toEqual(['tpNf:NFE_ENTRY_ONLY_RETURN']);
+    });
+
+    it('asks for "sem pagamento" on a devolução', async () => {
+      expect(
+        codes(await devolution({ payments: [{ tPag: '17', amount: 20 }] })),
+      ).toEqual(['payments:NFE_RETURN_PAYMENT']);
     });
   });
 

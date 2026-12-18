@@ -22,7 +22,9 @@ export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples 
 export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
-export interface NfeCreateInput { companyId: string; natOp?: string; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
+/** Purpose of the NF-e (finNFe): 1 normal, 2 complementar, 4 devolução. */
+export type NfeFinality = 1 | 2 | 4;
+export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
 export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
@@ -40,7 +42,8 @@ export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
-  natOp: string; /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
+  natOp: string; /** NF-e only: 1 normal, 2 complementar, 4 devolução; 0 entrada / 1 saída; the keys it refers to. */ finNfe?: number; tpNf?: number; references?: string[];
+  /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
   payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;
@@ -166,7 +169,7 @@ export const NFE_PENDING: readonly NfeStatus[] = ["queued", "contingency_pending
 export const isNfePending = (status: NfeStatus) => NFE_PENDING.includes(status);
 
 /** What each action needs. The API checks again; this only keeps the buttons honest. */
-export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> & { type?: NfeKind }, can: (permission: string) => boolean) => {
+export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> & { type?: NfeKind; finNfe?: number }, can: (permission: string) => boolean) => {
   const manage = can("nfe.documents.manage");
   const issue = can("nfe.documents.issue");
   return {
@@ -177,6 +180,9 @@ export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> &
     resubmit: issue && doc.status === "rejected",
     // "Copy": a new note with the same content, to review and issue (any note that was typed once).
     copy: issue,
+    // "Devolver" and "Complementar": a new NF-e that refers to this authorized sale (not to a NFC-e, nor to another devolução or complement).
+    returnGoods: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
+    complement: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
     // Only an authorized note whose files are ready can be e-mailed again.
     resendEmail: issue && doc.status === "authorized" && doc.documentsReady,
     // The same link the e-mail carries, sent by WhatsApp: the consumer needs no e-mail.

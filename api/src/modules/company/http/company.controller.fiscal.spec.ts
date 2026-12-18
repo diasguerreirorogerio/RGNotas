@@ -174,6 +174,7 @@ describe('CompanyController fiscal profile endpoints', () => {
         ibsCbsRegularFrom: null,
         simplesIssRate: null,
         simplesApuracao: null,
+        ibsCbsSimplesDeclaration: false,
         validFrom: todayInEstablishmentTimezone(),
         source: 'company_api',
         reviewStatus: 'unreviewed',
@@ -214,6 +215,29 @@ describe('CompanyController fiscal profile endpoints', () => {
       companyId,
       'tenant-fixture',
       expect.objectContaining({ validFrom: '2026-06-01' }),
+    );
+  });
+
+  it('PUT fiscal-profile records the IBS/CBS declaration and treats a change of it as a new vigência', async () => {
+    const open = makeFiscalProfile({
+      id: 'profile-open',
+      reviewStatus: 'approved',
+      reviewedBy: 'user-1',
+    });
+    const { controller, fiscalProfiles } = makeController({
+      fiscalProfiles: { current: jest.fn().mockResolvedValue(open) },
+    });
+
+    await controller.upsertFiscalProfile(
+      companyId,
+      fiscalProfileDto({ confirm: true, ibsCbsSimplesDeclaration: true }),
+      req,
+    );
+
+    expect(fiscalProfiles.record).toHaveBeenCalledWith(
+      companyId,
+      'tenant-fixture',
+      expect.objectContaining({ ibsCbsSimplesDeclaration: true }),
     );
   });
 

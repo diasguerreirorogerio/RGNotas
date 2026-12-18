@@ -27,6 +27,15 @@ interface ComparedField {
   readonly authorized: number | null;
 }
 
+/** IBS/CBS fields: a MEI/Simples declaration calculates none of them locally. */
+const IBS_CBS_FIELDS: ReadonlySet<string> = new Set([
+  'cbs',
+  'ibs_total',
+  'ibs_state',
+  'ibs_city',
+  'ibs_cbs_base',
+]);
+
 const SEVERITY: Record<ReconciliationStatus, number> = {
   matched: 0,
   within_tolerance: 1,
@@ -94,6 +103,9 @@ export function reconcile(
   const localValues: Record<string, string | null> = {};
   const authorizedValues: Record<string, string | null> = {};
   let status: ReconciliationStatus = 'matched';
+  // A MEI/Simples declaration sends only CST and cClassTrib: whatever the Sefin
+  // consolidates for IBS/CBS is recorded but never compared (they are paid in the DAS).
+  const declarationOnly = local.applicability.ibsCbsDeclaration === true;
 
   for (const {
     field,
@@ -106,6 +118,7 @@ export function reconcile(
         : new Decimal(String(authorizedAmount)).toString();
     localValues[field] = localAmount;
     authorizedValues[field] = authorizedString;
+    if (declarationOnly && IBS_CBS_FIELDS.has(field)) continue;
     if (localAmount === null && authorizedString === null) continue;
     if (localAmount === null || authorizedString === null) {
       differences.push({

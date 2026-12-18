@@ -45,6 +45,8 @@ const LOCKED_FIELDS = [
   'indFinal',
   'indPres',
   'finNfe',
+  'tpNf',
+  'references',
   'tpImp',
   'recipient',
   'totals',
