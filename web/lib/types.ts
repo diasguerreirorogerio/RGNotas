@@ -649,6 +649,10 @@ export interface ImportStart { id: string; status: ImportStatus; duplicateOf: st
 export interface ServiceFavorite { id: string; companyId: string; label: string; description: string; serviceCode: string; amountCents: number | null; municipalityCode: string | null; createdAt: string }
 /** A product saved on the server, to fill the items of an NF-e or NFC-e. */
 export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; /** Quantity on hand; null = not tracked. */ stockQuantity?: number | null; /** At or below it the stock is low. */ stockMin?: number | null; /** Unit cost (from the purchase XML, the spreadsheet or typed); null = unknown. */ costPrice?: number | null; createdAt: string }
+/** One product on hand at the end of a day, valued at the unit cost saved today. */
+export interface InventoryLine { productId: string; description: string; code: string; ncm: string; unit: string; quantity: number; unitCost: number | null; total: number | null }
+/** The stock position of a day (the year-end inventory). */
+export interface Inventory { date: string; asOf: string; lines: InventoryLine[]; totalValue: number; withoutCost: number; negative: number }
 /** One change of the stock of a product. */
 export interface StockMovement { id: string; kind: "sale" | "sale_reversal" | "purchase" | "adjustment"; quantity: number; balanceAfter: number; nfeDocumentId: string | null; note: string | null; createdAt: string }
 export interface StockAdjustment { quantity: number | null; min?: number | null; note?: string }

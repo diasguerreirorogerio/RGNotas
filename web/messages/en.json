@@ -4465,6 +4465,35 @@
       "saveFailed": "Could not save the cost and the price.",
       "unknown": "—"
     },
+    "inventory": {
+      "open": "Inventory",
+      "back": "Back to Products",
+      "title": "Stock inventory",
+      "subtitle": "What was in stock at the end of a day, valued at each product's cost. It is the list the accountant asks for on 31/12.",
+      "loadFailed": "Could not build the inventory.",
+      "company": "Company",
+      "date": "Position at the end of the day",
+      "download": "Download spreadsheet",
+      "print": "Print or save as PDF",
+      "partial": "That day has not ended yet: the list shows the stock right now ({when}).",
+      "withoutCost": "{count, plural, =1 {1 product has} other {# products have}} no cost and stay out of the total. Fix it in Products, with the Prices button.",
+      "negative": "{count, plural, =1 {1 product ended} other {# products ended}} with a negative balance (sold more than was counted) and stay out of the total. A count would help.",
+      "empty": {
+        "title": "No products in stock on that day",
+        "body": "Only products whose stock is tracked and that had a movement by the end of the chosen day are listed."
+      },
+      "columns": {
+        "code": "Code",
+        "description": "Product",
+        "quantity": "Quantity",
+        "unitCost": "Unit cost",
+        "total": "Total"
+      },
+      "noCost": "no cost",
+      "sheetTitle": "Inventory of {company} on {date}",
+      "sheetNote": "Quantities from the stock movements up to the end of the day; values at the unit cost saved today.",
+      "total": "Total stock value"
+    },
     "export": "Export spreadsheet",
     "import": {
       "open": "Import spreadsheet",
