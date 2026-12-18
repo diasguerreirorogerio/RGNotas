@@ -835,7 +835,7 @@
       "pix_account": { "connected": "Connected the Pix receiving account", "disconnected": "Disconnected the Pix receiving account" },
       "receivable": { "paid": "Marked a receivable as received", "cancelled": "Cancelled a receivable" },
       "customer": { "imported": "Imported customers from a spreadsheet" },
-      "product": { "imported": "Imported products", "stock_adjusted": "Adjusted a product's stock" },
+      "product": { "imported": "Imported products", "stock_adjusted": "Adjusted a product's stock", "pricing_changed": "Changed a product's cost or price" },
       "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
     }
   },
@@ -4314,7 +4314,9 @@
       "ncm": "NCM",
       "unitPrice": "Price",
       "actions": "Actions",
-      "stock": "Stock"
+      "stock": "Stock",
+      "cost": "Cost",
+      "margin": "Margin"
     },
     "empty": {
       "title": "No saved product yet",
@@ -4443,13 +4445,33 @@
       "onlyLow": "Show only low stock",
       "showAll": "Show all"
     },
+    "pricing": {
+      "button": "Prices",
+      "open": "Cost and price of {name}",
+      "title": "Cost and price of {name}",
+      "intro": "The cost comes in by itself when you import the XML of a purchase note: the item's value with freight, IPI and ST shared out, minus the discount. Here you correct it or type it.",
+      "cost": "Unit cost",
+      "costHint": "Leave it blank if you don't know it.",
+      "price": "Selling price",
+      "margin": "Margin",
+      "marginValue": "{margin}% of the selling price",
+      "belowCost": "Below cost",
+      "targetMargin": "Work out the price for a margin of (%)",
+      "apply": "Use this price",
+      "invalid": "Use a number from 0 up, with up to 4 decimals.",
+      "priceRequired": "Type the selling price.",
+      "save": "Save prices",
+      "saved": "Cost and price of {name} saved.",
+      "saveFailed": "Could not save the cost and the price.",
+      "unknown": "—"
+    },
     "export": "Export spreadsheet",
     "import": {
       "open": "Import spreadsheet",
       "title": "Import products from a spreadsheet",
       "intro": "Send an .xlsx or .csv file with one product per row. We check the file first without saving anything; then you confirm.",
       "required": "Required columns: description, NCM and price.",
-      "optional": "Optional columns: code, GTIN/EAN, CEST, CFOP, unit, CSOSN and origin.",
+      "optional": "Optional columns: code, GTIN/EAN, CEST, CFOP, unit, CSOSN, origin and cost.",
       "rules": "A product with the same description as a saved one is updated. Up to 1,000 rows per file and 500 products per company.",
       "pick": "Choose file",
       "pickOther": "Choose another file",
@@ -4476,7 +4498,8 @@
         "unidade": "unit",
         "preco": "price",
         "csosn": "CSOSN",
-        "origem": "origin"
+        "origem": "origin",
+        "custo": "cost"
       },
       "errors": {
         "required": "{field} is missing",

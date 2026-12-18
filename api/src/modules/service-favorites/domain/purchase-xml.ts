@@ -73,6 +73,40 @@ export function salePrice(purchase: string, markupPercent: number): string {
   return (Math.round(value * (100 + markupPercent)) / 100).toFixed(2);
 }
 
+const amount = (value: unknown): number => {
+  const parsed = Number(text(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/**
+ * What one unit really cost, in reais with up to 4 decimals: the item value less its discount, plus
+ * the freight, insurance and other costs split onto it, plus the IPI and the ICMS paid by
+ * substitution (with its FCP), all over the quantity bought (`qCom`). A Simples company takes no
+ * credit of these taxes, so they are part of the cost. Empty when the quantity is not readable.
+ */
+export function unitCost(prod: Tree, imposto?: Tree): string {
+  const quantity = amount(prod.qCom);
+  if (quantity <= 0) return '';
+  const icms = tree(imposto?.ICMS);
+  const group = icms ? tree(Object.values(icms)[0]) : undefined;
+  const ipi = tree(tree(imposto?.IPI)?.IPITrib);
+  // vProd is required by the layout; a file without it falls back to the unit price.
+  const goods = text(prod.vProd)
+    ? amount(prod.vProd)
+    : amount(prod.vUnCom) * quantity;
+  const total =
+    goods -
+    amount(prod.vDesc) +
+    amount(prod.vFrete) +
+    amount(prod.vSeg) +
+    amount(prod.vOutro) +
+    amount(ipi?.vIPI) +
+    amount(group?.vICMSST) +
+    amount(group?.vFCPST);
+  if (total < 0) return '';
+  return String(Math.round((total / quantity) * 10_000) / 10_000);
+}
+
 /**
  * Reads the items of an NF-e (model 55) received from a supplier, as product rows: description,
  * supplier code, GTIN, NCM, CEST, unit and price. CFOP and CSOSN are only suggested for goods with
@@ -130,6 +164,7 @@ export function readPurchaseXml(
         cest: text(prod.CEST),
         unidade: text(prod.uCom),
         preco: salePrice(text(prod.vUnCom), markupPercent),
+        custo: unitCost(prod, tree(entry?.imposto)),
         origem: origin,
         ...(st ? { cfop: '5405', csosn: '500' } : {}),
       },

@@ -561,6 +561,8 @@ export const productFavorites = {
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
   /** Sets the counted stock and the minimum (`quantity: null` stops tracking). */
   adjustStock: async (companyId: string, id: string, input: StockAdjustment) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock`, json(input, "PUT"))),
+  /** Sets the unit cost (null when unknown) and the selling price. */
+  setPricing: async (companyId: string, id: string, input: { costPrice: number | null; unitPrice: number }) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/pricing`, json(input, "PUT"))),
   stockMovements: async (companyId: string, id: string, signal?: AbortSignal) => unwrap(await request<Envelope<StockMovement[]>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock-movements`, { signal })),
   /** Sends a product spreadsheet: with `dryRun` only the preview comes back, otherwise the valid rows are saved. */
   importSheet: async (companyId: string, file: File, dryRun: boolean): Promise<ProductImportResult> => {

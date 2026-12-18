@@ -222,6 +222,54 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     ).resolves.toEqual([]);
   });
 
+  it('keeps the unit cost: an import without it never erases it, and it can be set by hand', async () => {
+    const first = await repository.create(companyA, tenantA, {
+      ...product,
+      costPrice: 21.35,
+    });
+    expect(first.costPrice).toBe(21.35);
+    // Saving again without a cost (the note's "Salvar como produto") keeps it.
+    const again = await repository.create(companyA, tenantA, {
+      ...product,
+      unitPrice: 55,
+    });
+    expect(again).toMatchObject({
+      id: first.id,
+      unitPrice: 55,
+      costPrice: 21.35,
+    });
+    await repository.saveProducts(companyA, tenantA, [
+      { ...product, costPrice: 23.1 },
+    ]);
+    const priced = await repository.setPricing(first.id, companyA, tenantA, {
+      costPrice: null,
+      unitPrice: 60,
+    });
+    expect(priced).toMatchObject({ costPrice: null, unitPrice: 60 });
+    const [saved] = await repository.list(companyA, tenantA, 'product');
+    expect(saved).toMatchObject({ costPrice: null, unitPrice: 60 });
+    // Another tenant cannot change it, and a service is not a product.
+    await expect(
+      repository.setPricing(first.id, companyA, tenantB, {
+        costPrice: 1,
+        unitPrice: 1,
+      }),
+    ).resolves.toBeNull();
+    const service = await repository.create(companyA, tenantA, input);
+    await expect(
+      repository.setPricing(service.id, companyA, tenantA, {
+        costPrice: 1,
+        unitPrice: 1,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      admin.query(
+        `UPDATE ${table('service_favorites')} SET cost_price = -1 WHERE id = $1`,
+        [first.id],
+      ),
+    ).rejects.toThrow(/ck_service_favorites_cost_price/);
+  });
+
   it('never shows or removes a product of another tenant', async () => {
     const mine = await repository.create(companyA, tenantA, product);
     await repository.create(companyB, tenantB, product);
