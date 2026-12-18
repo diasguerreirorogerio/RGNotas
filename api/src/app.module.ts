@@ -19,6 +19,7 @@ import { PlansModule } from '@/modules/plans/plans.module';
 import { PlanController } from '@/modules/plans/http/plan.controller';
 import { BillingModule } from '@/modules/billing/billing.module';
 import { CompanyModule } from '@/modules/company/company.module';
+import { ProductSalesModule } from '@/modules/product-sales/product-sales.module';
 import { ReportsModule } from '@/modules/reports/reports.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
@@ -73,6 +74,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CompanyModule,
     MeiLimitModule,
     ReportsModule,
+    ProductSalesModule,
     ServiceFavoritesModule,
     ReceivablesModule,
     PurchaseNotesModule,

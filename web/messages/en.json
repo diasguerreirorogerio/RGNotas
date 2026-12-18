@@ -2724,6 +2724,7 @@
     "invoice_cancelled_no_link": "Cancelled invoice: its link is no longer available.",
     "nfce_cash_date_invalid": "Choose today or a past day.",
     "nfce_cash_day_too_large": "This day has too many notes for one closing.",
+    "product_sales_period_invalid": "Choose a period of up to 366 days, with no future days.",
     "storage_unavailable": "Document storage is unavailable. Try again.",
     "idempotency_key_invalid": "Invalid idempotency key.",
     "idempotency_key_reused": "This key was already used with different data. Open the form again and retry.",
@@ -4328,6 +4329,47 @@
       "body": "{name} no longer shows up when you search on a note. Issued notes do not change.",
       "confirm": "Delete product",
       "failed": "Could not delete the product."
+    },
+    "sales": {
+      "open": "Sales by product",
+      "back": "Products",
+      "title": "Sales by product",
+      "subtitle": "What sold most in the period, net of returns, and the products that did not move. Counts authorized NFC-e and sales NF-e; cancelled and complementary notes are left out.",
+      "loadFailed": "Could not load the sales by product.",
+      "company": "Company",
+      "from": "From",
+      "to": "To",
+      "download": "Download spreadsheet",
+      "truncated": "The list is long and shows only the first 1,000 products. The total counts all of them.",
+      "soldTitle": "Best sellers",
+      "sortBy": "Sort by",
+      "sort": {
+        "amount": "Amount sold",
+        "quantity": "Quantity"
+      },
+      "columns": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "returned": "Returned",
+        "amount": "Amount",
+        "notes": "Notes",
+        "stock": "Stock",
+        "lastSale": "Last sale"
+      },
+      "total": "Total sold",
+      "returnedTotal": "(returns of {amount} already taken off)",
+      "emptySold": {
+        "title": "No sales in the period",
+        "body": "This company has no authorized NFC-e or sales NF-e between these dates."
+      },
+      "idleTitle": "Not selling",
+      "idleNote": "Registered products that did not sell in the period, most stock first.",
+      "lastSale": "{date}, {days, plural, =0 {less than a day ago} one {# day ago} other {# days ago}}",
+      "noSaleInYear": "No sale in 12 months",
+      "emptyIdle": {
+        "title": "Nothing idle",
+        "body": "Every registered product sold in the period."
+      }
     },
     "purchases": {
       "open": "Purchase notes",

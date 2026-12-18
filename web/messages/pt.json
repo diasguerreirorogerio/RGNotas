@@ -2724,6 +2724,7 @@
     "invoice_cancelled_no_link": "Nota cancelada: o link da nota não está mais disponível.",
     "nfce_cash_date_invalid": "Escolha um dia de hoje ou do passado.",
     "nfce_cash_day_too_large": "Este dia tem notas demais para um fechamento.",
+    "product_sales_period_invalid": "Escolha um período de até 366 dias, sem dias no futuro.",
     "storage_unavailable": "O armazenamento de documentos está indisponível. Tente novamente.",
     "idempotency_key_invalid": "Chave de idempotência inválida.",
     "idempotency_key_reused": "Esta chave já foi usada com outros dados. Abra o formulário de novo e tente outra vez.",
@@ -4328,6 +4329,47 @@
       "body": "{name} deixa de aparecer na busca das notas. As notas já emitidas não mudam.",
       "confirm": "Excluir produto",
       "failed": "Não foi possível excluir o produto."
+    },
+    "sales": {
+      "open": "Vendas por produto",
+      "back": "Produtos",
+      "title": "Vendas por produto",
+      "subtitle": "O que mais vendeu no período, já tirando as devoluções, e os produtos que ficaram parados. Conta as NFC-e e as NF-e de venda autorizadas; notas canceladas e complementares ficam de fora.",
+      "loadFailed": "Não foi possível carregar as vendas por produto.",
+      "company": "Empresa",
+      "from": "De",
+      "to": "Até",
+      "download": "Baixar planilha",
+      "truncated": "A lista ficou longa e mostra só os primeiros 1.000 produtos. O total conta todos.",
+      "soldTitle": "Mais vendidos",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "amount": "Valor vendido",
+        "quantity": "Quantidade"
+      },
+      "columns": {
+        "product": "Produto",
+        "quantity": "Quantidade",
+        "returned": "Devolvido",
+        "amount": "Valor",
+        "notes": "Notas",
+        "stock": "Estoque",
+        "lastSale": "Última venda"
+      },
+      "total": "Total vendido",
+      "returnedTotal": "(devoluções de {amount} já descontadas)",
+      "emptySold": {
+        "title": "Nenhuma venda no período",
+        "body": "Não há NFC-e nem NF-e de venda autorizadas desta empresa entre essas datas."
+      },
+      "idleTitle": "Parados",
+      "idleNote": "Produtos cadastrados que não venderam no período, com mais estoque primeiro.",
+      "lastSale": "{date}, há {days, plural, =0 {menos de um dia} one {# dia} other {# dias}}",
+      "noSaleInYear": "Sem venda em 12 meses",
+      "emptyIdle": {
+        "title": "Nada parado",
+        "body": "Todos os produtos cadastrados venderam no período."
+      }
     },
     "purchases": {
       "open": "Notas de compra",
