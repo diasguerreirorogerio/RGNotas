@@ -18,7 +18,10 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
-import type { ServiceFavorite } from '@/modules/service-favorites/domain/service-favorite';
+import {
+  marginPercent,
+  type ServiceFavorite,
+} from '@/modules/service-favorites/domain/service-favorite';
 import { invalidInput } from './tool-input-errors';
 
 type Companies = Pick<CompanyService, 'findById'>;
@@ -60,6 +63,11 @@ export class ServiceFavoriteCreateInput {
   @Min(0)
   @Max(99999999999)
   unit_price?: number;
+  @ValidateIf(sentOnProduct)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  cost_price?: number | null;
   @ValidateIf(sentOnProduct) @IsIn(['102', '101', '400', '500']) csosn?:
     string | null;
   @ValidateIf(sentOnProduct) @IsInt() @Min(0) @Max(8) origin?: number | null;
@@ -103,7 +111,7 @@ export const SERVICE_FAVORITE_LIST_TOOL = {
 export const SERVICE_FAVORITE_CREATE_TOOL = {
   name: 'service_favorite_create',
   description:
-    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn and origin. RGNotas only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
+    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn, origin and cost_price (what one unit cost the company; left out keeps the saved cost). A product in the list shows cost_price and margin_percent ((price - cost) / price, null without a cost). RGNotas only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -156,6 +164,11 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
         type: 'number',
         description: 'Product: price of one unit in reais',
       },
+      cost_price: {
+        type: ['number', 'null'],
+        description:
+          'Product: what one unit cost the company, in reais. Left out keeps the saved cost.',
+      },
       csosn: {
         type: ['string', 'null'],
         description: 'Product: 102, 101, 400 or 500',
@@ -202,6 +215,8 @@ function view(favorite: ServiceFavorite) {
           cfop: favorite.cfop,
           unit: favorite.unit,
           unit_price: favorite.unitPrice,
+          cost_price: favorite.costPrice,
+          margin_percent: marginPercent(favorite),
           csosn: favorite.csosn,
           origin: favorite.origin,
         }
@@ -282,6 +297,7 @@ export function createServiceFavoriteCreateHandler(
             cfop: params.cfop ?? null,
             unit: params.unit ?? 'UN',
             unitPrice: params.unit_price,
+            costPrice: params.cost_price ?? null,
             csosn: params.csosn ?? null,
             origin: params.origin ?? null,
           }

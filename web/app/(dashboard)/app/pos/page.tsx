@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomerPicker } from "@/components/invoices/customer-picker";
+import { CashSessionPanel } from "@/components/pos/cash-session-panel";
 import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog";
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
@@ -15,6 +16,7 @@ import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi } from "@/lib/api";
+import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
 import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
@@ -63,6 +65,8 @@ export default function PosPage() {
   const [issued, setIssued] = useState<NfeDocument | null>(null);
   const [printing, setPrinting] = useState(false);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+  const [cashSession, setCashSession] = useState<CashSessionDetail | null>(null);
+  const [cashRefresh, setCashRefresh] = useState(0);
   const search = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
@@ -103,7 +107,7 @@ export default function PosPage() {
   const company = companies?.find((c) => c.id === companyId);
 
   function chooseCompany(id: string) {
-    setCompanyId(id); setCart([]); setIssued(null); setError(null);
+    setCompanyId(id); setCart([]); setIssued(null); setError(null); setCashSession(null);
     try { localStorage.setItem(COMPANY_KEY, id); } catch { /* blocked storage: chosen again next time */ }
   }
 
@@ -141,6 +145,9 @@ export default function PosPage() {
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
+      // The sale never depends on the register: a failure here only leaves the note out of it.
+      if (cashSession) await cashSessions.attach(companyId, cashSession.id, accepted.id).catch(() => undefined);
+      setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
       setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); key.current = null;
@@ -183,7 +190,7 @@ export default function PosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link>} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link></div>} />
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 
@@ -196,6 +203,8 @@ export default function PosPage() {
           )}
         </Field>
       )}
+
+      <CashSessionPanel companyId={companyId} refreshKey={cashRefresh} onChange={setCashSession} />
 
       {issued && (
         <Card className="flex flex-col gap-3 p-5" data-testid="pos-issued">

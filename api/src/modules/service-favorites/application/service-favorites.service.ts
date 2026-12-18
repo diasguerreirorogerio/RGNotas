@@ -4,9 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { IServiceFavoriteRepository } from '../domain/service-favorite';
+import { buildInventory, endOfDay } from '../domain/inventory';
+import type { Inventory } from '../domain/inventory';
 import type {
   FavoriteKind,
   NewServiceFavorite,
+  ProductPricing,
   ServiceFavorite,
   StockAdjustment,
   StockMovement,
@@ -79,6 +82,38 @@ export class ServiceFavoritesService {
     );
     if (!product) throw notFound();
     return product;
+  }
+
+  /** Sets the unit cost and the sale price of a product. */
+  async setPricing(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    pricing: ProductPricing,
+  ): Promise<ServiceFavorite> {
+    const product = await this.favorites.setPricing(
+      id,
+      companyId,
+      tenantId,
+      pricing,
+    );
+    if (!product) throw notFound();
+    return product;
+  }
+
+  /** What was on hand at the end of a day (YYYY-MM-DD, America/Sao_Paulo), valued at the unit costs saved today. */
+  async inventory(
+    companyId: string,
+    tenantId: string,
+    date: string,
+    now: Date = new Date(),
+  ): Promise<Inventory> {
+    const asOf = endOfDay(date, now);
+    return buildInventory(
+      date,
+      asOf,
+      await this.favorites.stockAt(companyId, tenantId, asOf),
+    );
   }
 
   async stockMovements(

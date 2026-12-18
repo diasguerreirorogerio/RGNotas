@@ -648,13 +648,17 @@ export interface ImportStart { id: string; status: ImportStatus; duplicateOf: st
 /** A service the company bills often, saved to fill the new-invoice form in one click. */
 export interface ServiceFavorite { id: string; companyId: string; label: string; description: string; serviceCode: string; amountCents: number | null; municipalityCode: string | null; createdAt: string }
 /** A product saved on the server, to fill the items of an NF-e or NFC-e. */
-export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; /** Quantity on hand; null = not tracked. */ stockQuantity?: number | null; /** At or below it the stock is low. */ stockMin?: number | null; createdAt: string }
+export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; /** Quantity on hand; null = not tracked. */ stockQuantity?: number | null; /** At or below it the stock is low. */ stockMin?: number | null; /** Unit cost (from the purchase XML, the spreadsheet or typed); null = unknown. */ costPrice?: number | null; createdAt: string }
+/** One product on hand at the end of a day, valued at the unit cost saved today. */
+export interface InventoryLine { productId: string; description: string; code: string; ncm: string; unit: string; quantity: number; unitCost: number | null; total: number | null }
+/** The stock position of a day (the year-end inventory). */
+export interface Inventory { date: string; asOf: string; lines: InventoryLine[]; totalValue: number; withoutCost: number; negative: number }
 /** One change of the stock of a product. */
 export interface StockMovement { id: string; kind: "sale" | "sale_reversal" | "purchase" | "adjustment"; quantity: number; balanceAfter: number; nfeDocumentId: string | null; note: string | null; createdAt: string }
 export interface StockAdjustment { quantity: number | null; min?: number | null; note?: string }
 export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice: number; csosn?: "102" | "101" | "400" | "500" | null; origin?: number | null }
 /** A column of the product spreadsheet, as the API names it in a row problem. */
-export type ProductSheetColumn = "descricao" | "codigo" | "gtin" | "ncm" | "cest" | "cfop" | "unidade" | "preco" | "csosn" | "origem";
+export type ProductSheetColumn = "descricao" | "codigo" | "gtin" | "ncm" | "cest" | "cfop" | "unidade" | "preco" | "csosn" | "origem" | "custo";
 export interface ProductImportRow { line: number; /** Purchase XML only: the file and the item of the note. */ source?: { file: string; item: number }; status: "created" | "updated" | "invalid" | "duplicate"; description: string | null; code: string | null; ncm: string | null; cfop: string | null; unit: string | null; unitPrice: number | null; /** Purchase XML with addToStock: quantity this item adds. */ stockAdd?: number; errors: Array<{ field: ProductSheetColumn; code: "required" | "invalid" | "too_long" }> }
 /** The answer of a product spreadsheet: the preview (dryRun) or what was saved. */
 export interface ProductImportResult { dryRun: boolean; totals: { rows: number; created: number; updated: number; invalid: number; duplicate: number }; existing: number; limit: number; overLimit: boolean; unknownColumns: string[]; rows: ProductImportRow[]; /** Purchase XML only. */ files?: PurchaseFile[] }
@@ -680,7 +684,9 @@ export interface CustomerRegistryInfo { name: string; city: string | null; state
 export interface ForeignCustomer { taxId?: string; noTaxIdReason?: "exempt" | "not_required"; country: string; postalCode: string; city: string; region: string; street: string; number: string; district: string; complement?: string }
 
 /** A NF-e issued to the company's CNPJ, as the SEFAZ distributes it (Produtos → Notas de compra). */
-export interface PurchaseNote { id: string; companyId: string; accessKey: string; nsu: string | null; issuerTaxId: string; issuerName: string; issuedAt: string | null; /** Decimal text, two places. */ totalAmount: string; status: "authorized" | "denied" | "cancelled"; /** The full XML is stored: the note can go into the products. */ hasFullXml: boolean; awarenessSentAt: string | null; importedAt: string | null; stockAddedAt: string | null; createdAt: string }
+export interface PurchaseNote { id: string; companyId: string; accessKey: string; nsu: string | null; issuerTaxId: string; issuerName: string; issuedAt: string | null; /** Decimal text, two places. */ totalAmount: string; status: "authorized" | "denied" | "cancelled"; /** The full XML is stored: the note can go into the products. */ hasFullXml: boolean; awarenessSentAt: string | null; /** The conclusive answer sent to the SEFAZ, once. */ manifestation: PurchaseNoteManifestation | null; manifestationAt: string | null; /** Only for `not_done`. */ manifestationReason: string | null; importedAt: string | null; stockAddedAt: string | null; createdAt: string }
+/** Manifestação do destinatário: confirmed (210200), unknown (210220), not done (210240, with a reason). */
+export type PurchaseNoteManifestation = "confirmed" | "unknown" | "not_done";
 export type PurchaseNoteSyncResult = "documents" | "empty" | "throttled" | "rejected" | "unavailable";
 export interface PurchaseNoteSyncState { lastNsu: string; maxNsu: string; /** The SEFAZ asked to wait until this moment. */ nextAllowedAt: string | null; autoSync: boolean; lastSyncedAt: string | null; lastResult: PurchaseNoteSyncResult | null; lastMessage: string | null }
 export interface PurchaseNotePage { items: PurchaseNote[]; total: number; page: number; pageSize: number; sync: PurchaseNoteSyncState }

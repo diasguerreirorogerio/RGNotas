@@ -205,4 +205,38 @@ describePostgres('Purchase notes (RLS integration)', () => {
     expect(after?.importedAt).toBeInstanceOf(Date);
     expect(after?.stockAddedAt).toBeInstanceOf(Date);
   });
+
+  it('records one conclusive answer per note, with its reason', async () => {
+    await repo.upsert(scopeA, summaryOfProcNFe(procNFe())!, null, procNFe());
+    const [note] = (await repo.list({ ...scopeA, page: 1, pageSize: 10 }))
+      .items;
+    expect(note.manifestation).toBeNull();
+    expect(
+      await repo.markManifestation(scopeB, note.id, {
+        kind: 'confirmed',
+        reason: null,
+        protocol: null,
+      }),
+    ).toBe(false);
+    expect(
+      await repo.markManifestation(scopeA, note.id, {
+        kind: 'not_done',
+        reason: 'Pedido cancelado antes da entrega',
+        protocol: '891260000000002',
+      }),
+    ).toBe(true);
+    expect(
+      await repo.markManifestation(scopeA, note.id, {
+        kind: 'confirmed',
+        reason: null,
+        protocol: null,
+      }),
+    ).toBe(false);
+    const after = await repo.find(scopeA, note.id);
+    expect(after).toMatchObject({
+      manifestation: 'not_done',
+      manifestationReason: 'Pedido cancelado antes da entrega',
+    });
+    expect(after?.manifestationAt).toBeInstanceOf(Date);
+  });
 });
