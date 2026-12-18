@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
+import { PurchaseNoteAnswerModal } from "@/components/products/purchase-note-answer-modal";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi, purchaseNotes } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -45,6 +46,7 @@ export default function PurchaseNotesPage() {
   const [syncing, setSyncing] = useState(false);
   const [busyNote, setBusyNote] = useState<string | null>(null);
   const [importing, setImporting] = useState<PurchaseNote | null>(null);
+  const [answering, setAnswering] = useState<PurchaseNote | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,6 +116,16 @@ export default function PurchaseNotesPage() {
     await load();
   }
 
+  async function answered(note: PurchaseNote) {
+    setAnswering(null);
+    setNotice(t(`answer.done.${note.manifestation ?? "confirmed"}`, { issuer: note.issuerName }));
+    await load();
+  }
+
+  const answer = (note: PurchaseNote) => note.manifestation
+    ? <Badge variant={note.manifestation === "confirmed" ? "accent" : "warn"}>{t(`answer.badge.${note.manifestation}`)}</Badge>
+    : null;
+
   const status = (note: PurchaseNote) => {
     if (note.status === "cancelled") return <Badge variant="danger">{t("status.cancelled")}</Badge>;
     if (note.status === "denied") return <Badge variant="warn">{t("status.denied")}</Badge>;
@@ -125,7 +137,7 @@ export default function PurchaseNotesPage() {
     { id: "issuer", header: t("columns.issuer"), primary: true, cell: (n) => <span className="font-medium text-text">{n.issuerName}</span> },
     { id: "issuedAt", header: t("columns.issuedAt"), hideOnMobile: true, cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{day(n.issuedAt)}</span> },
     { id: "total", header: t("columns.total"), cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{money(n.totalAmount)}</span> },
-    { id: "status", header: t("columns.status"), cell: status },
+    { id: "status", header: t("columns.status"), cell: (n) => <span className="inline-flex flex-wrap gap-1">{status(n)}{answer(n)}</span> },
     {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (n: PurchaseNote) => n.status !== "authorized" ? null : (
@@ -138,6 +150,9 @@ export default function PurchaseNotesPage() {
           ) : canAct ? (
             <Button variant="ghost" loading={busyNote === n.id} onClick={() => void fullXml(n)} aria-label={t("xml.requestFor", { issuer: n.issuerName })}>{t("xml.request")}</Button>
           ) : null}
+          {canAct && !n.manifestation && (
+            <Button variant="ghost" onClick={() => { setNotice(null); setAnswering(n); }} aria-label={t("answer.openFor", { issuer: n.issuerName })}>{t("answer.open")}</Button>
+          )}
         </span>
       ),
     },
@@ -201,6 +216,10 @@ export default function PurchaseNotesPage() {
           )}
         </>
       ) : null}
+
+      {answering && (
+        <PurchaseNoteAnswerModal companyId={companyId} note={answering} onClose={() => setAnswering(null)} onAnswered={(note) => void answered(note)} />
+      )}
 
       {importing && (
         <ProductImportModal

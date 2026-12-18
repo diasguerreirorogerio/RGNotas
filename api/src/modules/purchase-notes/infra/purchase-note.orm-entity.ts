@@ -23,6 +23,11 @@ import {
   'ck_purchase_notes_status',
   `status IN ('authorized', 'denied', 'cancelled')`,
 )
+@Check(
+  'ck_purchase_notes_manifestation',
+  `(manifestation IS NULL AND manifestation_at IS NULL)
+        OR (manifestation IN ('confirmed', 'unknown', 'not_done') AND manifestation_at IS NOT NULL)`,
+)
 @Index(
   'uq_purchase_notes_company_key',
   ['companyId', 'environment', 'accessKey'],
@@ -62,6 +67,24 @@ export class PurchaseNoteOrmEntity {
     nullable: true,
   })
   awarenessProtocol!: string | null;
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  manifestation!: string | null;
+  @Column({ name: 'manifestation_at', type: 'timestamptz', nullable: true })
+  manifestationAt!: Date | null;
+  @Column({
+    name: 'manifestation_protocol',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  manifestationProtocol!: string | null;
+  @Column({
+    name: 'manifestation_reason',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  manifestationReason!: string | null;
   @Column({ name: 'imported_at', type: 'timestamptz', nullable: true })
   importedAt!: Date | null;
   @Column({ name: 'stock_added_at', type: 'timestamptz', nullable: true })

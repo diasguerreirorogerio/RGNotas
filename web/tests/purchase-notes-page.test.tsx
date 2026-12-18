@@ -6,7 +6,7 @@ import PurchaseNotesPage from "@/app/(dashboard)/app/products/purchases/page";
 import type { ProductImportResult, PurchaseNote, PurchaseNotePage } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts },
+    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest },
   };
 });
 
@@ -22,7 +22,7 @@ const t = messages.Products.purchases;
 const note = (over: Partial<PurchaseNote> = {}): PurchaseNote => ({
   id: "n1", companyId: "c1", accessKey: "35261212345678000195550010000012341000012345", nsu: "000000000000001",
   issuerTaxId: "12345678000195", issuerName: "Fornecedor Atacado", issuedAt: "2026-12-10T10:00:00-03:00", totalAmount: "273.33",
-  status: "authorized", hasFullXml: false, awarenessSentAt: null, importedAt: null, stockAddedAt: null, createdAt: "2026-12-10T13:00:00Z", ...over,
+  status: "authorized", hasFullXml: false, awarenessSentAt: null, manifestation: null, manifestationAt: null, manifestationReason: null, importedAt: null, stockAddedAt: null, createdAt: "2026-12-10T13:00:00Z", ...over,
 });
 const pageOf = (items: PurchaseNote[]): PurchaseNotePage => ({
   items, total: items.length, page: 1, pageSize: 20,
@@ -83,5 +83,61 @@ describe("Purchase notes page", () => {
     const table = within(await screen.findByRole("table"));
     expect(table.getByText(t.status.cancelled)).toBeTruthy();
     expect(table.queryByRole("button")).toBeNull();
+  });
+
+  it("confirms the operation at the SEFAZ only after the person picks the answer and sends", async () => {
+    mocks.list.mockResolvedValueOnce(pageOf([note()])).mockResolvedValue(pageOf([note({ manifestation: "confirmed", manifestationAt: "2026-12-18T12:00:00Z" })]));
+    mocks.manifest.mockResolvedValue(note({ manifestation: "confirmed", manifestationAt: "2026-12-18T12:00:00Z" }));
+    renderPage();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Answer the SEFAZ about the note from Fornecedor Atacado" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const send = dialog.getByRole("button", { name: t.answer.send });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(dialog.getByRole("radio", { name: /Confirm the operation/ }));
+    expect(mocks.manifest).not.toHaveBeenCalled();
+    fireEvent.click(send);
+    await waitFor(() => expect(mocks.manifest).toHaveBeenCalledWith("c1", "n1", "confirmed", undefined));
+    expect(await screen.findByText("The SEFAZ registered the confirmation of the note from Fornecedor Atacado.")).toBeTruthy();
+    const table = within(screen.getByRole("table"));
+    expect(await table.findByText(t.answer.badge.confirmed)).toBeTruthy();
+    expect(table.queryByRole("button", { name: "Answer the SEFAZ about the note from Fornecedor Atacado" })).toBeNull();
+  });
+
+  it("an operation not carried out needs a reason of 15 characters before anything is sent", async () => {
+    mocks.list.mockResolvedValue(pageOf([note()]));
+    mocks.manifest.mockResolvedValue(note({ manifestation: "not_done", manifestationAt: "2026-12-18T12:00:00Z", manifestationReason: "Pedido cancelado antes da entrega" }));
+    renderPage();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Answer the SEFAZ about the note from Fornecedor Atacado" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("radio", { name: /Operation not carried out/ }));
+    const reason = dialog.getByRole("textbox", { name: /Reason/ });
+    fireEvent.change(reason, { target: { value: "curto" } });
+    fireEvent.click(dialog.getByRole("button", { name: t.answer.send }));
+    expect(await dialog.findByText("Write the reason with 15 to 255 characters.")).toBeTruthy();
+    expect(mocks.manifest).not.toHaveBeenCalled();
+    fireEvent.change(reason, { target: { value: "  Pedido cancelado antes da entrega " } });
+    fireEvent.click(dialog.getByRole("button", { name: t.answer.send }));
+    await waitFor(() => expect(mocks.manifest).toHaveBeenCalledWith("c1", "n1", "not_done", "Pedido cancelado antes da entrega"));
+  });
+
+  it("shows the SEFAZ refusal in the dialog and keeps the note unanswered", async () => {
+    const { ApiError } = await import("@/lib/api");
+    mocks.list.mockResolvedValue(pageOf([note()]));
+    mocks.manifest.mockRejectedValue(new ApiError(422, "x", "PURCHASE_NOTE_MANIFESTATION_REJECTED"));
+    renderPage();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Answer the SEFAZ about the note from Fornecedor Atacado" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("radio", { name: /I don't recognize this note/ }));
+    fireEvent.click(dialog.getByRole("button", { name: t.answer.send }));
+    expect(await dialog.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("a note already answered offers no second answer", async () => {
+    mocks.list.mockResolvedValue(pageOf([note({ manifestation: "unknown", manifestationAt: "2026-12-18T12:00:00Z" })]));
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText(t.answer.badge.unknown)).toBeTruthy();
+    expect(table.queryByRole("button", { name: "Answer the SEFAZ about the note from Fornecedor Atacado" })).toBeNull();
   });
 });

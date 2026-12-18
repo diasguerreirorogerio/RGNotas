@@ -18,6 +18,7 @@ export const PRODUCT_COLUMNS = [
   'preco',
   'csosn',
   'origem',
+  'custo',
 ] as const;
 export type ProductColumn = (typeof PRODUCT_COLUMNS)[number];
 
@@ -64,6 +65,17 @@ const ALIASES: Record<ProductColumn, string[]> = {
   ],
   csosn: ['csosn'],
   origem: ['origem', 'origemdamercadoria', 'orig', 'origin'],
+  custo: [
+    'custo',
+    'precodecusto',
+    'precocusto',
+    'custounitario',
+    'valordecusto',
+    'precodecompra',
+    'precocompra',
+    'cost',
+    'costprice',
+  ],
 };
 
 const BY_ALIAS = new Map<string, ProductColumn>(
@@ -174,6 +186,19 @@ export function readProductRow(
     else fail('origem', 'invalid');
   }
 
+  // Optional: an empty cell keeps the cost already saved.
+  let costPrice: number | null = null;
+  const rawCost = (cells.custo ?? '').trim();
+  if (rawCost) {
+    costPrice = parsePrice(rawCost);
+    if (
+      !Number.isFinite(costPrice) ||
+      costPrice > PRODUCT_PRICE_MAX ||
+      decimals(String(costPrice)) > 4
+    )
+      fail('custo', 'invalid');
+  }
+
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -190,6 +215,7 @@ export function readProductRow(
       unitPrice,
       csosn,
       origin,
+      costPrice,
     },
   };
 }

@@ -8,6 +8,7 @@ import {
   PurchaseNotesRepository,
   type NoteScope,
   type PurchaseNote,
+  type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
   type PurchaseNoteSyncState,
 } from '../domain/purchase-note';
@@ -107,6 +108,9 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
       hasFullXml: fullXml !== null,
       fullXml,
       awarenessSentAt: null,
+      manifestation: null,
+      manifestationAt: null,
+      manifestationReason: null,
       importedAt: null,
       stockAddedAt: null,
       createdAt: new Date(),
@@ -150,6 +154,20 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
+  async markManifestation(
+    scope: NoteScope,
+    id: string,
+    answer: { kind: PurchaseNoteManifestation; reason: string | null },
+  ): Promise<boolean> {
+    const note = this.notes.find((n) => this.match(scope)(n) && n.id === id);
+    if (!note || note.manifestation) return false;
+    note.manifestation = answer.kind;
+    note.manifestationAt = new Date();
+    note.manifestationReason = answer.reason;
+    return true;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
   async markImported(
     scope: NoteScope,
     id: string,
@@ -189,5 +207,24 @@ export class ScriptedPurchaseNotesGateway extends PurchaseNotesGateway {
   async sendAwareness(_company: RecipientCompany, accessKey: string) {
     this.asked.push(`awareness:${accessKey}`);
     return this.awareness;
+  }
+
+  manifestation: AwarenessAnswer = {
+    kind: 'registered',
+    cStat: '135',
+    protocol: '891260000000002',
+  };
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async sendManifestation(
+    _company: RecipientCompany,
+    accessKey: string,
+    kind: PurchaseNoteManifestation,
+    reason: string | null,
+  ) {
+    this.asked.push(
+      `manifestation:${kind}:${accessKey}${reason ? `:${reason}` : ''}`,
+    );
+    return this.manifestation;
   }
 }

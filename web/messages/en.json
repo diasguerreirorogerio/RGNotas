@@ -835,7 +835,7 @@
       "pix_account": { "connected": "Connected the Pix receiving account", "disconnected": "Disconnected the Pix receiving account" },
       "receivable": { "paid": "Marked a receivable as received", "cancelled": "Cancelled a receivable" },
       "customer": { "imported": "Imported customers from a spreadsheet" },
-      "product": { "imported": "Imported products", "stock_adjusted": "Adjusted a product's stock" },
+      "product": { "imported": "Imported products", "stock_adjusted": "Adjusted a product's stock", "pricing_changed": "Changed a product's cost or price" },
       "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
     }
   },
@@ -2397,6 +2397,9 @@
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
     "purchase_note_xml_missing": "The full XML of this note has not been downloaded yet.",
     "purchase_note_stock_already_added": "The items of this note already went into the stock once.",
+    "purchase_note_already_answered": "This note was already answered to the SEFAZ.",
+    "purchase_note_reason_invalid": "Write the reason with 15 to 255 characters.",
+    "purchase_note_manifestation_rejected": "The SEFAZ refused the answer to this note.",
     "receipt_not_available": "This payment has no receipt to resend. Only plans paid by Pix get our receipt; for cards, Stripe sends the receipt.",
     "receipt_no_recipient": "The account has no billing e-mail and no owner with an e-mail to receive the receipt.",
     "payment_not_refundable": "Only a paid payment that was not refunded yet can be refunded.",
@@ -2495,6 +2498,12 @@
     "quote_not_found": "Quote not found.",
     "quote_already_invoiced": "This quote already became an invoice and can no longer be changed.",
     "quote_not_open": "Only an open quote can be edited. Reopen the quote first.",
+    "cash_session_not_found": "Register not found.",
+    "cash_session_closed": "This register is already closed.",
+    "cash_session_already_open": "You already have an open register in this company.",
+    "nfce_not_found": "NFC-e not found in this company.",
+    "cash_session_needs_person": "A register is opened by a person signed in to the dashboard.",
+    "cash_amount_zero": "Enter an amount greater than zero.",
     "quote_invoice_mismatch": "The invoice is not from the same company as the quote.",
     "quote_invoice_not_issued": "The invoice was rejected or cancelled, so it is not linked to the quote.",
     "nfe_production_disabled": "NF-e and NFC-e in production are not open yet. Use the test environment.",
@@ -2724,6 +2733,7 @@
     "invoice_cancelled_no_link": "Cancelled invoice: its link is no longer available.",
     "nfce_cash_date_invalid": "Choose today or a past day.",
     "nfce_cash_day_too_large": "This day has too many notes for one closing.",
+    "product_sales_period_invalid": "Choose a period of up to 366 days, with no future days.",
     "storage_unavailable": "Document storage is unavailable. Try again.",
     "idempotency_key_invalid": "Invalid idempotency key.",
     "idempotency_key_reused": "This key was already used with different data. Open the form again and retry.",
@@ -4249,6 +4259,21 @@
     "ourSideTitle": "We are having trouble reaching the government.",
     "ourSideBody": "Your invoices stay in the queue and go out by themselves as soon as the connection is back."
   },
+  "Barcode": {
+    "button": "Camera",
+    "open": "Read the barcode with the camera",
+    "title": "Read barcode",
+    "video": "Camera image",
+    "hint": "Point the camera at the product barcode.",
+    "hintContinuous": "Point at the barcode. Each read adds one unit; the camera stays on for the next product.",
+    "cancel": "Cancel",
+    "finish": "Done",
+    "problems": {
+      "denied": "The browser did not allow the camera. Allow the camera for this site in the browser settings and try again.",
+      "noCamera": "No camera was found on this device.",
+      "failed": "This browser cannot read barcodes. Type the code or use a USB scanner."
+    }
+  },
   "Pos": {
     "title": "Quick sale",
     "subtitle": "The shop counter: search or scan the barcode, take the payment and issue the NFC-e in a few clicks.",
@@ -4258,6 +4283,9 @@
     "productionLocked": "The live NFC-e is not open for this account yet. Use the test environment.",
     "noCompany": { "title": "Add a company first", "body": "The sale is issued under the CNPJ of a company with a digital certificate.", "action": "Add company" },
     "noProducts": { "title": "No product in the catalog", "body": "The quick sale uses the saved products. Add them or import a spreadsheet with your catalog.", "action": "Go to Products" },
+    "scan": {
+      "added": "{name} added to the sale."
+    },
     "search": {
       "label": "Product",
       "placeholder": "Name, code or barcode",
@@ -4290,10 +4318,49 @@
     "shortcut": "Shortcut: F2 issues the note.",
     "clear": "Cancel sale",
     "issueFailed": "Could not issue the NFC-e.",
-    "printFailed": "Could not open the receipt.",
+    "printFailed": "Could not print the receipt.",
+    "autoPrint": "Print the receipt as soon as the SEFAZ authorizes it (on this computer)",
     "print": "Print receipt",
     "stockLeft": "stock: {quantity}",
     "closing": "Cash closing",
+    "registers": "Registers",
+    "cash": {
+      "loadFailed": "Could not load your register. Sales still work.",
+      "failed": "Could not record this in the register.",
+      "closed": "Register closed",
+      "openBy": "{name}'s register, opened at {time}",
+      "expected": "Cash expected in the drawer: {amount}",
+      "open": "Open register",
+      "withdrawal": "Withdrawal",
+      "supply": "Add cash",
+      "close": "Close register",
+      "openTitle": "Open register",
+      "withdrawalTitle": "Withdrawal",
+      "supplyTitle": "Add cash",
+      "closeTitle": "Close register",
+      "openConfirm": "Open register",
+      "withdrawalConfirm": "Record withdrawal",
+      "supplyConfirm": "Record cash added",
+      "closeConfirm": "Close register",
+      "floatLabel": "Opening float",
+      "amountLabel": "Amount",
+      "countedLabel": "Cash counted in the drawer",
+      "note": "Note",
+      "optional": "optional",
+      "cancel": "Cancel",
+      "float": "Opening float",
+      "salesCash": "Cash sales (minus change)",
+      "supplies": "Cash added",
+      "withdrawals": "Withdrawals",
+      "expectedLabel": "Expected",
+      "sold": "{count, plural, one {# NFC-e sold} other {# NFC-e sold}}",
+      "matches": "The counted cash matches the expected amount.",
+      "short": "{amount} missing from the drawer.",
+      "over": "{amount} extra in the drawer.",
+      "closedOk": "Register closed. The count matched: {expected}.",
+      "closedShort": "Register closed with {amount} missing.",
+      "closedOver": "Register closed with {amount} extra."
+    },
     "whatsApp": "Send by WhatsApp",
     "open": "Open the note",
     "newSale": "New sale",
@@ -4319,7 +4386,9 @@
       "ncm": "NCM",
       "unitPrice": "Price",
       "actions": "Actions",
-      "stock": "Stock"
+      "stock": "Stock",
+      "cost": "Cost",
+      "margin": "Margin"
     },
     "empty": {
       "title": "No saved product yet",
@@ -4333,6 +4402,47 @@
       "body": "{name} no longer shows up when you search on a note. Issued notes do not change.",
       "confirm": "Delete product",
       "failed": "Could not delete the product."
+    },
+    "sales": {
+      "open": "Sales by product",
+      "back": "Products",
+      "title": "Sales by product",
+      "subtitle": "What sold most in the period, net of returns, and the products that did not move. Counts authorized NFC-e and sales NF-e; cancelled and complementary notes are left out.",
+      "loadFailed": "Could not load the sales by product.",
+      "company": "Company",
+      "from": "From",
+      "to": "To",
+      "download": "Download spreadsheet",
+      "truncated": "The list is long and shows only the first 1,000 products. The total counts all of them.",
+      "soldTitle": "Best sellers",
+      "sortBy": "Sort by",
+      "sort": {
+        "amount": "Amount sold",
+        "quantity": "Quantity"
+      },
+      "columns": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "returned": "Returned",
+        "amount": "Amount",
+        "notes": "Notes",
+        "stock": "Stock",
+        "lastSale": "Last sale"
+      },
+      "total": "Total sold",
+      "returnedTotal": "(returns of {amount} already taken off)",
+      "emptySold": {
+        "title": "No sales in the period",
+        "body": "This company has no authorized NFC-e or sales NF-e between these dates."
+      },
+      "idleTitle": "Not selling",
+      "idleNote": "Registered products that did not sell in the period, most stock first.",
+      "lastSale": "{date}, {days, plural, =0 {less than a day ago} one {# day ago} other {# days ago}}",
+      "noSaleInYear": "No sale in 12 months",
+      "emptyIdle": {
+        "title": "Nothing idle",
+        "body": "Every registered product sold in the period."
+      }
     },
     "purchases": {
       "open": "Purchase notes",
@@ -4377,6 +4487,44 @@
         "download": "Download XML",
         "downloadFor": "Download the XML of the note from {issuer}",
         "failed": "Could not get the XML of the note."
+      },
+      "answer": {
+        "open": "Answer",
+        "openFor": "Answer the SEFAZ about the note from {issuer}",
+        "title": "Answer about the note from {issuer}",
+        "description": "This answer goes to the SEFAZ and stays on the note. The supplier and the tax authority will see what the company said.",
+        "legend": "Answer to the note",
+        "kinds": {
+          "confirmed": {
+            "label": "Confirm the operation",
+            "hint": "The purchase happened and the goods arrived."
+          },
+          "unknown": {
+            "label": "I don't recognize this note",
+            "hint": "The company did not make this purchase. Use it when someone issued the note to your CNPJ without an order."
+          },
+          "not_done": {
+            "label": "Operation not carried out",
+            "hint": "The purchase existed but did not go through, for example the goods went back or the order was cancelled."
+          }
+        },
+        "reason": "Reason",
+        "reasonHint": "From {min} to {max} characters. It goes to the SEFAZ too.",
+        "reasonInvalid": "Write the reason with {min} to {max} characters.",
+        "once": "RGNotas answers each note only once. Check before you send.",
+        "cancel": "Cancel",
+        "send": "Send to the SEFAZ",
+        "failed": "Could not send the answer to the SEFAZ.",
+        "done": {
+          "confirmed": "The SEFAZ registered the confirmation of the note from {issuer}.",
+          "unknown": "The SEFAZ registered that the company does not recognize the note from {issuer}.",
+          "not_done": "The SEFAZ registered that the operation of the note from {issuer} was not carried out."
+        },
+        "badge": {
+          "confirmed": "Confirmed",
+          "unknown": "Not recognized",
+          "not_done": "Not carried out"
+        }
       },
       "import": {
         "open": "Import into products",
@@ -4448,13 +4596,62 @@
       "onlyLow": "Show only low stock",
       "showAll": "Show all"
     },
+    "pricing": {
+      "button": "Prices",
+      "open": "Cost and price of {name}",
+      "title": "Cost and price of {name}",
+      "intro": "The cost comes in by itself when you import the XML of a purchase note: the item's value with freight, IPI and ST shared out, minus the discount. Here you correct it or type it.",
+      "cost": "Unit cost",
+      "costHint": "Leave it blank if you don't know it.",
+      "price": "Selling price",
+      "margin": "Margin",
+      "marginValue": "{margin}% of the selling price",
+      "belowCost": "Below cost",
+      "targetMargin": "Work out the price for a margin of (%)",
+      "apply": "Use this price",
+      "invalid": "Use a number from 0 up, with up to 4 decimals.",
+      "priceRequired": "Type the selling price.",
+      "save": "Save prices",
+      "saved": "Cost and price of {name} saved.",
+      "saveFailed": "Could not save the cost and the price.",
+      "unknown": "—"
+    },
+    "inventory": {
+      "open": "Inventory",
+      "back": "Back to Products",
+      "title": "Stock inventory",
+      "subtitle": "What was in stock at the end of a day, valued at each product's cost. It is the list the accountant asks for on 31/12.",
+      "loadFailed": "Could not build the inventory.",
+      "company": "Company",
+      "date": "Position at the end of the day",
+      "download": "Download spreadsheet",
+      "print": "Print or save as PDF",
+      "partial": "That day has not ended yet: the list shows the stock right now ({when}).",
+      "withoutCost": "{count, plural, =1 {1 product has} other {# products have}} no cost and stay out of the total. Fix it in Products, with the Prices button.",
+      "negative": "{count, plural, =1 {1 product ended} other {# products ended}} with a negative balance (sold more than was counted) and stay out of the total. A count would help.",
+      "empty": {
+        "title": "No products in stock on that day",
+        "body": "Only products whose stock is tracked and that had a movement by the end of the chosen day are listed."
+      },
+      "columns": {
+        "code": "Code",
+        "description": "Product",
+        "quantity": "Quantity",
+        "unitCost": "Unit cost",
+        "total": "Total"
+      },
+      "noCost": "no cost",
+      "sheetTitle": "Inventory of {company} on {date}",
+      "sheetNote": "Quantities from the stock movements up to the end of the day; values at the unit cost saved today.",
+      "total": "Total stock value"
+    },
     "export": "Export spreadsheet",
     "import": {
       "open": "Import spreadsheet",
       "title": "Import products from a spreadsheet",
       "intro": "Send an .xlsx or .csv file with one product per row. We check the file first without saving anything; then you confirm.",
       "required": "Required columns: description, NCM and price.",
-      "optional": "Optional columns: code, GTIN/EAN, CEST, CFOP, unit, CSOSN and origin.",
+      "optional": "Optional columns: code, GTIN/EAN, CEST, CFOP, unit, CSOSN, origin and cost.",
       "rules": "A product with the same description as a saved one is updated. Up to 1,000 rows per file and 500 products per company.",
       "pick": "Choose file",
       "pickOther": "Choose another file",
@@ -4481,7 +4678,8 @@
         "unidade": "unit",
         "preco": "price",
         "csosn": "CSOSN",
-        "origem": "origin"
+        "origem": "origin",
+        "custo": "cost"
       },
       "errors": {
         "required": "{field} is missing",
@@ -4699,6 +4897,29 @@
     "keep": "Keep",
     "confirmCancel": "Cancel the receivable"
   },
+  "CashRegisters": {
+    "title": "Registers",
+    "subtitle": "Who opened each register, the opening float and what was counted at the closing.",
+    "back": "Back to quick sale",
+    "loadFailed": "Could not load the registers.",
+    "company": "Company",
+    "empty": { "title": "No register opened yet", "body": "Open the register in the quick sale to record the float, withdrawals and the closing.", "action": "Go to quick sale" },
+    "columns": { "operator": "Operator", "opened": "Opened", "closed": "Closed", "expected": "Expected", "counted": "Counted", "difference": "Difference" },
+    "stillOpen": "Open",
+    "details": "View",
+    "detailTitle": "{name}'s register, opened {when}",
+    "float": "Opening float",
+    "salesCash": "Cash sales (minus change)",
+    "supplies": "Cash added",
+    "withdrawals": "Withdrawals",
+    "sold": "{count, plural, one {# NFC-e sold} other {# NFC-e sold}}",
+    "matches": "The counted cash matched the expected amount.",
+    "short": "{amount} was missing from the drawer.",
+    "over": "{amount} was extra in the drawer.",
+    "closedBy": "Closed by {name}",
+    "withdrawal": "Withdrawal",
+    "supply": "Cash added"
+  },
   "CashClosing": {
     "title": "Cash closing",
     "subtitle": "What the quick sale sold on the day, by payment means, to check the register.",
@@ -4890,6 +5111,7 @@
       "copySubtitle": "The data comes from the copied note. Check prices and quantities before issuing: the new note gets another number and today's date.",
       "returnTitle": "Return goods",
       "returnSubtitle": "Entry note for the goods the customer sent back, tied to the sale by its key. Check the returned quantities and the CFOPs before issuing.",
+      "returnCounterSubtitle": "Entry note for what the consumer brought back to the counter, tied to the NFC-e by its key. Fill in the consumer's CPF or CNPJ and address, which the NFC-e usually lacks, and check the returned quantities before issuing.",
       "complementTitle": "Complementary note",
       "complementSubtitle": "Complements the original note by its key. Keep only the items and amounts that were missing in the original.",
       "loading": "Loading…",

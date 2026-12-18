@@ -11,9 +11,23 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { PRODUCT_DESCRIPTION_MAX } from '../domain/product-sheet';
+import { isInventoryDate } from '../domain/inventory';
+
+@ValidatorConstraint({ name: 'inventoryDate' })
+class InventoryDateConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return typeof value === 'string' && isInventoryDate(value);
+  }
+  defaultMessage(): string {
+    return 'date must be a day written YYYY-MM-DD';
+  }
+}
 
 export { PRODUCT_DESCRIPTION_MAX };
 
@@ -150,6 +164,19 @@ export class CreateServiceFavoriteDto {
   unitPrice?: number;
 
   @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 32.5,
+    description:
+      'Product: what one unit cost the company, in reais. Left out or `null` keeps the cost already saved.',
+  })
+  @ValidateIf(sentOnProduct)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  costPrice?: number | null;
+
+  @ApiPropertyOptional({
     nullable: true,
     enum: ['102', '101', '400', '500'],
     description: 'Product: CSOSN. Leave out to follow the company.',
@@ -206,4 +233,37 @@ export class AdjustStockDto {
   @IsString()
   @MaxLength(200)
   note?: string;
+}
+
+/** The unit cost and the sale price of a product, set by hand. */
+export class SetProductPricingDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 32.5,
+    description:
+      'What one unit cost the company, in reais, up to 4 decimals. `null` clears the cost.',
+  })
+  @ValidateIf((o: SetProductPricingDto) => o.costPrice !== null)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  costPrice!: number | null;
+
+  @ApiProperty({
+    example: 49.9,
+    description: 'Sale price of one unit, in reais, up to 4 decimals.',
+  })
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  unitPrice!: number;
+}
+
+/** The day of the inventory; left out, the last 31/12 (this year's in December). */
+export class InventoryQueryDto {
+  @ApiPropertyOptional({ example: '2026-12-31', description: 'YYYY-MM-DD.' })
+  @IsOptional()
+  @Validate(InventoryDateConstraint)
+  date?: string;
 }

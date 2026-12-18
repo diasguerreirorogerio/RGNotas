@@ -183,8 +183,9 @@ export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> &
     resubmit: issue && doc.status === "rejected",
     // "Copy": a new note with the same content, to review and issue (any note that was typed once).
     copy: issue,
-    // "Devolver" and "Complementar": a new NF-e that refers to this authorized sale (not to a NFC-e, nor to another devolução or complement).
-    returnGoods: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
+    // "Devolver": an NF-e de entrada that refers to this authorized sale, an NF-e or a NFC-e sold at the counter (not to another devolução or complement).
+    returnGoods: issue && doc.status === "authorized" && (doc.type === "nfce" || (doc.finNfe ?? 1) === 1),
+    // "Complementar": a new NF-e that adds what was missing to an authorized NF-e (the NFC-e has none).
     complement: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
     // Only an authorized note whose files are ready can be e-mailed again.
     resendEmail: issue && doc.status === "authorized" && doc.documentsReady,
