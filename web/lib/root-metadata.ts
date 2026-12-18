@@ -22,6 +22,12 @@ export const rootMetadata: Metadata = {
     apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
     other: [{ url: "/icon-512.png", sizes: "512x512", type: "image/png" }],
   },
+  // Installed on an iPhone or iPad ("Adicionar à Tela de Início"), the dashboard opens full screen.
+  appleWebApp: {
+    capable: true,
+    title: "RGNotas",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     title: fallback.title,
     description: fallback.description,

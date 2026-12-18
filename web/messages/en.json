@@ -76,6 +76,7 @@
     "alt": "RGNotas dashboard showing issued tax invoices, status and plan consumption"
   },
   "Sidebar": {
+    "installApp": "Install the app",
     "nav": {
       "overview": "Overview",
       "connections": "Connections",

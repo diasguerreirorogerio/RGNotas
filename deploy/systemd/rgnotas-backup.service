@@ -1,0 +1,15 @@
+[Unit]
+Description=RGNotas: backup cifrado do banco, do .env e dos arquivos das notas
+Documentation=file:///opt/rgnotas/deploy/BACKUP.md
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/rgnotas/deploy/scripts/backup.sh
+Nice=10
+IOSchedulingClass=idle
+# The script reads /etc/rgnotas-backup.env itself; nothing secret goes in this unit.
+PrivateTmp=true
+NoNewPrivileges=true

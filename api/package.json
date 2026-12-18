@@ -159,6 +159,7 @@
   "resolutions": {
     "**/cross-spawn": "^7.1.2",
     "exceljs/uuid": "11.1.1",
+    "exceljs/unzipper": "0.12.5",
     "@nestjs/swagger/js-yaml": "5.5.0",
     "typeorm/**/brace-expansion": "1.1.22",
     "@nestjs/platform-express/multer": "2.5.0"
