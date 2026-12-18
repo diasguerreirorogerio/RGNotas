@@ -904,6 +904,18 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         stockQuantity: 12,
         stockMin: 3,
       });
+      const priced = await call(
+        'PUT /companies/{companyId}/service-favorites/{favoriteId}/pricing',
+        {
+          path: `${stockPath}/pricing`,
+          body: { costPrice: 21.35, unitPrice: 49.9 },
+          status: 200,
+        },
+      );
+      expect(priced.body.data).toMatchObject({
+        costPrice: 21.35,
+        unitPrice: 49.9,
+      });
       const moves = await call(
         'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
         { path: `${stockPath}/stock-movements`, status: 200 },

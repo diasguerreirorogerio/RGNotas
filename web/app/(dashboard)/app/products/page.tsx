@@ -3,15 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Boxes, Download, FileCode2, Inbox, Package, Upload } from "lucide-react";
+import { BarChart3, Boxes, Download, FileCode2, Inbox, Package, Upload, ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scanner";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
+import { PricingModal } from "@/components/products/pricing-modal";
 import { StockModal } from "@/components/products/stock-modal";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
@@ -20,6 +22,7 @@ import { saveBlob } from "@/lib/download";
 import { productCatalogXlsx } from "@/lib/product-catalog";
 import { importLocalProducts, filterProducts } from "@/lib/nfe-products";
 import { maskNcm } from "@/lib/nfe-form";
+import { marginPercent } from "@/lib/pricing";
 import { formatQuantity, isLowStock } from "@/lib/stock";
 import type { Company, ProductFavorite, ProductImportResult } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -33,6 +36,7 @@ export default function ProductsPage() {
   const { can, fiscalEnvironment } = useAuth();
   const canEdit = can("nfe.documents.issue");
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value);
+  const percent = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 1 }).format(value);
 
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [companyId, setCompanyId] = useState("");
@@ -45,6 +49,8 @@ export default function ProductsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [stockOf, setStockOf] = useState<ProductFavorite | null>(null);
   const [onlyLow, setOnlyLow] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [pricingOf, setPricingOf] = useState<ProductFavorite | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,6 +95,12 @@ export default function ProductsPage() {
     setNotice(t("stock.saved", { name: product.description }));
   }
 
+  function pricingSaved(product: ProductFavorite) {
+    setRows((current) => (current ?? []).map((row) => (row.id === product.id ? product : row)));
+    setPricingOf(null);
+    setNotice(t("pricing.saved", { name: product.description }));
+  }
+
   async function remove() {
     if (!removing) return;
     setBusy(true);
@@ -105,6 +117,15 @@ export default function ProductsPage() {
     { id: "code", header: t("columns.code"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] text-text-3">{p.code || "—"}</span> },
     { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskNcm(p.ncm)}</span> },
     { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{money(p.unitPrice)} / {p.unit}</span> },
+    { id: "cost", header: t("columns.cost"), hideOnMobile: true, cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{p.costPrice == null ? <span className="text-text-3">{t("pricing.unknown")}</span> : money(p.costPrice)}</span> },
+    {
+      id: "margin", header: t("columns.margin"), hideOnMobile: true,
+      cell: (p) => {
+        const margin = marginPercent(p);
+        if (margin === null) return <span className="text-text-3">{t("pricing.unknown")}</span>;
+        return <span className="inline-flex items-center gap-2 text-[13px] tabular-nums text-text-2">{percent(margin)}%{margin < 0 && <Badge variant="warn">{t("pricing.belowCost")}</Badge>}</span>;
+      },
+    },
     {
       id: "stock", header: t("columns.stock"),
       cell: (p) => p.stockQuantity == null ? <span className="text-text-3">{t("stock.notTracked")}</span> : (
@@ -118,6 +139,7 @@ export default function ProductsPage() {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (p: ProductFavorite) => (
         <span className="inline-flex gap-1">
+          {canEdit && <Button variant="ghost" onClick={() => setPricingOf(p)} aria-label={t("pricing.open", { name: p.description })}>{t("pricing.button")}</Button>}
           <Button variant="ghost" onClick={() => setStockOf(p)} aria-label={t("stock.open", { name: p.description })}>{t("stock.button")}</Button>
           {canEdit && <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>}
         </span>
@@ -137,7 +159,9 @@ export default function ProductsPage() {
         actions={companyId ? (
           <>
             {rows && rows.length > 0 && <Button variant="secondary" onClick={exportCatalog}><Download size={16} aria-hidden /> {t("export")}</Button>}
+            <Link href="/app/products/inventory" className="btn btn-secondary"><ClipboardList size={16} aria-hidden /> {t("inventory.open")}</Link>
             <Link href="/app/products/purchases" className="btn btn-secondary"><Inbox size={16} aria-hidden /> {t("purchases.open")}</Link>
+            <Link href="/app/products/sales" className="btn btn-secondary"><BarChart3 size={16} aria-hidden /> {t("sales.open")}</Link>
             {canEdit && <Button variant="secondary" onClick={() => { setNotice(null); setImporting("xml"); }}><FileCode2 size={16} aria-hidden /> {t("importXml.open")}</Button>}
             {canEdit && <Button onClick={() => { setNotice(null); setImporting("sheet"); }}><Upload size={16} aria-hidden /> {t("import.open")}</Button>}
           </>
@@ -155,7 +179,12 @@ export default function ProductsPage() {
       )}
 
       <Field label={t("search.label")}>
-        {(c) => <input {...c} type="search" className="field max-w-[420px]" placeholder={t("search.placeholder")} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" spellCheck={false} />}
+        {(c) => (
+          <div className="flex max-w-[520px] gap-2">
+            <input {...c} type="search" className="field max-w-[420px]" placeholder={t("search.placeholder")} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" spellCheck={false} />
+            <BarcodeScanButton onClick={() => setScanning(true)} />
+          </div>
+        )}
       </Field>
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
@@ -179,6 +208,9 @@ export default function ProductsPage() {
       )}
 
       {canEdit && companyId && <ProductImportModal key={importing ?? "closed"} open={importing !== null} mode={importing ?? "sheet"} companyId={companyId} onClose={() => setImporting(null)} onSaved={(result) => void imported(result)} />}
+
+      <BarcodeScanner open={scanning} onCode={(code) => { setOnlyLow(false); setSearch(code); }} onClose={() => setScanning(false)} />
+      {pricingOf && <PricingModal companyId={companyId} product={pricingOf} onClose={() => setPricingOf(null)} onSaved={pricingSaved} />}
 
       {stockOf && <StockModal companyId={companyId} product={stockOf} canEdit={canEdit} onClose={() => setStockOf(null)} onSaved={stockSaved} />}
 

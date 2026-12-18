@@ -25,7 +25,10 @@ import {
 import {
   PurchaseNotesRepository,
   type NoteScope,
+  NOT_DONE_REASON_MAX,
+  NOT_DONE_REASON_MIN,
   type PurchaseNote,
+  type PurchaseNoteManifestation,
   type PurchaseNoteSyncState,
 } from '../domain/purchase-note';
 import {
@@ -70,6 +73,13 @@ function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
     code: 'PURCHASE_NOTES_SEFAZ_UNAVAILABLE',
     message: 'A SEFAZ não respondeu agora; tente de novo em alguns minutos',
+  });
+}
+
+function alreadyAnswered(): ConflictException {
+  return new ConflictException({
+    code: 'PURCHASE_NOTE_ALREADY_ANSWERED',
+    message: 'Esta nota já foi respondida à SEFAZ',
   });
 }
 
@@ -324,6 +334,58 @@ export class PurchaseNotesService {
     }
     const updated = (await this.repository.find(scope, id)) ?? note;
     return { note: updated, pending: !updated.hasFullXml };
+  }
+
+  /**
+   * The conclusive answer of the company to a purchase note, once: confirmed (the goods arrived),
+   * unknown (the company did not buy it) or not done (bought but the operation did not happen, with
+   * a reason of 15 to 255 characters). It goes to the Ambiente Nacional with the company's
+   * certificate, like the ciência, and is only recorded when the SEFAZ registers it.
+   */
+  async manifest(
+    scope: NoteScope,
+    id: string,
+    kind: PurchaseNoteManifestation,
+    reason?: string | null,
+  ): Promise<PurchaseNote> {
+    const note = await this.repository.find(scope, id);
+    if (!note) throw notFound();
+    if (note.manifestation) throw alreadyAnswered();
+    if (note.status !== 'authorized')
+      throw new ConflictException({
+        code: 'PURCHASE_NOTE_NOT_AUTHORIZED',
+        message: 'Esta nota foi cancelada ou denegada; não há o que responder',
+      });
+    const text = kind === 'not_done' ? (reason ?? '').trim() : null;
+    if (
+      text !== null &&
+      (text.length < NOT_DONE_REASON_MIN || text.length > NOT_DONE_REASON_MAX)
+    )
+      throw new UnprocessableEntityException({
+        code: 'PURCHASE_NOTE_REASON_INVALID',
+        message: `Diga o motivo com ${NOT_DONE_REASON_MIN} a ${NOT_DONE_REASON_MAX} caracteres`,
+      });
+    await this.assertEnvironment(scope);
+    const company = await this.recipient(scope);
+
+    const answer = await this.call(() =>
+      this.gateway.sendManifestation(company, note.accessKey, kind, text),
+    );
+    if (answer.kind === 'unavailable') throw unavailable();
+    if (answer.kind === 'rejected')
+      throw new UnprocessableEntityException({
+        code: 'PURCHASE_NOTE_MANIFESTATION_REJECTED',
+        message:
+          `A SEFAZ recusou a resposta à nota: ${answer.cStat} ${answer.reason}`.trim(),
+        details: { cStat: answer.cStat },
+      });
+    const recorded = await this.repository.markManifestation(scope, id, {
+      kind,
+      reason: text,
+      protocol: answer.protocol ?? null,
+    });
+    if (!recorded) throw alreadyAnswered();
+    return (await this.repository.find(scope, id)) ?? note;
   }
 
   async xml(

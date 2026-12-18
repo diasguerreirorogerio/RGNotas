@@ -23,6 +23,10 @@ import {
   `amount_cents IS NULL OR amount_cents > 0`,
 )
 @Check('ck_service_favorites_stock_min', `stock_min IS NULL OR stock_min >= 0`)
+@Check(
+  'ck_service_favorites_cost_price',
+  `cost_price IS NULL OR cost_price >= 0`,
+)
 @Index('idx_service_favorites_company', ['companyId', 'createdAt'])
 @Index('idx_service_favorites_tenant', ['tenantId'])
 export class ServiceFavoriteOrmEntity {
@@ -77,6 +81,15 @@ export class ServiceFavoriteOrmEntity {
     nullable: true,
   })
   stockMin!: string | null;
+  /** What one unit cost the company, in reais; null = not known. */
+  @Column({
+    name: 'cost_price',
+    type: 'numeric',
+    precision: 15,
+    scale: 4,
+    nullable: true,
+  })
+  costPrice!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }
