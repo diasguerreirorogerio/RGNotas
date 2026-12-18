@@ -3,6 +3,22 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 
 export type PurchaseNoteStatus = NoteSummary['status'];
 
+/**
+ * The conclusive answer of the recipient (manifestação do destinatário): the operation was
+ * confirmed, is unknown to the company, or did not happen.
+ */
+export type PurchaseNoteManifestation = 'confirmed' | 'unknown' | 'not_done';
+
+export const MANIFESTATIONS: readonly PurchaseNoteManifestation[] = [
+  'confirmed',
+  'unknown',
+  'not_done',
+];
+
+/** The SEFAZ takes the reason of an "operação não realizada" with 15 to 255 characters. */
+export const NOT_DONE_REASON_MIN = 15;
+export const NOT_DONE_REASON_MAX = 255;
+
 /** A NF-e issued to the company's CNPJ, as the SEFAZ distributes it. */
 export interface PurchaseNote {
   id: string;
@@ -20,6 +36,10 @@ export interface PurchaseNote {
   /** The full `nfeProc` is here: it can go into the products. */
   hasFullXml: boolean;
   awarenessSentAt: Date | null;
+  manifestation: PurchaseNoteManifestation | null;
+  manifestationAt: Date | null;
+  /** Only for `not_done`. */
+  manifestationReason: string | null;
   importedAt: Date | null;
   stockAddedAt: Date | null;
   createdAt: Date;
@@ -84,6 +104,18 @@ export abstract class PurchaseNotesRepository {
     id: string,
     protocol: string | null,
   ): Promise<void>;
+  /**
+   * Records the conclusive answer, once: false when the note already had one (or is not there).
+   */
+  abstract markManifestation(
+    scope: NoteScope,
+    id: string,
+    answer: {
+      kind: PurchaseNoteManifestation;
+      reason: string | null;
+      protocol: string | null;
+    },
+  ): Promise<boolean>;
   /** Records the import; `stock` when it added the quantities to the stock. */
   abstract markImported(
     scope: NoteScope,

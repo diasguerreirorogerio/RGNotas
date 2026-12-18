@@ -31,6 +31,7 @@ import type { NoteScope } from '../domain/purchase-note';
 import {
   ImportPurchaseNoteDto,
   ListPurchaseNotesQueryDto,
+  ManifestPurchaseNoteDto,
   SetAutoSyncDto,
 } from './purchase-notes.dto';
 
@@ -119,6 +120,30 @@ export class PurchaseNotesController {
   ) {
     return data(
       await this.notes.requestXml(await this.scope(companyId, req), noteId),
+    );
+  }
+
+  /**
+   * "Responder à SEFAZ": confirms the operation, says it is unknown or that it did not happen. Once
+   * per note, on the person's click, with the company's certificate.
+   */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':noteId/manifestation')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async manifest(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Body() dto: ManifestPurchaseNoteDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.manifest(
+        await this.scope(companyId, req),
+        noteId,
+        dto.kind,
+        dto.reason ?? null,
+      ),
     );
   }
 
