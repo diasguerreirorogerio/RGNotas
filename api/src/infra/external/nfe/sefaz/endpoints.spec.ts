@@ -92,8 +92,18 @@ describe('ENDPOINTS', () => {
 });
 
 describe('ENDPOINTS_65', () => {
-  it('has the six services for SP and GO in both environments, all model 65, on .gov.br hosts', () => {
-    for (const authority of ['SP', 'GO'])
+  it('has the six services for every NFC-e authority in both environments, all model 65, on .gov.br hosts', () => {
+    for (const authority of [
+      'SP',
+      'GO',
+      'SVRS',
+      'AM',
+      'MG',
+      'MS',
+      'MT',
+      'PR',
+      'RS',
+    ])
       for (const tpAmb of [1, 2])
         expect(
           ENDPOINTS_65.filter(
@@ -295,13 +305,51 @@ describe('TableAuthorityEndpointResolver', () => {
   // Changed by the NFC-e (model 65 now has the SP rows): the old case fixed SP as "not configured".
   it('throws for model 65 in a UF with no NFC-e row', () => {
     expect(() =>
-      resolver.resolve({
+      new TableAuthorityEndpointResolver([...ENDPOINTS]).resolve({
         ...base,
         model: 65,
         uf: 'RJ',
         service: 'NfeStatusServico',
       }),
     ).toThrow(AuthorityNotConfiguredError);
+  });
+
+  it('resolves the NFC-e of a SVRS UF to the SVRS NFC-e hosts, not the NF-e ones', () => {
+    const hom = resolver.resolve({
+      ...base,
+      model: 65,
+      uf: 'SC',
+      service: 'NfeAutorizacao',
+    });
+    expect(hom.authority).toBe('SVRS');
+    expect(new URL(hom.url).hostname).toBe('nfce-homologacao.svrs.rs.gov.br');
+    const live = resolver.resolve({
+      ...base,
+      tpAmb: 1,
+      model: 65,
+      uf: 'RJ',
+      service: 'NfeStatusServico',
+    });
+    expect(new URL(live.url).hostname).toBe('nfce.svrs.rs.gov.br');
+  });
+
+  it.each([
+    ['AM', 'homnfce.sefaz.am.gov.br'],
+    ['MG', 'hnfce.fazenda.mg.gov.br'],
+    ['MS', 'hom.nfce.sefaz.ms.gov.br'],
+    ['MT', 'homologacao.sefaz.mt.gov.br'],
+    ['PR', 'homologacao.nfce.sefa.pr.gov.br'],
+    ['RS', 'nfce-homologacao.sefazrs.rs.gov.br'],
+  ] as const)('sends the NFC-e of %s to its own SEFAZ', (uf, host) => {
+    expect(UF_TABLE[uf].authorizer65).toBe(uf);
+    const r = resolver.resolve({
+      ...base,
+      model: 65,
+      uf,
+      service: 'NfeStatusServico',
+    });
+    expect(r.authority).toBe(uf);
+    expect(new URL(r.url).hostname).toBe(host);
   });
 
   it('resolves SP model 65 to the NFC-e hosts, in both environments', () => {
