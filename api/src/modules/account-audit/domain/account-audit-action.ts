@@ -50,6 +50,7 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'customer.imported',
   'product.imported',
   'product.stock_adjusted',
+  'product.pricing_changed',
 ] as const;
 
 export type AccountAuditAction = (typeof ACCOUNT_AUDIT_ACTIONS)[number];

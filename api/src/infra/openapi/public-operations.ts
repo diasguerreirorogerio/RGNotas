@@ -139,6 +139,7 @@ export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
   'GET /companies/{id}/nfce-cash-closing',
   'PUT /companies/{companyId}/service-favorites/{favoriteId}/stock',
   'GET /companies/{companyId}/service-favorites/{favoriteId}/stock-movements',
+  'PUT /companies/{companyId}/service-favorites/{favoriteId}/pricing',
   'POST /invoices/{id}/pix-charge',
   'GET /invoices/{id}/pix-charge',
   'DELETE /invoices/{id}/pix-charge',
@@ -1085,6 +1086,14 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     tag: 'Service favorites',
     description:
       'Sets the counted stock of a product: `quantity` on hand (`null` stops tracking it) and `min`, at or below which the product is low on stock. A change of quantity is recorded as an `adjustment` movement. Once tracked, every authorized NF-e or NFC-e (also off-line) takes its items out, matching the product by code, then GTIN, then description; a cancelled or refused note gives them back. The stock may go negative: a sale is never blocked. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ServiceFavorite')) },
+    errors: [404],
+  },
+  'PUT /companies/{companyId}/service-favorites/{favoriteId}/pricing': {
+    id: 'serviceFavorites_setPricing',
+    tag: 'Service favorites',
+    description:
+      'Sets the unit cost (`costPrice`, `null` clears it) and the selling price (`unitPrice`) of a product. The cost also comes in by itself from the purchase XML import (item value plus shared freight, insurance, other costs, IPI and ICMS-ST, minus the discount, per unit bought) and from the spreadsheet column `custo`; an import without a cost keeps the saved one. Recorded in the account history as `product.pricing_changed`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
     ok: { 200: data(ref('ServiceFavorite')) },
     errors: [404],
   },

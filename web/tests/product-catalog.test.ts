@@ -15,10 +15,11 @@ describe("product catalog spreadsheets", () => {
   });
 
   it("exports the catalog in the same columns, keeping the zeros of the NCM", async () => {
-    const product: ProductFavorite = { id: "p1", companyId: "c1", description: "Arroz", code: "ARZ", gtin: null, ncm: "01006300", cest: null, cfop: "5102", unit: "KG", unitPrice: 25.5, csosn: "102", origin: 0, createdAt: "2026-11-01T00:00:00Z" };
+    const product: ProductFavorite = { id: "p1", companyId: "c1", description: "Arroz", code: "ARZ", gtin: null, ncm: "01006300", cest: null, cfop: "5102", unit: "KG", unitPrice: 25.5, csosn: "102", origin: 0, costPrice: 18.4, createdAt: "2026-11-01T00:00:00Z" };
     const xml = await sheetXml(productCatalogXlsx([product]));
     expect(xml).toContain(">Arroz<");
     expect(xml).toContain(">01006300<");
     expect(xml).toContain("<v>25.5</v>");
+    expect(xml).toContain("<v>18.4</v>");
   });
 });

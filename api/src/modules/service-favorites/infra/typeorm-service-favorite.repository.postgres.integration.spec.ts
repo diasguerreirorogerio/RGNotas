@@ -222,6 +222,54 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     ).resolves.toEqual([]);
   });
 
+  it('keeps the unit cost: an import without it never erases it, and it can be set by hand', async () => {
+    const first = await repository.create(companyA, tenantA, {
+      ...product,
+      costPrice: 21.35,
+    });
+    expect(first.costPrice).toBe(21.35);
+    // Saving again without a cost (the note's "Salvar como produto") keeps it.
+    const again = await repository.create(companyA, tenantA, {
+      ...product,
+      unitPrice: 55,
+    });
+    expect(again).toMatchObject({
+      id: first.id,
+      unitPrice: 55,
+      costPrice: 21.35,
+    });
+    await repository.saveProducts(companyA, tenantA, [
+      { ...product, costPrice: 23.1 },
+    ]);
+    const priced = await repository.setPricing(first.id, companyA, tenantA, {
+      costPrice: null,
+      unitPrice: 60,
+    });
+    expect(priced).toMatchObject({ costPrice: null, unitPrice: 60 });
+    const [saved] = await repository.list(companyA, tenantA, 'product');
+    expect(saved).toMatchObject({ costPrice: null, unitPrice: 60 });
+    // Another tenant cannot change it, and a service is not a product.
+    await expect(
+      repository.setPricing(first.id, companyA, tenantB, {
+        costPrice: 1,
+        unitPrice: 1,
+      }),
+    ).resolves.toBeNull();
+    const service = await repository.create(companyA, tenantA, input);
+    await expect(
+      repository.setPricing(service.id, companyA, tenantA, {
+        costPrice: 1,
+        unitPrice: 1,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      admin.query(
+        `UPDATE ${table('service_favorites')} SET cost_price = -1 WHERE id = $1`,
+        [first.id],
+      ),
+    ).rejects.toThrow(/ck_service_favorites_cost_price/);
+  });
+
   it('never shows or removes a product of another tenant', async () => {
     const mine = await repository.create(companyA, tenantA, product);
     await repository.create(companyB, tenantB, product);
@@ -299,6 +347,63 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     await expect(
       repository.stockMovements(shirt.id, companyA, tenantB, 10),
     ).resolves.toBeNull();
+  });
+
+  it('reads the stock as it was at the end of a day, from the movements', async () => {
+    const shirt = await repository.create(companyA, tenantA, product);
+    const cap = await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Boné',
+    });
+    await repository.create(companyA, tenantA, {
+      ...product,
+      description: 'Meia',
+    });
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 10,
+      min: null,
+      note: null,
+    });
+    await admin.query(
+      `UPDATE ${table('product_stock_movements')} SET created_at = '2025-12-20T12:00:00Z' WHERE product_id = $1`,
+      [shirt.id],
+    );
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 7,
+      min: null,
+      note: null,
+    });
+    await repository.adjustStock(cap.id, companyA, tenantA, {
+      quantity: 3,
+      min: null,
+      note: null,
+    });
+    const endOf2025 = new Date('2026-01-01T03:00:00Z');
+    const then = await repository.stockAt(companyA, tenantA, endOf2025);
+    expect(then.map((s) => [s.product.description, s.quantity])).toEqual([
+      ['Camiseta algodão', 10],
+    ]);
+    const now = await repository.stockAt(
+      companyA,
+      tenantA,
+      new Date(Date.now() + 60_000),
+    );
+    expect(now.map((s) => [s.product.description, s.quantity])).toEqual([
+      ['Boné', 3],
+      ['Camiseta algodão', 7],
+    ]);
+    // Another tenant reads nothing; a product no longer tracked leaves the list.
+    await expect(
+      repository.stockAt(companyA, tenantB, endOf2025),
+    ).resolves.toEqual([]);
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: null,
+      min: null,
+      note: null,
+    });
+    await expect(
+      repository.stockAt(companyA, tenantA, endOf2025),
+    ).resolves.toEqual([]);
   });
 
   it('takes the items of an authorized note out once and gives them back when it is cancelled', async () => {
