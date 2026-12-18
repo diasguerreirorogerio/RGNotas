@@ -105,6 +105,13 @@ export function toPublicReceivable(view: PixChargeView | ReceivableView) {
           expires_at: view.pix.expiresAt,
         }
       : null,
+    billet: view.billet
+      ? {
+          barcode: view.billet.barcode,
+          link: view.billet.link,
+          pdf_url: view.billet.pdfUrl,
+        }
+      : null,
     remind: view.remind,
   };
 }

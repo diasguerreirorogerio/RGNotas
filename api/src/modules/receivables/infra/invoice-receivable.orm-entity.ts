@@ -34,7 +34,7 @@ import {
 )
 @Check(
   'ck_invoice_receivables_paid_via',
-  `paid_via IS NULL OR paid_via IN ('pix', 'manual')`,
+  `paid_via IS NULL OR paid_via IN ('pix', 'boleto', 'manual')`,
 )
 @Check(
   'ck_invoice_receivables_reminder_stage',
@@ -48,6 +48,10 @@ import {
 @Index('uq_invoice_receivables_pix_correlation', ['pixCorrelationId'], {
   unique: true,
   where: `pix_correlation_id IS NOT NULL`,
+})
+@Index('uq_invoice_receivables_billet_custom', ['billetCustomId'], {
+  unique: true,
+  where: `billet_custom_id IS NOT NULL`,
 })
 @Index('idx_invoice_receivables_tenant_due', [
   'tenantId',
@@ -107,6 +111,33 @@ export class InvoiceReceivableOrmEntity {
   pixPaymentLink!: string | null;
   @Column({ name: 'pix_expires_at', type: 'timestamptz', nullable: true })
   pixExpiresAt!: Date | null;
+  @Column({ name: 'billet_charge_id', type: 'bigint', nullable: true })
+  billetChargeId!: string | null;
+  @Column({
+    name: 'billet_custom_id',
+    type: 'varchar',
+    length: 80,
+    nullable: true,
+  })
+  billetCustomId!: string | null;
+  @Column({
+    name: 'billet_barcode',
+    type: 'varchar',
+    length: 60,
+    nullable: true,
+  })
+  billetBarcode!: string | null;
+  @Column({ name: 'billet_link', type: 'text', nullable: true })
+  billetLink!: string | null;
+  @Column({ name: 'billet_pdf_url', type: 'text', nullable: true })
+  billetPdfUrl!: string | null;
+  @Column({
+    name: 'billet_notify_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  billetNotifyHash!: string | null;
   @Column({ type: 'boolean', default: false }) remind!: boolean;
   @Column({ name: 'reminder_stage', type: 'smallint', default: 0 })
   reminderStage!: number;

@@ -10115,6 +10115,12 @@ components:
           description: 'Amount in cents, up to the note total. Default: the note total.'
           minimum: 1
           type: number
+        boleto:
+          description: >-
+            A boleto with Pix at Efí instead of a Pix alone (Efí account only; R$ 5,00 or more; the
+            note needs the customer name and CPF or CNPJ). The answer has `billet` with the linha
+            digitável and the boleto links.
+          type: boolean
         dueDays:
           default: 3
           description: Days until the charge is due; the Pix expires at the end of that day (São Paulo).

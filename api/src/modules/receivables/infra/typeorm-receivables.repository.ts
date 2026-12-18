@@ -52,6 +52,12 @@ interface ReceivableRow {
   pix_qr_code_image: string | null;
   pix_payment_link: string | null;
   pix_expires_at: Date | null;
+  billet_charge_id: string | null;
+  billet_custom_id: string | null;
+  billet_barcode: string | null;
+  billet_link: string | null;
+  billet_pdf_url: string | null;
+  billet_notify_hash: string | null;
   remind: boolean;
   reminder_stage: number;
   last_reminder_at: Date | null;
@@ -189,8 +195,10 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
       const rows = await this.dataSource.query<ReceivableRow[]>(
         `INSERT INTO ${this.receivables()} (tenant_id, environment, company_id, document_type, document_id, document_number,
            amount_cents, due_date, customer_name, customer_email, pix_correlation_id, pix_br_code, pix_qr_code_image,
-           pix_payment_link, pix_expires_at, remind)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
+           pix_payment_link, pix_expires_at, remind, billet_charge_id, billet_custom_id, billet_barcode, billet_link,
+           billet_pdf_url, billet_notify_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+         RETURNING *`,
         [
           input.tenantId,
           input.environment,
@@ -208,6 +216,12 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
           input.pix?.paymentLink ?? null,
           input.pix?.expiresAt ?? null,
           input.remind ?? false,
+          input.billet?.chargeId ?? null,
+          input.billet?.customId ?? null,
+          input.billet?.barcode.slice(0, 60) ?? null,
+          input.billet?.link ?? null,
+          input.billet?.pdfUrl ?? null,
+          input.billet?.notifyTokenHash ?? null,
         ],
       );
       return this.toReceivable(rows[0]);
@@ -219,6 +233,16 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
       const rows = await this.dataSource.query<ReceivableRow[]>(
         `SELECT * FROM ${this.receivables()} WHERE pix_correlation_id = $1`,
         [correlationId],
+      );
+      return rows[0] ? this.toReceivable(rows[0]) : null;
+    });
+  }
+
+  byBilletCustomId(customId: string): Promise<Receivable | null> {
+    return runAsSystem('pix-charge-webhook', async () => {
+      const rows = await this.dataSource.query<ReceivableRow[]>(
+        `SELECT * FROM ${this.receivables()} WHERE billet_custom_id = $1`,
+        [customId],
       );
       return rows[0] ? this.toReceivable(rows[0]) : null;
     });
@@ -430,6 +454,17 @@ export class TypeormReceivablesRepository extends ReceivablesRepository {
               qrCodeImage: row.pix_qr_code_image,
               paymentLink: row.pix_payment_link,
               expiresAt: row.pix_expires_at,
+            }
+          : null,
+      billet:
+        row.billet_charge_id && row.billet_custom_id && row.billet_barcode
+          ? {
+              chargeId: Number(row.billet_charge_id),
+              customId: row.billet_custom_id,
+              barcode: row.billet_barcode,
+              link: row.billet_link,
+              pdfUrl: row.billet_pdf_url,
+              notifyTokenHash: row.billet_notify_hash,
             }
           : null,
       remind: row.remind,

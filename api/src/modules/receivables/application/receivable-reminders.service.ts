@@ -112,7 +112,9 @@ export class ReceivableRemindersService {
           amount: formatBrl(receivable.amountCents / 100),
           dueDate: brDate(receivable.dueDate),
           pixCode: pixValid ? receivable.pix!.brCode : null,
-          payUrl: pixValid ? receivable.pix!.paymentLink : null,
+          payUrl: pixValid
+            ? receivable.pix!.paymentLink
+            : (receivable.billet?.link ?? null),
           isTest: receivable.environment === 'test',
         }),
       );

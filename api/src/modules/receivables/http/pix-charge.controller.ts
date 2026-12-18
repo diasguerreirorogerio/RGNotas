@@ -74,7 +74,7 @@ export class PixChargeController {
   @ApiOperation({
     summary: 'Charge an authorized invoice by Pix',
     description:
-      "Creates a Pix charge (QR Code, copia e cola and payment link) in the company's own Woovi account, for the note total or `amountCents`. A note with an open charge returns it (`created: false`). It is marked paid automatically when the customer pays. `sendEmail` or `email` sends it to the customer. Without a connected Woovi account: 409 PIX_ACCOUNT_MISSING.",
+      "Creates a Pix charge (QR Code, copia e cola and payment link) in the company's own Woovi account, for the note total or `amountCents`. A note with an open charge returns it (`created: false`). It is marked paid automatically when the customer pays. `sendEmail` or `email` sends it to the customer. Without a connected Woovi account: 409 PIX_ACCOUNT_MISSING. `boleto: true` makes a boleto with Pix at Efí instead (Efí account only, R$ 5,00 or more, customer with CPF or CNPJ on the note).",
   })
   async create(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -185,5 +185,26 @@ export class EfiPixChargeWebhookController {
     @Body() body: EfiPixEvent,
   ) {
     return this.charges.handleEfiWebhook(accountId, token, body ?? {});
+  }
+}
+
+/**
+ * Efí calls this when a boleto changes (`notification=<token>` in the body, which we do not need).
+ * The path carries the charge's own secret token; Efí itself is asked whether it is paid.
+ */
+@Controller('webhooks/efi-billet')
+@PublicRoute()
+@RawResponse()
+export class EfiBilletWebhookController {
+  constructor(private readonly charges: PixChargeService) {}
+
+  @Post(':customUuid/:token')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  async receive(
+    @Param('customUuid', new ParseUUIDPipe()) customUuid: string,
+    @Param('token') token: string,
+  ) {
+    return this.charges.handleEfiBilletWebhook(customUuid, token);
   }
 }

@@ -72,6 +72,7 @@ export class MemoryReceivablesRepository extends ReceivablesRepository {
   create(input: NewReceivable) {
     const row: Receivable = {
       ...input,
+      billet: input.billet ?? null,
       id: randomUUID(),
       status: 'open',
       paidAt: null,
@@ -84,6 +85,11 @@ export class MemoryReceivablesRepository extends ReceivablesRepository {
     };
     this.rows.push(row);
     return Promise.resolve(row);
+  }
+  byBilletCustomId(customId: string) {
+    return Promise.resolve(
+      this.rows.find((r) => r.billet?.customId === customId) ?? null,
+    );
   }
   byCorrelationId(correlationId: string) {
     return Promise.resolve(

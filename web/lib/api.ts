@@ -382,16 +382,18 @@ export interface PixCharge {
   dueDate: string;
   status: "open" | "paid" | "cancelled";
   paidAt: string | null;
-  paidVia: "pix" | "manual" | null;
+  paidVia: "pix" | "boleto" | "manual" | null;
   customerName: string | null;
   customerEmail: string | null;
   pix: { brCode: string; qrCodeImage: string | null; paymentLink: string | null; expiresAt: string | null } | null;
+  /** Boleto com Pix at Efí: the linha digitável and Efí's pages. */
+  billet?: { barcode: string; link: string | null; pdfUrl: string | null } | null;
   /** E-mails the customer a day before, on the due day and 3 days after. */
   remind: boolean;
   lastReminderAt: string | null;
   createdAt: string;
 }
-export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string; remind?: boolean }
+export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string; remind?: boolean; boleto?: boolean }
 export const pixCharges = {
   get: async (invoiceId: string, refresh = false) => unwrap(await request<Envelope<PixCharge | null>>(`/invoices/${idPath(invoiceId)}/pix-charge${refresh ? "?refresh=true" : ""}`)),
   create: async (invoiceId: string, body: CreatePixCharge) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/pix-charge`, json(body))),
