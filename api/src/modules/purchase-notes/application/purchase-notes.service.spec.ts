@@ -325,6 +325,133 @@ describe('PurchaseNotesService.requestXml', () => {
   });
 });
 
+describe('PurchaseNotesService.manifest', () => {
+  async function withSummary() {
+    const built = build();
+    await built.repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    return { ...built, id: built.repository.notes[0].id };
+  }
+
+  it('confirms the operation at the SEFAZ and records the answer', async () => {
+    const { service, gateway, id } = await withSummary();
+    const note = await service.manifest(scope, id, 'confirmed');
+    expect(gateway.asked).toEqual([`manifestation:confirmed:${KEY_A}`]);
+    expect(note.manifestation).toBe('confirmed');
+    expect(note.manifestationAt).not.toBeNull();
+    expect(note.manifestationReason).toBeNull();
+  });
+
+  it('"não reconheço" goes without a reason, even if one is sent', async () => {
+    const { service, gateway, id } = await withSummary();
+    const note = await service.manifest(
+      scope,
+      id,
+      'unknown',
+      'qualquer coisa aqui',
+    );
+    expect(gateway.asked).toEqual([`manifestation:unknown:${KEY_A}`]);
+    expect(note.manifestationReason).toBeNull();
+  });
+
+  it('"operação não realizada" sends and keeps the trimmed reason', async () => {
+    const { service, gateway, id } = await withSummary();
+    const note = await service.manifest(
+      scope,
+      id,
+      'not_done',
+      '  Pedido cancelado antes da entrega ',
+    );
+    expect(gateway.asked).toEqual([
+      `manifestation:not_done:${KEY_A}:Pedido cancelado antes da entrega`,
+    ]);
+    expect(note.manifestationReason).toBe('Pedido cancelado antes da entrega');
+  });
+
+  it('"operação não realizada" needs a reason of 15 characters, and nothing is sent', async () => {
+    const { service, gateway, id } = await withSummary();
+    await expect(
+      service.manifest(scope, id, 'not_done', 'curto'),
+    ).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_REASON_INVALID' },
+    });
+    await expect(
+      service.manifest(scope, id, 'not_done'),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(gateway.asked).toEqual([]);
+  });
+
+  it('a note is answered once', async () => {
+    const { service, gateway, id } = await withSummary();
+    await service.manifest(scope, id, 'confirmed');
+    await expect(service.manifest(scope, id, 'unknown')).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_ALREADY_ANSWERED' },
+    });
+    expect(gateway.asked).toHaveLength(1);
+  });
+
+  it('a rejected answer is a 422 with the SEFAZ reason and is not recorded', async () => {
+    const { service, gateway, repository, id } = await withSummary();
+    gateway.manifestation = {
+      kind: 'rejected',
+      cStat: '596',
+      reason: 'Evento apresentado fora do prazo',
+    };
+    await expect(
+      service.manifest(scope, id, 'confirmed'),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PURCHASE_NOTE_MANIFESTATION_REJECTED',
+        details: { cStat: '596' },
+      },
+    });
+    expect(repository.notes[0].manifestation).toBeNull();
+  });
+
+  it('a SEFAZ that does not answer is a 503 and nothing is recorded', async () => {
+    const { service, gateway, repository, id } = await withSummary();
+    gateway.manifestation = { kind: 'unavailable' };
+    await expect(
+      service.manifest(scope, id, 'confirmed'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(repository.notes[0].manifestation).toBeNull();
+  });
+
+  it('a cancelled note is not answered', async () => {
+    const { service, gateway, repository, id } = await withSummary();
+    await repository.markCancelled(scope, KEY_A);
+    await expect(
+      service.manifest(scope, id, 'confirmed'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(gateway.asked).toEqual([]);
+  });
+
+  it('production stays closed while the NF-e production switch is off', async () => {
+    const built = build();
+    const production = { ...scope, environment: 'live' as const };
+    await built.repository.upsert(
+      production,
+      readResNFe(resNFe())!,
+      nsu(1),
+      null,
+    );
+    await expect(
+      built.service.manifest(
+        production,
+        built.repository.notes[0].id,
+        'confirmed',
+      ),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(built.gateway.asked).toEqual([]);
+  });
+
+  it('a note of another company is not found', async () => {
+    const { service, id } = await withSummary();
+    await expect(
+      service.manifest({ ...scope, companyId: 'c-2' }, id, 'confirmed'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
 describe('PurchaseNotesService.import', () => {
   async function withFull() {
     const built = build();

@@ -4,6 +4,10 @@ export const CANCEL_EVENT = '110111';
 export const CORRECTION_EVENT = '110110';
 /** Manifestação do destinatário, "Ciência da Operação": lets the recipient download the full XML. */
 export const AWARENESS_EVENT = '210210';
+/** Manifestação do destinatário, conclusive answers: confirmed, unknown, not done (with a reason). */
+export const CONFIRMATION_EVENT = '210200';
+export const UNKNOWN_EVENT = '210220';
+export const NOT_DONE_EVENT = '210240';
 /** `cOrgao` of the Ambiente Nacional: the recipient's events go to it, whatever the UF of the note. */
 export const NATIONAL_ENVIRONMENT_ORGAO = '91';
 export const MAX_CORRECTIONS = 20;
@@ -106,5 +110,49 @@ export function buildAwarenessEvent(
     { ...input, cOrgao: NATIONAL_ENVIRONMENT_ORGAO, nSeq: 1 },
     AWARENESS_EVENT,
     '<descEvento>Ciencia da Operacao</descEvento>',
+  );
+}
+
+export type ManifestationKind = 'confirmed' | 'unknown' | 'not_done';
+
+const MANIFESTATION: Record<
+  ManifestationKind,
+  { tpEvento: string; descEvento: string }
+> = {
+  confirmed: {
+    tpEvento: CONFIRMATION_EVENT,
+    descEvento: 'Confirmacao da Operacao',
+  },
+  unknown: {
+    tpEvento: UNKNOWN_EVENT,
+    descEvento: 'Desconhecimento da Operacao',
+  },
+  not_done: { tpEvento: NOT_DONE_EVENT, descEvento: 'Operacao nao Realizada' },
+};
+
+/**
+ * The conclusive manifestação of the recipient (NT 2020.001): Confirmação da Operação (210200),
+ * Desconhecimento da Operação (210220) or Operação não Realizada (210240, whose `xJust` of 15 to
+ * 255 characters says why). Like the ciência: `cOrgao` 91, `nSeqEvento` 1, the recipient's CNPJ.
+ */
+export function buildManifestationEvent(
+  input: Omit<EventBase, 'cOrgao'> & {
+    kind: ManifestationKind;
+    justification?: string;
+  },
+): BuiltEvent {
+  const { tpEvento, descEvento } = MANIFESTATION[input.kind];
+  const reason = (input.justification ?? '').trim();
+  if (input.kind === 'not_done' && (reason.length < 15 || reason.length > 255))
+    throw new Error(
+      'Operação não realizada needs a reason of 15 to 255 characters',
+    );
+  return eventXml(
+    { ...input, cOrgao: NATIONAL_ENVIRONMENT_ORGAO, nSeq: 1 },
+    tpEvento,
+    `<descEvento>${descEvento}</descEvento>` +
+      (input.kind === 'not_done'
+        ? `<xJust>${escapeXmlText(reason)}</xJust>`
+        : ''),
   );
 }

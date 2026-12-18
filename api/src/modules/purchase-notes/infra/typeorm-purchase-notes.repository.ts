@@ -8,6 +8,7 @@ import {
   PurchaseNotesRepository,
   type NoteScope,
   type PurchaseNote,
+  type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
   type PurchaseNoteStatus,
   type PurchaseNoteSyncState,
@@ -30,6 +31,9 @@ interface NoteRow {
   status: string;
   has_full_xml: boolean;
   awareness_sent_at: Date | null;
+  manifestation: string | null;
+  manifestation_at: Date | null;
+  manifestation_reason: string | null;
   imported_at: Date | null;
   stock_added_at: Date | null;
   created_at: Date;
@@ -47,9 +51,17 @@ interface StateRow {
   last_message: string | null;
 }
 
+function rowsOf<T>(result: T[] | [T[], number]): T[] {
+  return result.length === 2 &&
+    Array.isArray(result[0]) &&
+    typeof result[1] === 'number'
+    ? result[0]
+    : (result as T[]);
+}
+
 const NOTE_COLUMNS = `id, tenant_id, environment, company_id, access_key, nsu, issuer_tax_id, issuer_name,
-  issued_at, total_amount, status, full_xml IS NOT NULL AS has_full_xml, awareness_sent_at, imported_at,
-  stock_added_at, created_at`;
+  issued_at, total_amount, status, full_xml IS NOT NULL AS has_full_xml, awareness_sent_at, manifestation,
+  manifestation_at, manifestation_reason, imported_at, stock_added_at, created_at`;
 
 const STATE_FIELDS: Record<string, string> = {
   lastNsu: 'last_nsu',
@@ -264,6 +276,39 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
     });
   }
 
+  markManifestation(
+    scope: NoteScope,
+    id: string,
+    answer: {
+      kind: PurchaseNoteManifestation;
+      reason: string | null;
+      protocol: string | null;
+    },
+  ): Promise<boolean> {
+    return runWithTenant(scope.tenantId, async () => {
+      const result = await this.dataSource.query<
+        Array<{ id: string }> | [Array<{ id: string }>, number]
+      >(
+        `UPDATE ${this.notes()} SET manifestation = $5, manifestation_at = now(),
+           manifestation_reason = $6, manifestation_protocol = $7, updated_at = now()
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND id = $4
+           AND manifestation IS NULL
+         RETURNING id`,
+        [
+          scope.tenantId,
+          scope.companyId,
+          scope.environment,
+          id,
+          answer.kind,
+          answer.reason,
+          answer.protocol,
+        ],
+      );
+      // An UPDATE answers [rows, count] in the pg driver of TypeORM.
+      return rowsOf(result).length > 0;
+    });
+  }
+
   markImported(scope: NoteScope, id: string, stock: boolean): Promise<void> {
     return runWithTenant(scope.tenantId, async () => {
       await this.dataSource.query(
@@ -291,6 +336,9 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
       status: row.status as PurchaseNoteStatus,
       hasFullXml: row.has_full_xml,
       awarenessSentAt: row.awareness_sent_at,
+      manifestation: row.manifestation as PurchaseNoteManifestation | null,
+      manifestationAt: row.manifestation_at,
+      manifestationReason: row.manifestation_reason,
       importedAt: row.imported_at,
       stockAddedAt: row.stock_added_at,
       createdAt: row.created_at,

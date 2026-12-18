@@ -2,6 +2,7 @@ import type {
   AwarenessAnswer,
   DistributionAnswer,
 } from '@/infra/external/nfe/sefaz/dfe-distribution';
+import type { PurchaseNoteManifestation } from './purchase-note';
 import type { Uf } from '@/modules/fiscal-core/domain/ports/authority.port';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 
@@ -31,5 +32,12 @@ export abstract class PurchaseNotesGateway {
   abstract sendAwareness(
     company: RecipientCompany,
     accessKey: string,
+  ): Promise<AwarenessAnswer>;
+  /** The conclusive answer (210200, 210220 or 210240 with its reason); same answers as the ciência. */
+  abstract sendManifestation(
+    company: RecipientCompany,
+    accessKey: string,
+    kind: PurchaseNoteManifestation,
+    reason: string | null,
   ): Promise<AwarenessAnswer>;
 }

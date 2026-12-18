@@ -2397,6 +2397,9 @@
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
     "purchase_note_xml_missing": "O XML completo desta nota ainda não foi baixado.",
     "purchase_note_stock_already_added": "Os itens desta nota já entraram no estoque uma vez.",
+    "purchase_note_already_answered": "Esta nota já foi respondida à SEFAZ.",
+    "purchase_note_reason_invalid": "Escreva o motivo com 15 a 255 caracteres.",
+    "purchase_note_manifestation_rejected": "A SEFAZ recusou a resposta a esta nota.",
     "receipt_not_available": "Este pagamento não tem recibo para reenviar. Só planos pagos por Pix têm recibo nosso; no cartão, quem manda o recibo é a Stripe.",
     "receipt_no_recipient": "A conta não tem e-mail de cobrança nem dono com e-mail para receber o recibo.",
     "payment_not_refundable": "Só um pagamento pago, e ainda não devolvido, pode ser devolvido.",
@@ -4460,6 +4463,44 @@
         "download": "Baixar XML",
         "downloadFor": "Baixar o XML da nota de {issuer}",
         "failed": "Não foi possível obter o XML da nota."
+      },
+      "answer": {
+        "open": "Responder",
+        "openFor": "Responder à SEFAZ sobre a nota de {issuer}",
+        "title": "Responder sobre a nota de {issuer}",
+        "description": "Esta resposta vai para a SEFAZ e fica registrada na nota. O fornecedor e o fisco passam a ver o que a empresa disse.",
+        "legend": "Resposta à nota",
+        "kinds": {
+          "confirmed": {
+            "label": "Confirmar a operação",
+            "hint": "A compra aconteceu e a mercadoria chegou."
+          },
+          "unknown": {
+            "label": "Não reconheço esta nota",
+            "hint": "A empresa não fez esta compra. Use se alguém emitiu a nota para o seu CNPJ sem você pedir."
+          },
+          "not_done": {
+            "label": "Operação não realizada",
+            "hint": "A compra existiu, mas não se concretizou, por exemplo a mercadoria voltou ou o pedido foi cancelado."
+          }
+        },
+        "reason": "Motivo",
+        "reasonHint": "De {min} a {max} caracteres. Vai junto para a SEFAZ.",
+        "reasonInvalid": "Escreva o motivo com {min} a {max} caracteres.",
+        "once": "Cada nota é respondida uma vez só pelo RGNotas. Confira antes de enviar.",
+        "cancel": "Cancelar",
+        "send": "Enviar à SEFAZ",
+        "failed": "Não foi possível enviar a resposta à SEFAZ.",
+        "done": {
+          "confirmed": "A SEFAZ registrou a confirmação da nota de {issuer}.",
+          "unknown": "A SEFAZ registrou que a empresa não reconhece a nota de {issuer}.",
+          "not_done": "A SEFAZ registrou que a operação da nota de {issuer} não foi realizada."
+        },
+        "badge": {
+          "confirmed": "Confirmada",
+          "unknown": "Não reconhecida",
+          "not_done": "Não realizada"
+        }
       },
       "import": {
         "open": "Importar para produtos",
