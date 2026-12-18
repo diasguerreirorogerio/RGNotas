@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PosPage from "@/app/(dashboard)/app/pos/page";
@@ -31,7 +31,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** The search box shows before the catalog arrives; a code typed then is "not in the catalog". */
+async function catalogLoaded() {
+  await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+  await act(async () => { await mocks.list.mock.results.at(-1)?.value; });
+}
+
 async function scan(text: string) {
+  await catalogLoaded();
   const box = await screen.findByLabelText(t.search.label);
   fireEvent.change(box, { target: { value: text } });
   fireEvent.keyDown(box, { key: "Enter" });
