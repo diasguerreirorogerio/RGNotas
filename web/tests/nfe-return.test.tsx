@@ -65,11 +65,21 @@ describe("devolução and complementar in the form library", () => {
     expect(input).not.toHaveProperty("references");
   });
 
-  it("offers Return and Complement only on an authorized normal NF-e", () => {
+  it("a devolução of a NFC-e asks for the consumer, refers to the NFC-e and sends no e-mail without one", () => {
+    const form = returnFromDocument(sale({ type: "nfce", recipient: null, finNfe: undefined, tpNf: undefined, items: [sale().items[0]] }));
+    expect(form).toMatchObject({ finNfe: "4", tpNf: "0", references: KEY, sendEmail: false, additionalInfo: `Devolução da NFC-e de chave ${KEY}` });
+    expect(form.recipient).toMatchObject({ taxId: "", name: "", indIeDest: "9", street: "" });
+    expect(form.items.map((item) => item.cfop)).toEqual(["1202"]);
+    const identified = returnFromDocument(sale({ type: "nfce", finNfe: undefined, tpNf: undefined }));
+    expect(identified.recipient).toMatchObject({ taxId: "12345678909", name: "Maria", indIeDest: "9", street: "Rua" });
+  });
+
+  it("offers Return on an authorized normal NF-e or NFC-e, and Complement only on the NF-e", () => {
     const can = () => true;
     expect(nfeActions(sale(), can)).toMatchObject({ returnGoods: true, complement: true });
     expect(nfeActions(sale({ status: "rejected" }), can)).toMatchObject({ returnGoods: false, complement: false });
-    expect(nfeActions(sale({ type: "nfce" }), can)).toMatchObject({ returnGoods: false, complement: false });
+    expect(nfeActions(sale({ type: "nfce", finNfe: undefined }), can)).toMatchObject({ returnGoods: true, complement: false });
+    expect(nfeActions(sale({ type: "nfce", status: "cancelled" }), can)).toMatchObject({ returnGoods: false, complement: false });
     expect(nfeActions(sale({ finNfe: 4 }), can)).toMatchObject({ returnGoods: false, complement: false });
     expect(nfeActions(sale(), () => false)).toMatchObject({ returnGoods: false, complement: false });
   });
