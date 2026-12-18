@@ -416,6 +416,31 @@ export const receivables = {
   setRemind: async (id: string, remind: boolean) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}`, json({ remind }, "PATCH"))),
   cancel: async (id: string) => { await request<Envelope<null>>(`/receivables/${idPath(id)}`, { method: "DELETE" }); },
 };
+/** Orçamentos: a service quote that becomes an NFS-e. */
+export type QuoteStatus = "open" | "accepted" | "declined" | "invoiced";
+export interface QuoteCustomer { name: string; taxId: string | null; email: string | null; city: string | null; state: string | null }
+export interface QuoteService { description: string; code: string; municipalityCode: string | null }
+export interface Quote {
+  id: string; companyId: string; number: number; customer: QuoteCustomer; service: QuoteService;
+  amount: number; amountCents: number; notes: string | null; validUntil: string | null;
+  /** Open, accepted or declined and past its valid-until day (São Paulo). */
+  expired: boolean; status: QuoteStatus; invoiceId: string | null; invoicedAt: string | null; createdAt: string; updatedAt: string;
+}
+export interface QuoteInput {
+  companyId: string;
+  customer: { name: string; taxId?: string; email?: string; city?: string; state?: string };
+  service: { description: string; code: string; municipalityCode?: string };
+  amountCents: number; notes?: string; validUntil?: string;
+}
+export const quotes = {
+  list: async (params: { status?: QuoteStatus; companyId?: string; limit?: number; offset?: number } = {}) => unwrap(await request<Envelope<{ items: Quote[]; total: number }>>(`/quotes${query(params)}`)),
+  get: async (id: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}`)),
+  create: async (input: QuoteInput) => unwrap(await request<Envelope<Quote>>("/quotes", json(input))),
+  update: async (id: string, input: QuoteInput) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}`, json(input, "PUT"))),
+  setStatus: async (id: string, status: Exclude<QuoteStatus, "invoiced">) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/status`, json({ status }))),
+  linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
+};
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";
 export interface PixAccount { connected: boolean; environment: FiscalEnvironment; provider?: PixProvider | null; webhookReady: boolean; appIdHint: string | null; pixKey?: string | null; updatedAt: string | null }

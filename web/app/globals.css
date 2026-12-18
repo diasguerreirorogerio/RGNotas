@@ -464,3 +464,21 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .row-flash { animation: none; }
 }
+
+/* Printing a quote (app/quotes/[id]): only the sheet goes on paper, black on white. */
+@media print {
+  body:has(.print-sheet) { background: #fff; }
+  body:has(.print-sheet) * { visibility: hidden; }
+  body:has(.print-sheet) .print-sheet,
+  body:has(.print-sheet) .print-sheet * { visibility: visible; }
+  body:has(.print-sheet) .print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}
