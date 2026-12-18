@@ -78,7 +78,12 @@ export interface NfePaymentInput {
 export interface NfeInput {
   companyId: string;
   natOp?: string;
+  /** 1 normal, 2 complementar, 4 devolução (3, ajuste, is not supported). */
   finNfe?: number;
+  /** 0 entrada, 1 saída (default). An entrada is only a devolução: goods a customer sends back. */
+  tpNf?: number;
+  /** Access keys (44 digits) of the notes this one refers to (`NFref/refNFe`); required with finNfe 2 or 4. */
+  references?: string[];
   tpImp?: number;
   recipient: NfeRecipientInput;
   items: NfeItemInput[];

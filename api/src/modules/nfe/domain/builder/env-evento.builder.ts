@@ -2,6 +2,10 @@ import { NFE_NAMESPACE } from './context';
 
 export const CANCEL_EVENT = '110111';
 export const CORRECTION_EVENT = '110110';
+/** Manifestação do destinatário, "Ciência da Operação": lets the recipient download the full XML. */
+export const AWARENESS_EVENT = '210210';
+/** `cOrgao` of the Ambiente Nacional: the recipient's events go to it, whatever the UF of the note. */
+export const NATIONAL_ENVIRONMENT_ORGAO = '91';
 export const MAX_CORRECTIONS = 20;
 
 /** An event or inutilization request, unsigned: the signer adds `<Signature>` to its parent element. */
@@ -88,5 +92,19 @@ export function buildCorrectionEvent(input: CorrectionEventInput): BuiltEvent {
     '<descEvento>Carta de Correção</descEvento>' +
       `<xCorrecao>${escapeXmlText(input.correction)}</xCorrecao>` +
       `<xCondUso>${CORRECTION_USE_CONDITIONS}</xCondUso>`,
+  );
+}
+
+/**
+ * "Ciência da Operação" (210210) of the recipient: `cOrgao` 91 (Ambiente Nacional), `nSeqEvento` 1,
+ * the CNPJ is the recipient's. It only says the note was seen, it does not confirm the operation.
+ */
+export function buildAwarenessEvent(
+  input: Omit<EventBase, 'cOrgao'>,
+): BuiltEvent {
+  return eventXml(
+    { ...input, cOrgao: NATIONAL_ENVIRONMENT_ORGAO, nSeq: 1 },
+    AWARENESS_EVENT,
+    '<descEvento>Ciencia da Operacao</descEvento>',
   );
 }

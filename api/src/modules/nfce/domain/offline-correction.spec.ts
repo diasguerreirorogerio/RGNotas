@@ -7,6 +7,8 @@ const content = (): NfeContent => ({
   indFinal: 1,
   indPres: 1,
   finNfe: 1,
+  tpNf: 1,
+  references: [],
   tpImp: 4,
   recipient: null,
   items: [

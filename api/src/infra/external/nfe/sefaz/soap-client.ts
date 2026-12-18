@@ -13,6 +13,11 @@ export interface SoapRequest {
   timeoutMs: number;
   /** The backup route (HTTP CONNECT proxy, mTLS still end to end). Absent = our own direct mTLS agent. */
   dispatcher?: Dispatcher;
+  /**
+   * Older services (the NF-e distribution of the Ambiente Nacional) wrap `nfeDadosMsg` in an element
+   * named after the method: `<nfeDistDFeInteresse><nfeDadosMsg>...`. Absent = the 4.00 layout.
+   */
+  wrapInMethod?: boolean;
 }
 
 export type SoapResult =
@@ -147,14 +152,25 @@ function classifyTransportError(code: string | undefined): {
   };
 }
 
-export function buildEnvelope(namespace: string, bodyXml: string): string {
+export function buildEnvelope(
+  namespace: string,
+  bodyXml: string,
+  method?: string,
+): string {
+  const message = stripDeclaration(bodyXml);
+  const body = method
+    ? `<${method} xmlns="${namespace}"><nfeDadosMsg>${message}</nfeDadosMsg></${method}>`
+    : `<nfeDadosMsg xmlns="${namespace}">${message}</nfeDadosMsg>`;
   return (
     '<?xml version="1.0" encoding="utf-8"?>' +
     `<soap12:Envelope xmlns:soap12="${SOAP12_ENVELOPE}">` +
-    '<soap12:Body>' +
-    `<nfeDadosMsg xmlns="${namespace}">${stripDeclaration(bodyXml)}</nfeDadosMsg>` +
-    '</soap12:Body></soap12:Envelope>'
+    `<soap12:Body>${body}</soap12:Body></soap12:Envelope>`
   );
+}
+
+/** `.../NFeDistribuicaoDFe/nfeDistDFeInteresse` -> `nfeDistDFeInteresse`. */
+function methodOf(soapAction: string): string {
+  return soapAction.slice(soapAction.lastIndexOf('/') + 1);
 }
 
 export class SefazSoapClient {
@@ -200,7 +216,11 @@ export class SefazSoapClient {
         headers: {
           'content-type': `application/soap+xml; charset=utf-8; action="${endpoint.soapAction}"`,
         },
-        body: buildEnvelope(namespaceOf(endpoint.soapAction), req.bodyXml),
+        body: buildEnvelope(
+          namespaceOf(endpoint.soapAction),
+          req.bodyXml,
+          req.wrapInMethod ? methodOf(endpoint.soapAction) : undefined,
+        ),
         headersTimeout: req.timeoutMs,
         bodyTimeout: req.timeoutMs,
       });

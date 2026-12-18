@@ -53,6 +53,13 @@ export interface CompanyFiscalProfile {
   simplesIssRate: string | null;
   /** ME/EPP only; absent or null means SN. Never set for MEI. */
   simplesApuracao?: SimplesApuracao | null;
+  /**
+   * MEI or Simples without the regular option: declare the IBS/CBS classification
+   * (the IBSCBS group with CST and cClassTrib, no values) in the DPS from the date the
+   * Simples rules take effect (`simples.ibscbs-effective`, 01/01/2027). Absent or false
+   * keeps today's behaviour: the DPS goes without the group.
+   */
+  ibsCbsSimplesDeclaration?: boolean;
   validFrom: string; // YYYY-MM-DD, inclusive
   validUntil: string | null; // exclusive; null = open
   source: string;

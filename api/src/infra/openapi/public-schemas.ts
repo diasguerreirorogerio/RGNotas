@@ -285,6 +285,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       simplesApuracao: nullable(
         str({ enum: ['SN', 'ISS_MUNICIPAL', 'REGULAR'] }),
       ),
+      ibsCbsSimplesDeclaration: bool(),
       validFrom: date({ description: 'Inclusive.' }),
       validUntil: nullable(
         date({ description: 'Exclusive. Null while the profile is open.' }),
@@ -645,6 +646,20 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       cStat: nullable(str()),
       xMotivo: nullable(str()),
       natOp: str(),
+      finNfe: int({
+        enum: [1, 2, 4],
+        description:
+          'Purpose (finNFe): `1` normal, `2` complementar, `4` devolução. Always `1` on a NFC-e.',
+      }),
+      tpNf: int({
+        enum: [0, 1],
+        description:
+          'Direction (tpNF): `1` saída, `0` entrada (a devolução of goods a customer sent back).',
+      }),
+      references: array(str({ minLength: 44, maxLength: 44 }), {
+        description:
+          'Access keys of the notes this one refers to (`NFref/refNFe`); empty on a normal note.',
+      }),
       recipient: nullable({
         type: 'object',
         additionalProperties: true,

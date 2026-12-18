@@ -323,9 +323,12 @@ export class DpsBuilder {
 
     const { nbsCode, cst, classCode, operationIndicator } =
       result.classification;
+    // MEI/Simples with `ibsCbsSimplesDeclaration` declare the group too: the same
+    // CST and cClassTrib, never values (IBS/CBS stay in the DAS).
     const ibscbsRequired =
       result.applicability.cbs.status === 'REQUIRED' ||
-      result.applicability.ibs.status === 'REQUIRED';
+      result.applicability.ibs.status === 'REQUIRED' ||
+      result.applicability.ibsCbsDeclaration === true;
     let ibscbs: RtcInfoIbsCbs | undefined;
     // An IBS/CBS-only event without the IBSCBS group would carry no tax at all.
     if (ibscbsRequired || ibsCbsOnlyEvent) {

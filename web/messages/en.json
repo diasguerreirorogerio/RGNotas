@@ -76,6 +76,7 @@
     "alt": "RGNotas dashboard showing issued tax invoices, status and plan consumption"
   },
   "Sidebar": {
+    "installApp": "Install the app",
     "nav": {
       "overview": "Overview",
       "connections": "Connections",
@@ -2385,6 +2386,13 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "purchase_note_not_found": "Purchase note not found.",
+    "purchase_notes_sefaz_unavailable": "The SEFAZ did not answer now. Try again in a few minutes.",
+    "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
+    "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
+    "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
+    "purchase_note_xml_missing": "The full XML of this note has not been downloaded yet.",
+    "purchase_note_stock_already_added": "The items of this note already went into the stock once.",
     "receipt_not_available": "This payment has no receipt to resend. Only plans paid by Pix get our receipt; for cards, Stripe sends the receipt.",
     "receipt_no_recipient": "The account has no billing e-mail and no owner with an e-mail to receive the receipt.",
     "payment_not_refundable": "Only a paid payment that was not refunded yet can be refunded.",
@@ -2508,7 +2516,7 @@
     "tax_id_invalid": "The recipient's CPF or CNPJ is not valid.",
     "recipient_ie_invalid": "The recipient's state registration does not match the taxpayer type.",
     "ncm_invalid": "The NCM must have 8 digits.",
-    "cfop_destination_mismatch": "The CFOP does not match the destination: use 5xxx inside the state and 6xxx for another state.",
+    "cfop_destination_mismatch": "The CFOP does not match the destination: use 5xxx inside the state and 6xxx for another state (1xxx and 2xxx on an incoming return).",
     "product_regime_unsupported": "The product tax calculation is only for Simples Nacional or MEI companies.",
     "pcred_sn_required": "CSOSN 101 needs the credit rate (pCredSN): set it in the company NF-e settings or in the item.",
     "icms_500_incomplete": "For CSOSN 500, send vBCSTRet, pST and vICMSSTRet together.",
@@ -2529,7 +2537,13 @@
     "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",
     "payments_total_mismatch": "The payments minus the change must equal the invoice total.",
     "text_charset_invalid": "Some characters are not accepted by the SEFAZ (emoji, line breaks or special symbols). Use only letters, digits and common punctuation.",
-    "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal NF-e from Simples Nacional or MEI companies.",
+    "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal, complementary or return NF-e from Simples Nacional or MEI companies.",
+    "nfe_reference_required": "A complementary or return NF-e needs the access key of the original note.",
+    "nfe_reference_invalid": "This access key is not valid or is already in the list (44 characters, with the right check digit).",
+    "nfe_entry_only_return": "An incoming NF-e is only issued as a return.",
+    "nfe_return_cfop_required": "A return uses a return CFOP (1202, 2202, 5202, 6202, 1411, 5411...).",
+    "nfe_return_cfop_not_return": "A return CFOP is only used on a return NF-e.",
+    "nfe_return_payment": "A return has no payment: use \"No payment\" with amount 0.",
     "nfce_ind_pres_invalid": "On a NFC-e the buyer presence must be 1 (in person), 4 (delivery) or 5 (in person outside the establishment).",
     "nfce_delivery_address_required": "For a delivery sale give the consumer's CPF or CNPJ, name and address.",
     "nfce_offline_not_available": "The off-line contingency NFC-e is not available yet for the state of this company.",
@@ -3025,6 +3039,8 @@
     "validUntil": "Effective until (exclusive)",
     "ibsOption": "Regular IBS/CBS option",
     "ibsFrom": "Regular IBS/CBS option effective from",
+    "ibsDeclaration": "Declare IBS/CBS on the NFS-e from 2027",
+    "ibsDeclarationHint": "The NFS-e then carries the CST and the tax classification of the service (no amounts: IBS and CBS stay in the DAS). Turn it on only after your accountant confirms it and after filling the NBS, CST, classification and operation indicator of each service.",
     "history": "Fiscal profile history",
     "future": "Future validity period",
     "source": "Source",
@@ -4304,7 +4320,65 @@
       "confirm": "Delete product",
       "failed": "Could not delete the product."
     },
+    "purchases": {
+      "open": "Purchase notes",
+      "title": "Purchase notes",
+      "subtitle": "The NF-e that suppliers issued to the company's CNPJ, read from the SEFAZ. Nothing goes into the products or the stock until you check and confirm.",
+      "back": "Back to products",
+      "loadFailed": "Could not load the purchase notes.",
+      "awarenessHint": "To download the full XML, RGNotas registers the Ciência da Operação at the SEFAZ: a notice that the company has seen the note. It does not accept or refuse the purchase.",
+      "sync": {
+        "button": "Search now",
+        "done": "{count, plural, =0 {No new notes at the SEFAZ.} one {One new note came from the SEFAZ.} other {# new notes came from the SEFAZ.}}",
+        "waiting": "The SEFAZ asks for a one-hour pause between searches. You can search again from {time}.",
+        "unavailable": "The SEFAZ did not answer now. Try again in a few minutes.",
+        "failed": "Could not search the notes at the SEFAZ.",
+        "last": "Last search: {time}.",
+        "nextAllowed": "Next search allowed from {time}."
+      },
+      "auto": {
+        "label": "Search for new notes on its own, every hour",
+        "hint": "It only reads the SEFAZ. It does not register the Ciência, download the full XML or change the products.",
+        "failed": "Could not change the automatic search."
+      },
+      "columns": {
+        "issuer": "Supplier",
+        "issuedAt": "Issued",
+        "total": "Amount",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "summary": "Summary",
+        "fullXml": "Full XML",
+        "imported": "Imported",
+        "cancelled": "Cancelled",
+        "denied": "Denied"
+      },
+      "xml": {
+        "request": "Download full XML",
+        "requestFor": "Download the full XML of the note from {issuer}",
+        "ready": "The full XML of the note from {issuer} arrived. You can now import its items.",
+        "pending": "The Ciência was registered, but the SEFAZ has not released the full XML yet. Try again later.",
+        "download": "Download XML",
+        "downloadFor": "Download the XML of the note from {issuer}",
+        "failed": "Could not get the XML of the note."
+      },
+      "import": {
+        "open": "Import into products",
+        "openFor": "Import into products the items of the note from {issuer}",
+        "source": "Note from {issuer}, {total}"
+      },
+      "empty": {
+        "title": "No purchase notes yet",
+        "description": "Use Search now to read at the SEFAZ the NF-e issued to this company's CNPJ."
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    },
     "importXml": {
+      "checkSource": "Check the items of the note",
       "open": "Import purchase XML",
       "title": "Add products from purchase XML",
       "intro": "Send the XML of the NF-e you received from suppliers (one or several). Each item becomes a catalog product. We check first without saving anything; then you confirm.",
@@ -4790,6 +4864,10 @@
       "resubmitSubtitle": "Fix what the SEFAZ refused and send it again. The note keeps the same number.",
       "copyTitle": "Copy note",
       "copySubtitle": "The data comes from the copied note. Check prices and quantities before issuing: the new note gets another number and today's date.",
+      "returnTitle": "Return goods",
+      "returnSubtitle": "Entry note for the goods the customer sent back, tied to the sale by its key. Check the returned quantities and the CFOPs before issuing.",
+      "complementTitle": "Complementary note",
+      "complementSubtitle": "Complements the original note by its key. Keep only the items and amounts that were missing in the original.",
       "loading": "Loading…",
       "failed": "Could not load the data. Try again."
     },
@@ -4944,6 +5022,8 @@
       "syncDone": "We asked the SEFAZ to check. The status shows up here in a moment.",
       "resubmit": "Fix and send again",
       "copy": "Copy",
+      "returnGoods": "Return",
+      "complement": "Complement",
       "resendEmail": "Resend e-mail",
       "discard": "Discard",
       "discardTitle": "Discard this NF-e?",
@@ -5051,6 +5131,18 @@
       "companyChoose": "Choose the company",
       "natOp": "Nature of the operation",
       "natOpHint": "Left empty, the company's default is used.",
+      "finNfe": "Purpose",
+      "finNfeHint": "Normal for most notes. A return or complement points to the original note by its key.",
+      "fin1": "Normal",
+      "fin2": "Complementary",
+      "fin4": "Return (devolução)",
+      "tpNf": "Return direction",
+      "tpNfHint": "Entry when a customer returns goods to you. Exit when you return goods to a supplier.",
+      "tpNf0": "Entry: the customer returned",
+      "tpNf1": "Exit: I return to the supplier",
+      "references": "Original note key",
+      "referencesHint": "The 44 digits of the access key. One key per line; spaces are ignored.",
+      "referencesPlaceholder": "3526 1111 2223 3300 0181 5500 1000 0000 0718 7654 3211",
       "recipient": "Recipient",
       "name": "Name",
       "taxId": "CPF or CNPJ",
@@ -5123,6 +5215,7 @@
           "items": "items (description, NCM, CFOP, quantity and price)",
           "recipient": "recipient name and CPF/CNPJ",
           "recipientAddress": "recipient address",
+          "references": "original note key",
           "delivery": "delivery recipient and address",
           "payments": "payments equal to the total"
         }
@@ -5179,6 +5272,7 @@
         "changeHint": "Only if the customer paid more in cash.",
         "amountAuto": "Already filled in with the note total.",
         "balanceOk": "Payment matches the total: {total}",
+        "noPayment": "Return with no payment: the note goes out with “90 – No payment”.",
         "balanceDiffers": "The payment ({paid}, after change) is different from the note total ({total})."
       },
       "paymentMeans": {
@@ -5187,7 +5281,8 @@
         "03": "Credit card",
         "04": "Debit card",
         "15": "Bank slip",
-        "99": "Other"
+        "99": "Other",
+        "90": "No payment"
       },
       "additionalInfo": "Additional information",
       "sendEmail": "Send the XML and the DANFE to the recipient by e-mail when the note is authorized",

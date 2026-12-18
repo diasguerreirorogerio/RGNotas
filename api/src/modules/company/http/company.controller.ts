@@ -164,6 +164,8 @@ function fiscalProfileMatches(
     profile.ibsCbsRegularFrom === desired.ibsCbsRegularFrom &&
     profile.simplesIssRate === desired.simplesIssRate &&
     (profile.simplesApuracao ?? null) === (desired.simplesApuracao ?? null) &&
+    (profile.ibsCbsSimplesDeclaration ?? false) ===
+      (desired.ibsCbsSimplesDeclaration ?? false) &&
     profile.reviewStatus === desired.reviewStatus
   );
 }
@@ -459,6 +461,7 @@ export class CompanyController {
       ibsCbsRegularFrom: dto.ibsCbsRegularFrom ?? null,
       simplesIssRate: null,
       simplesApuracao: dto.simplesApuracao ?? null,
+      ibsCbsSimplesDeclaration: dto.ibsCbsSimplesDeclaration ?? false,
       validFrom: dto.validFrom ?? todayInEstablishmentTimezone(),
       source: 'company_api',
       reviewStatus: confirmed ? 'approved' : 'unreviewed',

@@ -1,0 +1,208 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { DataSource } from 'typeorm';
+import {
+  KEY_A,
+  KEY_B,
+  procNFe,
+  resNFe,
+} from '../../../../test/fixtures/nfe/distribution';
+import {
+  readResNFe,
+  summaryOfProcNFe,
+} from '@/infra/external/nfe/sefaz/dfe-distribution';
+import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
+import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
+import { RlsConnectionScopeService } from '@/infra/database/rls-connection-scope.service';
+import type { NoteScope } from '../domain/purchase-note';
+import { TypeormPurchaseNotesRepository } from './typeorm-purchase-notes.repository';
+
+const url = process.env.MIGRATION_TEST_DATABASE_URL;
+if (
+  url &&
+  (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) ||
+    !new URL(url).pathname.endsWith('_test'))
+)
+  throw new Error('RLS integration requires a local _test database');
+const describePostgres = url ? describe : describe.skip;
+const schema = `pnotes_test_${randomUUID().replaceAll('-', '')}`;
+const role = `${schema}_runtime`;
+const tenantA = randomUUID(),
+  tenantB = randomUUID();
+const companyA = randomUUID(),
+  companyB = randomUUID();
+describePostgres('Purchase notes (RLS integration)', () => {
+  let admin: DataSource;
+  let runtime: DataSource;
+  let repo: TypeormPurchaseNotesRepository;
+  const table = (name: string) => `"${schema}"."${name}"`;
+
+  beforeAll(async () => {
+    admin = new DataSource(
+      createTypeOrmOptions({ url: url!, schema, ssl: false, logging: false }),
+    );
+    await admin.initialize();
+    await admin.query(`CREATE SCHEMA "${schema}"`);
+    await admin.runMigrations();
+    await admin.query(`INSERT INTO ${table('tenants')} (id) VALUES ($1),($2)`, [
+      tenantA,
+      tenantB,
+    ]);
+    await admin.query(
+      `INSERT INTO ${table('nfse_companies')} (id,tenant_id,legal_name,trade_name,tax_id,environment) VALUES ($1,$2,'Fixture Ltda','Padaria Boa','11222333000181','test'),($3,$4,'Other','','11222333000182','test')`,
+      [companyA, tenantA, companyB, tenantB],
+    );
+    const password = randomBytes(24).toString('hex');
+    await admin.query(
+      `CREATE ROLE "${role}" LOGIN PASSWORD '${password}' NOSUPERUSER NOBYPASSRLS NOINHERIT`,
+    );
+    const [owner]: Array<{ role: string }> = await admin.query(
+      'SELECT current_user AS role',
+    );
+    for (let index = 0; index < 2; index++)
+      execFileSync(
+        'psql',
+        [
+          url!,
+          '-w',
+          '-v',
+          `runtime_role=${role}`,
+          '-v',
+          `migration_role=${owner.role}`,
+          '-v',
+          `app_schema=${schema}`,
+          '-f',
+          resolve(process.cwd(), 'scripts/provision-runtime-role.sql'),
+        ],
+        { stdio: 'pipe' },
+      );
+    const runtimeUrl = new URL(url!);
+    runtimeUrl.username = role;
+    runtimeUrl.password = password;
+    const options = createTypeOrmOptions({
+      url: runtimeUrl.toString(),
+      schema,
+      ssl: false,
+      logging: false,
+    });
+    runtime = new DataSource({
+      ...options,
+      extra: { ...options.extra, max: 1 },
+    });
+    await runtime.initialize();
+    installRlsConnectionScope(runtime);
+    await new RlsConnectionScopeService(runtime).onModuleInit();
+    repo = new TypeormPurchaseNotesRepository(runtime);
+  }, 60000);
+
+  afterEach(async () => {
+    await admin.query(`DELETE FROM ${table('purchase_notes')}`);
+    await admin.query(`DELETE FROM ${table('purchase_note_sync_states')}`);
+  });
+
+  afterAll(async () => {
+    if (runtime?.isInitialized) await runtime.destroy();
+    if (admin?.isInitialized) {
+      await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+      await admin.query(`DROP ROLE IF EXISTS "${role}"`);
+      await admin.destroy();
+    }
+  });
+
+  const scopeA: NoteScope = {
+    tenantId: tenantA,
+    environment: 'test',
+    companyId: companyA,
+  };
+  const scopeB: NoteScope = {
+    tenantId: tenantB,
+    environment: 'test',
+    companyId: companyB,
+  };
+
+  it('keeps the summary, adds the full XML later and never undoes a cancellation', async () => {
+    await repo.upsert(scopeA, readResNFe(resNFe())!, '000000000000001', null);
+    const first = await repo.list({
+      ...scopeA,
+      page: 1,
+      pageSize: 10,
+    });
+    expect(first.total).toBe(1);
+    let items = first.items;
+    expect(items[0]).toMatchObject({
+      accessKey: KEY_A,
+      issuerName: 'Fornecedor Atacado & Cia',
+      totalAmount: '273.33',
+      status: 'authorized',
+      hasFullXml: false,
+      nsu: '000000000000001',
+    });
+    await repo.markCancelled(scopeA, KEY_A);
+    await repo.upsert(scopeA, summaryOfProcNFe(procNFe())!, null, procNFe());
+    ({ items } = await repo.list({ ...scopeA, page: 1, pageSize: 10 }));
+    expect(items[0]).toMatchObject({ status: 'cancelled', hasFullXml: true });
+    await expect(repo.fullXml(scopeA, items[0].id)).resolves.toContain(
+      '<nfeProc',
+    );
+  });
+
+  it('a note and a sync state of one tenant are invisible to the other', async () => {
+    await repo.upsert(scopeA, readResNFe(resNFe({ key: KEY_B }))!, null, null);
+    const [note] = (await repo.list({ ...scopeA, page: 1, pageSize: 10 }))
+      .items;
+    await expect(
+      repo.find({ ...scopeB, companyId: companyA }, note.id),
+    ).resolves.toBeNull();
+    expect(
+      (
+        await repo.list({
+          ...scopeB,
+          companyId: companyA,
+          page: 1,
+          pageSize: 10,
+        })
+      ).total,
+    ).toBe(0);
+    const [visible]: Array<{ n: number }> = await admin.query(
+      `SELECT count(*)::int AS n FROM ${table('purchase_notes')}`,
+    );
+    expect(visible.n).toBe(1);
+  });
+
+  it('saves the sync state per company and lists the due ones with automatic search', async () => {
+    const now = new Date('2026-12-17T13:00:00Z');
+    await expect(repo.syncState(scopeA)).resolves.toMatchObject({
+      lastNsu: '000000000000000',
+      autoSync: false,
+    });
+    await repo.saveSyncState(scopeA, {
+      autoSync: true,
+      lastNsu: '000000000000042',
+    });
+    await expect(repo.dueForAutoSync(tenantA, now)).resolves.toEqual([scopeA]);
+    await repo.saveSyncState(scopeA, {
+      nextAllowedAt: new Date(now.getTime() + 60_000),
+      lastResult: 'empty',
+    });
+    await expect(repo.dueForAutoSync(tenantA, now)).resolves.toEqual([]);
+    await expect(repo.syncState(scopeA)).resolves.toMatchObject({
+      lastNsu: '000000000000042',
+      autoSync: true,
+      lastResult: 'empty',
+    });
+    await expect(repo.dueForAutoSync(tenantB, now)).resolves.toEqual([]);
+  });
+
+  it('records the ciência and the import (stock once)', async () => {
+    await repo.upsert(scopeA, summaryOfProcNFe(procNFe())!, null, procNFe());
+    const [note] = (await repo.list({ ...scopeA, page: 1, pageSize: 10 }))
+      .items;
+    await repo.markAwareness(scopeA, note.id, '891260000000001');
+    await repo.markImported(scopeA, note.id, true);
+    const after = await repo.find(scopeA, note.id);
+    expect(after?.awarenessSentAt).toBeInstanceOf(Date);
+    expect(after?.importedAt).toBeInstanceOf(Date);
+    expect(after?.stockAddedAt).toBeInstanceOf(Date);
+  });
+});

@@ -115,6 +115,8 @@ export default function NfeDetailPage() {
             {actions.sync && <Button loading={busy} onClick={() => void run(() => syncNfe(id), t("syncDone"))}>{t("sync")}</Button>}
             {actions.resubmit && <Link href={`/app/nfe/new?resubmit=${nfe.id}`} className="btn btn-accent">{t("resubmit")}</Link>}
             {actions.copy && <Link href={`/app/nfe/new?from=${nfe.id}`} className="btn btn-secondary">{t("copy")}</Link>}
+            {actions.returnGoods && <Link href={`/app/nfe/new?from=${nfe.id}&purpose=return`} className="btn btn-secondary">{t("returnGoods")}</Link>}
+            {actions.complement && <Link href={`/app/nfe/new?from=${nfe.id}&purpose=complement`} className="btn btn-secondary">{t("complement")}</Link>}
             {actions.resendEmail && <Button onClick={() => setEmailOpen(true)}>{t("resendEmail")}</Button>}
             {actions.shareWhatsApp && <Button onClick={() => setWhatsAppOpen(true)}>{tw("open")}</Button>}
             {actions.chargePix && <Button onClick={() => setPixOpen(true)}>{tpix("open")}</Button>}

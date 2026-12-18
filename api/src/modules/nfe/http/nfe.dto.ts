@@ -442,10 +442,39 @@ export class NfeRequestDto {
   @MaxLength(60)
   natOp?: string;
 
-  @ApiPropertyOptional({ enum: [1], default: 1 })
+  @ApiPropertyOptional({
+    enum: [1, 2, 4],
+    default: 1,
+    description:
+      'Purpose (finNFe): 1 normal, 2 complementar, 4 devolução. 2 and 4 need `references`. A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and one payment `{ "tPag": "90", "amount": 0 }`.',
+  })
   @IsOptional()
   @NumericOption('finNfe', [1, 2, 3, 4])
   finNfe?: number;
+
+  @ApiPropertyOptional({
+    enum: [0, 1],
+    default: 1,
+    description:
+      'Direction (tpNF): 1 saída, 0 entrada. An entrada is only a devolução (finNfe 4) of goods a customer sends back, with CFOP 1xxx inside the state or 2xxx from another state.',
+  })
+  @IsOptional()
+  @NumericOption('tpNf', [0, 1])
+  tpNf?: number;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 99,
+    example: ['35261211222333000181550010000000011000000014'],
+    description:
+      'Access keys (44 characters) of the notes this one refers to (`NFref/refNFe`): the sale returned or the note complemented.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(99)
+  @IsString({ each: true })
+  @Matches(/^[0-9A-Za-z ]{44,60}$/, { each: true })
+  references?: string[];
 
   @ApiPropertyOptional({
     enum: [1, 2],

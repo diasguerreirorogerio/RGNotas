@@ -52,7 +52,9 @@ export type AuthorityId =
   | 'SVAN'
   | 'SVRS'
   | 'SVCAN'
-  | 'SVCRS';
+  | 'SVCRS'
+  /** Ambiente Nacional: the distribution of documents of interest and the recipient's events. */
+  | 'AN';
 
 export interface AuthorityEndpoint {
   authority: AuthorityId;

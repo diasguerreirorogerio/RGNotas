@@ -22,6 +22,6 @@ import { TypeOrmServiceFavoriteRepository } from './infra/typeorm-service-favori
       useClass: TypeOrmServiceFavoriteRepository,
     },
   ],
-  exports: [ServiceFavoritesService],
+  exports: [ServiceFavoritesService, ProductImportService],
 })
 export class ServiceFavoritesModule {}
