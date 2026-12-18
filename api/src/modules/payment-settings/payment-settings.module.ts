@@ -9,11 +9,13 @@ import { EfiSetupService } from './application/efi-setup.service';
 import { DeploymentModeWatcher } from './application/deployment-mode-watcher.service';
 import { PaymentSettingsRepository } from './domain/payment-settings';
 import { PlatformPaymentSettingsOrmEntity } from './infra/platform-payment-settings.orm-entity';
+import { SignupOfferController } from './http/signup-offer.controller';
 import { TypeOrmPaymentSettingsRepository } from './infra/typeorm-payment-settings.repository';
 
 /** Stripe and Woovi settings edited on Admin → Cobrança, over the .env defaults. */
 @Module({
   imports: [TypeOrmModule.forFeature([PlatformPaymentSettingsOrmEntity])],
+  controllers: [SignupOfferController],
   providers: [
     SecretsCipherService,
     {

@@ -58,7 +58,7 @@ RGNotas registers issuer companies, stores their A1 certificates, calculates tax
 - API clients: there are no official SDKs yet. The API is REST with JSON; generate a client in any language from the OpenAPI contract at https://rgnotas.rgconnect.tech/openapi.json.
 - Open source: the API, the worker and the dashboard are public under AGPL-3.0 at https://github.com/diasguerreirorogerio/RGNotas, and can be self-hosted with Docker Compose (see SELF_HOSTING.md in the repository).
 - Multi-company: one account can hold many issuer companies, each with its own certificate.
-- Pricing: the first 5 invoices are free (no plan needed, no credit card) and the sandbox is always free. Plans Solo, Equipe, Empresa and Escala (monthly, or annual with 30% off) and single invoices at R$ 0,99 are public at \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. There is no overage billing.`;
+- Pricing: the sandbox is always free (no plan needed, no credit card). Plans Solo, Equipe, Empresa and Escala (monthly, or annual with 30% off) and single invoices at R$ 0,99 are public at \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. There is no overage billing.`;
 
 const ptIntro = (live: boolean) => `# RGNotas
 
@@ -85,7 +85,7 @@ A RGNotas cadastra empresas emissoras, guarda os certificados A1, calcula os tri
 - Substituição: \`POST /v1/invoices/:id/substitute\` com \`description\` (15 a 255 caracteres) emite uma nota que substitui uma \`authorized\`; só mudam \`service.description\`, \`purchaseOrder\` e \`notes\`. A original só passa a \`cancelled\` depois de a substituta ser autorizada. A substituta usa um crédito. No MCP: \`nfse_substitute\`.
 - Código aberto: a API, o worker e o painel são públicos sob a AGPL-3.0 em https://github.com/diasguerreirorogerio/RGNotas e podem ser hospedados por você com Docker Compose (veja SELF_HOSTING.md no repositório).
 - Clientes da API: ainda não há SDKs oficiais. A API é REST com JSON; gere um cliente em qualquer linguagem pelo contrato OpenAPI em https://rgnotas.rgconnect.tech/openapi.json.
-- Preço: as 5 primeiras notas são grátis (sem plano e sem cartão) e a homologação é sempre grátis. Planos Solo, Equipe, Empresa e Escala (mensal, ou anual com 30% de desconto) e notas avulsas a R$ 0,99 em \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. Não há cobrança de excedente.`;
+- Preço: a homologação é sempre grátis (sem plano e sem cartão). Planos Solo, Equipe, Empresa e Escala (mensal, ou anual com 30% de desconto) e notas avulsas a R$ 0,99 em \`GET https://apirgnotas.rgconnect.tech/v1/plans\`. Não há cobrança de excedente.`;
 
 interface Labels {
   docs: string;

@@ -8,9 +8,12 @@ vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async ({ locale, namespace }: { locale: string; namespace: "FreeTrial" }) => {
     const messages = (locale === "pt" ? pt : en)[namespace] as Record<string, string>;
-    return (key: string) => messages[key];
+    return (key: string, values?: { count?: number }) => messages[key].replace(/\{count, plural,.*?other \{(.*?)\}\}/, (_m, other: string) => other.replace("#", String(values?.count)));
   },
 }));
+
+vi.mock("@/lib/plans-catalog-server", () => ({ fetchWelcomeNotes: async () => welcomeNotes.value }));
+const welcomeNotes = vi.hoisted(() => ({ value: 5 }));
 
 import StartPage, { generateMetadata } from "@/app/[locale]/start/page";
 import { proxy } from "@/proxy";
@@ -23,10 +26,17 @@ describe("start page", () => {
     expect(html).toContain("Comece grátis");
     expect(html).toContain("rgnotas_test_");
     expect(html).toContain("/v1/invoices");
-    expect(html).toContain(pt.FreeTrial.title);
-    expect(html).toContain(pt.FreeTrial.finePrint);
+    expect(html).toContain("5 primeiras notas grátis.");
+    expect(html).toContain("5 notas grátis por pessoa.");
     expect(html).toContain('href="/login?mode=signup"');
     expect(html).not.toContain("FAQPage");
+  });
+
+  it("hides the free-notes box when the admin chose none", async () => {
+    welcomeNotes.value = 0;
+    const html = renderToStaticMarkup(await StartPage(params("pt")));
+    welcomeNotes.value = 5;
+    expect(html).not.toContain('id="free-plan"');
   });
 
   it("is indexable with canonical and hreflang", async () => {

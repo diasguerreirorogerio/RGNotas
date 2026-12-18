@@ -31,6 +31,8 @@ export interface StoredPaymentSettings {
   paymentGraceDays: number | null;
   /** Days after the grace before an unpaid account is suspended (15 when unset, 0 = never). */
   nonpaymentSuspendDays: number | null;
+  /** Notes a new account gets once at sign-up (0 when unset). */
+  welcomeFreeNotes: number | null;
   /** Instance mode chosen in the admin; null: DEPLOYMENT_MODE of the .env. Applies on restart. */
   deploymentMode: 'cloud' | 'self_hosted' | null;
   updatedAt: Date | null;
@@ -63,6 +65,7 @@ export const EMPTY_PAYMENT_SETTINGS: StoredPaymentSettings = {
   renewalNoticeDays: null,
   paymentGraceDays: null,
   nonpaymentSuspendDays: null,
+  welcomeFreeNotes: null,
   deploymentMode: null,
   updatedAt: null,
   updatedByEmail: null,

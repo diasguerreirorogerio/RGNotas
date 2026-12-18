@@ -12,7 +12,9 @@ import request from 'supertest';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { EmailService } from '@/modules/email/application/email.service';
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
-import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
+import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
+
+const WELCOME_FREE_NOTES = 5;
 import { PasswordlessWorkspaceService } from '../application/passwordless-workspace.service';
 import { CookieSessionService } from '../application/cookie-session.service';
 import { AuthUserOrmEntity } from '@/infra/persistence/typeorm/entities/auth.orm-entities';
@@ -116,6 +118,9 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       }),
     );
     await app.init();
+    await app
+      .get(PaymentSettingsService)
+      .save({ welcomeFreeNotes: WELCOME_FREE_NOTES }, null);
   }, 60_000);
 
   afterAll(async () => {

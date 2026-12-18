@@ -1,26 +1,31 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import pt from "@/messages/pt.json";
 import en from "@/messages/en.json";
 import { buildLlmsTxt } from "@/lib/llms";
 
-describe("welcome grant copy: 5 free notes", () => {
-  it("says 5 on the login tag in both languages", () => {
-    expect(JSON.stringify(pt)).toContain('"freeCreditsTag":"5 NOTAS GRÁTIS"');
-    expect(JSON.stringify(en)).toContain('"freeCreditsTag":"5 INVOICES FREE"');
+/** The free notes at sign-up are chosen in Admin → Cobrança; the copy follows the number, 0 included. */
+describe("welcome notes copy follows the admin's number", () => {
+  const login = (messages: typeof pt, count: number) => createTranslator({ locale: "pt", messages, namespace: "Login" })("freeCreditsTag", { count });
+
+  it("shows the chosen number on the login tag", () => {
+    expect(login(pt, 5)).toBe("5 NOTAS GRÁTIS");
+    expect(login(en as typeof pt, 5)).toBe("5 INVOICES FREE");
   });
 
-  it("never says the first note alone is free", () => {
-    const all = JSON.stringify(pt) + JSON.stringify(en);
-    expect(all).not.toMatch(/primeira nota é grátis|first invoice is free|primeira nota grátis|first invoice free/i);
+  it("promises no free note when the admin chose none", () => {
+    expect(login(pt, 0)).toBe("TESTES GRÁTIS");
+    const footer = createTranslator({ locale: "pt", messages: pt, namespace: "Login" })("footerNote", { count: 0 });
+    expect(footer).not.toMatch(/\d/);
   });
 
-  it("states 5 free notes in the Terms of Use", () => {
-    expect(JSON.stringify(pt)).toContain("Cada conta recebe 5 notas grátis, uma única vez e sem renovação");
-    expect(JSON.stringify(en)).toContain("Every account gets 5 free invoices, once and without renewal");
+  it("states no fixed number in the Terms of Use", () => {
+    expect(JSON.stringify(pt)).not.toContain("Cada conta recebe 5 notas grátis");
+    expect(JSON.stringify(en)).not.toContain("Every account gets 5 free invoices");
   });
 
-  it("says 5 in llms.txt", () => {
-    expect(buildLlmsTxt("en")).toContain("first 5 invoices are free");
-    expect(buildLlmsTxt("pt")).toContain("5 primeiras notas são grátis");
+  it("promises no fixed free notes in llms.txt", () => {
+    expect(buildLlmsTxt("en")).not.toContain("first 5 invoices are free");
+    expect(buildLlmsTxt("pt")).not.toContain("5 primeiras notas são grátis");
   });
 });

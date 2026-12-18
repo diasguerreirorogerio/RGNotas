@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useWelcomeNotes } from "@/lib/welcome-notes";
 import { PlanPicker } from "@/components/pricing/plan-picker";
 
 export function Pricing() {
   const t = useTranslations("Pricing");
+  const welcomeNotes = useWelcomeNotes();
 
   return (
     <section id="pricing" className="max-w-[1120px] mx-auto px-6 sm:px-10 pt-16 sm:pt-24 pb-14 sm:pb-22">
@@ -14,7 +16,7 @@ export function Pricing() {
           {t("title")}
         </h2>
         <p className="text-[16px] text-text-2 mt-3 max-w-[520px] mx-auto leading-relaxed">
-          {t("description")}
+          {t("description", { count: welcomeNotes })}
         </p>
         <ul className="mt-6 flex flex-wrap items-center justify-center gap-2.5" aria-label={t("included.label")}>
           {(["mcp", "email"] as const).map((key) => (

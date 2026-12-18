@@ -82,6 +82,8 @@ export class PlatformPaymentSettingsOrmEntity {
   paymentGraceDays!: number | null;
   @Column({ name: 'nonpayment_suspend_days', type: 'smallint', nullable: true })
   nonpaymentSuspendDays!: number | null;
+  @Column({ name: 'welcome_free_notes', type: 'smallint', nullable: true })
+  welcomeFreeNotes!: number | null;
   @Column({
     name: 'deployment_mode',
     type: 'varchar',

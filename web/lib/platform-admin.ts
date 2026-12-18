@@ -119,6 +119,7 @@ export interface PlatformPaymentSettings {
   pixProvider: "woovi" | "efi";
   /** Renewal invoice e-mails: days before the due date (largest first) and the grace after it. */
   renewalNotices: { enabled: boolean; days: number[]; graceDays: number; suspendDays: number };
+  welcomeFreeNotes: number;
   checkoutDisplayName: string;
   updatedAt: string | null; updatedByEmail: string | null;
   webhookUrls: { stripe: string | null; woovi: string | null; efi: string | null };
@@ -132,7 +133,7 @@ export interface PaymentSettingsBody {
   efiEnabled?: boolean; efiSandbox?: boolean; efiClientId?: string; efiClientSecret?: string; efiCertificate?: string; efiPixKey?: string;
   pixProvider?: "woovi" | "efi";
   /** "7,1"; "0" = no notice before the due date; empty = default. */
-  renewalNoticesEnabled?: boolean; renewalNoticeDays?: string; paymentGraceDays?: number; nonpaymentSuspendDays?: number;
+  renewalNoticesEnabled?: boolean; renewalNoticeDays?: string; paymentGraceDays?: number; nonpaymentSuspendDays?: number; welcomeFreeNotes?: number;
 }
 /** A static Pix to the admin's key. Mirrors `PlatformPixKeyPayment` of the API contract. */
 export interface PlatformPixKeyPayment {

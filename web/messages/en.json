@@ -960,10 +960,10 @@
         "desc": "Structured responses, examples in Node, Python, and Go."
       }
     },
-    "freeCreditsTag": "5 INVOICES FREE",
+    "freeCreditsTag": "{count, plural, =0 {FREE TESTING} one {# INVOICE FREE} other {# INVOICES FREE}}",
     "headline": "From first integration to tax invoice in minutes.",
     "afterSignup": "AFTER SIGNUP",
-    "footerNote": "No credit card required. No contract. Your first 5 invoices are free.",
+    "footerNote": "{count, plural, =0 {No credit card required. No contract. Test invoices are always free.} one {No credit card required. No contract. Your first invoice is free.} other {No credit card required. No contract. Your first # invoices are free.}}",
     "magicLink": {
       "sendCode": "Send code",
       "sending": "Sending...",
@@ -1078,7 +1078,7 @@
     "subtitle": "Send the sale data and RGNotas issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services) and, in test mode, NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
     "startFree": "Start free",
     "viewDocs": "View documentation",
-    "mono": "Your first 5 invoices are free. No credit card required."
+    "mono": "{count, plural, =0 {Test invoices always free. No credit card required.} one {Your first invoice is free. No credit card required.} other {Your first # invoices are free. No credit card required.}}"
   },
   "Nav": {
     "product": "Product",
@@ -1096,11 +1096,11 @@
   },
   "FreeTrial": {
     "eyebrow": "START FREE",
-    "title": "The first 5 invoices are free.",
+    "title": "{count, plural, one {# free invoice to start.} other {# first invoices free.}}",
     "subtitle": "No credit card required.",
-    "description": "Create the account and issue 5 real invoices without paying. After that, pick a plan or buy single invoices at R$ 0.99 (minimum of 3).",
+    "description": "{count, plural, one {Create the account and issue # real invoice without paying.} other {Create the account and issue # real invoices without paying.}} After that, pick a plan or buy single invoices at R$ 0.99 (minimum of 3).",
     "startFree": "Start free",
-    "finePrint": "5 free invoices per person. Test invoices do not count.",
+    "finePrint": "{count, plural, one {# free invoice per person.} other {# free invoices per person.}} Test invoices do not count.",
     "points": {
       "test": {
         "title": "Test before you pay",
@@ -1115,7 +1115,7 @@
   "Pricing": {
     "eyebrow": "PRICING",
     "title": "Simple pricing. No surprises.",
-    "description": "Your first 5 invoices are free. After that, pick a plan or buy single invoices.",
+    "description": "{count, plural, =0 {Pick a plan or buy single invoices.} one {Your first invoice is free. After that, pick a plan or buy single invoices.} other {Your first # invoices are free. After that, pick a plan or buy single invoices.}}",
     "cycle": {
       "label": "Billing cycle",
       "monthly": "Monthly",
@@ -1310,7 +1310,7 @@
       },
       "s7": {
         "title": "7. Plans, allowances and renewal",
-        "content": "The Solo, Equipe, Empresa and Escala plans set the monthly invoice allowance shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When the allowance runs out, issuing is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
+        "content": "The Solo, Equipe, Empresa and Escala plans set the monthly invoice allowance shown in the offer and in the dashboard. A new account may get free invoices once, with no renewal, in the amount shown at sign-up (possibly none), and needs no plan to issue. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When the allowance runs out, issuing is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
       },
       "s8": {
         "title": "8. How usage and single invoices work",
@@ -6236,6 +6236,18 @@
     "errorStripe": "Stripe did not answer as expected. Try again.",
     "noPublicUrl": "The server lacks the public API address (PUBLIC_API_URL). Without it the webhooks cannot be registered.",
     "updated": "Last changed on {date} by {email}.",
+    "welcomeNotes": {
+      "title": "Free notes at sign-up",
+      "description": "How many notes each new account gets once when it signs up. 0 gives none. Existing accounts keep their balance.",
+      "label": "Free notes per new account",
+      "hint": "From 0 to 100. Test notes (homologação) are always free.",
+      "on": "{count} per account",
+      "off": "Off",
+      "invalid": "Use a number from 0 to 100.",
+      "saved": "Saved. Applies to the next sign-ups.",
+      "saveError": "Could not save.",
+      "save": "Save"
+    },
     "renewalNotices": {
       "title": "Renewal invoices",
       "description": "Each subscriber gets the invoice in PDF by e-mail before the due date, on the day, the day after and on the last day of the grace. After a Pix payment, they get the receipt.",

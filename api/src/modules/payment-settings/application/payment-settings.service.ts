@@ -101,6 +101,8 @@ export interface PaymentSettingsView {
   /** Who charges the "Pix" checkout method. */
   pixProvider: 'woovi' | 'efi';
   renewalNotices: RenewalNoticeConfig;
+  /** Notes a new account gets once at sign-up; 0 = none. */
+  welcomeFreeNotes: number;
   checkoutDisplayName: string;
   updatedAt: string | null;
   updatedByEmail: string | null;
@@ -136,6 +138,7 @@ export type PaymentSettingsInput = {
   renewalNoticeDays?: string;
   paymentGraceDays?: number;
   nonpaymentSuspendDays?: number;
+  welcomeFreeNotes?: number;
 };
 
 /** What a static Pix QR needs; `ready` only when it is switched on and complete. */
@@ -340,6 +343,12 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Notes a new account gets once at sign-up; none until the admin chooses a number. */
+  welcomeFreeNotes(): number {
+    const notes = this.stored.welcomeFreeNotes;
+    return notes !== null && notes >= 0 && notes <= 100 ? notes : 0;
+  }
+
   /** Only the name the admin saved (no default brand): the issuer printed on invoices. */
   savedDisplayName(): string | null {
     return this.stored.checkoutDisplayName;
@@ -412,6 +421,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
       })(),
       pixProvider: this.pixProvider(),
       renewalNotices: this.renewalNoticeConfig(),
+      welcomeFreeNotes: this.welcomeFreeNotes(),
       checkoutDisplayName: this.checkoutDisplayName(),
       updatedAt: s.updatedAt?.toISOString() ?? null,
       updatedByEmail: s.updatedByEmail,
@@ -455,6 +465,7 @@ export class PaymentSettingsService implements OnModuleInit, OnModuleDestroy {
         renewalNoticeDays: noticeDaysToStore(input.renewalNoticeDays),
         paymentGraceDays: input.paymentGraceDays,
         nonpaymentSuspendDays: input.nonpaymentSuspendDays,
+        welcomeFreeNotes: input.welcomeFreeNotes,
       },
       updatedByEmail,
     );

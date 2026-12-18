@@ -4,14 +4,19 @@ import { useRef } from "react";
 import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
+import { useWelcomeNotes } from "@/lib/welcome-notes";
 
 export function FreeTrial() {
   const t = useTranslations("FreeTrial");
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-120px" });
   const reduce = useReducedMotion();
-  const title = t("title");
+  const welcomeNotes = useWelcomeNotes();
+  const title = t("title", { count: welcomeNotes });
   const [, count, rest] = title.match(/^(\d+)\s+(.*)$/) ?? [null, null, title];
+
+  // No free notes chosen in the admin: nothing to offer here.
+  if (welcomeNotes === 0) return null;
 
   return (
     <section className="bg-accent text-[#06120d] px-6 sm:px-10 pt-[calc(5vw+40px)] pb-[calc(5vw+40px)] [clip-path:polygon(0_5vw,100%_0,100%_calc(100%-5vw),0_100%)]">
@@ -37,14 +42,14 @@ export function FreeTrial() {
 
         <div className="flex flex-col items-start gap-5 md:justify-self-end md:max-w-[460px]">
           <p className="text-[16px] font-medium">{t("subtitle")}</p>
-          <p className="text-[15.5px] leading-relaxed text-[#06120d]/80 text-pretty">{t("description")}</p>
+          <p className="text-[15.5px] leading-relaxed text-[#06120d]/80 text-pretty">{t("description", { count: welcomeNotes })}</p>
           <Link
             href="/login?mode=signup"
             className="inline-flex items-center justify-center rounded-[6px] bg-[#06120d] px-5.5 py-3 text-[15px] font-medium text-accent transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]"
           >
             {t("startFree")}
           </Link>
-          <span className="text-xs text-[#06120d]/70">{t("finePrint")}</span>
+          <span className="text-xs text-[#06120d]/70">{t("finePrint", { count: welcomeNotes })}</span>
           <dl className="mt-2 grid w-full gap-4 border-t border-[#06120d]/25 pt-5 text-[14px]">
             {(["test", "certificate"] as const).map((key) => (
               <div key={key}>

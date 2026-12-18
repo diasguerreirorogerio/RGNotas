@@ -5,6 +5,7 @@ import { RGNotasWordmark } from "@/components/ui/rgnotas-logo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_NAME, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
+import { fetchWelcomeNotes } from "@/lib/plans-catalog-server";
 import { SIGNUP_HREF, START_COPY, START_PATH, START_SNIPPET } from "@/lib/start-page";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -20,6 +21,7 @@ export default async function StartPage({ params }: Props) {
   setRequestLocale(locale);
   const copy = START_COPY[locale];
   const free = await getTranslations({ locale, namespace: "FreeTrial" });
+  const welcomeNotes = await fetchWelcomeNotes();
 
   const howTo = {
     "@context": "https://schema.org",
@@ -54,12 +56,14 @@ export default async function StartPage({ params }: Props) {
         <h1 className="text-[32px] font-semibold tracking-[-0.03em] mb-3">{copy.title}</h1>
         <p className="text-[15px] text-text-3 leading-relaxed mb-10">{copy.intro}</p>
 
-        <section aria-labelledby="free-plan" className="mb-12 rounded-[12px] border border-border-soft p-6">
-          <h2 id="free-plan" className="text-[18px] font-semibold mb-1">{free("title")}</h2>
-          <p className="text-[14px] text-text-3 mb-2">{free("subtitle")}</p>
-          <p className="text-[14px] text-text-2 leading-relaxed mb-2">{free("description")}</p>
-          <p className="text-[12px] text-text-3">{free("finePrint")}</p>
-        </section>
+        {welcomeNotes > 0 && (
+          <section aria-labelledby="free-plan" className="mb-12 rounded-[12px] border border-border-soft p-6">
+            <h2 id="free-plan" className="text-[18px] font-semibold mb-1">{free("title", { count: welcomeNotes })}</h2>
+            <p className="text-[14px] text-text-3 mb-2">{free("subtitle")}</p>
+            <p className="text-[14px] text-text-2 leading-relaxed mb-2">{free("description", { count: welcomeNotes })}</p>
+            <p className="text-[12px] text-text-3">{free("finePrint", { count: welcomeNotes })}</p>
+          </section>
+        )}
 
         <section aria-labelledby="steps" className="mb-12">
           <h2 id="steps" className="text-[20px] font-semibold mb-6">{copy.stepsTitle}</h2>

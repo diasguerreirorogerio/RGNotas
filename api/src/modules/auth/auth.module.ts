@@ -1,3 +1,4 @@
+import { PaymentSettingsModule } from '@/modules/payment-settings/payment-settings.module';
 import {
   DEPLOYMENT_MODE,
   deploymentModeFromEnv,
@@ -108,6 +109,7 @@ import { NewSignInNoticeService } from './application/new-sign-in-notice.service
     EmailModule,
     AuthOauthModule,
     TenantSuspensionModule,
+    PaymentSettingsModule,
   ],
   controllers: [
     AuthController,
