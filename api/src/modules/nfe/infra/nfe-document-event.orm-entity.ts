@@ -27,7 +27,8 @@ export class NfeDocumentEventOrmEntity {
   @Column({ type: 'varchar', length: 20, default: 'pending' })
   status!: string;
 
-  @Column({ type: 'varchar', length: 20, nullable: true })
+  /** `nProt` of the SEFAZ: 15 digits in the layout, wider here (WidenNfeProtocolColumns). */
+  @Column({ type: 'varchar', length: 64, nullable: true })
   protocol!: string | null;
 
   @Column({ type: 'text', nullable: true })
