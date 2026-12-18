@@ -6,11 +6,12 @@ import { PixChargeDialog, parseAmountCents } from "@/components/invoices/pix-cha
 import { ApiError, type PixCharge } from "@/lib/api";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), cancel: vi.fn(), register: vi.fn(), markPaid: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), cancel: vi.fn(), register: vi.fn(), markPaid: vi.fn(), account: vi.fn(), success: vi.fn(), error: vi.fn(), close: vi.fn() }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   pixCharges: { get: mocks.get, create: mocks.create, cancel: mocks.cancel },
   receivables: { create: mocks.register, markPaid: mocks.markPaid },
+  pixAccount: { get: mocks.account },
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 vi.mock("qrcode", () => ({ default: { toDataURL: () => Promise.resolve("data:image/png;base64,QR") } }));
@@ -25,7 +26,7 @@ const charge = (over: Partial<PixCharge> = {}): PixCharge => ({
 const renderDialog = (email: string | null = "maria@example.com") =>
   render(<NextIntlClientProvider locale="en" messages={messages}><PixChargeDialog invoiceId="n1" noteLabel="NF-e 77" totalCents={15000} customerName="Maria Souza" customerEmail={email} open onClose={mocks.close} /></NextIntlClientProvider>);
 
-beforeEach(() => { for (const mock of Object.values(mocks)) mock.mockReset(); mocks.get.mockResolvedValue(null); });
+beforeEach(() => { for (const mock of Object.values(mocks)) mock.mockReset(); mocks.get.mockResolvedValue(null); mocks.account.mockResolvedValue({ connected: true, provider: "woovi" }); });
 afterEach(cleanup);
 
 describe("parseAmountCents", () => {
@@ -109,5 +110,38 @@ describe("Charge by Pix", () => {
     const remind = (await screen.findByLabelText(t.remind)) as HTMLInputElement;
     expect(remind.disabled).toBe(true);
     expect(screen.getByText(t.remindNeedsEmail)).toBeTruthy();
+  });
+});
+
+describe("Boleto com Pix", () => {
+  const billet = { barcode: "23793.38128 60000.000003 00000.000400 1 99990000015000", link: "https://boleto.test/1", pdfUrl: "https://boleto.test/1.pdf" };
+
+  it("offers the boleto only with an Efí account", async () => {
+    renderDialog();
+    await screen.findByRole("button", { name: t.create });
+    await waitFor(() => expect(mocks.account).toHaveBeenCalled());
+    expect(screen.queryByLabelText(t.boleto)).toBeNull();
+  });
+
+  it("creates a boleto with Pix and shows the line, the links and the Pix", async () => {
+    mocks.account.mockResolvedValue({ connected: true, provider: "efi" });
+    mocks.create.mockResolvedValue({ charge: charge({ billet, pix: { brCode: "000201BOLIX", qrCodeImage: null, paymentLink: billet.link, expiresAt: null } }), created: true, emailQueued: false });
+    renderDialog(null);
+    fireEvent.click(await screen.findByLabelText(t.boleto));
+    expect(screen.getByText(t.boletoHint)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t.registerWithoutPix })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith("n1", { dueDays: 3, boleto: true }));
+    expect((await screen.findByLabelText(t.barcode) as HTMLTextAreaElement).value).toBe(billet.barcode);
+    expect((screen.getByRole("link", { name: t.billetLink }) as HTMLAnchorElement).href).toBe("https://boleto.test/1");
+    expect((screen.getByRole("link", { name: t.billetPdf }) as HTMLAnchorElement).href).toBe("https://boleto.test/1.pdf");
+    expect((screen.getByLabelText(t.copyPaste) as HTMLTextAreaElement).value).toBe("000201BOLIX");
+    expect(screen.queryByRole("link", { name: t.paymentLink })).toBeNull();
+  });
+
+  it("says a boleto was paid by boleto", async () => {
+    mocks.get.mockResolvedValue(charge({ billet, status: "paid", paidVia: "boleto", paidAt: "2026-12-11T13:00:00Z" }));
+    renderDialog();
+    expect(await screen.findByText(/paid the boleto/)).toBeTruthy();
   });
 });

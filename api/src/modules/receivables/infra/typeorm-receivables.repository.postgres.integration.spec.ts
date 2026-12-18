@@ -222,6 +222,42 @@ describePostgres('Receivables (RLS integration)', () => {
     await expect(repo.cancel(again.id, tenantA)).resolves.toBe(true);
   });
 
+  it('keeps a boleto, finds it by its custom id and marks it paid by boleto', async () => {
+    const customId = 'nfcob-0f0e0d0c-0b0a-4908-8706-050403020100';
+    const created = await repo.create({
+      ...receivable(),
+      pix: null,
+      billet: {
+        chargeId: 9876543210,
+        customId,
+        barcode: '23793.38128 60000.000003 00000.000400 1 99990000012000',
+        link: 'https://boleto.example/1',
+        pdfUrl: 'https://boleto.example/1.pdf',
+        notifyTokenHash: 'a'.repeat(64),
+      },
+    });
+    expect(created.billet).toEqual({
+      chargeId: 9876543210,
+      customId,
+      barcode: '23793.38128 60000.000003 00000.000400 1 99990000012000',
+      link: 'https://boleto.example/1',
+      pdfUrl: 'https://boleto.example/1.pdf',
+      notifyTokenHash: 'a'.repeat(64),
+    });
+    await expect(repo.byBilletCustomId(customId)).resolves.toMatchObject({
+      id: created.id,
+      tenantId: tenantA,
+    });
+    await expect(repo.byBilletCustomId('nfcob-other')).resolves.toBeNull();
+    await expect(
+      repo.markPaid(created.id, tenantA, new Date(), 'boleto'),
+    ).resolves.toBe(true);
+    await expect(repo.byId(created.id, tenantA)).resolves.toMatchObject({
+      status: 'paid',
+      paidVia: 'boleto',
+    });
+  });
+
   it('does not let a tenant see or change another tenant charge', async () => {
     const created = await repo.create(receivable());
     await expect(repo.openFor(tenantB, 'nfse', invoiceA)).resolves.toBeNull();

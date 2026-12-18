@@ -2859,6 +2859,11 @@
     "nonpayment_no_recipient": "Esta conta não tem e-mail para receber a cobrança.",
     "nonpayment_recently_sent": "Uma cobrança já foi enviada a esta conta na última hora.",
     "pix_account_unreadable": "Conecte de novo a conta Efí em Configurações.",
+    "boleto_needs_efi": "Boleto só com a conta Efí. Conecte a Efí em Configurações → Recebimento por Pix.",
+    "boleto_amount_too_low": "A Efí só gera boleto a partir de R$ 5,00.",
+    "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
+    "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
+    "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
     "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
   },
   "Legal": {
@@ -4596,7 +4601,16 @@
     "remindOn": "O cliente recebe lembretes por e-mail até pagar.",
     "markPaid": "Marcar como recebida",
     "markedPaid": "Marcada como recebida.",
-    "paidManualInfo": "Recebida em {date}."
+    "paidManualInfo": "Recebida em {date}.",
+    "boleto": "Gerar boleto com Pix (Efí)",
+    "boletoHint": "O cliente paga pelo código de barras ou pelo Pix do boleto. A partir de R$ 5,00; a nota precisa do CPF ou CNPJ do cliente.",
+    "barcode": "Linha digitável do boleto",
+    "copyBarcode": "Copiar linha digitável",
+    "barcodeCopied": "Linha digitável copiada.",
+    "billetLink": "Abrir o boleto",
+    "billetPdf": "Baixar o PDF",
+    "boletoPixHint": "Ou pague pelo Pix do boleto:",
+    "paidBoletoInfo": "O cliente pagou o boleto em {date}."
   },
   "Receivables": {
     "title": "Contas a receber",
@@ -4633,6 +4647,7 @@
       "overdue": "Vencida",
       "paid": "Recebida",
       "paidPix": "Paga por Pix",
+      "paidBoleto": "Paga por boleto",
       "cancelled": "Cancelada"
     },
     "noCustomer": "Consumidor",

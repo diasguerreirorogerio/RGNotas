@@ -100,7 +100,7 @@ export default function ReceivablesPage() {
   }
 
   function status(row: Receivable) {
-    if (row.status === "paid") return <Badge variant="accent">{t(row.paidVia === "pix" ? "status.paidPix" : "status.paid")}</Badge>;
+    if (row.status === "paid") return <Badge variant="accent">{t(row.paidVia === "pix" ? "status.paidPix" : row.paidVia === "boleto" ? "status.paidBoleto" : "status.paid")}</Badge>;
     if (row.status === "cancelled") return <Badge variant="gray">{t("status.cancelled")}</Badge>;
     if (row.overdue) return <Badge variant="danger">{t("status.overdue")}</Badge>;
     return <Badge variant="warn">{row.dueDate === today ? t("status.dueToday") : t("status.open")}</Badge>;

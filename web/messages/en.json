@@ -2859,6 +2859,11 @@
     "nonpayment_no_recipient": "This account has no e-mail to receive the notice.",
     "nonpayment_recently_sent": "A notice was already sent to this account in the last hour.",
     "pix_account_unreadable": "Connect the Efí account again in Settings.",
+    "boleto_needs_efi": "Boletos need the Efí account. Connect Efí in Settings → Pix payments.",
+    "boleto_amount_too_low": "Efí only issues a boleto from R$ 5.00.",
+    "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
+    "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
+    "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
     "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
   },
   "Legal": {
@@ -4596,7 +4601,16 @@
     "remindOn": "The customer gets e-mail reminders until they pay.",
     "markPaid": "Mark as received",
     "markedPaid": "Marked as received.",
-    "paidManualInfo": "Received on {date}."
+    "paidManualInfo": "Received on {date}.",
+    "boleto": "Create a boleto with Pix (Efí)",
+    "boletoHint": "The customer pays by the barcode or by the boleto's Pix. From R$ 5.00; the note needs the customer's CPF or CNPJ.",
+    "barcode": "Boleto line (linha digitável)",
+    "copyBarcode": "Copy boleto line",
+    "barcodeCopied": "Boleto line copied.",
+    "billetLink": "Open the boleto",
+    "billetPdf": "Download the PDF",
+    "boletoPixHint": "Or pay by the boleto's Pix:",
+    "paidBoletoInfo": "The customer paid the boleto on {date}."
   },
   "Receivables": {
     "title": "Receivables",
@@ -4633,6 +4647,7 @@
       "overdue": "Overdue",
       "paid": "Received",
       "paidPix": "Paid by Pix",
+      "paidBoleto": "Paid by boleto",
       "cancelled": "Cancelled"
     },
     "noCustomer": "Consumer",
