@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
@@ -17,6 +17,7 @@ import { collectAll, companies as companiesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
 import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
+import { printPdf, readAutoPrint, saveAutoPrint, subscribeAutoPrint } from "@/lib/print";
 import { useProducts } from "@/lib/nfe-products";
 import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
 import { formatQuantity, isLowStock } from "@/lib/stock";
@@ -61,6 +62,8 @@ export default function PosPage() {
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<NfeDocument | null>(null);
   const [printing, setPrinting] = useState(false);
+  const autoPrint = useSyncExternalStore(subscribeAutoPrint, readAutoPrint, () => false);
+  const printedFor = useRef<string | null>(null);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const key = useRef<{ body: string; value: string } | null>(null);
@@ -139,17 +142,29 @@ export default function PosPage() {
     finally { inFlight.current = false; setBusy(false); }
   }
 
-  async function printReceipt() {
-    if (!issued) return;
+  /** The 80 mm receipt straight to the printer; where the browser cannot print from the page, it opens in a new tab. */
+  async function printReceipt(id = issued?.id) {
+    if (!id) return;
+    printedFor.current = id;
     setPrinting(true);
     try {
-      const blob = await nfeFile(issued.id, "pdf", "80mm");
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const blob = await nfeFile(id, "pdf", "80mm");
+      try { await printPdf(blob); }
+      catch {
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
     } catch (cause) { setError(apiError(cause, t("printFailed"))); }
     finally { setPrinting(false); }
   }
+
+  // With "print as soon as it is authorized" on, each authorized sale prints once by itself.
+  useEffect(() => {
+    if (!autoPrint || !issued || issued.status !== "authorized" || !issued.documentsReady || printedFor.current === issued.id) return;
+    void printReceipt(issued.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPrint, issued]);
 
   // F2 issues the sale wherever the focus is.
   useEffect(() => {
@@ -297,6 +312,10 @@ export default function PosPage() {
             </Field>
             <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || productionLocked}>{t("issue", { total: money(total) })}</Button>
             <p className="text-center text-[12px] text-text-3">{t("shortcut")}</p>
+            <label className="flex items-center justify-center gap-2 text-[12.5px] text-text-2">
+              <input type="checkbox" checked={autoPrint} onChange={(event) => saveAutoPrint(event.target.checked)} />
+              {t("autoPrint")}
+            </label>
             {cart.length > 0 && <Button variant="ghost" onClick={newSale} disabled={busy}>{t("clear")}</Button>}
           </Card>
         </div>
