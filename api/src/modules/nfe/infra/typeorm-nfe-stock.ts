@@ -19,7 +19,8 @@ interface Outstanding {
 
 /**
  * Matches each item to a tracked product of the company (same code, then same GTIN, then same
- * description) and records the movement. The balance of the note's own movements says whether it
+ * description) and records the movement. A saída takes the goods out; an entrada (the devolução of
+ * goods a customer brings back) puts them back; a complementar moves no goods. The balance of the note's own movements says whether it
  * already took the goods out, so a repeated state never counts twice.
  */
 @Injectable()
@@ -32,6 +33,8 @@ export class TypeormNfeStock extends NfeStockPort {
 
   async settle(document: NfeDocumentProps, to: NfeStatus): Promise<void> {
     if (!STOCK_OUT_STATUSES.has(to) && !STOCK_BACK_STATUSES.has(to)) return;
+    // A complementar only adds values to a note that already moved the goods.
+    if (document.finNfe === 2) return;
     const manager = this.db.manager();
     const inTransaction = manager.queryRunner?.isTransactionActive === true;
     // A savepoint keeps a stock problem from aborting the fiscal transition.
@@ -69,23 +72,26 @@ export class TypeormNfeStock extends NfeStockPort {
     if (STOCK_OUT_STATUSES.has(to)) {
       if (outstanding.length > 0) return;
       for (const item of document.items)
-        await this.takeOut(manager, document, item);
+        await this.move(manager, document, item);
       return;
     }
     for (const line of outstanding)
       await this.giveBack(manager, document, line);
   }
 
-  private async takeOut(
+  /** Out for a saída, back in for an entrada. */
+  private async move(
     manager: EntityManager,
     document: NfeDocumentProps,
     item: NfeDocumentProps['items'][number],
   ): Promise<void> {
     const table = this.products(manager);
+    const entering = document.tpNf === 0;
+    const signed = entering ? item.quantity : `-${item.quantity}`;
     const rows = await manager.query<
       Array<{ id: string; stock_quantity: string }>
     >(
-      `UPDATE ${table} SET stock_quantity = stock_quantity - $5
+      `UPDATE ${table} SET stock_quantity = stock_quantity + $5::numeric
        WHERE id = (
          SELECT id FROM ${table}
          WHERE tenant_id = $1 AND company_id = $2 AND kind = 'product' AND stock_quantity IS NOT NULL
@@ -99,7 +105,7 @@ export class TypeormNfeStock extends NfeStockPort {
         document.companyId,
         item.code,
         item.gtin,
-        item.quantity,
+        signed,
         item.description,
       ],
     );
@@ -108,8 +114,8 @@ export class TypeormNfeStock extends NfeStockPort {
     await this.record(manager, document, {
       productId: product.id,
       nItem: item.nItem,
-      kind: 'sale',
-      quantity: `-${item.quantity}`,
+      kind: entering ? 'sale_reversal' : 'sale',
+      quantity: signed,
       balance: product.stock_quantity,
     });
   }
@@ -133,7 +139,7 @@ export class TypeormNfeStock extends NfeStockPort {
     await this.record(manager, document, {
       productId: product.id,
       nItem: line.n_item,
-      kind: 'sale_reversal',
+      kind: Number(back) > 0 ? 'sale_reversal' : 'sale',
       quantity: back,
       balance: product.stock_quantity,
     });
@@ -157,9 +163,14 @@ export class TypeormNfeStock extends NfeStockPort {
     },
   ): Promise<unknown> {
     const label = document.model === 65 ? 'NFC-e' : 'NF-e';
+    const entering = document.tpNf === 0;
+    const undoing = entering
+      ? movement.kind === 'sale'
+      : movement.kind === 'sale_reversal';
+    const what = entering ? `${label} de devolução` : label;
     const note = document.number
-      ? `${label} ${document.number}${movement.kind === 'sale_reversal' ? ' cancelada ou recusada' : ''}`
-      : label;
+      ? `${what} ${document.number}${undoing ? ' cancelada ou recusada' : ''}`
+      : what;
     return manager.query(
       `INSERT INTO ${this.movements(manager)} (tenant_id, company_id, product_id, kind, quantity, balance_after, nfe_document_id, n_item, note)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,

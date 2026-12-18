@@ -4875,6 +4875,7 @@
       "copySubtitle": "Os dados vêm da nota copiada. Confira preços e quantidades antes de emitir: a nova nota terá outro número e a data de hoje.",
       "returnTitle": "Devolver mercadoria",
       "returnSubtitle": "Nota de entrada da mercadoria que o cliente devolveu, ligada à venda pela chave. Confira as quantidades devolvidas e os CFOPs antes de emitir.",
+      "returnCounterSubtitle": "Nota de entrada do que o consumidor devolveu no balcão, ligada à NFC-e pela chave. Preencha o CPF ou CNPJ e o endereço do consumidor, que a NFC-e não costuma ter, e confira as quantidades devolvidas antes de emitir.",
       "complementTitle": "Nota complementar",
       "complementSubtitle": "Complementa a nota original pela chave. Deixe só os itens e os valores que faltaram na original.",
       "loading": "Carregando…",

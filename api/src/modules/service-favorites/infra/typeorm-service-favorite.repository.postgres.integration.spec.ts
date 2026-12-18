@@ -417,6 +417,77 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     expect(await levels()).toContainEqual(['Camiseta algodão', 10]);
   });
 
+  it('puts back the goods of a devolução and moves nothing for a complementar', async () => {
+    const shirt = await repository.create(companyA, tenantA, {
+      ...product,
+      code: 'CAM-9',
+      description: 'Camiseta devolvida',
+    });
+    await repository.adjustStock(shirt.id, companyA, tenantA, {
+      quantity: 4,
+      min: null,
+      note: null,
+    });
+    let current: EntityManager = runtime.manager;
+    const stock = new TypeormNfeStock({ manager: () => current } as never);
+    const items = [
+      {
+        nItem: 1,
+        code: 'CAM-9',
+        gtin: null,
+        description: 'Camiseta',
+        quantity: '2',
+      },
+    ] as NfeDocumentProps['items'];
+    const back = {
+      id: randomUUID(),
+      tenantId: tenantA,
+      companyId: companyA,
+      model: 55,
+      number: 7,
+      tpNf: 0,
+      finNfe: 4,
+      items,
+    } as unknown as NfeDocumentProps;
+    const complement = {
+      ...back,
+      id: randomUUID(),
+      number: 8,
+      tpNf: 1,
+      finNfe: 2,
+    } as unknown as NfeDocumentProps;
+    const settle = (note: NfeDocumentProps, to: NfeStatus) =>
+      runWithTenant(tenantA, () =>
+        runtime.transaction(async (manager) => {
+          current = manager;
+          await stock.settle(note, to);
+        }),
+      );
+    const level = async () =>
+      (await repository.list(companyA, tenantA, 'product')).find(
+        (p) => p.id === shirt.id,
+      )?.stockQuantity;
+
+    await settle(back, 'authorized');
+    await settle(back, 'authorized');
+    expect(await level()).toBe(6);
+    await settle(complement, 'authorized');
+    expect(await level()).toBe(6);
+    await settle(back, 'cancelled');
+    expect(await level()).toBe(4);
+    const moves = await repository.stockMovements(
+      shirt.id,
+      companyA,
+      tenantA,
+      10,
+    );
+    expect(moves?.map((m) => [m.kind, m.quantity, m.note])).toEqual([
+      ['sale', -2, 'NF-e de devolução 7 cancelada ou recusada'],
+      ['sale_reversal', 2, 'NF-e de devolução 7'],
+      ['adjustment', 4, null],
+    ]);
+  });
+
   it('rejects raw SQL that reads or writes across tenants through the runtime role', async () => {
     await repository.create(companyB, tenantB, input);
     await runWithTenant(tenantA, async () => {

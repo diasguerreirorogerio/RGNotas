@@ -4875,6 +4875,7 @@
       "copySubtitle": "The data comes from the copied note. Check prices and quantities before issuing: the new note gets another number and today's date.",
       "returnTitle": "Return goods",
       "returnSubtitle": "Entry note for the goods the customer sent back, tied to the sale by its key. Check the returned quantities and the CFOPs before issuing.",
+      "returnCounterSubtitle": "Entry note for what the consumer brought back to the counter, tied to the NFC-e by its key. Fill in the consumer's CPF or CNPJ and address, which the NFC-e usually lacks, and check the returned quantities before issuing.",
       "complementTitle": "Complementary note",
       "complementSubtitle": "Complements the original note by its key. Keep only the items and amounts that were missing in the original.",
       "loading": "Loading…",
