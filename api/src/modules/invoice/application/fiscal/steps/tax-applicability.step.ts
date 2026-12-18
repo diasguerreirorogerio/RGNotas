@@ -202,8 +202,12 @@ export class TaxApplicabilityStep implements FiscalStep {
       });
     }
 
+    // A MEI/Simples declaration carries the same four codes, so it needs the
+    // same classification even though nothing is calculated.
     const ibsCbsRequired =
-      plan.cbs.status === 'REQUIRED' || plan.ibs.status === 'REQUIRED';
+      plan.cbs.status === 'REQUIRED' ||
+      plan.ibs.status === 'REQUIRED' ||
+      plan.ibsCbsDeclaration === true;
     if (ibsCbsRequired) {
       const missingFields = this.missingClassificationFields(classification);
       if (missingFields.length > 0) {

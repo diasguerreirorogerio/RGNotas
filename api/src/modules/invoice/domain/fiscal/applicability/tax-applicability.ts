@@ -18,6 +18,13 @@ export interface TaxApplicability {
   readonly ibs: Obligation;
   readonly specialTreatment: Obligation;
   readonly collectionWaived: boolean;
+  /**
+   * MEI or Simples that opted to declare IBS/CBS (`ibsCbsSimplesDeclaration`): the DPS
+   * carries the IBSCBS group with the CST and cClassTrib of the service and no values,
+   * while `cbs` and `ibs` stay NOT_APPLICABLE (nothing is calculated; they are paid in
+   * the DAS). Absent means false.
+   */
+  readonly ibsCbsDeclaration?: boolean;
   readonly rulesVersion: string;
   readonly legalReferences: readonly string[];
 }

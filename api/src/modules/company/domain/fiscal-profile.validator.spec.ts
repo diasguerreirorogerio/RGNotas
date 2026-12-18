@@ -105,3 +105,57 @@ describe('validateFiscalProfile simplesApuracao (regApTribSN)', () => {
     ).toEqual([]);
   });
 });
+
+describe('validateFiscalProfile ibsCbsSimplesDeclaration', () => {
+  it('accepts it for MEI and for Simples without the regular option', () => {
+    for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const)
+      expect(
+        validateFiscalProfile(
+          makeInput({ taxRegime, ibsCbsSimplesDeclaration: true }),
+        ),
+      ).toEqual([]);
+  });
+
+  it('refuses it for the regular regimes and together with the regular option', () => {
+    expect(
+      validateFiscalProfile(
+        makeInput({
+          taxRegime: 'LUCRO_PRESUMIDO',
+          simpleNational: false,
+          ibsCbsSimplesDeclaration: true,
+        }),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'ibsCbsSimplesDeclaration',
+        code: 'invalid',
+      }),
+    ]);
+    expect(
+      validateFiscalProfile(
+        makeInput({
+          ibsCbsRegularOption: true,
+          ibsCbsRegularFrom: '2027-01-01',
+          ibsCbsSimplesDeclaration: true,
+        }),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'ibsCbsSimplesDeclaration',
+        code: 'invalid',
+      }),
+    ]);
+  });
+
+  it('accepts false for any regime', () => {
+    expect(
+      validateFiscalProfile(
+        makeInput({
+          taxRegime: 'LUCRO_REAL',
+          simpleNational: false,
+          ibsCbsSimplesDeclaration: false,
+        }),
+      ),
+    ).toEqual([]);
+  });
+});

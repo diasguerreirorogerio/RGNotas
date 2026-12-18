@@ -837,6 +837,115 @@ describe('DpsBuilder', () => {
     }
   });
 
+  describe('MEI and Simples that declare IBS/CBS (ibsCbsSimplesDeclaration)', () => {
+    const realCodes = classification({
+      nbsCode: REAL_NBS,
+      cst: REAL_CST,
+      classCode: REAL_CLASS_CODE,
+      operationIndicator: REAL_OPERATION_INDICATOR,
+    });
+    const declaring = (
+      taxRegime: 'MEI' | 'SIMPLES_NACIONAL',
+      customer: DpsBuildInput['invoice']['customer'],
+      declaration: boolean,
+    ) =>
+      input({
+        result: {
+          taxRegime,
+          competenceDate: '2027-01-04',
+          classification: realCodes,
+          taxes: {},
+          applicability: applicability({
+            strategy: taxRegime === 'MEI' ? 'mei' : 'simples-nacional',
+            customerRequired: false,
+            iss: na('ISS recolhido no DAS'),
+            cbs: na('IBS/CBS recolhidos no DAS'),
+            ibs: na('IBS/CBS recolhidos no DAS'),
+            ibsCbsDeclaration: declaration,
+          }),
+        },
+        invoice: {
+          customer,
+          competenceDate: '2027-01-04',
+          issuedAt: '2027-01-04T12:00:00.000Z',
+        },
+        emitente:
+          taxRegime === 'SIMPLES_NACIONAL'
+            ? { simplesTotTrib: { regApTribSN: 1, totalRate: '6.54' } }
+            : {},
+      });
+
+    it('declares CST and cClassTrib with no values, schema valid in both layouts', async () => {
+      for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const) {
+        for (const customer of [
+          null,
+          { kind: 'CPF' as const, taxId: '52998224725', name: 'Tomador' },
+        ]) {
+          for (const layout of ['rtc-v1.01', 'nt009-r1'] as const) {
+            const dps = dpsFrom(
+              await new DpsBuilder().build(
+                declaring(taxRegime, customer, true),
+                layout,
+              ),
+            );
+            expect(dps.infDPS.IBSCBS).toMatchObject({
+              cIndOp: REAL_OPERATION_INDICATOR,
+              valores: {
+                trib: {
+                  gIBSCBS: { CST: REAL_CST, cClassTrib: REAL_CLASS_CODE },
+                },
+              },
+            });
+            const xml = buildDpsXml(dps, {
+              layout: layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01',
+            });
+            expect(xml).toContain('<IBSCBS>');
+            expect(xml).not.toMatch(/<vIBS|<vCBS|<pCBS|<pIBS/);
+            const validation = await validateDpsXml(xml, {
+              throwOnInvalid: false,
+              ...(layout === 'nt009-r1' ? { layout: 'nt009-r1' as const } : {}),
+            });
+            expect({ taxRegime, layout, ...validation }).toMatchObject({
+              valid: true,
+            });
+          }
+        }
+      }
+    });
+
+    it('keeps the DPS without the group while the option is off', async () => {
+      for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const) {
+        const dps = dpsFrom(
+          await new DpsBuilder().build(
+            declaring(taxRegime, null, false),
+            RTC_V1_01,
+          ),
+        );
+        expect(dps.infDPS.IBSCBS).toBeUndefined();
+      }
+    });
+
+    it('refuses a declaration without the service classification', async () => {
+      const incomplete = declaring('SIMPLES_NACIONAL', null, true);
+      const error = errorFrom(
+        await new DpsBuilder().build(
+          {
+            ...incomplete,
+            result: {
+              ...incomplete.result,
+              classification: classification({ cst: null, classCode: null }),
+            },
+          },
+          RTC_V1_01,
+        ),
+      );
+      expect(error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+      expect(error.details).toMatchObject({
+        reason: 'classification_incomplete_for_ibscbs',
+      });
+    });
+  });
+
   it('signed Simples Nacional DPS for the Produção Restrita carries infDPS/indDest and passes the nt009-r1 XSD (E1235)', async () => {
     const certificate = throwawayCertificate();
     for (const customer of [
