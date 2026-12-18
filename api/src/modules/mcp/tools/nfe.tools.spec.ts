@@ -736,10 +736,34 @@ describe('ferramentas só de NF-e', () => {
     );
     await expect(
       createNfeSettingsUpdateHandler(nfe)(
-        { company_id: COMPANY, state_registration: '110042490114', crt: 3 },
+        { company_id: COMPANY, state_registration: '110042490114', crt: 2 },
         ctx,
       ),
     ).rejects.toThrow('crt');
+    await createNfeSettingsUpdateHandler(nfe)(
+      {
+        company_id: COMPANY,
+        state_registration: '110042490114',
+        crt: 3,
+        default_icms_cst: '20',
+        p_icms: 18,
+        p_pis: 0.65,
+        p_cofins: 3,
+      },
+      ctx,
+    );
+    expect(settings.update).toHaveBeenLastCalledWith(
+      COMPANY,
+      'tenant-1',
+      'test',
+      expect.objectContaining({
+        crt: 3,
+        defaultIcmsCst: '20',
+        pICMS: 18,
+        pPIS: 0.65,
+        pCOFINS: 3,
+      }),
+    );
   });
 
   it('nfe_settings_get e update não mostram nfceAutoOffline (obsoleto)', async () => {

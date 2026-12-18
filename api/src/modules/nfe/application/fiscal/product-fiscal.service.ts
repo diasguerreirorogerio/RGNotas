@@ -7,6 +7,7 @@ import { IIbptTable } from '../../domain/fiscal/ibpt.port';
 import {
   initialProductContext,
   ProductFiscalPipeline,
+  type CompanyNormalRates,
   type ItemOverrides,
   type ProductFiscalContext,
   type ProductFiscalItem,
@@ -19,6 +20,7 @@ import { nfeValidationFailed } from '../nfe-errors';
 import { CompanySimplesProfileStep } from './steps/company-simples-profile.step';
 import { IbptApproximateTaxesStep } from './steps/ibpt-approximate-taxes.step';
 import { IbsCbsStep } from './steps/ibs-cbs.step';
+import { IcmsNormalStep } from './steps/icms-normal.step';
 import { IcmsSnStep } from './steps/icms-sn.step';
 import { ProductTotalsStep } from './steps/product-totals.step';
 
@@ -43,6 +45,10 @@ export function overridesOf(
     ...(tax?.vICMSSTRet !== undefined && { vICMSSTRet: money(tax.vICMSSTRet) }),
   };
   if (Object.keys(icms500).length > 0) overrides.icms500 = icms500;
+  for (const key of ['pICMS', 'pRedBC', 'pPIS', 'pCOFINS'] as const) {
+    const value = tax?.[key];
+    if (value !== undefined) overrides[key] = new Decimal(value).toFixed(4);
+  }
   return overrides;
 }
 
@@ -65,18 +71,31 @@ export interface ProductFiscalParams {
   crt: number | null;
   /** Credit rate of the company, percent as text. */
   companyPCredSN: string | null;
+  /** Regime normal (CRT 3): the rates of the company. */
+  companyNormal?: CompanyNormalRates | null;
   items: ProductFiscalItem[];
   now?: Date;
 }
 
+/** The settings `enrich` reads: the Simples credit rate and, for CRT 3, the rates of the regime normal. */
+export interface ProductFiscalSettings {
+  pCredSN: string | null;
+  pICMS?: string | null;
+  pPIS?: string | null;
+  pCOFINS?: string | null;
+}
+
 /**
- * The product fiscal engine (Simples Nacional): company profile, IBPT approximate taxes, ICMS SN
+ * The product fiscal engine. Simples Nacional: company profile, IBPT approximate taxes, ICMS SN
  * (CSOSN 101 credit and 500), IBS/CBS and the totals, in this order. The same run serves the
- * preview (`POST /v1/invoices/calculate`) and the preparation of every NF-e and NFC-e.
+ * preview (`POST /v1/invoices/calculate`) and the preparation of every NF-e and NFC-e. Regime normal
+ * (CRT 3, NF-e only): IBPT, ICMS by CST and PIS/COFINS by rate (`IcmsNormalStep`), IBS/CBS, totals.
  */
 @Injectable()
 export class ProductFiscalService {
   private readonly pipeline: ProductFiscalPipeline;
+  /** Regime normal (CRT 3): the ICMS by CST and the PIS/COFINS by rate instead of the Simples steps. */
+  private readonly normalPipeline: ProductFiscalPipeline;
 
   constructor(table: IIbptTable) {
     this.pipeline = new ProductFiscalPipeline([
@@ -86,17 +105,37 @@ export class ProductFiscalService {
       new IbsCbsStep(),
       new ProductTotalsStep(),
     ]);
+    this.normalPipeline = new ProductFiscalPipeline([
+      new IbptApproximateTaxesStep(table),
+      new IcmsNormalStep(),
+      new IbsCbsStep(),
+      new ProductTotalsStep(),
+    ]);
   }
 
+  /** The Simples engine (CRT 1 and 4): the preview of `POST /v1/invoices/calculate` uses only this one. */
   run(params: ProductFiscalParams): Promise<ProductFiscalContext> {
+    return this.execute(this.pipeline, params);
+  }
+
+  /** The engine of the regime normal (CRT 3). */
+  runNormal(params: ProductFiscalParams): Promise<ProductFiscalContext> {
+    return this.execute(this.normalPipeline, params);
+  }
+
+  private execute(
+    pipeline: ProductFiscalPipeline,
+    params: ProductFiscalParams,
+  ): Promise<ProductFiscalContext> {
     const dhEmi = dhEmiFor(params.uf, params.now ?? new Date());
-    return this.pipeline.execute(
+    return pipeline.execute(
       initialProductContext({
         uf: params.uf,
         crt: params.crt,
         issueDate: dhEmi.slice(0, 10),
         ibsCbsRequired: ibsCbsRequired(dhEmi),
         companyPCredSN: params.companyPCredSN,
+        companyNormal: params.companyNormal ?? null,
         items: params.items,
       }),
     );
@@ -109,21 +148,35 @@ export class ProductFiscalService {
   async enrich(
     draft: NfeDraft,
     inputs: readonly Pick<NfeItemInput, 'vTotTrib' | 'tax'>[],
-    settings: { pCredSN: string | null },
+    settings: ProductFiscalSettings,
   ): Promise<{ draft: NfeDraft; warnings: ProductFiscalWarning[] }> {
-    const result = await this.run({
+    const normal = draft.issuer.crt === 3;
+    const params: ProductFiscalParams = {
       uf: draft.issuer.uf as Uf,
       crt: draft.issuer.crt,
       companyPCredSN: settings.pCredSN,
+      companyNormal: normal
+        ? {
+            pICMS: settings.pICMS ?? null,
+            pPIS: settings.pPIS ?? null,
+            pCOFINS: settings.pCOFINS ?? null,
+          }
+        : null,
       items: draft.items.map((item, index) => ({
         nItem: item.nItem,
         ncm: item.ncm,
         origin: item.tax.origin,
         csosn: item.tax.csosn,
+        ...(normal && {
+          cst: item.tax.cst ?? null,
+          pisCst: item.tax.pisCst,
+          cofinsCst: item.tax.cofinsCst,
+        }),
         baseCents: baseCentsOf(item.amounts),
         overrides: overridesOf(inputs[index] ?? {}),
       })),
-    });
+    };
+    const result = await (normal ? this.runNormal(params) : this.run(params));
     if (result.issues.length > 0) throw nfeValidationFailed([...result.issues]);
     return {
       draft: {

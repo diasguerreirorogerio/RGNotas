@@ -38,6 +38,15 @@ export interface NfeItemTaxInput {
   pST?: number;
   vICMSSubstituto?: number;
   vICMSSTRet?: number;
+  /**
+   * Regime normal (CRT 3): CST of the ICMS (left out, the one of the company settings) and the rates in
+   * percent (left out, the ones of the company settings); `pRedBC` is the reduction of the base (CST 20).
+   */
+  cst?: string;
+  pICMS?: number;
+  pRedBC?: number;
+  pPIS?: number;
+  pCOFINS?: number;
 }
 
 export interface NfeItemInput {

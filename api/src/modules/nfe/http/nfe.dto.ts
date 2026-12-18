@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNumber,
   IsObject,
   IsOptional,
@@ -19,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NumericOption } from '@/shared/http/numeric-option';
+import { NFE_ICMS_CST_VALUES } from '@/modules/company/domain/nfe-settings';
 
 const money = { maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false };
 
@@ -186,17 +188,81 @@ export class NfeItemTaxDto {
   @Min(0)
   vICMSSTRet?: number;
 
-  @ApiPropertyOptional({ example: '49' })
+  @ApiPropertyOptional({
+    example: '49',
+    description:
+      'PIS CST. Simples Nacional: 49 (zeroed `PISOutr`). Regime normal (CRT 3): 01 or 02 by rate (`pPIS`), 04 to 09 not taxed, the rest as other operations. Left out, the one of the company settings.',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{2}$/)
   pisCst?: string;
 
-  @ApiPropertyOptional({ example: '49' })
+  @ApiPropertyOptional({
+    example: '49',
+    description: 'COFINS CST, as `pisCst`.',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{2}$/)
   cofinsCst?: string;
+
+  @ApiPropertyOptional({
+    enum: [...NFE_ICMS_CST_VALUES],
+    description:
+      'Regime normal (CRT 3) only: CST of the ICMS (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Left out, the one of the company settings. A Simples company sends `csosn` instead.',
+  })
+  @IsOptional()
+  @IsIn([...NFE_ICMS_CST_VALUES])
+  cst?: string;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: ICMS rate in percent (up to 4 decimals), for CST 00, 20 and 90. Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pICMS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3, CST 20 (and 90): reduction of the ICMS base in percent (up to 4 decimals).',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pRedBC?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: PIS rate in percent (up to 4 decimals). Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pPIS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: COFINS rate in percent (up to 4 decimals). Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCOFINS?: number;
 }
 
 export class NfeItemDto {

@@ -1,7 +1,7 @@
 import type { RegistrationCheck } from './nfe-registration';
 
-/** 1 = Simples Nacional, 4 = Simples Nacional MEI (the only regimes of the NF-e phase 1). */
-export type Crt = 1 | 4;
+/** 1 = Simples Nacional, 3 = regime normal (Lucro Presumido or Real), 4 = Simples Nacional MEI. */
+export type Crt = 1 | 3 | 4;
 /** 102 and 400: no credit. 101: with credit (needs `pCredSN`). 500: ICMS charged before by substitution. */
 export type NfeCsosn = '102' | '101' | '400' | '500';
 
@@ -20,6 +20,24 @@ export const NFE_CATIVSN_VALUES: readonly NfeCAtivSN[] = [
   '90',
 ];
 
+/**
+ * CST of the ICMS of the regime normal (CRT 3) that RGNotas issues: 00 taxed, 20 with a reduced base,
+ * 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by substitution, 90 others.
+ * 10, 30 and 70 (with ICMS-ST to charge) are not issued yet.
+ */
+export type NfeIcmsCst = '00' | '20' | '40' | '41' | '50' | '51' | '60' | '90';
+
+export const NFE_ICMS_CST_VALUES: readonly NfeIcmsCst[] = [
+  '00',
+  '20',
+  '40',
+  '41',
+  '50',
+  '51',
+  '60',
+  '90',
+];
+
 export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
   '102',
   '101',
@@ -28,12 +46,13 @@ export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
 ];
 
 /**
- * The CRT that follows the company's tax regime (its fiscal profile): MEI is 4 and Simples
- * Nacional is 1. Any other regime has no NF-e CRT in phase 1, so the answer is null.
+ * The CRT that follows the company's tax regime (its fiscal profile): MEI is 4, Simples Nacional is
+ * 1, Lucro Presumido and Lucro Real are 3 (regime normal). Any other regime has no CRT: null.
  */
 export function crtForRegime(taxRegime: string | null | undefined): Crt | null {
   if (taxRegime === 'MEI') return 4;
   if (taxRegime === 'SIMPLES_NACIONAL') return 1;
+  if (taxRegime === 'LUCRO_PRESUMIDO' || taxRegime === 'LUCRO_REAL') return 3;
   return null;
 }
 
@@ -63,6 +82,12 @@ export interface NfeSettings {
   /** Effective IBS and CBS rates of the Simples Nacional (percent, 4-place text), from the accountant. */
   pIBSSN: string | null;
   pCBSSN: string | null;
+  /** Regime normal (CRT 3) only: the default CST of the ICMS of the items. */
+  defaultIcmsCst: NfeIcmsCst;
+  /** Regime normal (CRT 3) only: the default ICMS, PIS and COFINS rates (percent, 4-place text). */
+  pICMS: string | null;
+  pPIS: string | null;
+  pCOFINS: string | null;
   enabledAt: Date | null;
   /** The last conclusive answer of the SEFAZ consulta about the IE saved above, when there is one. */
   registrationCheck?: RegistrationCheck | null;
@@ -90,15 +115,24 @@ export interface NfeSettingsInput {
   /** Percent, 0 to 100, up to 4 places; `null` clears it. */
   pIBSSN?: number | null;
   pCBSSN?: number | null;
+  /** Regime normal (CRT 3): left out, the stored value stays (as for the three rates below). */
+  defaultIcmsCst?: NfeIcmsCst;
+  /** Percent, 0 to 100, up to 4 places; `null` clears it. */
+  pICMS?: number | null;
+  pPIS?: number | null;
+  pCOFINS?: number | null;
 }
 
-type RateField = 'pCredSN' | 'pIBSSN' | 'pCBSSN';
+type RateField = 'pCredSN' | 'pIBSSN' | 'pCBSSN' | 'pICMS' | 'pPIS' | 'pCOFINS';
 
 /** What the repository saves: every editable field set; the rates already as 4-place text. */
 export type NfeSettingsToSave = Required<Omit<NfeSettingsInput, RateField>> & {
   pCredSN: string | null;
   pIBSSN: string | null;
   pCBSSN: string | null;
+  pICMS: string | null;
+  pPIS: string | null;
+  pCOFINS: string | null;
 };
 
 export const NFE_SETTINGS_DEFAULTS = {
@@ -112,4 +146,53 @@ export const NFE_SETTINGS_DEFAULTS = {
   defaultCofinsCst: '49',
   ibsCbsSimples: false,
   cAtivSN: '01' as NfeCAtivSN,
+  defaultIcmsCst: '00' as NfeIcmsCst,
 } as const;
+
+/** PIS and COFINS of the regime normal: 01, taxed at the basic rate (the Simples uses 49). */
+export const NFE_NORMAL_PIS_COFINS_CST = '01';
+
+/** PIS/COFINS by rate over the value (`Aliq`). */
+export const NFE_PIS_COFINS_ALIQ_CSTS: readonly string[] = ['01', '02'];
+/** PIS/COFINS not taxed: zero rate, monophase, suspension, exemption and the like (`NT`). */
+export const NFE_PIS_COFINS_NT_CSTS: readonly string[] = [
+  '04',
+  '05',
+  '06',
+  '07',
+  '08',
+  '09',
+];
+/** PIS/COFINS of other operations (`Outr`), by value; 49 is the zeroed one of the Simples. */
+export const NFE_PIS_COFINS_OUTR_CSTS: readonly string[] = [
+  '49',
+  '50',
+  '51',
+  '52',
+  '53',
+  '54',
+  '55',
+  '56',
+  '60',
+  '61',
+  '62',
+  '63',
+  '64',
+  '65',
+  '66',
+  '67',
+  '70',
+  '71',
+  '72',
+  '73',
+  '74',
+  '75',
+  '98',
+  '99',
+];
+/** Every PIS/COFINS CST RGNotas issues (03, by quantity, is not done). */
+export const NFE_PIS_COFINS_CST_VALUES: readonly string[] = [
+  ...NFE_PIS_COFINS_ALIQ_CSTS,
+  ...NFE_PIS_COFINS_NT_CSTS,
+  ...NFE_PIS_COFINS_OUTR_CSTS,
+];

@@ -42,6 +42,10 @@ const settings = (over: Partial<NfeSettings> = {}): NfeSettings => ({
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  defaultIcmsCst: '00',
+  pICMS: null,
+  pPIS: null,
+  pCOFINS: null,
   enabledAt: null,
   ...over,
 });

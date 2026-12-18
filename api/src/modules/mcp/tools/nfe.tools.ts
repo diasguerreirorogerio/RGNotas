@@ -19,6 +19,10 @@ import {
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { NfeSettingsView } from '@/modules/company/application/company-nfe-settings.service';
+import {
+  NFE_ICMS_CST_VALUES,
+  type NfeIcmsCst,
+} from '@/modules/company/domain/nfe-settings';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type { InvoiceSchedule } from '@/modules/invoice-schedule/domain/invoice-schedule';
 import {
@@ -52,7 +56,7 @@ export const TYPE_ALL_PROPERTY = {
 } as const;
 
 const NFE_BODY_DESCRIPTION =
-  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?, finNfe? (1 normal, 2 complementar, 4 devolução), tpNf? (1 saída, 0 entrada: only a devolução of goods a customer sends back), references? (access keys of the original notes; required with finNfe 2 or 4). A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and payments [{tPag "90", amount 0}]. The customer informs CFOP, NCM and CSOSN; RGNotas calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
+  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?, finNfe? (1 normal, 2 complementar, 4 devolução), tpNf? (1 saída, 0 entrada: only a devolução of goods a customer sends back), references? (access keys of the original notes; required with finNfe 2 or 4). A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and payments [{tPag "90", amount 0}]. The customer informs CFOP, NCM and CSOSN; RGNotas calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400); a company of the regime normal (CRT 3, NF-e only) sends tax? {cst, pICMS?, pRedBC?, pisCst?, pPIS?, cofinsCst?, pCOFINS?} instead of the CSOSN (left out, the CST and rates of nfe_settings). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
 
 export const NFE_PROPERTY = {
   type: 'object',
@@ -191,7 +195,7 @@ class NfeSettingsUpdateInput extends CompanyInput {
   @MinLength(8)
   @MaxLength(18)
   state_registration?: string;
-  @IsOptional() @IsIn([1, 4]) crt?: 1 | 4;
+  @IsOptional() @IsIn([1, 3, 4]) crt?: 1 | 3 | 4;
   @IsOptional() @IsInt() @Min(0) @Max(999) default_series?: number;
   @IsOptional() @IsInt() @Min(0) @Max(999) nfce_default_series?: number;
   @IsOptional()
@@ -215,6 +219,24 @@ class NfeSettingsUpdateInput extends CompanyInput {
   @Min(0)
   @Max(100)
   p_cbs_sn?: number | null;
+  @IsOptional()
+  @IsIn([...NFE_ICMS_CST_VALUES])
+  default_icms_cst?: NfeIcmsCst;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_icms?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_pis?: number | null;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_cofins?: number | null;
 }
 
 // --- NF-e side of the shared tools (type "nfe") ------------------------------------------------
@@ -714,7 +736,7 @@ export const NFE_SETTINGS_GET_TOOL = {
 export const NFE_SETTINGS_UPDATE_TOOL = {
   name: 'nfe_settings_update',
   description:
-    'Set the NF-e and NFC-e settings of a company: state registration (IE, validated for the state of the company; leave it out to use the IE the SEFAZ has for the CNPJ when there is exactly one enabled) plus optional defaults (default_series for the NF-e, nfce_default_series for the NFC-e). The CRT follows the tax regime of the company (Simples Nacional 1, MEI 4); send `crt` only to override it. Returns the settings, what is still missing and `registrationWarning` when the SEFAZ cadastro says the IE will be refused.',
+    'Set the NF-e and NFC-e settings of a company: state registration (IE, validated for the state of the company; leave it out to use the IE the SEFAZ has for the CNPJ when there is exactly one enabled) plus optional defaults (default_series for the NF-e, nfce_default_series for the NFC-e). The CRT follows the tax regime of the company (Simples Nacional 1, MEI 4, Lucro Presumido or Real 3); send `crt` only to override it. For CRT 3 (regime normal, NF-e only) set default_icms_cst and the rates p_icms, p_pis and p_cofins the accountant informs. Returns the settings, what is still missing and `registrationWarning` when the SEFAZ cadastro says the IE will be refused.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -724,7 +746,7 @@ export const NFE_SETTINGS_UPDATE_TOOL = {
         description:
           'IE, digits. Optional: left out, the IE found at the SEFAZ is used (when there is exactly one enabled)',
       },
-      crt: { type: 'number', enum: [1, 4] },
+      crt: { type: 'number', enum: [1, 3, 4] },
       default_series: { type: 'number', minimum: 0, maximum: 999 },
       nfce_default_series: { type: 'number', minimum: 0, maximum: 999 },
       default_nat_op: { type: 'string', maxLength: 60 },
@@ -754,6 +776,33 @@ export const NFE_SETTINGS_UPDATE_TOOL = {
         maximum: 100,
         description:
           'Effective CBS rate of the Simples Nacional (percent), from the accountant. null clears it.',
+      },
+      default_icms_cst: {
+        type: 'string',
+        enum: [...NFE_ICMS_CST_VALUES],
+        description:
+          'CRT 3 only: CST of the ICMS of the items that do not send one (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Default 00.',
+      },
+      p_icms: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'CRT 3 only: ICMS rate (percent) of the items that do not send pICMS. null clears it.',
+      },
+      p_pis: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'CRT 3 only: PIS rate (percent, e.g. 0.65 in the Lucro Presumido), from the accountant. null clears it.',
+      },
+      p_cofins: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'CRT 3 only: COFINS rate (percent, e.g. 3 in the Lucro Presumido), from the accountant. null clears it.',
       },
     },
     required: ['company_id'],
@@ -997,6 +1046,10 @@ export function createNfeSettingsUpdateHandler(nfe: McpNfe): Handler {
             cAtivSN: params.c_ativ_sn,
             pIBSSN: params.p_ibs_sn,
             pCBSSN: params.p_cbs_sn,
+            defaultIcmsCst: params.default_icms_cst,
+            pICMS: params.p_icms,
+            pPIS: params.p_pis,
+            pCOFINS: params.p_cofins,
           },
         ),
       )

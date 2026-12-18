@@ -1,4 +1,4 @@
-import { centsToString } from '../totals';
+import { centsToString, toCents } from '../totals';
 import { approximateTaxesTotals } from '../fiscal/approximate-taxes-text';
 import type { BuildContext, XmlNode } from './context';
 import {
@@ -10,17 +10,44 @@ import {
 
 const ZERO = '0.00';
 
+/** Sum of the 2-place money texts, as 2-place text (`0.00` when there is none). */
+function sumOf(values: (string | undefined)[]): string {
+  return centsToString(
+    values.reduce(
+      (sum, value) => sum + (value === undefined ? 0 : toCents(value)),
+      0,
+    ),
+  );
+}
+
+/** ICMS, PIS and COFINS totals: the sums of the items in the regime normal (CRT 3), zero in the Simples. */
+function normalTotals(
+  ctx: BuildContext,
+): Record<'vBC' | 'vICMS' | 'vPIS' | 'vCOFINS', string> {
+  const normal = ctx.draft.items.flatMap((item) =>
+    item.calc?.normal ? [item.calc.normal] : [],
+  );
+  return {
+    vBC: sumOf(normal.map((taxes) => taxes.icms.vBC)),
+    vICMS: sumOf(normal.map((taxes) => taxes.icms.vICMS)),
+    vPIS: sumOf(normal.map((taxes) => taxes.pis.value)),
+    vCOFINS: sumOf(normal.map((taxes) => taxes.cofins.value)),
+  };
+}
+
 /**
  * `total/ICMSTot`: the goods totals and, when the items have it, the approximate taxes (`vTotTrib`);
- * every other tax total is zero in the Simples phase.
+ * every other tax total is zero in the Simples; in the regime normal the ICMS, PIS and COFINS are the
+ * sums of the items.
  */
 export function totalGroup(ctx: BuildContext): XmlNode {
   const { totals } = ctx.draft;
   const simples = ibsCbsSimplesOf(ctx);
+  const normal = normalTotals(ctx);
   return {
     ICMSTot: {
-      vBC: ZERO,
-      vICMS: ZERO,
+      vBC: normal.vBC,
+      vICMS: normal.vICMS,
       vICMSDeson: ZERO,
       vFCP: ZERO,
       vBCST: ZERO,
@@ -34,8 +61,8 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vII: ZERO,
       vIPI: ZERO,
       vIPIDevol: ZERO,
-      vPIS: ZERO,
-      vCOFINS: ZERO,
+      vPIS: normal.vPIS,
+      vCOFINS: normal.vCOFINS,
       vOutro: centsToString(totals.vOutro),
       vNF: centsToString(totals.vNF),
       vTotTrib: approximateTaxesTotals(ctx.draft.items)?.vTotTrib,
