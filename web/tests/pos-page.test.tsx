@@ -6,7 +6,7 @@ import PosPage from "@/app/(dashboard)/app/pos/page";
 import type { ProductFavorite } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
@@ -18,7 +18,11 @@ vi.mock("@/lib/cash-sessions", async (original) => {
 });
 vi.mock("@/lib/nfe", async (original) => {
   const nfe = await original<typeof import("@/lib/nfe")>();
-  return { ...nfe, createNfce: mocks.createNfce, getNfe: mocks.getNfe, nfeFile: vi.fn() };
+  return { ...nfe, createNfce: mocks.createNfce, getNfe: mocks.getNfe, nfeFile: mocks.nfeFile };
+});
+vi.mock("@/lib/print", async (original) => {
+  const print = await original<typeof import("@/lib/print")>();
+  return { ...print, printPdf: mocks.printPdf };
 });
 
 const product = (id: string, description: string, code: string, gtin: string | null, unitPrice: number): ProductFavorite => ({ id, companyId: "c1", description, code, gtin, ncm: "61091000", cest: null, cfop: "5102", unit: "UN", unitPrice, csosn: null, origin: null, createdAt: "2026-11-01T00:00:00Z" });
@@ -29,8 +33,9 @@ beforeEach(() => {
   localStorage.clear();
   mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
   mocks.customers.mockReset(); mocks.customers.mockResolvedValue({ items: [{ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" }], hasMore: false, nextCursor: null });
-  mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset();
+  mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset(); mocks.nfeFile.mockReset(); mocks.printPdf.mockReset();
   mocks.cashCurrent.mockReset(); mocks.cashCurrent.mockResolvedValue(null); mocks.cashAttach.mockReset(); mocks.cashAttach.mockResolvedValue(undefined);
+  mocks.nfeFile.mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" })); mocks.printPdf.mockResolvedValue(undefined);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1", "7891234567895", 49.9), product("p2", "Boné", "BON-1", null, 30)]);
 });
@@ -170,5 +175,55 @@ describe("Quick sale page", () => {
       delete (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector;
       Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
     }
+  });
+
+  async function sellOne() {
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    await scan("7891234567895");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    return within(await screen.findByTestId("pos-issued"));
+  }
+
+  it("prints the 80 mm receipt on the page instead of opening a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const issued = await sellOne();
+    expect(mocks.printPdf).not.toHaveBeenCalled();
+    fireEvent.click(issued.getByRole("button", { name: t.print }));
+    await waitFor(() => expect(mocks.printPdf).toHaveBeenCalledTimes(1));
+    expect(mocks.nfeFile).toHaveBeenCalledWith("n1", "pdf", "80mm");
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("opens the receipt in a new tab where the browser cannot print from the page", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const createObjectURL = vi.fn(() => "blob:receipt");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    mocks.printPdf.mockRejectedValue(new Error("no frame window"));
+    const issued = await sellOne();
+    fireEvent.click(issued.getByRole("button", { name: t.print }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("blob:receipt", "_blank", "noopener"));
+    open.mockRestore();
+  });
+
+  it("with automatic printing on, prints each authorized sale once by itself", async () => {
+    localStorage.setItem("rgnotas.pos.autoPrint", "1");
+    await sellOne();
+    await waitFor(() => expect(mocks.printPdf).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(mocks.printPdf).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole("checkbox", { name: t.autoPrint }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("remembers the automatic printing choice on this computer, off by default", async () => {
+    await sellOne();
+    const box = screen.getByRole("checkbox", { name: t.autoPrint }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(mocks.printPdf).not.toHaveBeenCalled();
+    fireEvent.click(box);
+    expect(localStorage.getItem("rgnotas.pos.autoPrint")).toBe("1");
+    expect(box.checked).toBe(true);
   });
 });
