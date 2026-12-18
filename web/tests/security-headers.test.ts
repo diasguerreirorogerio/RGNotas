@@ -18,6 +18,10 @@ describe("security headers on the site", () => {
     expect(header("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
   });
 
+  it("lets only the site itself use the camera (barcodes), and nothing uses the microphone, location or payment", () => {
+    expect(header("Permissions-Policy")).toBe("camera=(self), microphone=(), geolocation=(), payment=()");
+  });
+
   it("does not announce the framework", () => {
     expect(nextConfig.poweredByHeader).toBe(false);
   });

@@ -13,10 +13,16 @@ Ciência da Operação (210210).
 | **Buscar agora** | `distNSU` a partir do último NSU lido (até 5 lotes por clique) | guarda os resumos (`resNFe`) e as notas completas (`procNFe`) que vierem; um cancelamento (evento 110111) marca a nota como cancelada |
 | **Buscar sozinho** (desligado por padrão) | o mesmo `distNSU`, de hora em hora (`17 * * * *`, America/Sao_Paulo), só para quem ligou | o mesmo da busca manual |
 | **Baixar XML completo** | evento 210210 (cOrgao 91), uma vez por nota, e depois `consChNFe` | guarda o `procNFe` |
+| **Responder** | um evento conclusivo (cOrgao 91, `nSeqEvento` 1): Confirmação da Operação (210200), Desconhecimento da Operação (210220) ou Operação não Realizada (210240, com `xJust` de 15 a 255 caracteres) | guarda a resposta, a data, o protocolo e o motivo; só depois de a SEFAZ registrar, e uma vez por nota |
 | **Importar para produtos** | nada | a prévia usa a importação de XML de compra que já existe; só o clique em "Salvar" grava produtos, e "Somar ao estoque" vale uma vez por nota |
 
 A Ciência da Operação só registra que a empresa viu a nota: não confirma nem recusa a compra. A
 busca automática nunca registra Ciência, nunca baixa o XML completo e nunca mexe nos produtos.
+
+"Responder" é a manifestação conclusiva do destinatário. A SEFAZ aceita cada evento em prazos
+contados da autorização da nota (em geral 180 dias para a confirmação) e recusa fora deles; a
+recusa aparece com o código da SEFAZ e nada é gravado. O RGNotas não troca uma resposta por outra:
+se a empresa precisar mudar a resposta, isso fica fora do sistema por enquanto.
 
 ## Espera da SEFAZ
 
@@ -27,7 +33,7 @@ o mesmo vale quando a leitura chega ao `maxNSU`. O NSU guardado nunca volta para
 ## Ambientes
 
 - `test`: homologação (`hom1.nfe.fazenda.gov.br`). Com `NFE_TEST_PROVIDER=fake`, nada sai da máquina:
-  a busca responde "nenhum documento" e a Ciência responde registrada.
+  a busca responde "nenhum documento" e a Ciência e a resposta à nota voltam registradas.
 - `live`: produção (`www1.nfe.fazenda.gov.br` e `www.nfe.fazenda.gov.br` para o evento), com as mesmas
   duas chaves da emissão: `NFE_PRODUCTION_ENABLED` e a conta liberada em Admin → Usuários.
 

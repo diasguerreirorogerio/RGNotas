@@ -42,6 +42,7 @@ const view = (extra: Partial<ReceivableView> = {}): ReceivableView => ({
     paymentLink: 'https://pix.example/pay/abc',
     expiresAt: '2026-12-21T02:59:59.000Z',
   },
+  billet: null,
   remind: true,
   lastReminderAt: null,
   createdAt: '2026-12-17T12:00:00.000Z',

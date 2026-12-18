@@ -1,6 +1,7 @@
 import { cleanTaxId } from "./masks";
 import type { NfceCreateInput, NfeCsosn, NfeItemInput } from "./nfe";
 import type { ProductFavorite } from "./types";
+import { sameGtin } from "./barcode";
 
 /** One product on the sale. The price is the one saved in the catalog, and it can be changed on the line. */
 export interface CartLine { productId: string; code: string; gtin: string | null; description: string; ncm: string; cest: string | null; cfop: string; unit: string; unitPrice: number; quantity: number; csosn: NfeCsosn | null }
@@ -27,12 +28,12 @@ export function parseEntry(raw: string): { quantity: number; term: string } {
   return quantity > 0 && quantity <= QUANTITY_MAX ? { quantity, term: match[2].trim() } : { quantity: 1, term: raw.trim() };
 }
 
-/** The product a scanner or a typed code points to: the same GTIN or code, ignoring case. */
+/** The product a scanner or a typed code points to: the same GTIN (leading zeros aside) or code, ignoring case. */
 export function exactProduct(products: ProductFavorite[], term: string): ProductFavorite | undefined {
   const needle = term.trim();
   if (!needle) return undefined;
   const digits = needle.replace(/\D/g, "");
-  return products.find((p) => (p.gtin !== null && digits.length >= 8 && p.gtin === digits) || (p.code !== "" && fold(p.code) === fold(needle)));
+  return products.find((p) => (p.gtin !== null && digits.length >= 8 && sameGtin(p.gtin, digits)) || (p.code !== "" && fold(p.code) === fold(needle)));
 }
 
 /** Search by name, code or GTIN, ignoring case and accents; at most `limit` results. */

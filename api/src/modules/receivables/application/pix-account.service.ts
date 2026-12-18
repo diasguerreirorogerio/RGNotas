@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   Inject,
   Injectable,
@@ -15,6 +16,7 @@ import {
   assertEfiCertificate,
   type EfiCredentials,
 } from '@/infra/external/efi/efi-pix.client';
+import { EfiBilletClient } from '@/infra/external/efi/efi-billet.client';
 import { WooviClient } from '@/infra/external/woovi/woovi.client';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import { normalizePixKey } from '@/modules/billing/domain/pix-br-code';
@@ -60,6 +62,17 @@ export const EFI_ACCOUNT_CLIENT_FACTORY = Symbol('EFI_ACCOUNT_CLIENT_FACTORY');
 
 export const defaultEfiClientFactory: EfiClientFactory = (credentials) =>
   new EfiPixClient(credentials);
+
+/** Boletos of the same Efí application (API Cobranças). */
+export type EfiBilletClientFactory = (
+  credentials: EfiCredentials,
+) => EfiBilletClient;
+
+export const EFI_BILLET_CLIENT_FACTORY = Symbol('EFI_BILLET_CLIENT_FACTORY');
+
+export const defaultEfiBilletClientFactory: EfiBilletClientFactory = (
+  credentials,
+) => new EfiBilletClient(credentials);
 
 /** What the company pastes from its Efí account (API → Aplicações). */
 export interface EfiAccountInput {
@@ -126,6 +139,9 @@ export class PixAccountService {
     @Optional()
     @Inject(EFI_ACCOUNT_CLIENT_FACTORY)
     private readonly efiFactory: EfiClientFactory = defaultEfiClientFactory,
+    @Optional()
+    @Inject(EFI_BILLET_CLIENT_FACTORY)
+    private readonly billetFactory: EfiBilletClientFactory = defaultEfiBilletClientFactory,
   ) {}
 
   private factory(): WooviClientFactory {
@@ -312,16 +328,56 @@ export class PixAccountService {
     );
   }
 
-  private efiClient(
+  /**
+   * The boleto API of the company's Efí account; null when no account is connected. Woovi has no
+   * boleto here, so a Woovi account answers 409 BOLETO_NEEDS_EFI.
+   */
+  async billetClientFor(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<EfiBilletClient | null> {
+    const account = await this.repo.pixAccount(tenantId, environment);
+    if (!account) return null;
+    if (account.provider !== 'efi')
+      throw new ConflictException({
+        code: 'BOLETO_NEEDS_EFI',
+        message:
+          'Boletos need an Efí account in Settings → Recebimento por Pix',
+      });
+    const secrets = this.efiSecretsOf(account);
+    if (!secrets)
+      throw new BadRequestException({
+        code: 'PIX_ACCOUNT_UNREADABLE',
+        message: 'Connect the Efí account again in Settings',
+      });
+    return this.billetFactory(this.credentialsOf(secrets, environment));
+  }
+
+  /** Where Efí tells us a boleto changed: `null` without a public https URL (Efí needs https). */
+  billetNoticeUrl(customUuid: string, token: string): string | null {
+    const base = this.optionalBaseUrl('efi-billet');
+    return base?.startsWith('https://')
+      ? `${base}/${customUuid}/${token}`
+      : null;
+  }
+
+  private credentialsOf(
     secrets: EfiSecrets,
     environment: ExecutionEnvironment,
-  ): EfiPixClient {
-    return this.efiFactory({
+  ): EfiCredentials {
+    return {
       sandbox: environment === 'test',
       clientId: secrets.clientId,
       clientSecret: secrets.clientSecret,
       certificate: Buffer.from(secrets.certificate, 'base64'),
-    });
+    };
+  }
+
+  private efiClient(
+    secrets: EfiSecrets,
+    environment: ExecutionEnvironment,
+  ): EfiPixClient {
+    return this.efiFactory(this.credentialsOf(secrets, environment));
   }
 
   private cleanEfi(input: EfiAccountInput): EfiSecrets {
@@ -422,7 +478,7 @@ export class PixAccountService {
   }
 
   private optionalBaseUrl(
-    path: 'woovi-pix' | 'efi-pix-account',
+    path: 'woovi-pix' | 'efi-pix-account' | 'efi-billet',
   ): string | null {
     const app = this.config.get<AppConfig>('app');
     if (!app?.publicApiUrl) return null;

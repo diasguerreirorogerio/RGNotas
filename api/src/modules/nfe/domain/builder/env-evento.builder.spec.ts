@@ -4,6 +4,7 @@ import {
   buildAwarenessEvent,
   buildCancelEvent,
   buildCorrectionEvent,
+  buildManifestationEvent,
   CORRECTION_USE_CONDITIONS,
   escapeXmlText,
 } from './env-evento.builder';
@@ -94,5 +95,58 @@ describe('NF-e event builders against the XSD', () => {
     expect(built.xml).toContain('<descEvento>Ciencia da Operacao</descEvento>');
     const signed = withStructuralSignature(built.xml, built.referenceTag);
     expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
+  });
+
+  it.each([
+    ['confirmed', '210200', 'Confirmacao da Operacao'],
+    ['unknown', '210220', 'Desconhecimento da Operacao'],
+  ] as const)(
+    'manifestação %s: event %s for the Ambiente Nacional, and it passes envEvento',
+    async (kind, tpEvento, desc) => {
+      const built = buildManifestationEvent({
+        accessKey: KEY,
+        cnpj: '98765432000198',
+        tpAmb: 2,
+        dhEvento: base.dhEvento,
+        kind,
+      });
+      expect(built.id).toBe(`ID${tpEvento}${KEY}01`);
+      expect(built.xml).toContain('<cOrgao>91</cOrgao>');
+      expect(built.xml).toContain(`<tpEvento>${tpEvento}</tpEvento>`);
+      expect(built.xml).toContain(`<descEvento>${desc}</descEvento>`);
+      expect(built.xml).not.toContain('<xJust>');
+      const signed = withStructuralSignature(built.xml, built.referenceTag);
+      expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
+    },
+  );
+
+  it('operação não realizada carries the escaped reason, and it passes envEvento', async () => {
+    const built = buildManifestationEvent({
+      accessKey: KEY,
+      cnpj: '98765432000198',
+      tpAmb: 2,
+      dhEvento: base.dhEvento,
+      kind: 'not_done',
+      justification: '  Pedido cancelado & mercadoria devolvida  ',
+    });
+    expect(built.id).toBe(`ID210240${KEY}01`);
+    expect(built.xml).toContain(
+      '<descEvento>Operacao nao Realizada</descEvento><xJust>Pedido cancelado &amp; mercadoria devolvida</xJust>',
+    );
+    const signed = withStructuralSignature(built.xml, built.referenceTag);
+    expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
+  });
+
+  it('operação não realizada without a reason of 15 characters is not built', () => {
+    expect(() =>
+      buildManifestationEvent({
+        accessKey: KEY,
+        cnpj: '98765432000198',
+        tpAmb: 2,
+        dhEvento: base.dhEvento,
+        kind: 'not_done',
+        justification: 'curto',
+      }),
+    ).toThrow();
   });
 });

@@ -191,12 +191,16 @@ export function returnCfop(saleCfop: string): string {
  */
 export function returnFromDocument(doc: NfeDocument): NfeFormState {
   const base = fromDocument(doc);
+  const counter = doc.type === "nfce";
   return {
     ...base,
     natOp: "Devolução de venda", finNfe: "4", tpNf: "0", references: doc.accessKey ?? "",
+    // A NFC-e sold at the counter rarely has the consumer's address, which the NF-e de entrada needs: the
+    // person fills it in. The consumer is never a taxpayer of ICMS here.
+    recipient: counter ? { ...base.recipient, indIeDest: "9", stateRegistration: "" } : base.recipient,
     items: base.items.map((item) => ({ ...item, cfop: returnCfop(item.cfop) || item.cfop, cfopManual: true })),
-    payments: [{ tPag: "90", amount: "0,00" }], change: "",
-    additionalInfo: doc.accessKey ? `Devolução da NF-e de chave ${doc.accessKey}` : "",
+    payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: counter ? Boolean(base.recipient.email) : base.sendEmail,
+    additionalInfo: doc.accessKey ? `Devolução da ${counter ? "NFC-e" : "NF-e"} de chave ${doc.accessKey}` : "",
   };
 }
 

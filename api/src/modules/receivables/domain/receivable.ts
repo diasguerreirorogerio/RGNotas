@@ -2,7 +2,7 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 
 export type ReceivableDocumentType = 'nfse' | 'nfe' | 'nfce';
 export type ReceivableStatus = 'open' | 'paid' | 'cancelled';
-export type ReceivablePaidVia = 'pix' | 'manual';
+export type ReceivablePaidVia = 'pix' | 'boleto' | 'manual';
 
 /** Prefix of the correlationID of the charges made for a note: the Woovi integration ignores them. */
 export const NOTE_CHARGE_PREFIX = 'nfcob-';
@@ -31,6 +31,8 @@ export interface Receivable {
     paymentLink: string | null;
     expiresAt: Date | null;
   } | null;
+  /** Boleto com Pix at Efí (the Pix part, when Efí returns one, is in `pix`). */
+  billet: ReceivableBillet | null;
   /** E-mail the customer a day before, on the due day and 3 days after. */
   remind: boolean;
   /** Last reminder sent: 0 none, 1 before, 2 due day, 3 overdue. */
@@ -41,6 +43,20 @@ export interface Receivable {
 }
 
 export type ReminderStage = 0 | 1 | 2 | 3;
+
+export interface ReceivableBillet {
+  /** Efí's charge id. */
+  chargeId: number;
+  /** Our id of the charge (`nfcob-<uuid>`), Efí's `custom_id`. */
+  customId: string;
+  /** Linha digitável. */
+  barcode: string;
+  /** Efí's page of the boleto, for the payer. */
+  link: string | null;
+  pdfUrl: string | null;
+  /** SHA-256 of the token in the notification URL Efí calls for this charge. */
+  notifyTokenHash: string | null;
+}
 
 /** Lists of the "Contas a receber" page. `overdue`: open and past the due date. */
 export type ReceivableFilter =
@@ -78,6 +94,7 @@ export interface NewReceivable {
   customerName: string | null;
   customerEmail: string | null;
   pix: Receivable['pix'];
+  billet?: ReceivableBillet | null;
   remind?: boolean;
 }
 
@@ -153,6 +170,8 @@ export abstract class ReceivablesRepository {
   abstract create(input: NewReceivable): Promise<Receivable>;
   /** Webhook only: the receivable of a Pix charge, in any tenant. */
   abstract byCorrelationId(correlationId: string): Promise<Receivable | null>;
+  /** Webhook only: the receivable of a boleto, by its `custom_id`, in any tenant. */
+  abstract byBilletCustomId(customId: string): Promise<Receivable | null>;
   /** Open → paid; false when it was not open any more. */
   abstract markPaid(
     id: string,

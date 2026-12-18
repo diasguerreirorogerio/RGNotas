@@ -22,6 +22,7 @@ import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
+  ApiExcludeEndpoint,
   ApiOperation,
   ApiQuery,
   ApiTags,
@@ -50,6 +51,8 @@ import { ProductImportService } from '../application/product-import.service';
 import type { ProductImportResult } from '../application/product-import.service';
 import { MAX_MARKUP_PERCENT, MAX_PURCHASE_FILES } from '../domain/purchase-xml';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
+import { defaultInventoryDate } from '../domain/inventory';
+import type { Inventory } from '../domain/inventory';
 import type {
   FavoriteKind,
   NewServiceFavorite,
@@ -58,7 +61,9 @@ import type {
 } from '../domain/service-favorite';
 import {
   AdjustStockDto,
+  InventoryQueryDto,
   CreateServiceFavoriteDto,
+  SetProductPricingDto,
   PRODUCT_DESCRIPTION_MAX,
 } from './service-favorites.dto';
 
@@ -97,6 +102,7 @@ function toNewFavorite(dto: CreateServiceFavoriteDto): NewServiceFavorite {
     cfop: dto.cfop ?? null,
     unit: dto.unit ?? 'UN',
     unitPrice: dto.unitPrice,
+    costPrice: dto.costPrice ?? null,
     csosn: dto.csosn ?? null,
     origin: dto.origin ?? null,
   };
@@ -116,7 +122,8 @@ export class ServiceFavoritesController {
   /** Account audit of catalog changes made in bulk or to the stock (never on a dry run). */
   private async record(
     req: RequestWithAuthContext,
-    action: 'product.imported' | 'product.stock_adjusted',
+    action:
+      'product.imported' | 'product.stock_adjusted' | 'product.pricing_changed',
     target: { type: 'company' | 'product'; id: string; label?: string | null },
     metadata: Record<string, unknown>,
   ) {
@@ -345,6 +352,58 @@ export class ServiceFavoritesController {
       { quantity: dto.quantity ?? null, min: dto.min ?? null },
     );
     return data(product);
+  }
+
+  @Put(':favoriteId/pricing')
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiOperation({
+    summary:
+      'Set the unit cost and the sale price of a product (`costPrice: null` clears the cost)',
+  })
+  async setPricing(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('favoriteId', new ParseUUIDPipe()) favoriteId: string,
+    @Body() dto: SetProductPricingDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<ServiceFavorite>> {
+    const tenantId = await this.scope(companyId, req);
+    const product = await this.favorites.setPricing(
+      favoriteId,
+      companyId,
+      tenantId,
+      { costPrice: dto.costPrice, unitPrice: dto.unitPrice },
+    );
+    await this.record(
+      req,
+      'product.pricing_changed',
+      { type: 'product', id: favoriteId, label: product.description },
+      { costPrice: dto.costPrice, unitPrice: dto.unitPrice },
+    );
+    return data(product);
+  }
+
+  /** Panel only (not in the public contract): the stock position of a day, for the year-end inventory. */
+  @Get('inventory')
+  @ApiExcludeEndpoint()
+  @RequirePermission(['nfse.invoices.view', 'nfe.documents.view'])
+  @ApiOperation({
+    summary:
+      'The products on hand at the end of a day, valued at their unit cost',
+  })
+  async inventory(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Query() query: InventoryQueryDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<Inventory>> {
+    const tenantId = await this.scope(companyId, req);
+    return data(
+      await this.favorites.inventory(
+        companyId,
+        tenantId,
+        query.date ?? defaultInventoryDate(),
+      ),
+    );
   }
 
   @Get(':favoriteId/stock-movements')

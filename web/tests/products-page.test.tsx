@@ -6,7 +6,7 @@ import ProductsPage from "@/app/(dashboard)/app/products/page";
 import type { ProductFavorite, ProductImportResult } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn(), adjustStock: vi.fn(), stockMovements: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn(), adjustStock: vi.fn(), stockMovements: vi.fn(), setPricing: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml, adjustStock: mocks.adjustStock, stockMovements: mocks.stockMovements },
+    productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml, adjustStock: mocks.adjustStock, stockMovements: mocks.stockMovements, setPricing: mocks.setPricing },
   };
 });
 
@@ -24,7 +24,7 @@ const renderPage = () => render(<NextIntlClientProvider locale="en" messages={me
 
 beforeEach(() => {
   localStorage.clear();
-  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset(); mocks.adjustStock.mockReset(); mocks.stockMovements.mockReset();
+  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset(); mocks.adjustStock.mockReset(); mocks.stockMovements.mockReset(); mocks.setPricing.mockReset();
   mocks.stockMovements.mockResolvedValue([]);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1"), product("p2", "Calça", "CAL-2")]);
@@ -216,5 +216,24 @@ describe("Products page", () => {
     await waitFor(() => expect(mocks.adjustStock).toHaveBeenCalledWith("c1", "p1", { quantity: 12.5, min: 3, note: "Contagem" }));
     expect(await screen.findByText("Stock of Camiseta saved.")).toBeTruthy();
     expect(within(screen.getByRole("table")).getByText(/12\.5 UN/)).toBeTruthy();
+  });
+
+  it("shows the cost and the margin and saves a new price worked out from a margin", async () => {
+    mocks.list.mockResolvedValue([{ ...product("p1", "Camiseta", "CAM-1"), costPrice: 30, unitPrice: 50 }, product("p2", "Calça", "CAL-2")]);
+    mocks.setPricing.mockImplementation(async (_c: string, id: string, input: { costPrice: number | null; unitPrice: number }) => ({ ...product(id, "Camiseta", "CAM-1"), ...input }));
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText("40%")).toBeTruthy();
+    fireEvent.click(table.getByRole("button", { name: "Cost and price of Camiseta" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByTestId("pricing-margin").textContent).toContain("40% of the selling price");
+    fireEvent.change(dialog.getByLabelText(t.pricing.cost), { target: { value: "60" } });
+    expect(dialog.getByTestId("pricing-margin").textContent).toContain(t.pricing.belowCost);
+    fireEvent.change(dialog.getByLabelText(t.pricing.targetMargin), { target: { value: "25" } });
+    fireEvent.click(dialog.getByRole("button", { name: `${t.pricing.apply}: 80` }));
+    fireEvent.click(dialog.getByRole("button", { name: t.pricing.save }));
+    await waitFor(() => expect(mocks.setPricing).toHaveBeenCalledWith("c1", "p1", { costPrice: 60, unitPrice: 80 }));
+    expect(await screen.findByText("Cost and price of Camiseta saved.")).toBeTruthy();
+    expect(within(screen.getByRole("table")).getByText("25%")).toBeTruthy();
   });
 });

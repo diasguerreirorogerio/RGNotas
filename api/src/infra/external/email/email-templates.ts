@@ -1363,31 +1363,56 @@ export function noteChargeEmail(input: {
   documentLabel: string;
   amount: string;
   dueDate: string;
-  pixCode: string;
+  /** Null for a boleto whose Pix Efí did not return. */
+  pixCode: string | null;
   payUrl: string | null;
+  /** Boleto com Pix: the linha digitável and the boleto's page. */
+  billet?: { barcode: string; link: string | null };
   isTest: boolean;
 }): RenderedEmail {
   const company = singleLine(input.companyName);
   const subject = `${input.isTest ? '[TESTE] ' : ''}Cobrança da ${input.documentLabel} - ${company}`;
+  const code = (value: string): Block => ({
+    html: `<p style="margin:0 0 16px;padding:12px;font-size:12px;line-height:1.5;word-break:break-all;color:#18181b;background:#f4f4f5;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(value)}</p>`,
+    text: value,
+  });
   const blocks: Block[] = [
     paragraph(invoiceGreeting(input.customerName)),
-    heading(`${company} enviou uma cobrança por Pix`),
+    heading(
+      input.billet
+        ? `${company} enviou um boleto`
+        : `${company} enviou uma cobrança por Pix`,
+    ),
     details([
       ['Referente a', input.documentLabel],
       ['Valor', input.amount],
       ['Vencimento', input.dueDate],
     ]),
-    paragraph('Pix copia e cola:'),
-    {
-      html: `<p style="margin:0 0 16px;padding:12px;font-size:12px;line-height:1.5;word-break:break-all;color:#18181b;background:#f4f4f5;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(input.pixCode)}</p>`,
-      text: input.pixCode,
-    },
   ];
-  if (input.payUrl) blocks.push(button(input.payUrl, 'Pagar com Pix'));
+  if (input.billet) {
+    blocks.push(
+      paragraph('Linha digitável do boleto:'),
+      code(input.billet.barcode),
+    );
+    if (input.billet.link)
+      blocks.push(button(input.billet.link, 'Ver o boleto'));
+  }
+  if (input.pixCode) {
+    blocks.push(
+      paragraph(
+        input.billet ? 'Ou pague com Pix copia e cola:' : 'Pix copia e cola:',
+      ),
+      code(input.pixCode),
+    );
+    if (input.payUrl && !input.billet)
+      blocks.push(button(input.payUrl, 'Pagar com Pix'));
+  }
   if (input.isTest)
     blocks.push(
       note(
-        'Cobrança de teste: o código Pix não movimenta dinheiro de verdade.',
+        input.billet
+          ? 'Cobrança de teste: o boleto e o código Pix não movimentam dinheiro de verdade.'
+          : 'Cobrança de teste: o código Pix não movimenta dinheiro de verdade.',
       ),
     );
   blocks.push(

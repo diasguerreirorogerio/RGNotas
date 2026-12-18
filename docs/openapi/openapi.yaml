@@ -1213,6 +1213,81 @@ paths:
       x-required-permissions:
         - nfse.invoices.issue
         - nfe.documents.issue
+  /companies/{companyId}/service-favorites/{favoriteId}/pricing:
+    put:
+      description: >-
+        Sets the unit cost (`costPrice`, `null` clears it) and the selling price (`unitPrice`) of a
+        product. The cost also comes in by itself from the purchase XML import (item value plus
+        shared freight, insurance, other costs, IPI and ICMS-ST, minus the discount, per unit
+        bought) and from the spreadsheet column `custo`; an import without a cost keeps the saved
+        one. Recorded in the account history as `product.pricing_changed`. Permission:
+        `nfse.invoices.issue` or `nfe.documents.issue`.
+
+
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+      operationId: serviceFavorites_setPricing
+      parameters:
+        - description: Identifier (UUID) of the company.
+          in: path
+          name: companyId
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - description: Identifier (UUID) of the favorite service.
+          in: path
+          name: favoriteId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetProductPricing'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceFavorite'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: 'Set the unit cost and the sale price of a product (`costPrice: null` clears the cost)'
+      tags:
+        - Service favorites
+      x-required-permissions:
+        - nfse.invoices.issue
+        - nfe.documents.issue
   /companies/{companyId}/service-favorites/{favoriteId}/stock:
     put:
       description: >-
@@ -10040,6 +10115,12 @@ components:
           description: 'Amount in cents, up to the note total. Default: the note total.'
           minimum: 1
           type: number
+        boleto:
+          description: >-
+            A boleto with Pix at Efí instead of a Pix alone (Efí account only; R$ 5,00 or more; the
+            note needs the customer name and CPF or CNPJ). The answer has `billet` with the linha
+            digitável and the boleto links.
+          type: boolean
         dueDays:
           default: 3
           description: Days until the charge is due; the Pix expires at the end of that day (São Paulo).
@@ -10082,6 +10163,15 @@ components:
           description: 'Product: your own product code.'
           maxLength: 60
           type: string
+        costPrice:
+          description: >-
+            Product: what one unit cost the company, in reais. Left out or `null` keeps the cost
+            already saved.
+          example: 32.5
+          maximum: 99999999999
+          minimum: 0
+          nullable: true
+          type: number
         csosn:
           description: 'Product: CSOSN. Leave out to follow the company.'
           enum:
@@ -15605,6 +15695,10 @@ components:
         companyId:
           format: uuid
           type: string
+        costPrice:
+          description: 'Product: what one unit cost the company, in reais; null = not known.'
+          nullable: true
+          type: number
         createdAt:
           format: date-time
           type: string
@@ -15686,6 +15780,7 @@ components:
         - origin
         - stockQuantity
         - stockMin
+        - costPrice
         - createdAt
       type: object
     ServiceFiscal:
@@ -15899,6 +15994,25 @@ components:
           type: integer
       required:
         - nextNumber
+      type: object
+    SetProductPricing:
+      properties:
+        costPrice:
+          description: What one unit cost the company, in reais, up to 4 decimals. `null` clears the cost.
+          example: 32.5
+          maximum: 99999999999
+          minimum: 0
+          nullable: true
+          type: number
+        unitPrice:
+          description: Sale price of one unit, in reais, up to 4 decimals.
+          example: 49.9
+          maximum: 99999999999
+          minimum: 0
+          type: number
+      required:
+        - costPrice
+        - unitPrice
       type: object
     StockMovement:
       properties:
