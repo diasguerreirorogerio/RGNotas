@@ -58,9 +58,36 @@ describe("NfeSettingsForm", () => {
     await screen.findByText("All set: the company can issue NF-e.");
     expect(screen.getByTestId("nfe-regime").textContent).toContain("MEI");
     first.unmount();
-    mocks.get.mockResolvedValue(settings({ crt: null, taxRegime: "Lucro Presumido", missing: ["crt"] }));
+    mocks.get.mockResolvedValue(settings({ crt: null, taxRegime: "Isenta", missing: ["crt"] }));
     renderForm();
-    await screen.findByText(/NF-e is only for Simples Nacional and MEI for now/);
+    await screen.findByText(/NF-e is only for Simples Nacional, MEI, Lucro Presumido and Lucro Real for now/);
+  });
+
+  it("Lucro Presumido: shows the regime normal, hides the CSOSN and saves the ICMS CST and the rates", async () => {
+    mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 3, taxRegime: "Lucro Presumido", missing: [], defaultPisCst: "01", defaultCofinsCst: "01" }));
+    mocks.update.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 3, taxRegime: "Lucro Presumido", missing: [], defaultIcmsCst: "20", pICMS: 18, pPIS: 0.65, pCOFINS: 3 }));
+    renderForm();
+    await screen.findByText("All set: the company can issue NF-e.");
+    expect(screen.getByTestId("nfe-regime").textContent).toContain("Regime normal");
+    expect(screen.queryByLabelText("Default CSOSN of the items")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Default ICMS CST of the items"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("ICMS rate (%)"), { target: { value: "18" } });
+    fireEvent.change(screen.getByLabelText("PIS rate (%)"), { target: { value: "0,65" } });
+    fireEvent.change(screen.getByLabelText("COFINS rate (%)"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("c1", expect.objectContaining({ defaultIcmsCst: "20", pICMS: 18, pPIS: 0.65, pCOFINS: 3 })));
+    expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("defaultCsosn");
+    expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("pCredSN");
+  });
+
+  it("Lucro Real: does not save a rate above 100", async () => {
+    mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 3, taxRegime: "Lucro Real", missing: [] }));
+    renderForm();
+    await screen.findByText("All set: the company can issue NF-e.");
+    fireEvent.change(screen.getByLabelText("ICMS rate (%)"), { target: { value: "180" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await screen.findByText("Use a number from 0 to 100, with up to 4 places.");
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("saves the IE without sending any regime, and shows an example as the placeholder", async () => {

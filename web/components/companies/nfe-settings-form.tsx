@@ -9,6 +9,7 @@ import { fieldIssues, errorCodeKey } from "@/lib/api-errors";
 import { NFE_CSOSNS, getNfeSettings, updateNfeSettings, type NfeReadiness, type NfeSettings } from "@/lib/nfe";
 import { NfeFields, NFE_FIELD_DEFAULTS, type NfeFieldValues } from "@/components/companies/nfe-fields";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { RegimeNormalFields, regimeNormalInput, regimeNormalValuesOf, type RegimeNormalValues } from "@/components/companies/regime-normal-fields";
 import { SimplesIbsCbsFields, parseRate, simplesIbsCbsValid, simplesIbsCbsValuesOf, type SimplesIbsCbsValues } from "@/components/companies/simples-ibs-cbs-fields";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -44,6 +45,8 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   const [pCredError, setPCredError] = useState<string | null>(null);
   const [ibsCbs, setIbsCbs] = useState<SimplesIbsCbsValues>({ on: false, cAtivSN: "01", pIBSSN: "", pCBSSN: "" });
   const [ibsCbsError, setIbsCbsError] = useState<string | null>(null);
+  const [normalValues, setNormalValues] = useState<RegimeNormalValues>({ icmsCst: "00", pICMS: "", pPIS: "", pCOFINS: "" });
+  const [normalError, setNormalError] = useState<string | null>(null);
 
   /** Asks the SEFAZ cadastro. With `prefill`, an IE the SEFAZ found is put in the field (never saved by itself). */
   async function check(signal?: AbortSignal, prefill = false) {
@@ -66,6 +69,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
     setSettings(value);
     setValues({ stateRegistration: value.stateRegistration ?? "", series: String(value.defaultSeries), nfceSeries: String(value.nfceDefaultSeries ?? 1), natOp: value.defaultNatOp, csosn: NFE_CSOSNS.find((csosn) => csosn === value.defaultCsosn) ?? "102", pCredSN: value.pCredSN == null ? "" : String(value.pCredSN).replace(".", ",") });
     setIbsCbs(simplesIbsCbsValuesOf(value));
+    setNormalValues(regimeNormalValuesOf(value));
     onSettings?.(value);
   }
 
@@ -82,8 +86,13 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (saving) return;
-    const hasRate = values.pCredSN.trim() !== "";
-    if ((values.csosn === "101" || hasRate) && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
+    // The regime normal (CRT 3) has no CSOSN nor Simples credit: it sends the CST of the ICMS and its rates instead.
+    const normal = regimeOf(settings?.taxRegime) === "normal";
+    const normalInput = normal ? regimeNormalInput(normalValues) : null;
+    if (normal && !normalInput) { setNormalError(t("normal.rateInvalid")); return; }
+    setNormalError(null);
+    const hasRate = !normal && values.pCredSN.trim() !== "";
+    if (!normal && (values.csosn === "101" || hasRate) && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
     setPCredError(null);
     // The IBS/CBS of the Simples is only sent for a Simples Nacional company (CRT 1).
     const simples = settings?.taxRegime === "Simples Nacional";
@@ -92,7 +101,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
     const ibsCbsInput = simples ? { ibsCbsSimples: ibsCbs.on, cAtivSN: ibsCbs.cAtivSN, pIBSSN: parseRate(ibsCbs.pIBSSN), pCBSSN: parseRate(ibsCbs.pCBSSN) } : {};
     setSaving(true); setSaved(false); setError(null); setIeError(null); setWarning(null);
     try {
-      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null, ...ibsCbsInput });
+      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, ...(normalInput ?? { defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null }), ...ibsCbsInput });
       fill(result);
       setWarning(result.registrationWarning ?? null);
       setSaved(true);
@@ -108,8 +117,8 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   if (loadError) return <p role="alert" className="banner banner-danger">{loadError}</p>;
   if (!settings) return <p className="text-sm text-text-3" role="status">{t("loading")}</p>;
   const missing = settings.missing;
-  // The CRT is not asked: it follows the tax regime of the company (Simples Nacional is 1, MEI is 4).
-  const regime = settings.taxRegime === "MEI" ? "mei" : settings.taxRegime === "Simples Nacional" ? "simples" : null;
+  // The CRT is not asked: it follows the tax regime of the company (Simples Nacional is 1, MEI is 4, Lucro Presumido and Real are 3).
+  const regime = regimeOf(settings.taxRegime);
   const sefaz = registrationText(t, readiness, checkFailed, uf);
   // One message at a time: a SEFAZ warning wins over "all set", and what is missing wins over a plain "found".
   const notice: Notice = sefaz && !sefaz.good ? { tone: "warn", text: sefaz.text }
@@ -125,13 +134,14 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
       </div>
       <RegistrationStatus notice={notice} checking={checking} canManage={canManage} onCheck={() => void check(undefined, true)} />
       <form noValidate onSubmit={save} className="grid items-start gap-4 sm:grid-cols-2">
-        <NfeFields values={values} onChange={change} uf={uf} disabled={!canManage} nfce={nfce} ieError={ieError ?? undefined} pCredError={pCredError ?? undefined} afterIe={
+        <NfeFields values={values} onChange={change} uf={uf} disabled={!canManage} nfce={nfce} showCsosn={regime !== "normal"} ieError={ieError ?? undefined} pCredError={pCredError ?? undefined} afterIe={
           <div className="flex flex-col gap-1.5" data-testid="nfe-regime">
             <span className="field-label">{t("crt")}</span>
-            {regime ? <p className="field text-text-2">{t(regime === "mei" ? "crt4" : "crt1")}</p> : <p role="status" className="banner banner-warn">{t("crtUnsupported")}</p>}
+            {regime ? <p className="field text-text-2">{t(regime === "mei" ? "crt4" : regime === "normal" ? "crt3" : "crt1")}</p> : <p role="status" className="banner banner-warn">{t("crtUnsupported")}</p>}
             <p className="field-hint">{t("crtFollows")} <Link href={`/app/companies/${companyId}#fiscal`} className="underline">{t("crtEdit")}</Link></p>
           </div>
         } />
+        {regime === "normal" && <RegimeNormalFields values={normalValues} onChange={(patch) => setNormalValues((current) => ({ ...current, ...patch }))} disabled={!canManage} error={normalError ?? undefined} />}
         {regime === "simples" && <SimplesIbsCbsFields values={ibsCbs} onChange={(patch) => setIbsCbs((current) => ({ ...current, ...patch }))} disabled={!canManage} error={ibsCbsError ?? undefined} />}
         <div className="flex flex-col justify-end gap-2 sm:col-span-2">
           {error && <p role="alert" className="banner banner-danger">{error}</p>}
@@ -142,6 +152,14 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
       </form>
     </Card>
   );
+}
+
+/** The CRT of the company's tax regime: Simples Nacional (1), MEI (4) or the regime normal (3, Lucro Presumido or Real). */
+function regimeOf(taxRegime: string | null | undefined): "mei" | "simples" | "normal" | null {
+  if (taxRegime === "MEI") return "mei";
+  if (taxRegime === "Simples Nacional") return "simples";
+  if (taxRegime === "Lucro Presumido" || taxRegime === "Lucro Real") return "normal";
+  return null;
 }
 
 type Notice = { tone: "ok" | "warn"; text: string } | { tone: "list"; missing: string[] } | { tone: "checking" } | { tone: "ready" } | null;

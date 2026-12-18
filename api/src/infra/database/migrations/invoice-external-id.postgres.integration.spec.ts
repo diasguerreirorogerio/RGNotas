@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '../typeorm.options';
+import { undoMigrationsThrough } from '../testing/undo-migrations';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 if (
@@ -84,36 +85,11 @@ describePostgres('invoice externalId indexes', () => {
   });
 
   it('down then up again: the indexes go and come back', async () => {
-    // Newest first: the welcome free notes, the schedule Pix charge, the session devices, the two-step verification, the nonpayment hold, the unpaid plan suspension, the account deletion and impersonation, the banner and maintenance mode, the account suspension, the stored deployment mode, the coupons, the plan catalog, the renewal notices, the Pix key settings, the payment settings, the complimentary plan, the Simples IBS/CBS settings, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
-    await db.undoLastMigration();
+    await undoMigrationsThrough(
+      db,
+      schema,
+      'IndexInvoiceExternalId1794100000000',
+    );
     expect(await indexes('nfse_invoices')).not.toContain(
       'idx_nfse_invoices_external_id',
     );

@@ -204,6 +204,14 @@ export class ProductCalculationItemDto {
   })
   approximateTaxes!: ApproximateTaxesResponseDto | null;
 
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'Regime normal (CRT 3, NF-e only): `icms` {cst, vBC?, pRedBC?, pICMS?, vICMS?}, `pis` and `cofins` {cst, group Aliq|NT|Outr, vBC?, rate?, value?}. Absent for the Simples Nacional and the MEI.',
+  })
+  normal?: Record<string, unknown>;
+
   @ApiProperty({
     type: 'object',
     additionalProperties: true,

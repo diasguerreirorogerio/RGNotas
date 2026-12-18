@@ -11,6 +11,8 @@ describe('product spreadsheet', () => {
     expect(productColumnFor('Valor Unitário')).toBe('preco');
     expect(productColumnFor('Unidade')).toBe('unidade');
     expect(productColumnFor('Origem da mercadoria')).toBe('origem');
+    expect(productColumnFor('Preço de custo')).toBe('custo');
+    expect(productColumnFor('Custo unitário')).toBe('custo');
     expect(productColumnFor('Estoque')).toBeUndefined();
   });
 
@@ -56,6 +58,7 @@ describe('product spreadsheet', () => {
         unitPrice: 49.9,
         csosn: '102',
         origin: 0,
+        costPrice: null,
       },
     });
   });
@@ -118,6 +121,18 @@ describe('product spreadsheet', () => {
         { field: 'unidade', code: 'too_long' },
         { field: 'preco', code: 'required' },
       ],
+    });
+  });
+
+  it('reads the optional unit cost', () => {
+    const base = { descricao: 'Arroz 5kg', ncm: '10063021', preco: '29,90' };
+    const ok = readProductRow({ ...base, custo: 'R$ 21,35' });
+    expect(ok.ok && ok.product.costPrice).toBe(21.35);
+    const empty = readProductRow({ ...base, custo: '' });
+    expect(empty.ok && empty.product.costPrice).toBeNull();
+    expect(readProductRow({ ...base, custo: 'grátis' })).toEqual({
+      ok: false,
+      errors: [{ field: 'custo', code: 'invalid' }],
     });
   });
 });

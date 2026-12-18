@@ -96,6 +96,14 @@ export class CreatePixChargeDto {
   @IsOptional()
   @IsBoolean()
   remind?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'A boleto with Pix at Efí instead of a Pix alone (Efí account only; R$ 5,00 or more; the note needs the customer name and CPF or CNPJ). The answer has `billet` with the linha digitável and the boleto links.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  boleto?: boolean;
 }
 
 /** "Registrar a receber": the same as a Pix charge, without the Pix. */

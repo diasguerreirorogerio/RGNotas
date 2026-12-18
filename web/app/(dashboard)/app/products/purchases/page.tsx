@@ -1,0 +1,239 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowLeft, RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { ProductImportModal } from "@/components/products/product-import-modal";
+import { PurchaseNoteAnswerModal } from "@/components/products/purchase-note-answer-modal";
+import { Select } from "@/components/ui/select";
+import { collectAll, companies as companiesApi, purchaseNotes } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { saveBlob } from "@/lib/download";
+import type { Company, ProductImportResult, PurchaseNote, PurchaseNotePage } from "@/lib/types";
+import { useApiErrorText } from "@/lib/use-api-error";
+
+/**
+ * Notas de compra: the NF-e the SEFAZ has for the company's CNPJ. Reading the list sends nothing to the
+ * supplier; "Baixar XML completo" registers the Ciência da Operação, and only "Importar para produtos",
+ * after the preview, saves anything into the products or the stock.
+ */
+export default function PurchaseNotesPage() {
+  const t = useTranslations("Products.purchases");
+  const tp = useTranslations("Products");
+  const tc = useTranslations("Common");
+  const apiError = useApiErrorText();
+  const locale = useLocale();
+  const { can, fiscalEnvironment } = useAuth();
+  const canAct = can("nfe.documents.issue");
+  const tag = locale === "pt" ? "pt-BR" : "en-US";
+  const money = (value: string) => new Intl.NumberFormat(tag, { style: "currency", currency: "BRL" }).format(Number(value));
+  const when = (value: string) => new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  const day = (value: string | null) => (value ? new Intl.DateTimeFormat(tag, { dateStyle: "short" }).format(new Date(value)) : "—");
+
+  const [companies, setCompanies] = useState<Company[] | null>(null);
+  const [companyId, setCompanyId] = useState("");
+  const [data, setData] = useState<PurchaseNotePage | null>(null);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [busyNote, setBusyNote] = useState<string | null>(null);
+  const [importing, setImporting] = useState<PurchaseNote | null>(null);
+  const [answering, setAnswering] = useState<PurchaseNote | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
+      .then((list) => { setCompanies(list); setCompanyId((current) => current || list[0]?.id || ""); })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) { setCompanies([]); setError(apiError(cause, t("loadFailed"))); } });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fiscalEnvironment]);
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!companyId) return;
+    try {
+      const result = await purchaseNotes.list(companyId, page, signal);
+      if (!signal?.aborted) { setData(result); setError(null); }
+    } catch (cause) { if (!signal?.aborted) { setData(null); setError(apiError(cause, t("loadFailed"))); } }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, page]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Loading on mount and on a change of company or page: the state is set after the answer.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  async function syncNow() {
+    setSyncing(true); setNotice(null); setError(null);
+    try {
+      const outcome = await purchaseNotes.sync(companyId);
+      if (outcome.waited && outcome.state.nextAllowedAt) setNotice(t("sync.waiting", { time: when(outcome.state.nextAllowedAt) }));
+      else if (outcome.state.lastResult === "unavailable") setNotice(t("sync.unavailable"));
+      else setNotice(t("sync.done", { count: outcome.received }));
+      await load();
+    } catch (cause) { setError(apiError(cause, t("sync.failed"))); }
+    finally { setSyncing(false); }
+  }
+
+  async function toggleAuto(autoSync: boolean) {
+    setError(null);
+    try {
+      const sync = await purchaseNotes.setAutoSync(companyId, autoSync);
+      setData((current) => (current ? { ...current, sync } : current));
+    } catch (cause) { setError(apiError(cause, t("auto.failed"))); }
+  }
+
+  async function fullXml(note: PurchaseNote) {
+    setBusyNote(note.id); setNotice(null); setError(null);
+    try {
+      const outcome = await purchaseNotes.requestXml(companyId, note.id);
+      setNotice(outcome.pending ? t("xml.pending") : t("xml.ready", { issuer: note.issuerName }));
+      await load();
+    } catch (cause) { setError(apiError(cause, t("xml.failed"))); }
+    finally { setBusyNote(null); }
+  }
+
+  async function downloadXml(note: PurchaseNote) {
+    setError(null);
+    try { saveBlob(await purchaseNotes.xml(companyId, note.id), `${note.accessKey}.xml`); }
+    catch (cause) { setError(apiError(cause, t("xml.failed"))); }
+  }
+
+  async function imported(result: ProductImportResult) {
+    setImporting(null);
+    setNotice(tp("import.done", { created: result.totals.created, updated: result.totals.updated }));
+    await load();
+  }
+
+  async function answered(note: PurchaseNote) {
+    setAnswering(null);
+    setNotice(t(`answer.done.${note.manifestation ?? "confirmed"}`, { issuer: note.issuerName }));
+    await load();
+  }
+
+  const answer = (note: PurchaseNote) => note.manifestation
+    ? <Badge variant={note.manifestation === "confirmed" ? "accent" : "warn"}>{t(`answer.badge.${note.manifestation}`)}</Badge>
+    : null;
+
+  const status = (note: PurchaseNote) => {
+    if (note.status === "cancelled") return <Badge variant="danger">{t("status.cancelled")}</Badge>;
+    if (note.status === "denied") return <Badge variant="warn">{t("status.denied")}</Badge>;
+    if (note.importedAt) return <Badge variant="accent">{t("status.imported")}</Badge>;
+    return <Badge>{note.hasFullXml ? t("status.fullXml") : t("status.summary")}</Badge>;
+  };
+
+  const columns: Column<PurchaseNote>[] = [
+    { id: "issuer", header: t("columns.issuer"), primary: true, cell: (n) => <span className="font-medium text-text">{n.issuerName}</span> },
+    { id: "issuedAt", header: t("columns.issuedAt"), hideOnMobile: true, cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{day(n.issuedAt)}</span> },
+    { id: "total", header: t("columns.total"), cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{money(n.totalAmount)}</span> },
+    { id: "status", header: t("columns.status"), cell: (n) => <span className="inline-flex flex-wrap gap-1">{status(n)}{answer(n)}</span> },
+    {
+      id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
+      cell: (n: PurchaseNote) => n.status !== "authorized" ? null : (
+        <span className="inline-flex gap-1">
+          {n.hasFullXml ? (
+            <>
+              <Button variant="ghost" onClick={() => void downloadXml(n)} aria-label={t("xml.downloadFor", { issuer: n.issuerName })}>{t("xml.download")}</Button>
+              {canAct && <Button variant="ghost" onClick={() => { setNotice(null); setImporting(n); }} aria-label={t("import.openFor", { issuer: n.issuerName })}>{t("import.open")}</Button>}
+            </>
+          ) : canAct ? (
+            <Button variant="ghost" loading={busyNote === n.id} onClick={() => void fullXml(n)} aria-label={t("xml.requestFor", { issuer: n.issuerName })}>{t("xml.request")}</Button>
+          ) : null}
+          {canAct && !n.manifestation && (
+            <Button variant="ghost" onClick={() => { setNotice(null); setAnswering(n); }} aria-label={t("answer.openFor", { issuer: n.issuerName })}>{t("answer.open")}</Button>
+          )}
+        </span>
+      ),
+    },
+  ];
+
+  const sync = data?.sync;
+  const loading = companies === null || (companyId !== "" && data === null && error === null);
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={companyId ? (
+          <>
+            <Link href="/app/products" className="btn btn-secondary"><ArrowLeft size={16} aria-hidden /> {t("back")}</Link>
+            {canAct && <Button onClick={() => void syncNow()} loading={syncing}><RefreshCw size={16} aria-hidden /> {t("sync.button")}</Button>}
+          </>
+        ) : undefined}
+      />
+
+      {companies && companies.length > 1 && (
+        <Field label={tp("company")}>
+          {(c) => (
+            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setData(null); setNotice(null); setPage(1); setCompanyId(event.target.value); }}>
+              {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
+            </Select>
+          )}
+        </Field>
+      )}
+
+      <p className="text-[13px] text-text-3">{t("awarenessHint")}</p>
+
+      {sync && (
+        <div className="flex flex-col gap-1 text-[13px] text-text-2">
+          <label className="flex items-center gap-2 text-text">
+            <input type="checkbox" checked={sync.autoSync} disabled={!canAct} onChange={(event) => void toggleAuto(event.target.checked)} />
+            {t("auto.label")}
+          </label>
+          <p className="text-text-3">{t("auto.hint")}</p>
+          {sync.lastSyncedAt && <p>{t("sync.last", { time: when(sync.lastSyncedAt) })}</p>}
+          {sync.nextAllowedAt && new Date(sync.nextAllowedAt) > new Date() && <p>{t("sync.nextAllowed", { time: when(sync.nextAllowedAt) })}</p>}
+        </div>
+      )}
+
+      {error && <p role="alert" className="banner banner-danger">{error}</p>}
+      {notice && <p role="status" className="banner banner-ok">{notice}</p>}
+
+      {loading ? <DataTableSkeleton label={tc("loading")} /> : data && data.items.length === 0 ? (
+        <EmptyState title={t("empty.title")} description={t("empty.description")} />
+      ) : data ? (
+        <>
+          <DataTable columns={columns} rows={data.items} rowKey={(n) => n.id} caption={t("title")} />
+          {pages > 1 && (
+            <div className="flex items-center justify-end gap-2 text-[13px]">
+              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("previous")}</Button>
+              <span className="tabular-nums">{t("page", { page, pages })}</span>
+              <Button variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t("next")}</Button>
+            </div>
+          )}
+        </>
+      ) : null}
+
+      {answering && (
+        <PurchaseNoteAnswerModal companyId={companyId} note={answering} onClose={() => setAnswering(null)} onAnswered={(note) => void answered(note)} />
+      )}
+
+      {importing && (
+        <ProductImportModal
+          open
+          companyId={companyId}
+          mode="xml"
+          onClose={() => setImporting(null)}
+          onSaved={(result) => void imported(result)}
+          source={{
+            label: t("import.source", { issuer: importing.issuerName, total: money(importing.totalAmount) }),
+            send: (markupPercent, dryRun, addToStock) => purchaseNotes.importToProducts(companyId, importing.id, markupPercent, dryRun, addToStock),
+          }}
+        />
+      )}
+    </div>
+  );
+}

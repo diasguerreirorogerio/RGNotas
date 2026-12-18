@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNumber,
   IsObject,
   IsOptional,
@@ -19,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NumericOption } from '@/shared/http/numeric-option';
+import { NFE_ICMS_CST_VALUES } from '@/modules/company/domain/nfe-settings';
 
 const money = { maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false };
 
@@ -186,17 +188,81 @@ export class NfeItemTaxDto {
   @Min(0)
   vICMSSTRet?: number;
 
-  @ApiPropertyOptional({ example: '49' })
+  @ApiPropertyOptional({
+    example: '49',
+    description:
+      'PIS CST. Simples Nacional: 49 (zeroed `PISOutr`). Regime normal (CRT 3): 01 or 02 by rate (`pPIS`), 04 to 09 not taxed, the rest as other operations. Left out, the one of the company settings.',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{2}$/)
   pisCst?: string;
 
-  @ApiPropertyOptional({ example: '49' })
+  @ApiPropertyOptional({
+    example: '49',
+    description: 'COFINS CST, as `pisCst`.',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{2}$/)
   cofinsCst?: string;
+
+  @ApiPropertyOptional({
+    enum: [...NFE_ICMS_CST_VALUES],
+    description:
+      'Regime normal (CRT 3) only: CST of the ICMS (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Left out, the one of the company settings. A Simples company sends `csosn` instead.',
+  })
+  @IsOptional()
+  @IsIn([...NFE_ICMS_CST_VALUES])
+  cst?: string;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: ICMS rate in percent (up to 4 decimals), for CST 00, 20 and 90. Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pICMS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3, CST 20 (and 90): reduction of the ICMS base in percent (up to 4 decimals).',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pRedBC?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: PIS rate in percent (up to 4 decimals). Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pPIS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CRT 3: COFINS rate in percent (up to 4 decimals). Left out, the one of the company settings.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCOFINS?: number;
 }
 
 export class NfeItemDto {
@@ -376,10 +442,39 @@ export class NfeRequestDto {
   @MaxLength(60)
   natOp?: string;
 
-  @ApiPropertyOptional({ enum: [1], default: 1 })
+  @ApiPropertyOptional({
+    enum: [1, 2, 4],
+    default: 1,
+    description:
+      'Purpose (finNFe): 1 normal, 2 complementar, 4 devolução. 2 and 4 need `references`. A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and one payment `{ "tPag": "90", "amount": 0 }`.',
+  })
   @IsOptional()
   @NumericOption('finNfe', [1, 2, 3, 4])
   finNfe?: number;
+
+  @ApiPropertyOptional({
+    enum: [0, 1],
+    default: 1,
+    description:
+      'Direction (tpNF): 1 saída, 0 entrada. An entrada is only a devolução (finNfe 4) of goods a customer sends back, with CFOP 1xxx inside the state or 2xxx from another state.',
+  })
+  @IsOptional()
+  @NumericOption('tpNf', [0, 1])
+  tpNf?: number;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 99,
+    example: ['35261211222333000181550010000000011000000014'],
+    description:
+      'Access keys (44 characters) of the notes this one refers to (`NFref/refNFe`): the sale returned or the note complemented.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(99)
+  @IsString({ each: true })
+  @Matches(/^[0-9A-Za-z ]{44,60}$/, { each: true })
+  references?: string[];
 
   @ApiPropertyOptional({
     enum: [1, 2],

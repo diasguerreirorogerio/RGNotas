@@ -1213,6 +1213,81 @@ paths:
       x-required-permissions:
         - nfse.invoices.issue
         - nfe.documents.issue
+  /companies/{companyId}/service-favorites/{favoriteId}/pricing:
+    put:
+      description: >-
+        Sets the unit cost (`costPrice`, `null` clears it) and the selling price (`unitPrice`) of a
+        product. The cost also comes in by itself from the purchase XML import (item value plus
+        shared freight, insurance, other costs, IPI and ICMS-ST, minus the discount, per unit
+        bought) and from the spreadsheet column `custo`; an import without a cost keeps the saved
+        one. Recorded in the account history as `product.pricing_changed`. Permission:
+        `nfse.invoices.issue` or `nfe.documents.issue`.
+
+
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
+      operationId: serviceFavorites_setPricing
+      parameters:
+        - description: Identifier (UUID) of the company.
+          in: path
+          name: companyId
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - description: Identifier (UUID) of the favorite service.
+          in: path
+          name: favoriteId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetProductPricing'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceFavorite'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: 'Set the unit cost and the sale price of a product (`costPrice: null` clears the cost)'
+      tags:
+        - Service favorites
+      x-required-permissions:
+        - nfse.invoices.issue
+        - nfe.documents.issue
   /companies/{companyId}/service-favorites/{favoriteId}/stock:
     put:
       description: >-
@@ -10040,6 +10115,12 @@ components:
           description: 'Amount in cents, up to the note total. Default: the note total.'
           minimum: 1
           type: number
+        boleto:
+          description: >-
+            A boleto with Pix at Efí instead of a Pix alone (Efí account only; R$ 5,00 or more; the
+            note needs the customer name and CPF or CNPJ). The answer has `billet` with the linha
+            digitável and the boleto links.
+          type: boolean
         dueDays:
           default: 3
           description: Days until the charge is due; the Pix expires at the end of that day (São Paulo).
@@ -10082,6 +10163,15 @@ components:
           description: 'Product: your own product code.'
           maxLength: 60
           type: string
+        costPrice:
+          description: >-
+            Product: what one unit cost the company, in reais. Left out or `null` keeps the cost
+            already saved.
+          example: 32.5
+          maximum: 99999999999
+          minimum: 0
+          nullable: true
+          type: number
         csosn:
           description: 'Product: CSOSN. Leave out to follow the company.'
           enum:
@@ -10658,6 +10748,8 @@ components:
           type: string
         ibsCbsRegularOption:
           type: boolean
+        ibsCbsSimplesDeclaration:
+          type: boolean
         id:
           format: uuid
           type: string
@@ -10734,6 +10826,7 @@ components:
         - ibsCbsRegularOption
         - ibsCbsRegularFrom
         - simplesIssRate
+        - ibsCbsSimplesDeclaration
         - validFrom
         - validUntil
         - source
@@ -12840,6 +12933,13 @@ components:
         externalId:
           nullable: true
           type: string
+        finNfe:
+          description: 'Purpose (finNFe): `1` normal, `2` complementar, `4` devolução. Always `1` on a NFC-e.'
+          enum:
+            - 1
+            - 2
+            - 4
+          type: integer
         fiscalEvents:
           description: >-
             NF-e only, and only on `GET /invoices/{id}`: the cancellation and the correction letters
@@ -12903,6 +13003,13 @@ components:
           description: The recipient as it went in the XML. `null` on a NFC-e sold to an unidentified consumer.
           nullable: true
           type: object
+        references:
+          description: Access keys of the notes this one refers to (`NFref/refNFe`); empty on a normal note.
+          items:
+            maxLength: 44
+            minLength: 44
+            type: string
+          type: array
         series:
           nullable: true
           type: integer
@@ -12955,6 +13062,12 @@ components:
             - vOutro
             - vNF
           type: object
+        tpNf:
+          description: 'Direction (tpNF): `1` saída, `0` entrada (a devolução of goods a customer sent back).'
+          enum:
+            - 0
+            - 1
+          type: integer
         type:
           description: >-
             `nfe` (model 55) or `nfce` (model 65). An NFS-e has no `type` field: a document without
@@ -12991,6 +13104,9 @@ components:
         - cStat
         - xMotivo
         - natOp
+        - finNfe
+        - tpNf
+        - references
         - recipient
         - items
         - totals
@@ -13403,6 +13519,7 @@ components:
     NfeItemTax:
       properties:
         cofinsCst:
+          description: COFINS CST, as `pisCst`.
           example: '49'
           pattern: ^\d{2}$
           type: string
@@ -13417,8 +13534,30 @@ components:
             - '500'
           pattern: ^\d{3}$
           type: string
+        cst:
+          description: >-
+            Regime normal (CRT 3) only: CST of the ICMS (00 taxed, 20 reduced base, 40 exempt, 41
+            not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Left out, the
+            one of the company settings. A Simples company sends `csosn` instead.
+          enum:
+            - '00'
+            - '20'
+            - '40'
+            - '41'
+            - '50'
+            - '51'
+            - '60'
+            - '90'
+          type: string
         origin:
           maximum: 8
+          minimum: 0
+          type: number
+        pCOFINS:
+          description: >-
+            CRT 3: COFINS rate in percent (up to 4 decimals). Left out, the one of the company
+            settings.
+          maximum: 100
           minimum: 0
           type: number
         pCredSN:
@@ -13428,10 +13567,33 @@ components:
           maximum: 100
           minimum: 0
           type: number
+        pICMS:
+          description: >-
+            CRT 3: ICMS rate in percent (up to 4 decimals), for CST 00, 20 and 90. Left out, the one
+            of the company settings.
+          maximum: 100
+          minimum: 0
+          type: number
         pisCst:
+          description: >-
+            PIS CST. Simples Nacional: 49 (zeroed `PISOutr`). Regime normal (CRT 3): 01 or 02 by
+            rate (`pPIS`), 04 to 09 not taxed, the rest as other operations. Left out, the one of
+            the company settings.
           example: '49'
           pattern: ^\d{2}$
           type: string
+        pPIS:
+          description: >-
+            CRT 3: PIS rate in percent (up to 4 decimals). Left out, the one of the company
+            settings.
+          maximum: 100
+          minimum: 0
+          type: number
+        pRedBC:
+          description: 'CRT 3, CST 20 (and 90): reduction of the ICMS base in percent (up to 4 decimals).'
+          maximum: 100
+          minimum: 0
+          type: number
         pST:
           description: 'CSOSN 500, informational: ICMS-ST rate in percent (up to 4 decimals).'
           maximum: 100
@@ -13630,8 +13792,14 @@ components:
           type: string
         finNfe:
           default: 1
+          description: >-
+            Purpose (finNFe): 1 normal, 2 complementar, 4 devolução. 2 and 4 need `references`. A
+            devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and one payment `{
+            "tPag": "90", "amount": 0 }`.
           enum:
             - 1
+            - 2
+            - 4
           type: number
         items:
           items:
@@ -13652,6 +13820,17 @@ components:
           type: array
         recipient:
           $ref: '#/components/schemas/NfeRecipient'
+        references:
+          description: >-
+            Access keys (44 characters) of the notes this one refers to (`NFref/refNFe`): the sale
+            returned or the note complemented.
+          example:
+            - '35261211222333000181550010000000011000000014'
+          items:
+            pattern: ^[0-9A-Za-z ]{44,60}$
+            type: string
+          maxItems: 99
+          type: array
         sendEmail:
           default: true
           description: >-
@@ -13664,6 +13843,15 @@ components:
           enum:
             - 1
             - 2
+          type: number
+        tpNf:
+          default: 1
+          description: >-
+            Direction (tpNF): 1 saída, 0 entrada. An entrada is only a devolução (finNfe 4) of goods
+            a customer sends back, with CFOP 1xxx inside the state or 2xxx from another state.
+          enum:
+            - 0
+            - 1
           type: number
       required:
         - companyId
@@ -14539,6 +14727,13 @@ components:
               nItem:
                 minimum: 1
                 type: integer
+              normal:
+                additionalProperties: true
+                description: >-
+                  Regime normal (CRT 3, NF-e only): `icms` {cst, vBC?, pRedBC?, pICMS?, vICMS?},
+                  `pis` and `cofins` {cst, group Aliq|NT|Outr, vBC?, rate?, value?}. Absent for the
+                  Simples Nacional and the MEI.
+                type: object
               vProd:
                 description: Item amount, 2 decimal places.
                 type: string
@@ -15500,6 +15695,10 @@ components:
         companyId:
           format: uuid
           type: string
+        costPrice:
+          description: 'Product: what one unit cost the company, in reais; null = not known.'
+          nullable: true
+          type: number
         createdAt:
           format: date-time
           type: string
@@ -15581,6 +15780,7 @@ components:
         - origin
         - stockQuantity
         - stockMin
+        - costPrice
         - createdAt
       type: object
     ServiceFiscal:
@@ -15795,6 +15995,25 @@ components:
       required:
         - nextNumber
       type: object
+    SetProductPricing:
+      properties:
+        costPrice:
+          description: What one unit cost the company, in reais, up to 4 decimals. `null` clears the cost.
+          example: 32.5
+          maximum: 99999999999
+          minimum: 0
+          nullable: true
+          type: number
+        unitPrice:
+          description: Sale price of one unit, in reais, up to 4 decimals.
+          example: 49.9
+          maximum: 99999999999
+          minimum: 0
+          type: number
+      required:
+        - costPrice
+        - unitPrice
+      type: object
     StockMovement:
       properties:
         balanceAfter:
@@ -15979,17 +16198,50 @@ components:
         crt:
           description: >-
             Tax regime code (CRT). Leave it out: it follows the tax regime of the company (Simples
-            Nacional is 1, MEI is 4). Only send it to override.
+            Nacional is 1, MEI is 4, Lucro Presumido and Lucro Real are 3, the regime normal). Only
+            send it to override.
           enum:
             - 1
+            - 3
             - 4
           type: number
         defaultCofinsCst:
-          default: '49'
-          description: Default COFINS CST (zeroed group, Simples Nacional).
+          description: >-
+            Default COFINS CST. Left out: 49 (zeroed group) in the Simples Nacional, 01 (by rate,
+            `pCOFINS`) in the regime normal (CRT 3).
           enum:
+            - '01'
+            - '02'
+            - '04'
+            - '05'
+            - '06'
+            - '07'
+            - '08'
+            - '09'
             - '49'
-          pattern: ^49$
+            - '50'
+            - '51'
+            - '52'
+            - '53'
+            - '54'
+            - '55'
+            - '56'
+            - '60'
+            - '61'
+            - '62'
+            - '63'
+            - '64'
+            - '65'
+            - '66'
+            - '67'
+            - '70'
+            - '71'
+            - '72'
+            - '73'
+            - '74'
+            - '75'
+            - '98'
+            - '99'
           type: string
         defaultCsosn:
           default: '102'
@@ -16001,6 +16253,22 @@ components:
             - '101'
             - '400'
             - '500'
+          type: string
+        defaultIcmsCst:
+          default: '00'
+          description: >-
+            Regime normal (CRT 3) only: CST of the ICMS of the items that do not send one (00 taxed,
+            20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before
+            by ST, 90 others). Left out, the saved value stays.
+          enum:
+            - '00'
+            - '20'
+            - '40'
+            - '41'
+            - '50'
+            - '51'
+            - '60'
+            - '90'
           type: string
         defaultNatOp:
           default: Venda de mercadoria
@@ -16015,11 +16283,42 @@ components:
           minimum: 0
           type: number
         defaultPisCst:
-          default: '49'
-          description: Default PIS CST (zeroed group, Simples Nacional).
+          description: >-
+            Default PIS CST. Left out: 49 (zeroed group) in the Simples Nacional, 01 (by rate,
+            `pPIS`) in the regime normal (CRT 3).
           enum:
+            - '01'
+            - '02'
+            - '04'
+            - '05'
+            - '06'
+            - '07'
+            - '08'
+            - '09'
             - '49'
-          pattern: ^49$
+            - '50'
+            - '51'
+            - '52'
+            - '53'
+            - '54'
+            - '55'
+            - '56'
+            - '60'
+            - '61'
+            - '62'
+            - '63'
+            - '64'
+            - '65'
+            - '66'
+            - '67'
+            - '70'
+            - '71'
+            - '72'
+            - '73'
+            - '74'
+            - '75'
+            - '98'
+            - '99'
           type: string
         defaultSeries:
           default: 1
@@ -16059,6 +16358,16 @@ components:
           minimum: 0
           nullable: true
           type: number
+        pCOFINS:
+          description: >-
+            Regime normal (CRT 3) only: COFINS rate in percent (up to 4 decimals), as the accountant
+            informs (3 in the cumulative regime, 7.6 in the non-cumulative). Left out, the saved
+            value stays; `null` clears it.
+          example: 3
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
         pCredSN:
           description: >-
             Rate of the credit allowed by the Simples Nacional (`pCredSN`), in percent, up to 4
@@ -16077,6 +16386,25 @@ components:
             freight, insurance and other costs) times this rate. Left out, the saved value stays;
             `null` clears it.
           example: 0.1
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
+        pICMS:
+          description: >-
+            Regime normal (CRT 3) only: ICMS rate in percent (up to 4 decimals) of the items that do
+            not send `pICMS`. Left out, the saved value stays; `null` clears it.
+          example: 18
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
+        pPIS:
+          description: >-
+            Regime normal (CRT 3) only: PIS rate in percent (up to 4 decimals), as the accountant
+            informs (0.65 in the cumulative regime, 1.65 in the non-cumulative). Left out, the saved
+            value stays; `null` clears it.
+          example: 0.65
           maximum: 100
           minimum: 0
           nullable: true
@@ -16270,6 +16598,14 @@ components:
           nullable: true
           type: string
         ibsCbsRegularOption:
+          type: boolean
+        ibsCbsSimplesDeclaration:
+          description: >-
+            MEI or Simples Nacional without the regular IBS/CBS option: from 2027-01-01 the DPS
+            declares the IBSCBS group (CST and cClassTrib of the service, no values; the IBS/CBS
+            stay in the DAS). Defaults to false, which keeps the DPS without the group. Refused for
+            other regimes and together with ibsCbsRegularOption.
+          example: false
           type: boolean
         simpleNational:
           type: boolean

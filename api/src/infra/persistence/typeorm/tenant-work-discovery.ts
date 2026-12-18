@@ -22,6 +22,7 @@ import { brtMonthWindow } from '@/modules/lifecycle-emails/brt-time';
 import { ImportOrmEntity } from '@/modules/import/infra/import.orm-entity';
 import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
 import { InvoiceReceivableOrmEntity } from '@/modules/receivables/infra/invoice-receivable.orm-entity';
+import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
 
 export type TenantWork =
   | 'invoice-recovery'
@@ -40,6 +41,7 @@ export type TenantWork =
   | 'billing-reconciliation'
   | 'accountant-package'
   | 'receivable-reminders'
+  | 'purchase-notes-sync'
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
@@ -122,6 +124,15 @@ export class TenantWorkDiscovery {
           .createQueryBuilder('work')
           .where(
             "work.status = 'open' AND work.remind = true AND work.customer_email IS NOT NULL AND work.reminder_stage < 3 AND work.due_date BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date - 30 AND (now() AT TIME ZONE 'America/Sao_Paulo')::date + 1",
+          );
+      } else if (kind === 'purchase-notes-sync') {
+        // Companies that turned the automatic search on and whose one-hour wait of the SEFAZ is over.
+        query = this.database
+          .getRepository(PurchaseNoteSyncStateOrmEntity)
+          .createQueryBuilder('work')
+          .where(
+            'work.auto_sync = true AND (work.next_allowed_at IS NULL OR work.next_allowed_at <= :now)',
+            { now },
           );
       } else if (kind === 'accountant-package') {
         query = this.database

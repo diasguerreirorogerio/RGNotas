@@ -8,6 +8,12 @@ export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;
   natOp: string;
+  /** Purpose (finNFe): "1" normal, "2" complementar, "4" devolução. */
+  finNfe: "1" | "2" | "4";
+  /** Direction (tpNF) of a devolução: "0" entrada (a customer returns goods), "1" saída (goods go back to a supplier). */
+  tpNf: "0" | "1";
+  /** Access keys of the notes it refers to, one per line (spaces are ignored). */
+  references: string;
   recipient: { taxId: string; name: string; indIeDest: "1" | "2" | "9"; stateRegistration: string; email: string; street: string; number: string; complement: string; district: string; zip: string; cityCode: string; city: string; state: string };
   items: NfeItemForm[];
   payments: NfePaymentForm[];
@@ -16,13 +22,13 @@ export interface NfeFormState {
   sendEmail: boolean;
 }
 
-/** Payment means the SEFAZ knows (tPag); the ones people use most come first. */
-export const PAYMENT_MEANS = ["17", "01", "03", "04", "15", "99"] as const;
+/** Payment means the SEFAZ knows (tPag); the ones people use most come first. "90" (sem pagamento) is only offered on a devolução. */
+export const PAYMENT_MEANS = ["17", "01", "03", "04", "15", "99", "90"] as const;
 
 export const emptyItem = (): NfeItemForm => ({ code: "", description: "", ncm: "", cfop: "5102", unit: "UN", quantity: "1", unitPrice: "", csosn: "" });
 export const emptyPayment = (): NfePaymentForm => ({ tPag: "17", amount: "" });
 export const emptyForm = (companyId = ""): NfeFormState => ({
-  companyId, natOp: "",
+  companyId, natOp: "", finNfe: "1", tpNf: "1", references: "",
   recipient: { taxId: "", name: "", indIeDest: "9", stateRegistration: "", email: "", street: "", number: "", complement: "", district: "", zip: "", cityCode: "", city: "", state: "" },
   items: [emptyItem()], payments: [emptyPayment()], change: "", additionalInfo: "", sendEmail: true,
 });
@@ -88,6 +94,20 @@ export function itemExtras(item: Partial<Pick<NfeItemForm, ItemExtra>>): Partial
   return result;
 }
 
+/** The keys typed one per line (or separated by commas), without the spaces people copy from the DANFE. */
+export const referenceKeys = (value: string): string[] =>
+  value.split(/[\n,;]/).map((key) => key.replace(/\s/g, "").toUpperCase()).filter((key) => key !== "");
+
+/** finNFe, tpNF and NFref as the API takes them: a normal note sends none of them. */
+function purposeInput(form: NfeFormState): Pick<NfeCreateInput, "finNfe" | "tpNf" | "references"> {
+  if (form.finNfe === "1") return {};
+  return {
+    finNfe: Number(form.finNfe) as 2 | 4,
+    ...(form.finNfe === "4" && form.tpNf === "0" ? { tpNf: 0 as const } : {}),
+    references: referenceKeys(form.references),
+  };
+}
+
 export function toCreateInput(form: NfeFormState): NfeCreateInput {
   const r = form.recipient;
   const items: NfeItemInput[] = form.items.map((item, index) => ({
@@ -100,6 +120,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
   return {
     companyId: form.companyId,
     ...(optional(form.natOp) ? { natOp: text(form.natOp) } : {}),
+    ...purposeInput(form),
     recipient: {
       taxId: text(r.taxId), name: text(r.name), indIeDest: Number(r.indIeDest) as 1 | 2 | 9,
       ...(r.indIeDest === "1" ? { stateRegistration: text(r.stateRegistration) } : {}),
@@ -142,12 +163,51 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
   const items = itemsFromDocument(doc);
   return {
     companyId: doc.companyId, natOp: doc.natOp,
+    finNfe: doc.finNfe === 2 ? "2" : doc.finNfe === 4 ? "4" : "1", tpNf: doc.tpNf === 0 ? "0" : "1", references: (doc.references ?? []).join("\n"),
     recipient,
     items,
     payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,
   };
+}
+
+/**
+ * The CFOP that returns the goods of a sale CFOP: the first digit turns the direction around (5/6
+ * saída become 1/2 entrada when the customer returns the goods) and the operation becomes its
+ * devolução (102 → 202, 101 → 201, 405 → 411...). Empty when the sale CFOP has no known devolução.
+ */
+const RETURN_OF: Record<string, string> = { "101": "201", "102": "202", "103": "203", "104": "204", "401": "410", "403": "411", "405": "411" };
+export function returnCfop(saleCfop: string): string {
+  const match = /^([5-7])(\d{3})$/.exec(saleCfop.trim());
+  const operation = match ? RETURN_OF[match[2]] : undefined;
+  if (!match || !operation) return "";
+  return `${match[1] === "5" ? "1" : "2"}${operation}`;
+}
+
+/**
+ * A devolução of an authorized sale: the customer sends the goods back, so the company issues an
+ * entrada (tpNF 0) that refers to the sale, with the return CFOPs and no payment ("90", 0).
+ */
+export function returnFromDocument(doc: NfeDocument): NfeFormState {
+  const base = fromDocument(doc);
+  const counter = doc.type === "nfce";
+  return {
+    ...base,
+    natOp: "Devolução de venda", finNfe: "4", tpNf: "0", references: doc.accessKey ?? "",
+    // A NFC-e sold at the counter rarely has the consumer's address, which the NF-e de entrada needs: the
+    // person fills it in. The consumer is never a taxpayer of ICMS here.
+    recipient: counter ? { ...base.recipient, indIeDest: "9", stateRegistration: "" } : base.recipient,
+    items: base.items.map((item) => ({ ...item, cfop: returnCfop(item.cfop) || item.cfop, cfopManual: true })),
+    payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: counter ? Boolean(base.recipient.email) : base.sendEmail,
+    additionalInfo: doc.accessKey ? `Devolução da ${counter ? "NFC-e" : "NF-e"} de chave ${doc.accessKey}` : "",
+  };
+}
+
+/** A complementar of an authorized note: refers to it and keeps its CFOPs; the person types only the amounts that were missing. */
+export function complementFromDocument(doc: NfeDocument): NfeFormState {
+  const base = fromDocument(doc);
+  return { ...base, finNfe: "2", tpNf: "1", references: doc.accessKey ?? "", additionalInfo: "" };
 }
 
 /** The total of one item in cents, as the API's vNF: goods + freight + insurance + other expenses - discount. */

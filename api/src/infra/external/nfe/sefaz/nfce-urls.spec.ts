@@ -27,11 +27,28 @@ describe('NFC-e URLs per UF', () => {
     );
   });
 
-  it('every UF with a model 65 endpoint has the two URLs', () => {
-    const wanted = ufsOf65();
-    expect(wanted.length).toBeGreaterThan(0);
-    for (const { uf, tpAmb } of wanted)
-      expect(() => nfceUrlsFor(uf, tpAmb)).not.toThrow();
+  // The web services of an authority come in before the QR Code addresses of all its UFs (SVRS serves
+  // 19 UFs, few with a confirmed https QR Code): so the rule runs from the URLs to the web services.
+  it('every UF with the two URLs has the web services of its NFC-e authority', () => {
+    const withServices = ufsOf65();
+    for (const [uf, byEnv] of Object.entries(NFCE_URLS) as Array<
+      [Uf, Partial<Record<1 | 2, unknown>>]
+    >)
+      for (const tpAmb of Object.keys(byEnv).map(Number) as Array<1 | 2>)
+        expect(withServices).toContainEqual({ uf, tpAmb });
+  });
+
+  it.each(['AM', 'AP', 'MG', 'PA', 'RS', 'SC'] as const)(
+    '%s has its homologação URLs and no production line yet (QR Code v2 with CSC)',
+    (uf) => {
+      expect(new URL(nfceUrlsFor(uf, 2).qrCode).protocol).toBe('https:');
+      expect(() => nfceUrlsFor(uf, 1)).toThrow(AuthorityNotConfiguredError);
+    },
+  );
+
+  it('leaves out the UFs whose published QR Code address is http', () => {
+    for (const uf of ['BA', 'PE', 'RJ', 'PR', 'MS', 'MT', 'RR'] as const)
+      expect(() => nfceUrlsFor(uf, 2)).toThrow(AuthorityNotConfiguredError);
   });
 
   it('urlChave fits the XSD (21 to 85); hosts are .gov.br; the QR Code is https', () => {

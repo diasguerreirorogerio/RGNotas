@@ -41,6 +41,10 @@ const input = (
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  defaultIcmsCst: '00',
+  pICMS: null,
+  pPIS: null,
+  pCOFINS: null,
   ...overrides,
 });
 
@@ -174,6 +178,44 @@ describePostgres(
       await repo.upsert(companyA, tenantA, input());
     });
 
+    it('keeps the regime normal (CRT 3) defaults and rates and refuses an unknown ICMS CST or rate', async () => {
+      const saved = await repo.upsert(
+        companyA,
+        tenantA,
+        input({
+          crt: 3,
+          defaultPisCst: '01',
+          defaultCofinsCst: '01',
+          defaultIcmsCst: '20',
+          pICMS: '18.0000',
+          pPIS: '0.6500',
+          pCOFINS: '3.0000',
+        }),
+      );
+      expect(saved).toMatchObject({
+        crt: 3,
+        defaultIcmsCst: '20',
+        pICMS: '18.0000',
+        pPIS: '0.6500',
+        pCOFINS: '3.0000',
+      });
+      await expect(
+        repo.upsert(
+          companyA,
+          tenantA,
+          input({ defaultIcmsCst: '10' as unknown as '00' }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        repo.upsert(companyA, tenantA, input({ pPIS: '100.5000' })),
+      ).rejects.toThrow();
+      expect(await repo.upsert(companyA, tenantA, input())).toMatchObject({
+        crt: 1,
+        defaultIcmsCst: '00',
+        pICMS: null,
+      });
+    });
+
     it('keeps the IBS/CBS of the Simples Nacional and refuses an unknown cAtivSN', async () => {
       const saved = await repo.upsert(
         companyA,
@@ -234,10 +276,10 @@ describePostgres(
       ).rejects.toBeDefined();
     });
 
-    it('refuses a CRT outside 1 and 4', async () => {
+    it('refuses a CRT outside 1, 3 and 4', async () => {
       await expect(
         admin.query(
-          `UPDATE "${schema}".company_nfe_settings SET crt=3 WHERE company_id=$1`,
+          `UPDATE "${schema}".company_nfe_settings SET crt=2 WHERE company_id=$1`,
           [companyA],
         ),
       ).rejects.toThrow(/ck_company_nfe_settings_crt/);

@@ -21,6 +21,7 @@ import {
   BarChart3,
   ShoppingCart,
   Wallet,
+  ClipboardList,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { NotesBalance } from "@/components/dashboard/notes-balance";
 import { SidebarHelp } from "@/components/support/support-contacts";
+import { InstallAppButton } from "@/components/dashboard/install-app-button";
 
 interface NavItem {
   key: string;
@@ -45,6 +47,7 @@ const navMain: NavItem[] = [
   { key: "Sidebar.nav.invoices", href: "/app/invoices", icon: FileText },
   { key: "Sidebar.nav.nfe", href: "/app/nfe", icon: Package },
   { key: "Sidebar.nav.pos", href: "/app/pos", icon: ShoppingCart },
+  { key: "Sidebar.nav.quotes", href: "/app/quotes", icon: ClipboardList },
   { key: "Sidebar.nav.receivables", href: "/app/receivables", icon: Wallet },
   { key: "Sidebar.nav.customers", href: "/app/customers", icon: Contact },
   { key: "Sidebar.nav.reports", href: "/app/reports", icon: BarChart3 },
@@ -156,6 +159,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
           <ul className="flex flex-col gap-0.5">{navAccount.map(renderItem)}</ul>
         </div>
         <SidebarHelp onNavigate={onClose} />
+        <InstallAppButton />
         {isPlatformAdmin && <ul className="flex flex-col gap-0.5">{renderItem(navAdmin)}</ul>}
       </nav>
 

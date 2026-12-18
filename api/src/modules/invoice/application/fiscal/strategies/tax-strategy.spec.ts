@@ -197,6 +197,53 @@ describe('strategies', () => {
     expect(day.ok && day.value.ibs.status).toBe('REQUIRED');
   });
 
+  describe('declaração de IBS/CBS do MEI e do Simples (ibsCbsSimplesDeclaration)', () => {
+    it('stays off by default: no declaration in 2027 for MEI and Simples', () => {
+      for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const) {
+        const r = plan({ taxRegime }, { competenceDate: '2027-01-01' });
+        expect(r.ok && r.value.ibsCbsDeclaration).toBeFalsy();
+      }
+    });
+
+    it('declares from 01/01/2027 and not on the eve, with nothing to calculate', () => {
+      for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const) {
+        const on = { taxRegime, ibsCbsSimplesDeclaration: true };
+        const eve = plan(on, { competenceDate: '2026-12-31' });
+        const day = plan(on, { competenceDate: '2027-01-01' });
+        expect(eve.ok && eve.value.ibsCbsDeclaration).toBe(false);
+        expect(day.ok && day.value).toMatchObject({
+          ibsCbsDeclaration: true,
+          cbs: { status: 'NOT_APPLICABLE' },
+          ibs: { status: 'NOT_APPLICABLE' },
+          iss: { status: 'NOT_APPLICABLE' },
+          collectionWaived: false,
+        });
+      }
+    });
+
+    it('does not change the regular option, which already declares and calculates', () => {
+      const r = plan(
+        {
+          taxRegime: 'SIMPLES_NACIONAL',
+          ibsCbsRegularOption: true,
+          ibsCbsRegularFrom: '2027-01-01',
+          ibsCbsSimplesDeclaration: true,
+        },
+        { competenceDate: '2027-02-01' },
+      );
+      expect(r.ok && r.value.cbs.status).toBe('REQUIRED');
+      expect(r.ok && r.value.ibsCbsDeclaration).toBeUndefined();
+    });
+
+    it('is ignored by the regular regimes', () => {
+      const r = plan(
+        { taxRegime: 'LUCRO_PRESUMIDO', ibsCbsSimplesDeclaration: true },
+        { competenceDate: '2027-02-01', customer: cnpjCustomer },
+      );
+      expect(r.ok && r.value.ibsCbsDeclaration).toBeUndefined();
+    });
+  });
+
   it('Simples ISS withholding required without simplesIssRate: MISSING_CONFIGURATION', () => {
     const r = plan(
       { taxRegime: 'SIMPLES_NACIONAL', simplesIssRate: null },

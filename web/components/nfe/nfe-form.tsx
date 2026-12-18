@@ -9,7 +9,7 @@ import { fieldIssues } from "@/lib/api-errors";
 import { schedules as schedulesApi } from "@/lib/api";
 import { createNfe, getNfeSettings, resubmitNfe, validateNfe, type NfeSettings } from "@/lib/nfe";
 import { maskCurrency, maskState, maskTaxId, maskZip } from "@/lib/masks";
-import { emptyPayment, ieExample, issueErrors, paidPreview, PAYMENT_MEANS, suggestedCfop, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeItemForm } from "@/lib/nfe-form";
+import { emptyPayment, ieExample, referenceKeys, issueErrors, paidPreview, PAYMENT_MEANS, suggestedCfop, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeItemForm } from "@/lib/nfe-form";
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -32,11 +32,18 @@ interface NfeFormProps {
   resubmitId?: string;
 }
 
-const TOP_LEVEL = ["companyId", "natOp", "change", "additionalInfo"];
+const TOP_LEVEL = ["companyId", "natOp", "finNfe", "tpNf", "references", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
-const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || TOP_LEVEL.includes(field);
+const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || /^references\[\d+\]$/.test(field) || TOP_LEVEL.includes(field);
 
 const FORM_ID = "new-nfe-form";
+
+/** The devolução has no payment ("90", 0); leaving it brings back an ordinary payment of the total. */
+function finalityChange(current: NfeFormState, finNfe: NfeFormState["finNfe"]): NfeFormState {
+  if (finNfe === "4") return { ...current, finNfe, payments: [{ tPag: "90", amount: "0,00" }], change: "" };
+  const total = totalsPreview(current.items);
+  return { ...current, finNfe, tpNf: "1", ...(current.finNfe === "4" ? { payments: [{ ...emptyPayment(), amount: total > 0 ? toMoneyText(total) : "" }] } : {}) };
+}
 
 export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const t = useTranslations("Nfe.form");
@@ -76,7 +83,8 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   }, [form.companyId]);
 
   const issuerState = companies.find((company) => company.id === form.companyId)?.address?.state;
-  const cfop = suggestedCfop(issuerState, form.recipient.state);
+  // A devolução has its own CFOPs (1202, 5202...): nothing is suggested there.
+  const cfop = form.finNfe === "4" ? "" : suggestedCfop(issuerState, form.recipient.state);
   // 5102 inside the state, 6102 to another one: shown on the items whose CFOP the person did not type.
   const items = form.items.map((item) => (item.cfopManual || !cfop ? item : { ...item, cfop }));
 
@@ -87,6 +95,12 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const setRecipient = (patch: Partial<NfeFormState["recipient"]>) => setForm((current) => ({ ...current, recipient: { ...current.recipient, ...patch } }));
   const autofilled = useRecipientAutofill(form.recipient, (patch) => setRecipient(patch));
   const err = (field: string) => errors[field];
+  // A problem on one key (`references[1]`) is shown under the keys.
+  const referencesError = err("references") ?? Object.entries(errors).find(([field]) => field.startsWith("references["))?.[1];
+  const setFinality = (finNfe: NfeFormState["finNfe"]) => {
+    if (finNfe === "4") setPayTouched(true);
+    setForm((current) => finalityChange(current, finNfe));
+  };
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
   const total = totalsPreview(items);
   const previewInput = toCreateInput({ ...form, items });
@@ -142,7 +156,11 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   if (!previewInput.items.length || !previewInput.items.every((item) => item.description.trim() !== "" && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0)) missing.push(t("summary.fields.items"));
   if (r.taxId.trim() === "" || r.name.trim() === "") missing.push(t("summary.fields.recipient"));
   else if (!recipientReady) missing.push(t("summary.fields.recipientAddress"));
-  if (Math.abs(paid - total) >= 0.005) missing.push(t("summary.fields.payments"));
+  // A devolução has no payment, so nothing has to add up to the total.
+  const isReturn = form.finNfe === "4";
+  const balanced = isReturn || Math.abs(paid - total) < 0.005;
+  if (!balanced) missing.push(t("summary.fields.payments"));
+  if (form.finNfe !== "1" && referenceKeys(form.references).length === 0) missing.push(t("summary.fields.references"));
   const issueLabel = resubmitId ? t("resubmit") : scheduling ? t(when.mode === "recurring" ? "schedule.submitRecurring" : "schedule.submitOnce") : t("issue");
   const company = companies.find((c) => c.id === form.companyId);
 
@@ -166,6 +184,26 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
           )}
         </Field>
         <Field label={t("natOp")} hint={t("natOpHint")} error={err("natOp")}>{(c) => <Input {...c} maxLength={60} placeholder={settings?.defaultNatOp ?? t("natOpPlaceholder")} value={form.natOp} onChange={(e) => setForm({ ...form, natOp: e.target.value })} />}</Field>
+        <Field label={t("finNfe")} hint={t("finNfeHint")} error={err("finNfe")}>
+          {(c) => (
+            <Select {...c} value={form.finNfe} onChange={(e) => setFinality(e.target.value as NfeFormState["finNfe"])}>
+              <option value="1">{t("fin1")}</option>
+              <option value="2">{t("fin2")}</option>
+              <option value="4">{t("fin4")}</option>
+            </Select>
+          )}
+        </Field>
+        {form.finNfe === "4" && (
+          <Field label={t("tpNf")} hint={t("tpNfHint")} error={err("tpNf")} required>
+            {(c) => (
+              <Select {...c} value={form.tpNf} onChange={(e) => setForm({ ...form, tpNf: e.target.value as NfeFormState["tpNf"] })}>
+                <option value="0">{t("tpNf0")}</option>
+                <option value="1">{t("tpNf1")}</option>
+              </Select>
+            )}
+          </Field>
+        )}
+        {form.finNfe !== "1" && <Field className="sm:col-span-2" label={t("references")} hint={t("referencesHint")} error={referencesError} required>{(c) => <textarea {...c} className="field resize-y font-mono" rows={2} spellCheck={false} placeholder={t("referencesPlaceholder")} value={form.references} onChange={(e) => setForm({ ...form, references: e.target.value })} />}</Field>}
       </Card>
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-6">
@@ -213,7 +251,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
             <Field label={t("payments.means")} error={err(`payments[${index}].tPag`)}>
               {(c) => (
                 <Select {...c} value={payment.tPag} onChange={(e) => setForm({ ...form, payments: form.payments.map((p, i) => (i === index ? { ...p, tPag: e.target.value } : p)) })}>
-                  {PAYMENT_MEANS.map((means) => <option key={means} value={means}>{tPay(means)}</option>)}
+                  {PAYMENT_MEANS.filter((means) => means !== "90" || form.finNfe === "4" || payment.tPag === "90").map((means) => <option key={means} value={means}>{tPay(means)}</option>)}
                 </Select>
               )}
             </Field>
@@ -223,7 +261,9 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         ))}
         <div><Button variant="secondary" onClick={() => { setPayTouched(true); setForm({ ...form, payments: [...form.payments, emptyPayment()] }); }}><Plus size={14} aria-hidden />{t("payments.add")}</Button></div>
         {form.payments.some((payment) => payment.tPag === "01") && <Field label={t("payments.change")} hint={t("payments.changeHint")} error={err("change")} optionalLabel={t("optional")}>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={form.change} onChange={(e) => setForm({ ...form, change: maskCurrency(e.target.value) })} />}</Field>}
-        {Math.abs(paid - total) < 0.005
+        {isReturn
+          ? <p className="text-right text-sm text-text-2">{t("payments.noPayment")}</p>
+          : balanced
           ? <p className="text-right text-sm text-text-2">{t("payments.balanceOk", { total: money(total) })}</p>
           : <p role="alert" className="text-right text-sm text-warn">{t("payments.balanceDiffers", { paid: money(paid), total: money(total) })}</p>}
       </Card>

@@ -1,5 +1,10 @@
 import { centsToString } from '../totals';
 import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
+import type {
+  NfeContributionNormal,
+  NfeIcmsNormal,
+  NfeNormalTaxes,
+} from '../nfe-item';
 import {
   ibsCbsSimplesOf,
   itemTotalCents,
@@ -87,6 +92,94 @@ function icms(item: NfeDraftItem): XmlNode {
   return { ICMSSN102: { orig: origin, CSOSN: csosn } };
 }
 
+/** `modBC` 3: the base is the value of the operation. */
+const MOD_BC_VALUE = 3;
+
+/** Base, rate and value of the ICMS in the order of the layout (`pRedBC` between `modBC` and `vBC` in ICMS20). */
+function icmsCharged(icms: NfeIcmsNormal): XmlNode {
+  return {
+    modBC: MOD_BC_VALUE,
+    vBC: icms.vBC,
+    pICMS: icms.pICMS,
+    vICMS: icms.vICMS,
+  };
+}
+
+/** ICMS of the regime normal (CRT 3) by CST, as the fiscal engine filled it. */
+function icmsNormal(origin: number, icms: NfeIcmsNormal): XmlNode {
+  const head = { orig: origin, CST: icms.cst };
+  switch (icms.cst) {
+    case '00':
+      return { ICMS00: { ...head, ...icmsCharged(icms) } };
+    case '20':
+      return {
+        ICMS20: {
+          ...head,
+          modBC: MOD_BC_VALUE,
+          pRedBC: icms.pRedBC,
+          vBC: icms.vBC,
+          pICMS: icms.pICMS,
+          vICMS: icms.vICMS,
+        },
+      };
+    case '51':
+      return { ICMS51: head };
+    case '60':
+      return {
+        ICMS60: {
+          ...head,
+          vBCSTRet: icms.st?.vBCSTRet,
+          pST: icms.st?.pST,
+          vICMSSubstituto: icms.st?.vICMSSubstituto,
+          vICMSSTRet: icms.st?.vICMSSTRet,
+        },
+      };
+    case '90':
+      return {
+        ICMS90:
+          icms.vBC === undefined
+            ? head
+            : {
+                ...head,
+                modBC: MOD_BC_VALUE,
+                vBC: icms.vBC,
+                pRedBC: icms.pRedBC,
+                pICMS: icms.pICMS,
+                vICMS: icms.vICMS,
+              },
+      };
+    default:
+      // 40, 41 and 50 share the group.
+      return { ICMS40: head };
+  }
+}
+
+/** PIS or COFINS of the regime normal: `PISAliq`, `PISNT` or `PISOutr` (and the COFINS ones). */
+function contributionNormal(
+  name: 'PIS' | 'COFINS',
+  tax: NfeContributionNormal,
+): XmlNode {
+  if (tax.group === 'NT') return { [`${name}NT`]: { CST: tax.cst } };
+  return {
+    [`${name}${tax.group}`]: {
+      CST: tax.cst,
+      vBC: tax.vBC,
+      [`p${name}`]: tax.rate,
+      [`v${name}`]: tax.value,
+    },
+  };
+}
+
+/** Regime normal (CRT 3): ICMS by CST, PIS and COFINS by rate, and the approximate taxes. */
+function impostoNormal(item: NfeDraftItem, normal: NfeNormalTaxes): XmlNode {
+  return {
+    vTotTrib: item.calc?.vTotTrib ?? undefined,
+    ICMS: icmsNormal(item.tax.origin, normal.icms),
+    PIS: contributionNormal('PIS', normal.pis),
+    COFINS: contributionNormal('COFINS', normal.cofins),
+  };
+}
+
 /**
  * Simples Nacional ICMS, zeroed PIS/COFINS "outras operações", the approximate taxes of the item and,
  * when the company turned it on, the IBS/CBS of the Simples Nacional.
@@ -136,7 +229,9 @@ export function detGroup(ctx: BuildContext): XmlNode[] {
         : item.description,
       simples,
     ),
-    imposto: imposto(item, simples, rates),
+    imposto: item.calc?.normal
+      ? impostoNormal(item, item.calc.normal)
+      : imposto(item, simples, rates),
     vItem: simples ? centsToString(itemTotalCents(item)) : undefined,
   }));
 }

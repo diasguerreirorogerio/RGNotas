@@ -19,10 +19,14 @@ import { PlansModule } from '@/modules/plans/plans.module';
 import { PlanController } from '@/modules/plans/http/plan.controller';
 import { BillingModule } from '@/modules/billing/billing.module';
 import { CompanyModule } from '@/modules/company/company.module';
+import { ProductSalesModule } from '@/modules/product-sales/product-sales.module';
 import { ReportsModule } from '@/modules/reports/reports.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
+import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
+import { QuotesModule } from '@/modules/quotes/quotes.module';
+import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { InvoiceScheduleModule } from '@/modules/invoice-schedule/invoice-schedule.module';
@@ -71,8 +75,12 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CompanyModule,
     MeiLimitModule,
     ReportsModule,
+    ProductSalesModule,
     ServiceFavoritesModule,
     ReceivablesModule,
+    PurchaseNotesModule,
+    QuotesModule,
+    CashSessionsModule,
     CertificateModule,
     InvoiceModule,
     InvoiceScheduleModule,

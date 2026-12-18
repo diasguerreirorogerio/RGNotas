@@ -193,6 +193,30 @@ describe('ReceivablesService', () => {
     expect(repo.rows[0].status).toBe('cancelled');
   });
 
+  it('reads one receivable of the environment, behind the guard', async () => {
+    const { charges, receivables } = setup();
+    const { charge } = await charges.create(DOC, TENANT, 'test', {
+      pix: false,
+    });
+    expect(await receivables.get(charge.id, TENANT, 'test')).toMatchObject({
+      id: charge.id,
+      amountCents: 15000,
+      overdue: false,
+    });
+    for (const [tenant, env] of [
+      [OTHER, 'test'],
+      [TENANT, 'live'],
+    ] as const)
+      await expect(
+        receivables.get(charge.id, tenant, env),
+      ).rejects.toMatchObject({ response: { code: 'RECEIVABLE_NOT_FOUND' } });
+    await expect(
+      receivables.get(charge.id, TENANT, 'test', () => {
+        throw new Error('denied');
+      }),
+    ).rejects.toThrow('denied');
+  });
+
   it('needs a customer e-mail to turn reminders on', async () => {
     const { charges, receivables, doc } = setup();
     doc.customer = { name: 'Balcão', taxId: null, email: null };

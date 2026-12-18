@@ -15,6 +15,18 @@ export interface ItemOverrides {
   /** `vCredICMSSN`, in cents. */
   vCredICMSSN?: number;
   icms500?: Partial<Icms500Info>;
+  /** Regime normal (CRT 3): rates in percent as 4-place text. */
+  pICMS?: string;
+  pRedBC?: string;
+  pPIS?: string;
+  pCOFINS?: string;
+}
+
+/** Regime normal (CRT 3): the rates of the company settings (percent as text), null while not informed. */
+export interface CompanyNormalRates {
+  pICMS: string | null;
+  pPIS: string | null;
+  pCOFINS: string | null;
 }
 
 export interface ProductFiscalItem {
@@ -23,6 +35,10 @@ export interface ProductFiscalItem {
   /** `orig` 0 to 8. */
   origin: number;
   csosn: string;
+  /** Regime normal (CRT 3): CST of the ICMS, PIS and COFINS. Absent in the Simples. */
+  cst?: string | null;
+  pisCst?: string;
+  cofinsCst?: string;
   /**
    * Value of the operation of the item, in cents: goods + freight + insurance + other - discount.
    * The IBPT rates and the Simples credit are applied over it.
@@ -66,6 +82,8 @@ export interface ProductFiscalContext {
   readonly ibsCbsRequired: boolean;
   /** Credit rate of the company (percent as text), for CSOSN 101. */
   readonly companyPCredSN: string | null;
+  /** Regime normal (CRT 3): the rates of the company; absent in the Simples. */
+  readonly companyNormal?: CompanyNormalRates | null;
   readonly items: readonly ProductFiscalItem[];
   /** One entry per item, filled by the steps (same order as `items`). */
   readonly calc: readonly NfeItemCalc[];
@@ -88,7 +106,8 @@ export function initialProductContext(
   input: Pick<
     ProductFiscalContext,
     'uf' | 'crt' | 'issueDate' | 'ibsCbsRequired' | 'companyPCredSN' | 'items'
-  >,
+  > &
+    Pick<ProductFiscalContext, 'companyNormal'>,
 ): ProductFiscalContext {
   return {
     ...input,

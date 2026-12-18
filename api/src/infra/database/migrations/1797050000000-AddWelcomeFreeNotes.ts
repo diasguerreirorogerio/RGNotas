@@ -4,7 +4,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Notes a new account gets once, free, at sign-up: chosen by the platform admin (0 when unset,
  * which gives none). Until now this was fixed at 5 in the code.
  */
-export class AddWelcomeFreeNotes1796900000000 implements MigrationInterface {
+export class AddWelcomeFreeNotes1797050000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(

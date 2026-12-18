@@ -23,6 +23,10 @@ const settings = (overrides: Partial<NfeSettings> = {}): NfeSettings => ({
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  defaultIcmsCst: '00',
+  pICMS: null,
+  pPIS: null,
+  pCOFINS: null,
   enabledAt: null,
   ...overrides,
 });
@@ -227,9 +231,53 @@ describe('ProductCalculationService', () => {
     expect(result.items[0].vTotTrib).toBe('5.60');
   });
 
-  it('refuses a company whose regime is not Simples or MEI', async () => {
+  it('previews the regime normal (CRT 3): ICMS by CST and PIS/COFINS by rate, no CSOSN check', async () => {
+    const normal = settings({
+      crt: 3,
+      defaultPisCst: '01',
+      defaultCofinsCst: '01',
+      pICMS: '18.0000',
+      pPIS: '0.6500',
+      pCOFINS: '3.0000',
+    });
+    const result = await setup({ settings: normal })([
+      item(),
+      item({ tax: { csosn: '999', cst: '40' } }),
+    ]);
+    expect(result.items[0].normal).toEqual({
+      icms: { cst: '00', vBC: '20.00', pICMS: '18.0000', vICMS: '3.60' },
+      pis: {
+        cst: '01',
+        group: 'Aliq',
+        vBC: '20.00',
+        rate: '0.6500',
+        value: '0.13',
+      },
+      cofins: {
+        cst: '01',
+        group: 'Aliq',
+        vBC: '20.00',
+        rate: '3.0000',
+        value: '0.60',
+      },
+    });
+    expect(result.items[1].normal?.icms).toEqual({ cst: '40' });
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('refuses a CRT 3 company without the ICMS rate instead of inventing one', async () => {
     await expect(
-      setup({ settings: settings({ crt: 3 as never }) })([item()]),
+      setup({ settings: settings({ crt: 3, defaultPisCst: '01' }) })([item()]),
+    ).rejects.toMatchObject({
+      response: {
+        details: [expect.objectContaining({ code: 'ICMS_RATE_REQUIRED' })],
+      },
+    });
+  });
+
+  it('refuses a company whose regime has no CRT', async () => {
+    await expect(
+      setup({ settings: settings({ crt: 2 as never }) })([item()]),
     ).rejects.toMatchObject({
       response: {
         details: [

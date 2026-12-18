@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { Check, Copy, MessageCircle, RefreshCw } from "lucide-react";
-import { ApiError, pixCharges, receivables, type PixCharge } from "@/lib/api";
+import { ApiError, pixAccount, pixCharges, receivables, type PixCharge } from "@/lib/api";
 import { formatDate } from "@/lib/i18n-helpers";
 import { formatBrl } from "@/lib/platform-admin";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -60,6 +60,8 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
   const [email, setEmail] = useState(customerEmail ?? "");
   const [remind, setRemind] = useState(false);
   const [qrImage, setQrImage] = useState<{ code: string; url: string } | null>(null);
+  const [efi, setEfi] = useState(false);
+  const [boleto, setBoleto] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -68,6 +70,10 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
       .then((value) => { if (active) setCharge(value?.status === "cancelled" ? null : value); })
       .catch((cause: unknown) => { if (active) setError(apiError(cause, t("loadFailed"))); })
       .finally(() => { if (active) setLoading(false); });
+    // Only an Efí account makes boletos; without it the option stays hidden.
+    pixAccount.get()
+      .then((account) => { if (active) setEfi(account.connected && account.provider === "efi"); })
+      .catch(() => undefined);
     return () => { active = false; };
     // Asked once per opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,6 +112,7 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
       const result = await pixCharges.create(invoiceId, {
         ...base,
         ...(sendEmail ? { email: email.trim() } : {}),
+        ...(efi && boleto ? { boleto: true } : {}),
       });
       setCharge(result.charge);
       toast.success(result.emailQueued ? t("createdAndSent") : t("created"));
@@ -144,6 +151,13 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
     } finally { setBusy(false); }
   }
 
+  async function copyBarcode() {
+    const barcode = charge?.billet?.barcode;
+    if (!barcode) return;
+    try { await navigator.clipboard.writeText(barcode); toast.success(t("barcodeCopied")); }
+    catch { toast.error(t("copyFailed")); }
+  }
+
   async function copy() {
     if (!brCode) return;
     try { await navigator.clipboard.writeText(brCode); toast.success(t("copied")); }
@@ -175,20 +189,35 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
               <span className="text-[13px] text-text-3">{t("due", { date: formatDate(`${charge.dueDate}T12:00:00`, locale) })}</span>
             </div>
             {charge.status === "paid" && (
-              <p className="banner banner-ok">{t(charge.paidVia === "manual" ? "paidManualInfo" : "paidInfo", { date: charge.paidAt ? formatDate(charge.paidAt, locale) : "" })}</p>
+              <p className="banner banner-ok">{t(charge.paidVia === "manual" ? "paidManualInfo" : charge.paidVia === "boleto" ? "paidBoletoInfo" : "paidInfo", { date: charge.paidAt ? formatDate(charge.paidAt, locale) : "" })}</p>
             )}
-            {charge.status === "open" && !charge.pix && <p className="text-[13px] text-text-3">{t("noPixInfo")}</p>}
+            {charge.status === "open" && !charge.pix && !charge.billet && <p className="text-[13px] text-text-3">{t("noPixInfo")}</p>}
+            {charge.status === "open" && charge.billet && (
+              <>
+                <Field label={t("barcode")}>
+                  {(props) => <textarea {...props} readOnly className="field min-h-[64px] break-all font-mono text-[12px]" value={charge.billet!.barcode} />}
+                </Field>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="secondary" onClick={() => void copyBarcode()}><Copy size={15} aria-hidden /> {t("copyBarcode")}</Button>
+                  {charge.billet.link && <a href={charge.billet.link} target="_blank" rel="noopener noreferrer" className="text-[13px] text-accent underline-offset-2 hover:underline">{t("billetLink")}</a>}
+                  {charge.billet.pdfUrl && <a href={charge.billet.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] text-accent underline-offset-2 hover:underline">{t("billetPdf")}</a>}
+                </div>
+                {charge.pix && <p className="text-[13px] text-text-3">{t("boletoPixHint")}</p>}
+              </>
+            )}
             {charge.status === "open" && charge.remind && <p className="text-[12.5px] text-text-4">{t("remindOn")}</p>}
-            {charge.status === "open" && charge.pix && (
+            {charge.status === "open" && (charge.pix || charge.billet) && (
               <>
                 {qr && (
                   // eslint-disable-next-line @next/next/no-img-element -- a data: URL made here
                   <img src={qr} alt={t("qrAlt")} width={224} height={224} className="h-44 w-44 self-center rounded-[8px] bg-white p-2" />
                 )}
-                <Field label={t("copyPaste")}>
-                  {(props) => <textarea {...props} readOnly className="field min-h-[88px] break-all font-mono text-[12px]" value={charge.pix!.brCode} />}
-                </Field>
-                {charge.pix.paymentLink && (
+                {charge.pix && (
+                  <Field label={t("copyPaste")}>
+                    {(props) => <textarea {...props} readOnly className="field min-h-[88px] break-all font-mono text-[12px]" value={charge.pix!.brCode} />}
+                  </Field>
+                )}
+                {charge.pix?.paymentLink && !charge.billet && (
                   <a href={charge.pix.paymentLink} target="_blank" rel="noopener noreferrer" className="text-[13px] text-accent underline-offset-2 hover:underline">{t("paymentLink")}</a>
                 )}
                 <p className="text-[12.5px] text-text-4">{t("autoPaid")}</p>
@@ -197,7 +226,7 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
             <div className="flex flex-wrap justify-end gap-2">
               {charge.status === "open" && <Button variant="ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel")}</Button>}
               {charge.status === "open" && <Button variant="secondary" disabled={busy} onClick={() => void markPaid()}><Check size={15} aria-hidden /> {t("markPaid")}</Button>}
-              {charge.status === "open" && charge.pix && <Button variant="secondary" loading={busy} onClick={() => void refresh()}><RefreshCw size={15} aria-hidden /> {t("refresh")}</Button>}
+              {charge.status === "open" && (charge.pix || charge.billet) && <Button variant="secondary" loading={busy} onClick={() => void refresh()}><RefreshCw size={15} aria-hidden /> {t("refresh")}</Button>}
               {charge.status === "open" && charge.pix && <Button variant="secondary" onClick={() => void copy()}><Copy size={15} aria-hidden /> {t("copy")}</Button>}
               {charge.status === "open" && charge.pix && (
                 <a href={whatsappUrl(null, whatsappMessage)} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
@@ -236,6 +265,15 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
               {t("remind")}
             </label>
             {!customerEmail && !(sendEmail && email.trim()) && <p className="-mt-2 text-[12px] text-text-4">{t("remindNeedsEmail")}</p>}
+            {efi && (
+              <>
+                <label className="flex items-center gap-2 text-[13px] text-text-2">
+                  <input type="checkbox" checked={boleto} onChange={(event) => setBoleto(event.target.checked)} />
+                  {t("boleto")}
+                </label>
+                {boleto && <p className="-mt-2 text-[12px] text-text-4">{t("boletoHint")}</p>}
+              </>
+            )}
             {accountMissing && (
               <p role="alert" className="banner banner-warn">
                 {t("accountMissing")} <Link href="/app/settings" className="underline">{t("accountMissingLink")}</Link>
@@ -244,7 +282,7 @@ export function PixChargeDialog({ invoiceId, noteLabel, totalCents, customerName
             {error && <p role="alert" className="banner banner-danger">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" onClick={onClose}>{t("close")}</Button>
-              <Button variant="secondary" disabled={busy || amountInvalid || amountCents === null} onClick={() => void create(false)}>{t("registerWithoutPix")}</Button>
+              {!(efi && boleto) && <Button variant="secondary" disabled={busy || amountInvalid || amountCents === null} onClick={() => void create(false)}>{t("registerWithoutPix")}</Button>}
               <Button variant="accent" loading={busy} disabled={amountInvalid || emailInvalid || amountCents === null} onClick={() => void create()}>{t("create")}</Button>
             </div>
           </div>

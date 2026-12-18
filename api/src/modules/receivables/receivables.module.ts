@@ -3,8 +3,10 @@ import { EmailModule } from '@/modules/email/email.module';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import {
   EFI_ACCOUNT_CLIENT_FACTORY,
+  EFI_BILLET_CLIENT_FACTORY,
   PixAccountService,
   WOOVI_CLIENT_FACTORY,
+  defaultEfiBilletClientFactory,
   defaultEfiClientFactory,
   defaultWooviClientFactory,
 } from './application/pix-account.service';
@@ -21,6 +23,7 @@ import { TypeormBillableDocumentReader } from './infra/typeorm-billable-document
 import { TypeormReceivablesRepository } from './infra/typeorm-receivables.repository';
 import { PixAccountController } from './http/pix-account.controller';
 import {
+  EfiBilletWebhookController,
   EfiPixChargeWebhookController,
   PixChargeController,
   PixChargeWebhookController,
@@ -34,12 +37,17 @@ import {
     PixChargeController,
     PixChargeWebhookController,
     EfiPixChargeWebhookController,
+    EfiBilletWebhookController,
     ReceivablesController,
   ],
   providers: [
     SecretsCipherService,
     { provide: WOOVI_CLIENT_FACTORY, useValue: defaultWooviClientFactory },
     { provide: EFI_ACCOUNT_CLIENT_FACTORY, useValue: defaultEfiClientFactory },
+    {
+      provide: EFI_BILLET_CLIENT_FACTORY,
+      useValue: defaultEfiBilletClientFactory,
+    },
     PixAccountService,
     PixChargeService,
     ReceivablesService,
@@ -51,6 +59,11 @@ import {
       useClass: TypeormBillableDocumentReader,
     },
   ],
-  exports: [PixChargeService, ReceivablesRepository, BillableDocumentReader],
+  exports: [
+    PixChargeService,
+    ReceivablesService,
+    ReceivablesRepository,
+    BillableDocumentReader,
+  ],
 })
 export class ReceivablesModule {}

@@ -1,20 +1,28 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PosPage from "@/app/(dashboard)/app/pos/page";
 import type { ProductFavorite } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
   return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers } };
 });
+vi.mock("@/lib/cash-sessions", async (original) => {
+  const cash = await original<typeof import("@/lib/cash-sessions")>();
+  return { ...cash, cashSessions: { ...cash.cashSessions, current: mocks.cashCurrent, attach: mocks.cashAttach } };
+});
 vi.mock("@/lib/nfe", async (original) => {
   const nfe = await original<typeof import("@/lib/nfe")>();
-  return { ...nfe, createNfce: mocks.createNfce, getNfe: mocks.getNfe, nfeFile: vi.fn() };
+  return { ...nfe, createNfce: mocks.createNfce, getNfe: mocks.getNfe, nfeFile: mocks.nfeFile };
+});
+vi.mock("@/lib/print", async (original) => {
+  const print = await original<typeof import("@/lib/print")>();
+  return { ...print, printPdf: mocks.printPdf };
 });
 
 const product = (id: string, description: string, code: string, gtin: string | null, unitPrice: number): ProductFavorite => ({ id, companyId: "c1", description, code, gtin, ncm: "61091000", cest: null, cfop: "5102", unit: "UN", unitPrice, csosn: null, origin: null, createdAt: "2026-11-01T00:00:00Z" });
@@ -25,13 +33,22 @@ beforeEach(() => {
   localStorage.clear();
   mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
   mocks.customers.mockReset(); mocks.customers.mockResolvedValue({ items: [{ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" }], hasMore: false, nextCursor: null });
-  mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset();
+  mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset(); mocks.nfeFile.mockReset(); mocks.printPdf.mockReset();
+  mocks.cashCurrent.mockReset(); mocks.cashCurrent.mockResolvedValue(null); mocks.cashAttach.mockReset(); mocks.cashAttach.mockResolvedValue(undefined);
+  mocks.nfeFile.mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" })); mocks.printPdf.mockResolvedValue(undefined);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1", "7891234567895", 49.9), product("p2", "Boné", "BON-1", null, 30)]);
 });
 afterEach(cleanup);
 
+/** The search box shows before the catalog arrives; a code typed then is "not in the catalog". */
+async function catalogLoaded() {
+  await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+  await act(async () => { await mocks.list.mock.results.at(-1)?.value; });
+}
+
 async function scan(text: string) {
+  await catalogLoaded();
   const box = await screen.findByLabelText(t.search.label);
   fireEvent.change(box, { target: { value: text } });
   fireEvent.keyDown(box, { key: "Enter" });
@@ -60,6 +77,21 @@ describe("Quick sale page", () => {
     expect(issued.getByText("NFC-e 12 authorized.")).toBeTruthy();
     expect(issued.getByRole("button", { name: t.print })).toBeTruthy();
     expect(screen.getByTestId("pos-total").textContent).toBe("R$0.00");
+  });
+
+  it("ties the NFC-e to the open register, and still sells when that fails", async () => {
+    const session = { id: "s1", companyId: "c1", operatorName: "Ana", openedAt: "2026-12-18T12:00:00Z", openingFloat: "100.00", totals: { openingFloat: "100.00", supplies: "0.00", withdrawals: "0.00", salesCash: "0.00", expectedCash: "100.00" }, sales: { sold: { count: 0, total: "0.00" } }, movements: [] };
+    mocks.cashCurrent.mockResolvedValue(session);
+    mocks.cashAttach.mockRejectedValue(new Error("down"));
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    expect(await screen.findByText(/Ana's register/)).toBeTruthy();
+    await scan("CAM-1");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    await waitFor(() => expect(mocks.cashAttach).toHaveBeenCalledWith("c1", "s1", "n1"));
+    expect(await screen.findByTestId("pos-issued")).toBeTruthy();
+    await waitFor(() => expect(mocks.cashCurrent).toHaveBeenCalledTimes(2));
   });
 
   it("says when a code is not in the catalog and blocks short cash", async () => {
@@ -124,5 +156,74 @@ describe("Quick sale page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Issue/ }));
     await waitFor(() => expect(mocks.createNfce).toHaveBeenCalled());
     expect(mocks.createNfce.mock.calls[0][0].recipient).toEqual({ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com" });
+  });
+
+  it("adds one unit for each product the camera reads, and says when a code is not in the catalog", async () => {
+    const reads = [[{ rawValue: "7891234567895", format: "ean_13" }], [{ rawValue: "4006381333931", format: "ean_13" }]];
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) } });
+    (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector = class { async detect() { return reads.shift() ?? []; } };
+    Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 4 });
+    HTMLMediaElement.prototype.play = vi.fn(async () => undefined);
+    try {
+      renderPage();
+      await catalogLoaded();
+      fireEvent.click(await screen.findByRole("button", { name: messages.Barcode.open }));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe(t.search.notFound.replace("{term}", "4006381333931")), { timeout: 3000 });
+      fireEvent.click(screen.getByRole("button", { name: messages.Barcode.finish }));
+      expect(await screen.findByLabelText(t.cart.quantity.replace("{name}", "Camiseta"))).toBeTruthy();
+    } finally {
+      delete (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector;
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    }
+  });
+
+  async function sellOne() {
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    await scan("7891234567895");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    return within(await screen.findByTestId("pos-issued"));
+  }
+
+  it("prints the 80 mm receipt on the page instead of opening a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const issued = await sellOne();
+    expect(mocks.printPdf).not.toHaveBeenCalled();
+    fireEvent.click(issued.getByRole("button", { name: t.print }));
+    await waitFor(() => expect(mocks.printPdf).toHaveBeenCalledTimes(1));
+    expect(mocks.nfeFile).toHaveBeenCalledWith("n1", "pdf", "80mm");
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("opens the receipt in a new tab where the browser cannot print from the page", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const createObjectURL = vi.fn(() => "blob:receipt");
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    mocks.printPdf.mockRejectedValue(new Error("no frame window"));
+    const issued = await sellOne();
+    fireEvent.click(issued.getByRole("button", { name: t.print }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("blob:receipt", "_blank", "noopener"));
+    open.mockRestore();
+  });
+
+  it("with automatic printing on, prints each authorized sale once by itself", async () => {
+    localStorage.setItem("rgnotas.pos.autoPrint", "1");
+    await sellOne();
+    await waitFor(() => expect(mocks.printPdf).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(mocks.printPdf).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole("checkbox", { name: t.autoPrint }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("remembers the automatic printing choice on this computer, off by default", async () => {
+    await sellOne();
+    const box = screen.getByRole("checkbox", { name: t.autoPrint }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(mocks.printPdf).not.toHaveBeenCalled();
+    fireEvent.click(box);
+    expect(localStorage.getItem("rgnotas.pos.autoPrint")).toBe("1");
+    expect(box.checked).toBe(true);
   });
 });

@@ -52,8 +52,11 @@ describe('authorityHosts', () => {
   });
 
   it('skips a combination with no status row (NFC-e of a UF not wired yet)', () => {
-    expect(authorityHosts(rows, [{ uf: 'RJ', model: 65, tpAmb: 2 }])).toEqual(
-      [],
-    );
+    expect(
+      authorityHosts(
+        [...ENDPOINTS, ...ENDPOINTS_SVC],
+        [{ uf: 'RJ', model: 65, tpAmb: 2 }],
+      ),
+    ).toEqual([]);
   });
 });

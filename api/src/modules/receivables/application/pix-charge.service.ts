@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +8,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { noteChargeEmail } from '@/infra/external/email/email-templates';
+import {
+  EFI_BILLET_MIN_CENTS,
+  type EfiBilletClient,
+} from '@/infra/external/efi/efi-billet.client';
 import { EmailService } from '@/modules/email/application/email.service';
 import { formatBrl } from '@/shared/utils/currency';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -47,6 +51,8 @@ export interface CreatePixChargeInput {
   pix?: boolean;
   /** E-mail the customer a day before, on the due day and 3 days after. */
   remind?: boolean;
+  /** A boleto with Pix ("Bolix") at Efí instead of a Pix alone; needs an Efí account. */
+  boleto?: boolean;
 }
 
 export interface PixChargeView {
@@ -67,6 +73,11 @@ export interface PixChargeView {
     paymentLink: string | null;
     expiresAt: string | null;
   } | null;
+  billet: {
+    barcode: string;
+    link: string | null;
+    pdfUrl: string | null;
+  } | null;
   remind: boolean;
   lastReminderAt: string | null;
   createdAt: string;
@@ -85,6 +96,13 @@ export interface WooviPixEvent {
 /** Efí's notice: the Pix received (also a test notice with no `pix` when the webhook is set). */
 export interface EfiPixEvent {
   pix?: Array<{ txid?: string }>;
+}
+
+/** What the provider says about a charge, Pix or boleto. */
+interface RemoteState {
+  paid: boolean;
+  paidCents: number;
+  paidAt: Date | null;
 }
 
 /** YYYY-MM-DD in São Paulo, `days` from now. */
@@ -130,6 +148,13 @@ export function toPixChargeView(r: Receivable): PixChargeView {
           qrCodeImage: r.pix.qrCodeImage,
           paymentLink: r.pix.paymentLink,
           expiresAt: r.pix.expiresAt?.toISOString() ?? null,
+        }
+      : null,
+    billet: r.billet
+      ? {
+          barcode: r.billet.barcode,
+          link: r.billet.link,
+          pdfUrl: r.billet.pdfUrl,
         }
       : null,
     remind: r.remind,
@@ -201,6 +226,14 @@ export class PixChargeService {
       return { charge: toPixChargeView(existing), created: false, emailQueued };
     }
     const withPix = input.pix !== false;
+    if (input.boleto === true) {
+      if (!withPix)
+        throw new BadRequestException({
+          code: 'BOLETO_NEEDS_CHARGE',
+          message: 'A boleto is a charge: it cannot be registered without one',
+        });
+      return this.createBillet(doc, tenantId, environment, input, recipient);
+    }
     if (!withPix && recipient)
       throw new BadRequestException({
         code: 'RECEIVABLE_EMAIL_NEEDS_PIX',
@@ -306,27 +339,28 @@ export class PixChargeService {
     const doc = await this.document(documentId, tenantId, environment, guard);
     let receivable = await this.repo.latestFor(tenantId, doc.type, doc.id);
     if (!receivable) return null;
-    if (refresh && receivable.status === 'open' && receivable.pix) {
-      const client = await this.accounts.clientFor(tenantId, environment);
+    if (
+      refresh &&
+      receivable.status === 'open' &&
+      (receivable.pix || receivable.billet)
+    ) {
       // Best effort: a charge of an account replaced since then is not found any more.
-      const remote = client
-        ? await client
-            .getCharge(receivable.pix.correlationId)
-            .catch((error: unknown) => {
-              this.logger.warn({
-                event: 'pix_charge_refresh_failed',
-                tenantId,
-                reason: error instanceof Error ? error.message : 'unknown',
-              });
-              return null;
-            })
-        : null;
+      const remote = await this.remoteState(receivable).catch(
+        (error: unknown) => {
+          this.logger.warn({
+            event: 'pix_charge_refresh_failed',
+            tenantId,
+            reason: error instanceof Error ? error.message : 'unknown',
+          });
+          return null;
+        },
+      );
       if (remote?.paid && remote.paidCents >= receivable.amountCents) {
         await this.repo.markPaid(
           receivable.id,
           tenantId,
           remote.paidAt ?? this.now(),
-          'pix',
+          receivable.billet ? 'boleto' : 'pix',
         );
         receivable = (await this.repo.latestFor(tenantId, doc.type, doc.id))!;
       }
@@ -359,37 +393,30 @@ export class PixChargeService {
     action: 'cancel' | 'paid',
     paidAt?: Date,
   ): Promise<void> {
-    const { tenantId, environment } = receivable;
-    if (receivable.pix) {
-      const client = await this.accounts.clientFor(tenantId, environment);
-      if (client) {
-        const remote = await client
-          .getCharge(receivable.pix.correlationId)
-          .catch(() => null);
-        if (remote?.paid) {
-          await this.repo.markPaid(
-            receivable.id,
-            tenantId,
-            remote.paidAt ?? this.now(),
-            'pix',
-          );
-          // Marking it paid by hand: it is paid, by Pix.
-          if (action === 'paid') return;
-          throw new ConflictException({
-            code: 'PIX_CHARGE_ALREADY_PAID',
-            message: 'The customer already paid this charge',
-          });
-        }
-        await client
-          .deleteCharge(receivable.pix.correlationId)
-          .catch((error: unknown) =>
-            this.logger.warn({
-              event: 'pix_charge_delete_failed',
-              tenantId,
-              reason: error instanceof Error ? error.message : 'unknown',
-            }),
-          );
+    const { tenantId } = receivable;
+    if (receivable.pix || receivable.billet) {
+      const remote = await this.remoteState(receivable).catch(() => null);
+      if (remote?.paid) {
+        await this.repo.markPaid(
+          receivable.id,
+          tenantId,
+          remote.paidAt ?? this.now(),
+          receivable.billet ? 'boleto' : 'pix',
+        );
+        // Marking it paid by hand: it is paid, by Pix or boleto.
+        if (action === 'paid') return;
+        throw new ConflictException({
+          code: 'PIX_CHARGE_ALREADY_PAID',
+          message: 'The customer already paid this charge',
+        });
       }
+      await this.removeRemote(receivable).catch((error: unknown) =>
+        this.logger.warn({
+          event: 'pix_charge_delete_failed',
+          tenantId,
+          reason: error instanceof Error ? error.message : 'unknown',
+        }),
+      );
     }
     const done =
       action === 'cancel'
@@ -477,7 +504,9 @@ export class PixChargeService {
       !receivable ||
       receivable.tenantId !== account.tenantId ||
       receivable.environment !== account.environment ||
-      receivable.status !== 'open'
+      receivable.status !== 'open' ||
+      // A boleto's Pix is Efí's own: only the boleto notice marks it paid.
+      receivable.billet
     )
       return false;
     const remote = await this.accounts
@@ -490,6 +519,200 @@ export class PixChargeService {
       remote.paidAt ?? hintPaidAt ?? this.now(),
       'pix',
     );
+  }
+
+  /**
+   * `POST /webhooks/efi-billet/:customUuid/:token`: Efí says a boleto changed. The token in the path
+   * is the one made for this charge; Efí itself is asked whether it is paid.
+   */
+  async handleEfiBilletWebhook(
+    customUuid: string,
+    token: string,
+  ): Promise<{ received: true; marked: boolean }> {
+    const receivable = await this.repo.byBilletCustomId(
+      `${NOTE_CHARGE_PREFIX}${customUuid}`,
+    );
+    const hash = receivable?.billet?.notifyTokenHash;
+    if (!receivable || !hash || !token || !sameToken(token, hash))
+      throw new UnauthorizedException({
+        code: 'PIX_WEBHOOK_INVALID',
+        message: 'Invalid webhook token',
+      });
+    if (receivable.status !== 'open') return { received: true, marked: false };
+    const remote = await this.remoteState(receivable);
+    if (!remote?.paid || remote.paidCents < receivable.amountCents)
+      return { received: true, marked: false };
+    const marked = await this.repo.markPaid(
+      receivable.id,
+      receivable.tenantId,
+      remote.paidAt ?? this.now(),
+      'boleto',
+    );
+    return { received: true, marked };
+  }
+
+  /** A boleto with Pix at Efí for the note (same rules as a Pix charge, plus Efí's own). */
+  private async createBillet(
+    doc: BillableDocument,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    input: CreatePixChargeInput,
+    recipient: string | null,
+  ): Promise<{
+    charge: PixChargeView;
+    created: boolean;
+    emailQueued: boolean;
+  }> {
+    const client = await this.accounts.billetClientFor(tenantId, environment);
+    if (!client)
+      throw new ConflictException({
+        code: 'PIX_ACCOUNT_MISSING',
+        message:
+          'Connect an Efí account in Settings → Recebimento por Pix first',
+      });
+    const amountCents = input.amountCents ?? doc.totalCents;
+    if (
+      !Number.isInteger(amountCents) ||
+      amountCents < 1 ||
+      amountCents > doc.totalCents
+    )
+      throw new BadRequestException({
+        code: 'PIX_CHARGE_AMOUNT_INVALID',
+        message: 'The amount must be between R$ 0,01 and the note total',
+      });
+    if (amountCents < EFI_BILLET_MIN_CENTS)
+      throw new BadRequestException({
+        code: 'BOLETO_AMOUNT_TOO_LOW',
+        message: 'Efí does not issue a boleto under R$ 5,00',
+      });
+    const taxId = (doc.customer.taxId ?? '').replace(/\D/g, '');
+    const name = doc.customer.name?.trim() ?? '';
+    if (!name || (taxId.length !== 11 && taxId.length !== 14))
+      throw new BadRequestException({
+        code: 'BOLETO_CUSTOMER_INVALID',
+        message: 'A boleto needs the customer name and CPF or CNPJ on the note',
+      });
+    const dueDays = input.dueDays ?? DEFAULT_DUE_DAYS;
+    if (!Number.isInteger(dueDays) || dueDays < 1 || dueDays > MAX_DUE_DAYS)
+      throw new BadRequestException({
+        code: 'PIX_CHARGE_DUE_INVALID',
+        message: `The due date must be 1 to ${MAX_DUE_DAYS} days away`,
+      });
+    const now = this.now();
+    const dueDate = dueDateFrom(now, dueDays);
+    const uuid = randomUUID();
+    const customId = `${NOTE_CHARGE_PREFIX}${uuid}`;
+    const token = randomBytes(24).toString('base64url');
+    const label = `${DOCUMENT_LABEL[doc.type]}${doc.number ? ` ${doc.number}` : ''}`;
+    const billet = await client.createBillet({
+      customId,
+      description: `${label} - ${doc.companyName}`,
+      amountCents,
+      expireAt: dueDate,
+      payer: {
+        name: name.slice(0, 200),
+        taxId,
+        ...(doc.customer.email ? { email: doc.customer.email } : {}),
+      },
+      message: `Referente a ${label}`,
+      notificationUrl: this.accounts.billetNoticeUrl(uuid, token) ?? undefined,
+    });
+    let receivable: Receivable;
+    try {
+      receivable = await this.repo.create({
+        tenantId,
+        environment,
+        companyId: doc.companyId,
+        documentType: doc.type,
+        documentId: doc.id,
+        documentNumber: doc.number,
+        amountCents,
+        dueDate,
+        customerName: doc.customer.name,
+        customerEmail: recipient ?? doc.customer.email,
+        remind: input.remind === true && !!(recipient ?? doc.customer.email),
+        pix: billet.pixCode
+          ? {
+              correlationId: customId,
+              brCode: billet.pixCode,
+              qrCodeImage: billet.pixQrCodeImage,
+              paymentLink: billet.link,
+              expiresAt: new Date(
+                now.getTime() + secondsUntilEndOf(dueDate, now) * 1000,
+              ),
+            }
+          : null,
+        billet: {
+          chargeId: billet.chargeId,
+          customId,
+          barcode: billet.barcode,
+          link: billet.link,
+          pdfUrl: billet.pdfUrl,
+          notifyTokenHash: hashToken(token),
+        },
+      });
+    } catch (error) {
+      const winner = await this.repo.openFor(tenantId, doc.type, doc.id);
+      if (!winner) throw error;
+      await client.cancelBillet(billet.chargeId).catch(() => undefined);
+      return {
+        charge: toPixChargeView(winner),
+        created: false,
+        emailQueued: false,
+      };
+    }
+    const emailQueued = recipient
+      ? await this.sendEmail(receivable, doc, recipient)
+      : false;
+    return { charge: toPixChargeView(receivable), created: true, emailQueued };
+  }
+
+  /** The boleto client of the receivable's account, or null when it is not an Efí account any more. */
+  private async billetClientOf(
+    receivable: Receivable,
+  ): Promise<EfiBilletClient | null> {
+    return this.accounts
+      .billetClientFor(receivable.tenantId, receivable.environment)
+      .catch(() => null);
+  }
+
+  /** Asks Efí (boleto) or the Pix provider; null when the account that made it is gone. */
+  private async remoteState(
+    receivable: Receivable,
+  ): Promise<RemoteState | null> {
+    if (receivable.billet) {
+      const client = await this.billetClientOf(receivable);
+      if (!client) return null;
+      const state = await client.getBillet(receivable.billet.chargeId);
+      return {
+        paid: state.paid,
+        // Efí's total is what the boleto charges; paid means paid in full.
+        paidCents: state.paid
+          ? Math.max(state.totalCents, receivable.amountCents)
+          : 0,
+        paidAt: state.paidAt,
+      };
+    }
+    if (!receivable.pix) return null;
+    const client = await this.accounts.clientFor(
+      receivable.tenantId,
+      receivable.environment,
+    );
+    return client ? client.getCharge(receivable.pix.correlationId) : null;
+  }
+
+  private async removeRemote(receivable: Receivable): Promise<void> {
+    if (receivable.billet) {
+      const client = await this.billetClientOf(receivable);
+      await client?.cancelBillet(receivable.billet.chargeId);
+      return;
+    }
+    if (!receivable.pix) return;
+    const client = await this.accounts.clientFor(
+      receivable.tenantId,
+      receivable.environment,
+    );
+    await client?.deleteCharge(receivable.pix.correlationId);
   }
 
   private recipientOf(
@@ -512,7 +735,7 @@ export class PixChargeService {
     doc: BillableDocument,
     to: string,
   ): Promise<boolean> {
-    if (!receivable.pix) return false;
+    if (!receivable.pix && !receivable.billet) return false;
     try {
       await this.email.enqueueNotice(
         to,
@@ -522,8 +745,16 @@ export class PixChargeService {
           documentLabel: `${DOCUMENT_LABEL[doc.type]}${doc.number ? ` ${doc.number}` : ''}`,
           amount: formatBrl(receivable.amountCents / 100),
           dueDate: brDate(receivable.dueDate),
-          pixCode: receivable.pix.brCode,
-          payUrl: receivable.pix.paymentLink,
+          pixCode: receivable.pix?.brCode ?? null,
+          payUrl: receivable.pix?.paymentLink ?? null,
+          ...(receivable.billet
+            ? {
+                billet: {
+                  barcode: receivable.billet.barcode,
+                  link: receivable.billet.link ?? receivable.billet.pdfUrl,
+                },
+              }
+            : {}),
           isTest: receivable.environment === 'test',
         }),
       );

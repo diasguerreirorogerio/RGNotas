@@ -1,6 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, PurchaseNote, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -382,16 +382,18 @@ export interface PixCharge {
   dueDate: string;
   status: "open" | "paid" | "cancelled";
   paidAt: string | null;
-  paidVia: "pix" | "manual" | null;
+  paidVia: "pix" | "boleto" | "manual" | null;
   customerName: string | null;
   customerEmail: string | null;
   pix: { brCode: string; qrCodeImage: string | null; paymentLink: string | null; expiresAt: string | null } | null;
+  /** Boleto com Pix at Efí: the linha digitável and Efí's pages. */
+  billet?: { barcode: string; link: string | null; pdfUrl: string | null } | null;
   /** E-mails the customer a day before, on the due day and 3 days after. */
   remind: boolean;
   lastReminderAt: string | null;
   createdAt: string;
 }
-export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string; remind?: boolean }
+export interface CreatePixCharge { dueDays?: number; amountCents?: number; sendEmail?: boolean; email?: string; remind?: boolean; boleto?: boolean }
 export const pixCharges = {
   get: async (invoiceId: string, refresh = false) => unwrap(await request<Envelope<PixCharge | null>>(`/invoices/${idPath(invoiceId)}/pix-charge${refresh ? "?refresh=true" : ""}`)),
   create: async (invoiceId: string, body: CreatePixCharge) => unwrap(await request<Envelope<{ charge: PixCharge; created: boolean; emailQueued: boolean }>>(`/invoices/${idPath(invoiceId)}/pix-charge`, json(body))),
@@ -415,6 +417,31 @@ export const receivables = {
   markPaid: async (id: string, paidAt?: string) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}/paid`, json(paidAt ? { paidAt } : {}))),
   setRemind: async (id: string, remind: boolean) => unwrap(await request<Envelope<Receivable>>(`/receivables/${idPath(id)}`, json({ remind }, "PATCH"))),
   cancel: async (id: string) => { await request<Envelope<null>>(`/receivables/${idPath(id)}`, { method: "DELETE" }); },
+};
+/** Orçamentos: a service quote that becomes an NFS-e. */
+export type QuoteStatus = "open" | "accepted" | "declined" | "invoiced";
+export interface QuoteCustomer { name: string; taxId: string | null; email: string | null; city: string | null; state: string | null }
+export interface QuoteService { description: string; code: string; municipalityCode: string | null }
+export interface Quote {
+  id: string; companyId: string; number: number; customer: QuoteCustomer; service: QuoteService;
+  amount: number; amountCents: number; notes: string | null; validUntil: string | null;
+  /** Open, accepted or declined and past its valid-until day (São Paulo). */
+  expired: boolean; status: QuoteStatus; invoiceId: string | null; invoicedAt: string | null; createdAt: string; updatedAt: string;
+}
+export interface QuoteInput {
+  companyId: string;
+  customer: { name: string; taxId?: string; email?: string; city?: string; state?: string };
+  service: { description: string; code: string; municipalityCode?: string };
+  amountCents: number; notes?: string; validUntil?: string;
+}
+export const quotes = {
+  list: async (params: { status?: QuoteStatus; companyId?: string; limit?: number; offset?: number } = {}) => unwrap(await request<Envelope<{ items: Quote[]; total: number }>>(`/quotes${query(params)}`)),
+  get: async (id: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}`)),
+  create: async (input: QuoteInput) => unwrap(await request<Envelope<Quote>>("/quotes", json(input))),
+  update: async (id: string, input: QuoteInput) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}`, json(input, "PUT"))),
+  setStatus: async (id: string, status: Exclude<QuoteStatus, "invoiced">) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/status`, json({ status }))),
+  linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";
@@ -517,6 +544,20 @@ export const serviceFavorites = {
   create: async (companyId: string, input: ServiceFavoriteInput) => unwrap(await request<Envelope<ServiceFavorite>>(`/companies/${idPath(companyId)}/service-favorites`, json(input))),
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
+/** NF-e issued to the company's CNPJ, read from the SEFAZ on the person's click or by the automatic search. */
+export const purchaseNotes = {
+  list: async (companyId: string, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseNotePage>>(`/companies/${idPath(companyId)}/purchase-notes${query({ page: String(page), pageSize: "20" })}`, { signal })),
+  sync: async (companyId: string) => unwrap(await request<Envelope<PurchaseNoteSyncOutcome>>(`/companies/${idPath(companyId)}/purchase-notes/sync`, { method: "POST" })),
+  setAutoSync: async (companyId: string, autoSync: boolean) => unwrap(await request<Envelope<PurchaseNoteSyncState>>(`/companies/${idPath(companyId)}/purchase-notes/auto-sync`, json({ autoSync }, "PUT"))),
+  /** Registers the Ciência da Operação at the SEFAZ (once) and asks for the full XML. */
+  requestXml: async (companyId: string, noteId: string) => unwrap(await request<Envelope<{ note: PurchaseNote; pending: boolean }>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/request-xml`, { method: "POST" })),
+  /** The conclusive answer to the SEFAZ, once per note: `reason` only for `not_done` (15 to 255 characters). */
+  manifest: async (companyId: string, noteId: string, kind: PurchaseNoteManifestation, reason?: string) => unwrap(await request<Envelope<PurchaseNote>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/manifestation`, json(kind === "not_done" ? { kind, reason } : { kind }))),
+  xml: (companyId: string, noteId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/xml`, {}, true),
+  /** The items of the note into the products: `dryRun` only previews, false saves. */
+  importToProducts: async (companyId: string, noteId: string, markupPercent: number, dryRun: boolean, addToStock = false) => unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/import`, json({ markupPercent, dryRun, addToStock }))),
+};
+
 /** Saved products: the same favorites as the services, with `kind: "product"`. */
 export const productFavorites = {
   list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductFavorite[]>>(`/companies/${idPath(companyId)}/service-favorites${query({ kind: "product" })}`, { signal })),
@@ -524,6 +565,10 @@ export const productFavorites = {
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
   /** Sets the counted stock and the minimum (`quantity: null` stops tracking). */
   adjustStock: async (companyId: string, id: string, input: StockAdjustment) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock`, json(input, "PUT"))),
+  /** Sets the unit cost (null when unknown) and the selling price. */
+  setPricing: async (companyId: string, id: string, input: { costPrice: number | null; unitPrice: number }) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/pricing`, json(input, "PUT"))),
+  /** What was on hand at the end of a day (YYYY-MM-DD); left out, the last 31/12. */
+  inventory: async (companyId: string, date?: string, signal?: AbortSignal) => unwrap(await request<Envelope<Inventory>>(`/companies/${idPath(companyId)}/service-favorites/inventory${query({ date })}`, { signal })),
   stockMovements: async (companyId: string, id: string, signal?: AbortSignal) => unwrap(await request<Envelope<StockMovement[]>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}/stock-movements`, { signal })),
   /** Sends a product spreadsheet: with `dryRun` only the preview comes back, otherwise the valid rows are saved. */
   importSheet: async (companyId: string, file: File, dryRun: boolean): Promise<ProductImportResult> => {
