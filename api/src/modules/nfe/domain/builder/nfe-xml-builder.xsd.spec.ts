@@ -6,7 +6,12 @@ import { buildDraft } from '../nfe-draft';
 import type { NfeInput } from '../nfe-input';
 import { NFE_PRE_SEND_VALIDATORS } from '../validators';
 import { NfeXmlBuilder } from './nfe-xml-builder';
-import { ALL_FIXTURES, TEXTO_ESPECIAL } from './__fixtures__/inputs';
+import {
+  ALL_FIXTURES,
+  DEVOLUCAO_VENDA,
+  SALE_KEY,
+  TEXTO_ESPECIAL,
+} from './__fixtures__/inputs';
 import { SETTINGS, issuerFixture } from '../../testing/draft-fixture';
 
 /** The "XSD in CI" of design spec 9.1.3: every fixture builds, signs structurally and passes the XSD. */
@@ -77,6 +82,23 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
         'nfe',
       ),
     ).toEqual({ ok: true });
+  });
+
+  it('a devolução de venda is an entrada with the sale in NFref and no payment', () => {
+    const { xml } = builderOf(DEVOLUCAO_VENDA).build();
+    expect(xml).toContain('<tpNF>0</tpNF>');
+    expect(xml).toContain('<finNFe>4</finNFe>');
+    expect(xml).toContain(
+      `<verProc>RGNotas 0.0.1</verProc><NFref><refNFe>${SALE_KEY}</refNFe></NFref></ide>`,
+    );
+    expect(xml).toContain('<CFOP>1202</CFOP>');
+    expect(xml).toContain('<detPag><tPag>90</tPag><vPag>0.00</vPag></detPag>');
+  });
+
+  it('a normal NF-e has no NFref and stays a saída', () => {
+    const { xml } = builderOf(ALL_FIXTURES['simples-102']).build();
+    expect(xml).toContain('<tpNF>1</tpNF>');
+    expect(xml).not.toContain('<NFref>');
   });
 
   describe('card group (rejection 391 of the SEFAZ)', () => {

@@ -63,6 +63,9 @@ export function toNfeResponse(doc: NfeDocument) {
     cancelReason: s.cancelReason,
     cancelRequestedAt: s.cancelRequestedAt,
     natOp: s.natOp,
+    finNfe: s.finNfe,
+    tpNf: s.tpNf,
+    references: s.references,
     recipient: s.recipient,
     items: s.items.map((item) => ({
       nItem: item.nItem,

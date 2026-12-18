@@ -12843,6 +12843,13 @@ components:
         externalId:
           nullable: true
           type: string
+        finNfe:
+          description: 'Purpose (finNFe): `1` normal, `2` complementar, `4` devolução. Always `1` on a NFC-e.'
+          enum:
+            - 1
+            - 2
+            - 4
+          type: integer
         fiscalEvents:
           description: >-
             NF-e only, and only on `GET /invoices/{id}`: the cancellation and the correction letters
@@ -12906,6 +12913,13 @@ components:
           description: The recipient as it went in the XML. `null` on a NFC-e sold to an unidentified consumer.
           nullable: true
           type: object
+        references:
+          description: Access keys of the notes this one refers to (`NFref/refNFe`); empty on a normal note.
+          items:
+            maxLength: 44
+            minLength: 44
+            type: string
+          type: array
         series:
           nullable: true
           type: integer
@@ -12958,6 +12972,12 @@ components:
             - vOutro
             - vNF
           type: object
+        tpNf:
+          description: 'Direction (tpNF): `1` saída, `0` entrada (a devolução of goods a customer sent back).'
+          enum:
+            - 0
+            - 1
+          type: integer
         type:
           description: >-
             `nfe` (model 55) or `nfce` (model 65). An NFS-e has no `type` field: a document without
@@ -12994,6 +13014,9 @@ components:
         - cStat
         - xMotivo
         - natOp
+        - finNfe
+        - tpNf
+        - references
         - recipient
         - items
         - totals
@@ -13633,8 +13656,14 @@ components:
           type: string
         finNfe:
           default: 1
+          description: >-
+            Purpose (finNFe): 1 normal, 2 complementar, 4 devolução. 2 and 4 need `references`. A
+            devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and one payment `{
+            "tPag": "90", "amount": 0 }`.
           enum:
             - 1
+            - 2
+            - 4
           type: number
         items:
           items:
@@ -13655,6 +13684,17 @@ components:
           type: array
         recipient:
           $ref: '#/components/schemas/NfeRecipient'
+        references:
+          description: >-
+            Access keys (44 characters) of the notes this one refers to (`NFref/refNFe`): the sale
+            returned or the note complemented.
+          example:
+            - '35261211222333000181550010000000011000000014'
+          items:
+            pattern: ^[0-9A-Za-z ]{44,60}$
+            type: string
+          maxItems: 99
+          type: array
         sendEmail:
           default: true
           description: >-
@@ -13667,6 +13707,15 @@ components:
           enum:
             - 1
             - 2
+          type: number
+        tpNf:
+          default: 1
+          description: >-
+            Direction (tpNF): 1 saída, 0 entrada. An entrada is only a devolução (finNfe 4) of goods
+            a customer sends back, with CFOP 1xxx inside the state or 2xxx from another state.
+          enum:
+            - 0
+            - 1
           type: number
       required:
         - companyId
