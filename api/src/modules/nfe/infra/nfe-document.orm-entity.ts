@@ -82,7 +82,8 @@ export class NfeDocumentOrmEntity {
   @Column({ name: 'x_motivo', type: 'text', nullable: true })
   xMotivo!: string | null;
 
-  @Column({ type: 'varchar', length: 20, nullable: true })
+  /** `nProt` of the SEFAZ: 15 digits in the layout, wider here (WidenNfeProtocolColumns). */
+  @Column({ type: 'varchar', length: 64, nullable: true })
   protocol!: string | null;
 
   @Column({ name: 'authorized_at', type: 'timestamptz', nullable: true })

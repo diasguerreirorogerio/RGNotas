@@ -63,7 +63,7 @@ export class PurchaseNoteOrmEntity {
   @Column({
     name: 'awareness_protocol',
     type: 'varchar',
-    length: 20,
+    length: 64,
     nullable: true,
   })
   awarenessProtocol!: string | null;
@@ -74,7 +74,7 @@ export class PurchaseNoteOrmEntity {
   @Column({
     name: 'manifestation_protocol',
     type: 'varchar',
-    length: 20,
+    length: 64,
     nullable: true,
   })
   manifestationProtocol!: string | null;
