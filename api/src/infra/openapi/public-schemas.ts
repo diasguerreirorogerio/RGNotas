@@ -285,6 +285,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       simplesApuracao: nullable(
         str({ enum: ['SN', 'ISS_MUNICIPAL', 'REGULAR'] }),
       ),
+      ibsCbsSimplesDeclaration: bool(),
       validFrom: date({ description: 'Inclusive.' }),
       validUntil: nullable(
         date({ description: 'Exclusive. Null while the profile is open.' }),

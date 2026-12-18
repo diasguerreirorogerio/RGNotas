@@ -113,6 +113,16 @@ export class ReceivablesService {
     return receivable;
   }
 
+  /** One receivable of the environment (404 when it is another tenant's or environment's). */
+  async get(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    guard: DocumentGuard = anyDocument,
+  ): Promise<ReceivableView> {
+    return this.view(await this.open(id, tenantId, environment, guard));
+  }
+
   /** "Recebi": paid outside the Pix (cash, transfer, card), on `paidAt` (default now). */
   async markPaid(
     id: string,

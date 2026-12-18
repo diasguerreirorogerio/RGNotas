@@ -30,6 +30,7 @@ export function CompanyFiscalProfileForm({ company, profile, onSaved, onCancel }
   const [specialTaxRegime, setSpecialTaxRegime] = useState(profile?.specialTaxRegime ?? "0");
   const [ibsOption, setIbsOption] = useState(profile?.ibsCbsRegularOption ?? false);
   const [ibsFrom, setIbsFrom] = useState(profile?.ibsCbsRegularFrom ?? "");
+  const [ibsDeclaration, setIbsDeclaration] = useState(profile?.ibsCbsSimplesDeclaration ?? false);
   const simple = regime !== "" && isSimpleNational(regime);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,11 +47,12 @@ export function CompanyFiscalProfileForm({ company, profile, onSaved, onCancel }
         taxRegime: regime, simpleNational: simple, specialTaxRegime: !allowsSpecialTaxRegime(regime) || specialTaxRegime === "0" ? null : specialTaxRegime,
         validFrom, ibsCbsRegularOption: simple && ibsOption,
         ibsCbsRegularFrom: simple && ibsOption ? ibsFrom || null : null,
+        ibsCbsSimplesDeclaration: simple && !ibsOption && ibsDeclaration,
         confirm: false,
       });
       onSaved(result);
     } catch (cause) {
-      setIssues(mapIssues(cause, { taxRegime: "taxRegime", validFrom: "validFrom", specialTaxRegime: "specialTaxRegime", ibsCbsRegularFrom: "ibsCbsRegularFrom" }, (_code, fallback) => fallback));
+      setIssues(mapIssues(cause, { taxRegime: "taxRegime", validFrom: "validFrom", specialTaxRegime: "specialTaxRegime", ibsCbsRegularFrom: "ibsCbsRegularFrom", ibsCbsSimplesDeclaration: "ibsCbsSimplesDeclaration" }, (_code, fallback) => fallback));
       setError(apiError(cause, t("saveFailure")));
     } finally { busy.current = false; setSaving(false); }
   }
@@ -61,7 +63,7 @@ export function CompanyFiscalProfileForm({ company, profile, onSaved, onCancel }
       <Field label={t("validFrom")} required error={issues.validFrom}>{props => <input {...props} type="date" required min={minDate} value={validFrom} onChange={event => setValidFrom(event.target.value)} />}</Field>
       {allowsSpecialTaxRegime(regime) && <Field label={t("specialRegime")} hint={t("specialRegimeHint")} error={issues.specialTaxRegime}>{props => <Select {...props} value={specialTaxRegime} onChange={event => setSpecialTaxRegime(event.target.value)}>{SPECIAL_TAX_REGIME_CODES.map(value => <option key={value} value={value}>{t(`specialRegimes.${value}`)}</option>)}</Select>}</Field>}
       <p className="self-end py-2 text-sm">{t("simpleNational")}: {t(simple ? "yes" : "no")}</p>
-      {simple && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ibsOption} onChange={event => setIbsOption(event.target.checked)} />{t("ibsOption")}</label>{ibsOption && <Field label={t("ibsFrom")} required error={issues.ibsCbsRegularFrom}>{props => <input {...props} type="date" required value={ibsFrom} onChange={event => setIbsFrom(event.target.value)} />}</Field>}</>}
+      {simple && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ibsOption} onChange={event => setIbsOption(event.target.checked)} />{t("ibsOption")}</label>{ibsOption && <Field label={t("ibsFrom")} required error={issues.ibsCbsRegularFrom}>{props => <input {...props} type="date" required value={ibsFrom} onChange={event => setIbsFrom(event.target.value)} />}</Field>}{!ibsOption && <div className="sm:col-span-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ibsDeclaration} aria-describedby="ibs-declaration-hint" onChange={event => setIbsDeclaration(event.target.checked)} />{t("ibsDeclaration")}</label><p id="ibs-declaration-hint" className="mt-1 text-xs text-text-3">{t("ibsDeclarationHint")}</p></div>}</>}
     </fieldset>
     {error && <p role="alert" className="fiscal-notice">{error}</p>}
     <div className="flex flex-wrap justify-end gap-3"><Button disabled={saving} onClick={onCancel}>{t("cancel")}</Button><Button type="submit" variant="accent" loading={saving}>{t("saveProfile")}</Button></div>

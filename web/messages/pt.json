@@ -76,6 +76,7 @@
     "alt": "Painel da RGNotas mostrando as notas emitidas, o status e o consumo do plano"
   },
   "Sidebar": {
+    "installApp": "Instalar o app",
     "nav": {
       "overview": "Visão geral",
       "connections": "Conexões",
@@ -3023,6 +3024,8 @@
     "validUntil": "Vigente até (exclusivo)",
     "ibsOption": "Opção pelo IBS/CBS regular",
     "ibsFrom": "Início da opção pelo IBS/CBS regular",
+    "ibsDeclaration": "Informar IBS/CBS na NFS-e a partir de 2027",
+    "ibsDeclarationHint": "A NFS-e passa a levar o CST e a classificação tributária do serviço (sem valores: o IBS e a CBS seguem no DAS). Ligue só depois de confirmar com o seu contador e de preencher o NBS, o CST, a classificação e o indicador de operação de cada serviço.",
     "history": "Histórico do perfil fiscal",
     "future": "Vigência futura",
     "source": "Origem",

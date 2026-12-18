@@ -73,6 +73,8 @@ export class SimplesNacionalTaxStrategy implements TaxStrategy {
     }
 
     // Without the regular option, IBS/CBS stay inside the DAS and are not highlighted.
+    // A company that turned on `ibsCbsSimplesDeclaration` still declares the
+    // classification (CST and cClassTrib, no values) in the DPS from 2027.
     const ibscbs: Obligation = {
       status: 'NOT_APPLICABLE',
       reason: ibsCbsInEra
@@ -89,6 +91,8 @@ export class SimplesNacionalTaxStrategy implements TaxStrategy {
       ibs: ibscbs,
       specialTreatment: common.value.specialTreatment,
       collectionWaived: false,
+      ibsCbsDeclaration:
+        ibsCbsInEra && profile.ibsCbsSimplesDeclaration === true,
     });
   }
 }

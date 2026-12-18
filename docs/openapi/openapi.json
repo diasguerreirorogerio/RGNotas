@@ -14590,6 +14590,9 @@
           "ibsCbsRegularOption": {
             "type": "boolean"
           },
+          "ibsCbsSimplesDeclaration": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -14684,6 +14687,7 @@
           "ibsCbsRegularOption",
           "ibsCbsRegularFrom",
           "simplesIssRate",
+          "ibsCbsSimplesDeclaration",
           "validFrom",
           "validUntil",
           "source",
@@ -21797,6 +21801,11 @@
             "type": "string"
           },
           "ibsCbsRegularOption": {
+            "type": "boolean"
+          },
+          "ibsCbsSimplesDeclaration": {
+            "description": "MEI or Simples Nacional without the regular IBS/CBS option: from 2027-01-01 the DPS declares the IBSCBS group (CST and cClassTrib of the service, no values; the IBS/CBS stay in the DAS). Defaults to false, which keeps the DPS without the group. Refused for other regimes and together with ibsCbsRegularOption.",
+            "example": false,
             "type": "boolean"
           },
           "simpleNational": {

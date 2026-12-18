@@ -142,6 +142,52 @@ describe('TaxApplicabilityStep', () => {
     });
   });
 
+  it('marks a MEI/Simples declaration from 2027 and asks for the classification it carries', async () => {
+    const step = stepOf();
+    for (const taxRegime of ['MEI', 'SIMPLES_NACIONAL'] as const) {
+      const declaring = profile({ taxRegime, ibsCbsSimplesDeclaration: true });
+      const outcome = outcomeOf(
+        await step.execute(
+          contextFor({
+            companyProfile: declaring,
+            classification: classification(),
+            invoice: { competenceDate: '2027-02-10' },
+          }),
+        ),
+      );
+      expect(outcome.context.applicability).toMatchObject({
+        cbs: { status: 'NOT_APPLICABLE' },
+        ibs: { status: 'NOT_APPLICABLE' },
+        ibsCbsDeclaration: true,
+      });
+
+      const error = errorOf(
+        await step.execute(
+          contextFor({
+            companyProfile: declaring,
+            classification: classification({ cst: null }),
+            invoice: { competenceDate: '2027-02-10' },
+          }),
+        ),
+      );
+      expect(error).toMatchObject({ code: 'FISCAL_CLASSIFICATION_REQUIRED' });
+      expect(error.details.missingFields).toEqual(['service.fiscal.cst']);
+    }
+  });
+
+  it('keeps a MEI/Simples without the option free of classification in 2027', async () => {
+    const outcome = outcomeOf(
+      await stepOf().execute(
+        contextFor({
+          companyProfile: profile({ taxRegime: 'SIMPLES_NACIONAL' }),
+          classification: classification({ cst: null, classCode: null }),
+          invoice: { competenceDate: '2027-02-10' },
+        }),
+      ),
+    );
+    expect(outcome.context.applicability?.ibsCbsDeclaration).toBe(false);
+  });
+
   it('reports only the missing IBS/CBS classification fields for a regular regime', async () => {
     const step = stepOf();
     const error = errorOf(

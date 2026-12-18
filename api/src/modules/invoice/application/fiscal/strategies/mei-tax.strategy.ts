@@ -4,6 +4,7 @@ import type { Obligation } from '@/modules/invoice/domain/fiscal/applicability/t
 import type { FiscalError } from '@/modules/invoice/domain/fiscal/fiscal-error';
 import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
 import { commonObligations } from './common-obligations';
+import { simplesIbsCbsDeclaration } from './simples-ibs-cbs-declaration';
 import type {
   StrategyInput,
   StrategyPlanResult,
@@ -21,6 +22,9 @@ export class MeiTaxStrategy implements TaxStrategy {
   plan(input: StrategyInput): Result<StrategyPlanResult, FiscalError> {
     const common = commonObligations(input);
     if (!common.ok) return err(common.error);
+
+    const declaration = simplesIbsCbsDeclaration(input);
+    if (!declaration.ok) return err(declaration.error);
 
     const iss: Obligation = {
       status: 'NOT_APPLICABLE',
@@ -46,6 +50,7 @@ export class MeiTaxStrategy implements TaxStrategy {
       ibs: ibscbs,
       specialTreatment: common.value.specialTreatment,
       collectionWaived: false,
+      ibsCbsDeclaration: declaration.value,
     });
   }
 }

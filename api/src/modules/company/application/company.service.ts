@@ -332,6 +332,7 @@ export class CompanyService {
         ibsCbsRegularFrom: current?.ibsCbsRegularFrom ?? null,
         simplesIssRate: current?.simplesIssRate ?? null,
         simplesApuracao: current?.simplesApuracao ?? null,
+        ibsCbsSimplesDeclaration: current?.ibsCbsSimplesDeclaration ?? false,
         validFrom: todayInEstablishmentTimezone(),
         source: 'company_api',
         ...declarationReview(declaredBy),
