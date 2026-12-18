@@ -10,10 +10,27 @@ This directory contains the Dockerfiles for the API, worker, and web application
 | `.env.example` | Production configuration template. Sets `DEPLOYMENT_MODE=self_hosted` (billing off). |
 | `.env.local.example` | Local configuration template. |
 | `Caddyfile` | Optional HTTPS proxy for a VPS without its own hosting proxy (`--profile proxy` of `docker-compose.yml`). |
+| `apache/rgnotas-https-redirect.conf` | Port 80 for a VPS where Apache holds it and another proxy serves HTTPS. See "HTTPS on every visit" below. |
 | `scripts/backup.sh`, `systemd/rgnotas-backup.*` | Daily encrypted backup of the database, the `.env` and the invoice files, with a copy outside the server. See [BACKUP.md](BACKUP.md). |
 | `Dockerfile.api`, `Dockerfile.web`, `Dockerfile.rtc` | Images for the API and worker (same image), the dashboard, and the tax calculator. |
 
 From the repository root, run `node scripts/setup-env.mjs` to generate the env files. Follow [the self-hosting guide](../SELF_HOSTING.md) to start either environment.
+
+## HTTPS on every visit
+
+The web and the API send `Strict-Transport-Security` (one year), so a browser that opened the site once over HTTPS keeps using it. The first visit typed without `https://` still goes to port 80, and port 80 must answer with a redirect, never with a page. With the `proxy` profile, Caddy does that by itself. When another server holds port 80 (a VPS with Apache, for example), Caddy cannot, and `http://<domain>` shows that server's default page instead. Then:
+
+1. As root, copy the file, put your domains in `ServerName` and `ServerAlias`, and turn it on. Other sites on the same Apache are not touched.
+
+   ```sh
+   cp deploy/apache/rgnotas-https-redirect.conf /etc/apache2/sites-available/
+   mkdir -p /var/www/rgnotas-empty
+   a2enmod rewrite
+   a2ensite rgnotas-https-redirect
+   apachectl configtest && systemctl reload apache2
+   ```
+
+2. Check every domain from any machine: `scripts/check-https.sh rgnotas.example.com api.rgnotas.example.com`. It only reads, and exits 1 when a domain answers over plain HTTP or sends no HSTS.
 
 ## Platform admin
 
