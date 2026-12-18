@@ -4244,6 +4244,21 @@
     "ourSideTitle": "We are having trouble reaching the government.",
     "ourSideBody": "Your invoices stay in the queue and go out by themselves as soon as the connection is back."
   },
+  "Barcode": {
+    "button": "Camera",
+    "open": "Read the barcode with the camera",
+    "title": "Read barcode",
+    "video": "Camera image",
+    "hint": "Point the camera at the product barcode.",
+    "hintContinuous": "Point at the barcode. Each read adds one unit; the camera stays on for the next product.",
+    "cancel": "Cancel",
+    "finish": "Done",
+    "problems": {
+      "denied": "The browser did not allow the camera. Allow the camera for this site in the browser settings and try again.",
+      "noCamera": "No camera was found on this device.",
+      "failed": "This browser cannot read barcodes. Type the code or use a USB scanner."
+    }
+  },
   "Pos": {
     "title": "Quick sale",
     "subtitle": "The shop counter: search or scan the barcode, take the payment and issue the NFC-e in a few clicks.",
@@ -4253,6 +4268,9 @@
     "productionLocked": "The live NFC-e is not open for this account yet. Use the test environment.",
     "noCompany": { "title": "Add a company first", "body": "The sale is issued under the CNPJ of a company with a digital certificate.", "action": "Add company" },
     "noProducts": { "title": "No product in the catalog", "body": "The quick sale uses the saved products. Add them or import a spreadsheet with your catalog.", "action": "Go to Products" },
+    "scan": {
+      "added": "{name} added to the sale."
+    },
     "search": {
       "label": "Product",
       "placeholder": "Name, code or barcode",

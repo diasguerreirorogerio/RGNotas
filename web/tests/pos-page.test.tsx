@@ -132,4 +132,23 @@ describe("Quick sale page", () => {
     await waitFor(() => expect(mocks.createNfce).toHaveBeenCalled());
     expect(mocks.createNfce.mock.calls[0][0].recipient).toEqual({ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com" });
   });
+
+  it("adds one unit for each product the camera reads, and says when a code is not in the catalog", async () => {
+    const reads = [[{ rawValue: "7891234567895", format: "ean_13" }], [{ rawValue: "4006381333931", format: "ean_13" }]];
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) } });
+    (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector = class { async detect() { return reads.shift() ?? []; } };
+    Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 4 });
+    HTMLMediaElement.prototype.play = vi.fn(async () => undefined);
+    try {
+      renderPage();
+      await catalogLoaded();
+      fireEvent.click(await screen.findByRole("button", { name: messages.Barcode.open }));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toBe(t.search.notFound.replace("{term}", "4006381333931")), { timeout: 3000 });
+      fireEvent.click(screen.getByRole("button", { name: messages.Barcode.finish }));
+      expect(await screen.findByLabelText(t.cart.quantity.replace("{name}", "Camiseta"))).toBeTruthy();
+    } finally {
+      delete (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector;
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    }
+  });
 });

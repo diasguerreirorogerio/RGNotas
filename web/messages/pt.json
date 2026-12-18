@@ -4244,6 +4244,21 @@
     "ourSideTitle": "Estamos com dificuldade para falar com o governo.",
     "ourSideBody": "Suas notas ficam na fila e saem sozinhas assim que a conexão voltar."
   },
+  "Barcode": {
+    "button": "Câmera",
+    "open": "Ler o código de barras com a câmera",
+    "title": "Ler código de barras",
+    "video": "Imagem da câmera",
+    "hint": "Aponte a câmera para o código de barras do produto.",
+    "hintContinuous": "Aponte para o código de barras. Cada leitura adiciona uma unidade; a câmera continua ligada para o próximo produto.",
+    "cancel": "Cancelar",
+    "finish": "Concluir",
+    "problems": {
+      "denied": "O navegador não deu acesso à câmera. Libere a câmera para este site nas configurações do navegador e tente de novo.",
+      "noCamera": "Não encontramos uma câmera neste aparelho.",
+      "failed": "Não foi possível ler códigos de barras neste navegador. Digite o código ou use um leitor USB."
+    }
+  },
   "Pos": {
     "title": "Venda rápida",
     "subtitle": "O caixa da loja: busque ou passe o leitor no código de barras, receba e emita a NFC-e em poucos cliques.",
@@ -4253,6 +4268,9 @@
     "productionLocked": "A NFC-e no ambiente real ainda não está liberada para esta conta. Use o ambiente de teste.",
     "noCompany": { "title": "Cadastre uma empresa primeiro", "body": "A venda sai no CNPJ de uma empresa com certificado digital.", "action": "Cadastrar empresa" },
     "noProducts": { "title": "Nenhum produto no catálogo", "body": "A venda rápida usa os produtos salvos. Cadastre ou importe uma planilha com o seu catálogo.", "action": "Ir para Produtos" },
+    "scan": {
+      "added": "{name} adicionado à venda."
+    },
     "search": {
       "label": "Produto",
       "placeholder": "Nome, código ou código de barras",

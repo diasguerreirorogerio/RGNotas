@@ -10,6 +10,7 @@ import { ShareWhatsAppDialog } from "@/components/invoices/share-whatsapp-dialog
 import { Card } from "@/components/ui/card";
 import { DetailSkeleton } from "@/components/ui/detail-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scanner";
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
@@ -63,6 +64,8 @@ export default function PosPage() {
   const [printing, setPrinting] = useState(false);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanStatus, setScanStatus] = useState<string | null>(null);
   const key = useRef<{ body: string; value: string } | null>(null);
   const inFlight = useRef(false);
 
@@ -116,6 +119,13 @@ export default function PosPage() {
     const product = exactProduct(products, term) ?? results[active] ?? (results.length === 1 ? results[0] : undefined);
     if (product) add(product, quantity);
     else setNotFound(term);
+  }
+
+  /** A code read by the camera: like a scanner, one unit of the product with that GTIN or code. */
+  function scanned(code: string) {
+    const product = exactProduct(products, code);
+    if (product) { add(product, 1); setScanStatus(t("scan.added", { name: product.description })); }
+    else { setScanStatus(t("search.notFound", { term: code })); }
   }
 
   function newSale() {
@@ -210,6 +220,7 @@ export default function PosPage() {
           <div className="flex min-w-0 flex-col gap-4">
             <Card className="relative flex flex-col gap-2 p-5">
               <label htmlFor="pos-search" className="text-[13px] font-medium text-text-2">{t("search.label")}</label>
+              <div className="flex gap-2">
               <input
                 id="pos-search" ref={search} autoFocus type="search" className="field text-[16px]" autoComplete="off" spellCheck={false}
                 placeholder={t("search.placeholder")} value={entry}
@@ -222,6 +233,8 @@ export default function PosPage() {
                   else if (event.key === "Escape") { setEntry(""); setNotFound(null); }
                 }}
               />
+              <BarcodeScanButton onClick={() => { setScanStatus(null); setScanning(true); }} />
+              </div>
               <p className="text-[12.5px] text-text-3">{t("search.hint")}</p>
               {notFound && <p role="alert" className="text-[13px] text-warn">{t("search.notFound", { term: notFound })}</p>}
               {results.length > 0 && (
@@ -301,6 +314,7 @@ export default function PosPage() {
           </Card>
         </div>
       )}
+      <BarcodeScanner open={scanning} continuous status={scanStatus} onCode={scanned} onClose={() => { setScanning(false); search.current?.focus(); }} />
     </div>
   );
 }

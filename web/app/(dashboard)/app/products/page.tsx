@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scanner";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
@@ -45,6 +46,7 @@ export default function ProductsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [stockOf, setStockOf] = useState<ProductFavorite | null>(null);
   const [onlyLow, setOnlyLow] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -155,7 +157,12 @@ export default function ProductsPage() {
       )}
 
       <Field label={t("search.label")}>
-        {(c) => <input {...c} type="search" className="field max-w-[420px]" placeholder={t("search.placeholder")} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" spellCheck={false} />}
+        {(c) => (
+          <div className="flex max-w-[520px] gap-2">
+            <input {...c} type="search" className="field max-w-[420px]" placeholder={t("search.placeholder")} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" spellCheck={false} />
+            <BarcodeScanButton onClick={() => setScanning(true)} />
+          </div>
+        )}
       </Field>
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
@@ -179,6 +186,8 @@ export default function ProductsPage() {
       )}
 
       {canEdit && companyId && <ProductImportModal key={importing ?? "closed"} open={importing !== null} mode={importing ?? "sheet"} companyId={companyId} onClose={() => setImporting(null)} onSaved={(result) => void imported(result)} />}
+
+      <BarcodeScanner open={scanning} onCode={(code) => { setOnlyLow(false); setSearch(code); }} onClose={() => setScanning(false)} />
 
       {stockOf && <StockModal companyId={companyId} product={stockOf} canEdit={canEdit} onClose={() => setStockOf(null)} onSaved={stockSaved} />}
 
