@@ -200,11 +200,16 @@ describe('PortalReachabilityMonitor', () => {
         'nfe-svcan-2': true,
         'nfe-svcrs-2': true,
       });
-      // Every UF has its NF-e authority; only the UFs with NFC-e addresses (GO, SP) have a NFC-e one.
+      // Every UF has its NF-e authority; only the UFs with NFC-e addresses have a NFC-e one: GO and SP,
+      // AM, MG and RS (their own SEFAZ), AP, PA and SC (all three on SVRS, one probe).
       const names = Object.keys(results.authorities ?? {});
       expect(names.filter((name) => name.startsWith('nfce-')).sort()).toEqual([
+        'nfce-am-2',
         'nfce-go-2',
+        'nfce-mg-2',
+        'nfce-rs-2',
         'nfce-sp-2',
+        'nfce-svrs-2',
       ]);
       expect(names.some((name) => name.endsWith('-1'))).toBe(false);
       const hosts = probe.mock.calls.map((call: unknown[]) => call[0]);

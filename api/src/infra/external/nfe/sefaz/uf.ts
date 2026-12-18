@@ -13,9 +13,9 @@ export interface UfInfo {
   /**
    * Authority that serves model 65 (NFC-e) for this UF. Verified: SP (its own NFC-e services,
    * https://portal.fazenda.sp.gov.br/servicos/nfce/Paginas/WebServices.aspx) and GO (its own
-   * services, Portal da NFC-e/SVRS "Relação de Serviços Web", read on 2026-12-02). The other
-   * UFs say SVRS **[não verificado]**; no SVRS model 65 endpoint exists yet, so they fail with
-   * `AuthorityNotConfiguredError` until a UF is added with its own homologation.
+   * services, Portal da NFC-e/SVRS "Relação de Serviços Web", read on 2026-12-02). AM, MG, MS, MT, PR
+   * and RS authorize their own NFC-e and the other UFs use SVRS, per nfephp-org/sped-nfe
+   * `autorizadores.json` (read on 2026-12-18) **[verificado só em fonte secundária]**.
    */
   authorizer65: AuthorityId;
   /** Civil offset of the UF (Brazil has no DST since 2019). */
@@ -49,7 +49,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   AM: {
     cUF: '13',
     authorizer55: 'AM',
-    authorizer65: 'SVRS',
+    authorizer65: 'AM',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
@@ -105,21 +105,21 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   MG: {
     cUF: '31',
     authorizer55: 'MG',
-    authorizer65: 'SVRS',
+    authorizer65: 'MG',
     utcOffset: '-03:00',
     svc: 'SVCAN',
   },
   MS: {
     cUF: '50',
     authorizer55: 'MS',
-    authorizer65: 'SVRS',
+    authorizer65: 'MS',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
   MT: {
     cUF: '51',
     authorizer55: 'MT',
-    authorizer65: 'SVRS',
+    authorizer65: 'MT',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
@@ -154,7 +154,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   PR: {
     cUF: '41',
     authorizer55: 'PR',
-    authorizer65: 'SVRS',
+    authorizer65: 'PR',
     utcOffset: '-03:00',
     svc: 'SVCRS',
   },
@@ -189,7 +189,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   RS: {
     cUF: '43',
     authorizer55: 'RS',
-    authorizer65: 'SVRS',
+    authorizer65: 'RS',
     utcOffset: '-03:00',
     svc: 'SVCAN',
   },
