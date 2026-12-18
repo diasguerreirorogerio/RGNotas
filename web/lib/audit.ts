@@ -51,6 +51,7 @@ export const AUDIT_ACTIONS = [
   "customer.imported",
   "product.imported",
   "product.stock_adjusted",
+  "product.pricing_changed",
 ] as const;
 
 export type AuditActorFilter = "all" | "user" | "agent" | "api_key" | "system";

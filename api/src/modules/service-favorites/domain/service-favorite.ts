@@ -23,6 +23,8 @@ export interface ServiceFavorite {
   unit: string | null;
   /** Price of one unit, in reais. */
   unitPrice: number | null;
+  /** What one unit cost the company (from the purchase XML, the spreadsheet or typed), in reais. */
+  costPrice: number | null;
   /** 102 or 400; null follows the company. */
   csosn: string | null;
   origin: number | null;
@@ -54,6 +56,25 @@ export interface StockAdjustment {
   note: string | null;
 }
 
+/** What the person sets by hand on a product: the unit cost and the sale price. */
+export interface ProductPricing {
+  /** Null clears the cost. */
+  costPrice: number | null;
+  unitPrice: number;
+}
+
+/**
+ * Margin over the sale price, in percent with 1 decimal: (price - cost) / price. Null when the cost
+ * is unknown or the price is zero. Negative when the product sells below cost.
+ */
+export function marginPercent(
+  product: Pick<ServiceFavorite, 'costPrice' | 'unitPrice'>,
+): number | null {
+  const { costPrice, unitPrice } = product;
+  if (costPrice === null || unitPrice === null || unitPrice <= 0) return null;
+  return Math.round(((unitPrice - costPrice) / unitPrice) * 1000) / 10;
+}
+
 /** True when a tracked product is at or below its minimum. */
 export function isLowStock(
   product: Pick<ServiceFavorite, 'stockQuantity' | 'stockMin'>,
@@ -80,6 +101,8 @@ export interface NewServiceFavorite {
   cfop?: string | null;
   unit?: string | null;
   unitPrice?: number | null;
+  /** Null or left out keeps the cost already saved. */
+  costPrice?: number | null;
   csosn?: string | null;
   origin?: number | null;
   /** Purchase XML: quantity bought, added to the stock (starts tracking it). */
@@ -112,6 +135,13 @@ export abstract class IServiceFavoriteRepository {
     companyId: string,
     tenantId: string,
     adjustment: StockAdjustment,
+  ): Promise<ServiceFavorite | null>;
+  /** Sets the unit cost and the sale price of a product; null when it does not exist. */
+  abstract setPricing(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    pricing: ProductPricing,
   ): Promise<ServiceFavorite | null>;
   /** The latest movements of a product, newest first; null when it does not exist. */
   abstract stockMovements(

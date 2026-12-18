@@ -148,6 +148,7 @@ Where each part lives:
 | `serviceFavorites_importProducts` | POST | `/companies/{companyId}/service-favorites/products/import` | 0.4.0 | Import the product catalog from a CSV or Excel spreadsheet |
 | `serviceFavorites_importPurchaseXml` | POST | `/companies/{companyId}/service-favorites/products/import-xml` | 0.4.0 | Save products from the XML of NF-e bought from suppliers |
 | `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company (`?kind=product` lists the products) |
+| `serviceFavorites_setPricing` | PUT | `/companies/{companyId}/service-favorites/{favoriteId}/pricing` | 0.4.0 | Set the unit cost and the sale price of a product (`costPrice: null` clears the cost) |
 | `serviceFavorites_stockMovements` | GET | `/companies/{companyId}/service-favorites/{favoriteId}/stock-movements` | 0.4.0 | The latest stock movements of a product (sales, cancellations, purchases and counts) |
 | **Schedules** | | | | |
 | `schedules_cancel` | POST | `/schedules/{id}/cancel` | 0.3.0 | Cancel a schedule (final) |

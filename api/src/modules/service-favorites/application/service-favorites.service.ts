@@ -7,6 +7,7 @@ import { IServiceFavoriteRepository } from '../domain/service-favorite';
 import type {
   FavoriteKind,
   NewServiceFavorite,
+  ProductPricing,
   ServiceFavorite,
   StockAdjustment,
   StockMovement,
@@ -76,6 +77,23 @@ export class ServiceFavoritesService {
       companyId,
       tenantId,
       adjustment,
+    );
+    if (!product) throw notFound();
+    return product;
+  }
+
+  /** Sets the unit cost and the sale price of a product. */
+  async setPricing(
+    id: string,
+    companyId: string,
+    tenantId: string,
+    pricing: ProductPricing,
+  ): Promise<ServiceFavorite> {
+    const product = await this.favorites.setPricing(
+      id,
+      companyId,
+      tenantId,
+      pricing,
     );
     if (!product) throw notFound();
     return product;

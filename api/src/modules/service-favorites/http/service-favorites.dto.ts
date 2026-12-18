@@ -150,6 +150,19 @@ export class CreateServiceFavoriteDto {
   unitPrice?: number;
 
   @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 32.5,
+    description:
+      'Product: what one unit cost the company, in reais. Left out or `null` keeps the cost already saved.',
+  })
+  @ValidateIf(sentOnProduct)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  costPrice?: number | null;
+
+  @ApiPropertyOptional({
     nullable: true,
     enum: ['102', '101', '400', '500'],
     description: 'Product: CSOSN. Leave out to follow the company.',
@@ -206,4 +219,29 @@ export class AdjustStockDto {
   @IsString()
   @MaxLength(200)
   note?: string;
+}
+
+/** The unit cost and the sale price of a product, set by hand. */
+export class SetProductPricingDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 32.5,
+    description:
+      'What one unit cost the company, in reais, up to 4 decimals. `null` clears the cost.',
+  })
+  @ValidateIf((o: SetProductPricingDto) => o.costPrice !== null)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  costPrice!: number | null;
+
+  @ApiProperty({
+    example: 49.9,
+    description: 'Sale price of one unit, in reais, up to 4 decimals.',
+  })
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(99999999999)
+  unitPrice!: number;
 }
