@@ -62,6 +62,21 @@ export const REJECTION_HINTS: Record<string, string> = {
     'Já existe uma NF-e com esse número e outra chave. Consulte a nota antes de tentar de novo; o RGNotas não reaproveita o número.',
   '778':
     'O NCM informado não existe na tabela vigente. Confirme o código com o contador.',
+  // NT 2026.002 (BA02-35, VC02-40), in production since 05/10/2026.
+  '679':
+    'Uma NF-e de venda não pode citar uma NFC-e, um CF-e ou uma NF-e com DANFE Simplificado (NT 2026.002, desde 05/10/2026). Tire essa chave das notas referenciadas: só a NF-e de devolução ou a complementar pode citá-las.',
+  // NT 2025.002, rule UB12-10: the IBSCBS group of the item; in homologação for the regime normal (CRT 3).
+  '1115':
+    'A SEFAZ pediu o grupo de IBS e CBS em cada item. O RG Notas ainda não manda esse grupo para o regime normal (Lucro Presumido ou Real); confirme com o contador o CST e a classificação tributária (cClassTrib) dos produtos.',
+  // NT 2025.002 v1.60, rule B25.1-30 (stage 1, 14/12/2026): debit note types 03 and 08 are blocked.
+  '1289':
+    'A SEFAZ bloqueou os tipos 03 e 08 de nota de débito desde 14/12/2026 (NT 2025.002). O RG Notas não emite nota de débito; se precisar de uma, confirme o tipo certo com o contador.',
+  // NT 2025.002 v1.60, rule UB16a-10 (stage 1, 14/12/2026).
+  '1308':
+    'O grupo de redução da base do IBS e da CBS (gRedBC) só vale na venda de bem móvel usado (indBemMovelUsado 2 ou 3). Tire o grupo da nota ou confirme a operação com o contador.',
+  // NT 2025.002 v1.61, rule UB122-12 (immediate, 09/12/2026).
+  '1368':
+    'Esse código de crédito presumido não pode ser apropriado na própria nota (regra nova da NT 2025.002 v1.61, desde 09/12/2026). Tire o crédito presumido da nota ou confirme o código com o contador.',
   // [verificar no spike]: the meaning of 897 is not in the mirrored table.
   '897':
     'A SEFAZ rejeitou a nota com o código 897. Leia a mensagem retornada e confirme os dados com o contador.',

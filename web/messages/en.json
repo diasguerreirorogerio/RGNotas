@@ -2558,6 +2558,7 @@
     "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal, complementary or return NF-e from Simples Nacional or MEI companies.",
     "nfe_reference_required": "A complementary or return NF-e needs the access key of the original note.",
     "nfe_reference_invalid": "This access key is not valid or is already in the list (44 characters, with the right check digit).",
+    "nfe_reference_nfce_on_sale": "A sale NF-e may not refer to a NFC-e (NT 2026.002, SEFAZ rejection 679). Only a complementary or return NF-e may refer to a NFC-e key.",
     "nfe_entry_only_return": "An incoming NF-e is only issued as a return.",
     "nfe_return_cfop_required": "A return uses a return CFOP (1202, 2202, 5202, 6202, 1411, 5411...).",
     "nfe_return_cfop_not_return": "A return CFOP is only used on a return NF-e.",

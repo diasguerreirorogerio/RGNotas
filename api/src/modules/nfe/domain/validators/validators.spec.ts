@@ -278,6 +278,24 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
       ]);
     });
 
+    it('refuses a NFC-e key on a sale NF-e, but not on a complementar or a devolução (NT 2026.002)', async () => {
+      const nfce = buildAccessKey({
+        cUF: '52',
+        issuedAt: '2026-12-01T10:00:00-03:00',
+        cnpj: '11222333000181',
+        model: 65,
+        series: 1,
+        number: 7,
+        tpEmis: 1,
+        cNF: '12345678',
+      });
+      expect(codes(await run({ references: [sale, nfce] }))).toEqual([
+        'references[1]:NFE_REFERENCE_NFCE_ON_SALE',
+      ]);
+      expect(await run({ finNfe: 2, references: [nfce] })).toEqual([]);
+      expect(await devolution({ references: [nfce] })).toEqual([]);
+    });
+
     it('keeps return CFOPs to the devolução, and the devolução to them', async () => {
       expect(codes(await run({ items: [item({ cfop: '5202' })] }))).toEqual([
         'items[0].cfop:NFE_RETURN_CFOP_NOT_RETURN',
