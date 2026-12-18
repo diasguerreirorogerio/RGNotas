@@ -33,6 +33,7 @@ import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { NotesBalance } from "@/components/dashboard/notes-balance";
 import { SidebarHelp } from "@/components/support/support-contacts";
+import { InstallAppButton } from "@/components/dashboard/install-app-button";
 
 interface NavItem {
   key: string;
@@ -158,6 +159,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
           <ul className="flex flex-col gap-0.5">{navAccount.map(renderItem)}</ul>
         </div>
         <SidebarHelp onNavigate={onClose} />
+        <InstallAppButton />
         {isPlatformAdmin && <ul className="flex flex-col gap-0.5">{renderItem(navAdmin)}</ul>}
       </nav>
 

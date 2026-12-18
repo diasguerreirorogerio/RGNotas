@@ -25,16 +25,18 @@ interface ProductImportModalProps {
   onClose: () => void;
   /** Called after the products were saved, to reload the list. */
   onSaved: (result: ProductImportResult) => void;
+  /** A purchase note already kept by RGNotas (no file to pick): `send` previews or saves its items. */
+  source?: { label: string; send: (markupPercent: number, dryRun: boolean, addToStock: boolean) => Promise<ProductImportResult> };
 }
 
 /** Products from a spreadsheet or from purchase XMLs: the files are checked first (nothing saved), then the person confirms. */
-export function ProductImportModal({ open, companyId, mode = "sheet", onClose, onSaved }: ProductImportModalProps) {
+export function ProductImportModal({ open, companyId, mode = "sheet", onClose, onSaved, source }: ProductImportModalProps) {
   const t = useTranslations("Products.import");
   const tx = useTranslations("Products.importXml");
   const tc = useTranslations("Common");
   const locale = useLocale();
   const apiError = useApiErrorText();
-  const xml = mode === "xml";
+  const xml = mode === "xml" || source !== undefined;
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [markup, setMarkup] = useState("");
@@ -51,7 +53,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
   })();
 
   const send = (chosen: File[], dryRun: boolean) =>
-    xml ? productFavorites.importXml(companyId, chosen, markupValue ?? 0, dryRun, addToStock) : productFavorites.importSheet(companyId, chosen[0]!, dryRun);
+    source ? source.send(markupValue ?? 0, dryRun, addToStock) : xml ? productFavorites.importXml(companyId, chosen, markupValue ?? 0, dryRun, addToStock) : productFavorites.importSheet(companyId, chosen[0]!, dryRun);
 
   function close() {
     setFiles([]); setPreview(null); setError(null); setMarkup(""); setAddToStock(false);
@@ -59,7 +61,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
   }
 
   async function check(chosen: File[]) {
-    if (chosen.length === 0 || markupValue === null) return;
+    if ((chosen.length === 0 && !source) || markupValue === null) return;
     setFiles(chosen); setPreview(null); setError(null); setChecking(true);
     try { setPreview(await send(chosen, true)); }
     catch (cause) { setError(apiError(cause, t("checkFailed"))); }
@@ -67,7 +69,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
   }
 
   async function save() {
-    if (files.length === 0) return;
+    if (files.length === 0 && !source) return;
     setSaving(true); setError(null);
     try {
       const result = await send(files, false);
@@ -96,7 +98,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
               <li>{t("rules")}</li>
             </ul>
             <Field label={tx("markup")} hint={tx("markupHint")} error={markupValue === null ? tx("markupInvalid") : undefined} optionalLabel={tx("optional")}>
-              {(c) => <Input {...c} className="max-w-[160px]" inputMode="decimal" placeholder="0" value={markup} onChange={(event) => setMarkup(event.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => { if (files.length > 0) void check(files); }} />}
+              {(c) => <Input {...c} className="max-w-[160px]" inputMode="decimal" placeholder="0" value={markup} onChange={(event) => setMarkup(event.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => { if (files.length > 0 || (source && preview)) void check(files); }} />}
             </Field>
             <div className="flex flex-col gap-1">
               <label className="flex items-center gap-2 text-text">
@@ -116,6 +118,14 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
             </ul>
           </>
         )}
+        {source ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="secondary" onClick={() => void check([])} loading={checking} disabled={saving || markupValue === null}>
+              <FileCode2 size={16} aria-hidden /> {tx("checkSource")}
+            </Button>
+            <span className="text-[13px] text-text-3">{source.label}</span>
+          </div>
+        ) : (
         <div className="flex flex-wrap gap-2.5">
           <Button variant="secondary" onClick={() => input.current?.click()} loading={checking} disabled={saving || markupValue === null}>
             {xml ? <FileCode2 size={16} aria-hidden /> : <FileSpreadsheet size={16} aria-hidden />} {files.length > 0 ? t("pickOther") : xml ? tx("pick") : t("pick")}
@@ -127,6 +137,7 @@ export function ProductImportModal({ open, companyId, mode = "sheet", onClose, o
             onChange={(event) => { void check(Array.from(event.target.files ?? [])); event.target.value = ""; }}
           />
         </div>
+        )}
         {files.length === 1 && <p className="text-[13px] text-text-3">{t("file", { name: files[0]!.name })}</p>}
         {files.length > 1 && <p className="text-[13px] text-text-3">{tx("files", { count: files.length })}</p>}
 

@@ -75,6 +75,10 @@ export interface NfeDraft {
   issuer: NfeIssuer;
   natOp: string;
   finNfe: number;
+  /** 0 entrada, 1 saída. Left out (older stored drafts, the NFC-e), 1. */
+  tpNf?: 0 | 1;
+  /** Access keys of the referenced notes (`NFref/refNFe`), in order. Left out, none. */
+  references?: string[];
   tpImp: number;
   indPres: number;
   indFinal: number;
@@ -121,7 +125,8 @@ export type NfeDraftSettings = Pick<
   | 'defaultCsosn'
   | 'defaultPisCst'
   | 'defaultCofinsCst'
->;
+> &
+  Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst'>>;
 
 export function buildDraftBody(
   input: Pick<
@@ -183,6 +188,10 @@ export function buildDraft(
     environment,
     issuer,
     finNfe: input.finNfe ?? 1,
+    tpNf: input.tpNf === 0 ? 0 : 1,
+    references: (input.references ?? []).map((key) =>
+      key.replace(/\s/g, '').toUpperCase(),
+    ),
     tpImp: input.tpImp ?? 1,
     indPres: 1,
     // A contributor buys for resale or use (0); anyone else is a final consumer (1).

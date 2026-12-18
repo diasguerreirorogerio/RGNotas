@@ -9,6 +9,7 @@ import {
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { NfeItemInput } from '../../domain/nfe-input';
 import type { NfeDraft } from '../../domain/nfe-draft';
+import type { NfeNormalTaxes } from '../../domain/nfe-item';
 import { applyTaxDefaults } from '../../domain/tax-defaults';
 import { ncmValidator } from '../../domain/validators/ncm.validator';
 import { centsToString, computeTotals } from '../../domain/totals';
@@ -40,6 +41,8 @@ export interface ProductCalculationItem {
   /** Approximate taxes of the item (`vTotTrib`): the customer's value, or the IBPT total. */
   vTotTrib: string | null;
   icmsSn: { csosn: string; pCredSN?: string; vCredICMSSN?: string };
+  /** Regime normal (CRT 3) only: ICMS by CST and PIS/COFINS by rate, as the emission fills them. */
+  normal?: NfeNormalTaxes;
   approximateTaxes: {
     federal: string;
     state: string;
@@ -164,8 +167,10 @@ export class ProductCalculationService {
       ...NFE_SETTINGS_DEFAULTS,
       ...(settings ?? {}),
     });
+    // Regime normal (CRT 3): the NF-e goes by the CST of the ICMS; the NFC-e stays Simples only.
+    const normal = settings?.crt === 3 && input.type !== 'nfce';
     const unsupported = taxes.flatMap((tax, index) =>
-      (NFE_CSOSN_VALUES as readonly string[]).includes(tax.csosn)
+      normal || (NFE_CSOSN_VALUES as readonly string[]).includes(tax.csosn)
         ? []
         : [
             {
@@ -178,19 +183,34 @@ export class ProductCalculationService {
     if (unsupported.length > 0) throw nfeValidationFailed(unsupported);
 
     const totals = computeTotals(items);
-    const result = await this.productFiscal.run({
+    const params = {
       uf,
       crt: settings?.crt ?? null,
       companyPCredSN: settings?.pCredSN ?? null,
+      companyNormal: normal
+        ? {
+            pICMS: settings.pICMS,
+            pPIS: settings.pPIS,
+            pCOFINS: settings.pCOFINS,
+          }
+        : null,
       items: items.map((item, index) => ({
         nItem: index + 1,
         ncm: item.ncm.trim(),
         origin: taxes[index].origin,
         csosn: taxes[index].csosn,
+        ...(normal && {
+          cst: taxes[index].cst ?? null,
+          pisCst: taxes[index].pisCst,
+          cofinsCst: taxes[index].cofinsCst,
+        }),
         baseCents: baseCentsOf(totals.items[index]),
         overrides: overridesOf(item),
       })),
-    });
+    };
+    const result = await (normal
+      ? this.productFiscal.runNormal(params)
+      : this.productFiscal.run(params));
     if (result.issues.length > 0) throw nfeValidationFailed([...result.issues]);
 
     const outcome = result.totals;
@@ -218,6 +238,7 @@ export class ProductCalculationService {
             source: approximate.source,
             version: approximate.version,
           },
+          ...(calc.normal && { normal: calc.normal }),
           ibsCbs: result.ibsCbs[index],
           warnings: result.warnings
             .filter((w) => w.nItem === item.nItem)
@@ -236,7 +257,7 @@ export class ProductCalculationService {
         ...result.warnings
           .filter((w) => w.nItem === undefined)
           .map(({ code, message }) => ({ code, message })),
-        ...nonContributorWarning(input, taxes),
+        ...(normal ? [] : nonContributorWarning(input, taxes)),
       ],
     };
   }

@@ -285,6 +285,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       simplesApuracao: nullable(
         str({ enum: ['SN', 'ISS_MUNICIPAL', 'REGULAR'] }),
       ),
+      ibsCbsSimplesDeclaration: bool(),
       validFrom: date({ description: 'Inclusive.' }),
       validUntil: nullable(
         date({ description: 'Exclusive. Null while the profile is open.' }),
@@ -645,6 +646,20 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       cStat: nullable(str()),
       xMotivo: nullable(str()),
       natOp: str(),
+      finNfe: int({
+        enum: [1, 2, 4],
+        description:
+          'Purpose (finNFe): `1` normal, `2` complementar, `4` devolução. Always `1` on a NFC-e.',
+      }),
+      tpNf: int({
+        enum: [0, 1],
+        description:
+          'Direction (tpNF): `1` saída, `0` entrada (a devolução of goods a customer sent back).',
+      }),
+      references: array(str({ minLength: 44, maxLength: 44 }), {
+        description:
+          'Access keys of the notes this one refers to (`NFref/refNFe`); empty on a normal note.',
+      }),
       recipient: nullable({
         type: 'object',
         additionalProperties: true,
@@ -927,44 +942,53 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   ProductCalculation: obj(
     {
       items: array(
-        obj({
-          nItem: int({ minimum: 1 }),
-          vProd: str({ description: 'Item amount, 2 decimal places.' }),
-          vTotTrib: nullable(
-            str({
-              description:
-                'Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT total; null when unknown.',
-            }),
-          ),
-          icmsSn: obj(
-            {
-              csosn: str({ example: '102' }),
-              pCredSN: str({ description: 'Credit rate, CSOSN 101 only.' }),
-              vCredICMSSN: str({
-                description: 'Credit amount, CSOSN 101 only.',
+        obj(
+          {
+            nItem: int({ minimum: 1 }),
+            vProd: str({ description: 'Item amount, 2 decimal places.' }),
+            vTotTrib: nullable(
+              str({
+                description:
+                  'Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT total; null when unknown.',
               }),
+            ),
+            icmsSn: obj(
+              {
+                csosn: str({ example: '102' }),
+                pCredSN: str({ description: 'Credit rate, CSOSN 101 only.' }),
+                vCredICMSSN: str({
+                  description: 'Credit amount, CSOSN 101 only.',
+                }),
+              },
+              ['pCredSN', 'vCredICMSSN'],
+            ),
+            approximateTaxes: nullable(
+              obj({
+                federal: str(),
+                state: str(),
+                municipal: str(),
+                total: str(),
+                percent: str(),
+                source: str({ enum: ['IBPT'] }),
+                version: str(),
+              }),
+            ),
+            normal: {
+              type: 'object',
+              additionalProperties: true,
+              description:
+                'Regime normal (CRT 3, NF-e only): `icms` {cst, vBC?, pRedBC?, pICMS?, vICMS?}, `pis` and `cofins` {cst, group Aliq|NT|Outr, vBC?, rate?, value?}. Absent for the Simples Nacional and the MEI.',
             },
-            ['pCredSN', 'vCredICMSSN'],
-          ),
-          approximateTaxes: nullable(
-            obj({
-              federal: str(),
-              state: str(),
-              municipal: str(),
-              total: str(),
-              percent: str(),
-              source: str({ enum: ['IBPT'] }),
-              version: str(),
+            ibsCbs: nullable({
+              type: 'object',
+              additionalProperties: true,
+              description:
+                'The IBS/CBS group of the item; null while the NF-e does not require it.',
             }),
-          ),
-          ibsCbs: nullable({
-            type: 'object',
-            additionalProperties: true,
-            description:
-              'The IBS/CBS group of the item; null while the NF-e does not require it.',
-          }),
-          warnings: array(ref('CalculationWarning')),
-        }),
+            warnings: array(ref('CalculationWarning')),
+          },
+          ['normal'],
+        ),
       ),
       totals: obj({
         vProd: str(),

@@ -5,11 +5,13 @@ import type { NfeItemInput } from './nfe-input';
 export type TaxDefaults = Pick<
   NfeSettings,
   'defaultOrigin' | 'defaultCsosn' | 'defaultPisCst' | 'defaultCofinsCst'
->;
+> &
+  Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst'>>;
 
 /**
- * Fills what the customer left out with the Simples defaults of the company (ICMSSN102 with the
- * CSOSN, PISOutr/COFINSOutr with CST 49). An item can override any of the four.
+ * Fills what the customer left out with the defaults of the company: in the Simples (CRT 1 and 4)
+ * ICMSSN102 with the CSOSN and PISOutr/COFINSOutr with CST 49; in the regime normal (CRT 3) also the
+ * CST of the ICMS. An item can override any of them.
  */
 export function applyTaxDefaults(
   items: Pick<NfeItemInput, 'tax'>[],
@@ -20,6 +22,9 @@ export function applyTaxDefaults(
     csosn: item.tax?.csosn ?? settings.defaultCsosn,
     pisCst: item.tax?.pisCst ?? settings.defaultPisCst,
     cofinsCst: item.tax?.cofinsCst ?? settings.defaultCofinsCst,
+    ...(settings.crt === 3 && {
+      cst: item.tax?.cst ?? settings.defaultIcmsCst ?? '00',
+    }),
   }));
 }
 

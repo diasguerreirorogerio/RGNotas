@@ -10,6 +10,8 @@ export function contentFromDraft(draft: NfeDraft): NfeContent {
     indFinal: draft.indFinal,
     indPres: draft.indPres,
     finNfe: draft.finNfe,
+    tpNf: draft.tpNf ?? 1,
+    references: draft.references ?? [],
     tpImp: draft.tpImp,
     recipient: draft.recipient,
     items: draft.items.map((item) => ({
@@ -98,6 +100,8 @@ export function draftFromDocument(
     issuer,
     natOp: doc.natOp,
     finNfe: doc.finNfe,
+    tpNf: doc.tpNf === 0 ? 0 : 1,
+    references: doc.references,
     tpImp: doc.tpImp,
     indPres: doc.indPres,
     indFinal: doc.indFinal,

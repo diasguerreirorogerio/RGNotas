@@ -125,6 +125,7 @@ const READ_ONLY = [
   'nfse_list',
   'nfse_query',
   'payment_status',
+  'receivables_list',
   'revenue_report',
   'schedule_get',
   'schedule_list',
@@ -137,6 +138,8 @@ const DESTRUCTIVE = [
   'accountant_package_send',
   'certificate_upload',
   'credits_purchase',
+  'pix_charge_create',
+  'receivable_cancel',
   'customer_delete',
   'import_discard',
   'import_emit',
@@ -202,6 +205,8 @@ describe('McpService tool annotations', () => {
       'nfe_inutilize',
       'customer_delete',
       'credits_purchase',
+      'receivable_cancel',
+      'pix_charge_create',
     ]) {
       const tool = tools.find((t) => t.name === name);
       expect(

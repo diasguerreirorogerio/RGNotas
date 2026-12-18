@@ -1,9 +1,30 @@
 import type { NfeDocument } from '../domain/nfe-document';
+import type { NfeContributionNormal, NfeNormalTaxes } from '../domain/nfe-item';
 import { nfeRepeatNotNormal } from './nfe-errors';
 
 const money = (value: string): number => Number(value);
 const orUndefined = <T>(value: T | null | undefined): T | undefined =>
   value === null || value === undefined || value === '' ? undefined : value;
+
+/** A rate that was charged (a zeroed `Outr` and the `NT` carry none), as a number. */
+const chargedRate = (tax: NfeContributionNormal | undefined) =>
+  tax?.rate !== undefined && tax.vBC !== '0.00' ? Number(tax.rate) : undefined;
+
+/** Regime normal (CRT 3): the CST of the ICMS and the rates the note was issued with. */
+function normalTaxOf(
+  cst: string | null | undefined,
+  normal: NfeNormalTaxes | null | undefined,
+) {
+  if (!cst) return {};
+  const icms = normal?.icms;
+  return {
+    cst,
+    pICMS: icms?.pICMS === undefined ? undefined : Number(icms.pICMS),
+    pRedBC: icms?.pRedBC === undefined ? undefined : Number(icms.pRedBC),
+    pPIS: chargedRate(normal?.pis),
+    pCOFINS: chargedRate(normal?.cofins),
+  };
+}
 
 function items(doc: NfeDocument) {
   return doc.toSnapshot().items.map((item) => ({
@@ -25,6 +46,7 @@ function items(doc: NfeDocument) {
       csosn: item.tax.csosn,
       pisCst: item.tax.pisCst,
       cofinsCst: item.tax.cofinsCst,
+      ...normalTaxOf(item.tax.cst, item.calc?.normal),
     },
   }));
 }

@@ -59,6 +59,17 @@ export class NfeDocumentOrmEntity {
   @Column({ name: 'fin_nfe', type: 'smallint', default: 1 })
   finNfe!: number;
 
+  @Column({ name: 'tp_nf', type: 'smallint', default: 1 })
+  tpNf!: number;
+
+  /** Access keys of the referenced notes (`NFref/refNFe`). */
+  @Column({
+    name: 'referenced_keys',
+    type: 'jsonb',
+    default: () => "'[]'::jsonb",
+  })
+  references!: string[];
+
   @Column({ name: 'tp_imp', type: 'smallint', default: 1 })
   tpImp!: number;
 

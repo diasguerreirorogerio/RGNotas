@@ -51,11 +51,35 @@ describe('TypeOrmCompanyNfeSettingsRepository.find', () => {
     });
     const mei = build(row(null), 'MEI');
     expect((await mei.repo.find(companyId, tenantId))?.crt).toBe(4);
+    const lucro = build(row(null), 'LUCRO_PRESUMIDO');
+    expect((await lucro.repo.find(companyId, tenantId))?.crt).toBe(3);
+  });
+
+  it('reads the regime normal defaults and rates, with 00 when nothing was stored', async () => {
+    const stored = {
+      ...row(3),
+      defaultIcmsCst: '20',
+      pIcms: '18.0000',
+      pPis: '0.6500',
+      pCofins: '3.0000',
+    };
+    expect(await build(stored).repo.find(companyId, tenantId)).toMatchObject({
+      crt: 3,
+      defaultIcmsCst: '20',
+      pICMS: '18.0000',
+      pPIS: '0.6500',
+      pCOFINS: '3.0000',
+    });
+    expect(await build(row(1)).repo.find(companyId, tenantId)).toMatchObject({
+      defaultIcmsCst: '00',
+      pICMS: null,
+      pPIS: null,
+    });
   });
 
   it('leaves the CRT empty for a regime NF-e does not cover or a company with no profile', async () => {
     expect(
-      (await build(row(null), 'LUCRO_REAL').repo.find(companyId, tenantId))
+      (await build(row(null), 'OUTRO_REGIME').repo.find(companyId, tenantId))
         ?.crt,
     ).toBeNull();
     expect(

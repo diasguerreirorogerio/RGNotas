@@ -23,6 +23,7 @@ import { ReportsModule } from '@/modules/reports/reports.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
+import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
 import { QuotesModule } from '@/modules/quotes/quotes.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
@@ -74,6 +75,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     ReportsModule,
     ServiceFavoritesModule,
     ReceivablesModule,
+    PurchaseNotesModule,
     QuotesModule,
     CertificateModule,
     InvoiceModule,

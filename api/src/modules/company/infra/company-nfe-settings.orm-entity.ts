@@ -18,7 +18,11 @@ import {
   name: 'fk_company_nfe_settings_company',
   onDelete: 'CASCADE',
 })
-@Check('ck_company_nfe_settings_crt', `"crt" IN (1, 4)`)
+@Check('ck_company_nfe_settings_crt', `"crt" IN (1, 3, 4)`)
+@Check(
+  'ck_company_nfe_settings_icms_cst',
+  `"default_icms_cst" IN ('00', '20', '40', '41', '50', '51', '60', '90')`,
+)
 @Check('ck_company_nfe_settings_series', `"default_series" BETWEEN 0 AND 999`)
 @Check(
   'ck_company_nfe_settings_nfce_series',
@@ -131,6 +135,42 @@ export class CompanyNfeSettingsOrmEntity {
     nullable: true,
   })
   pCbsSn!: string | null;
+
+  /** Regime normal (CRT 3): default CST of the ICMS and the ICMS, PIS and COFINS rates. */
+  @Column({
+    name: 'default_icms_cst',
+    type: 'varchar',
+    length: 2,
+    default: '00',
+  })
+  defaultIcmsCst!: string;
+
+  @Column({
+    name: 'p_icms',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pIcms!: string | null;
+
+  @Column({
+    name: 'p_pis',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pPis!: string | null;
+
+  @Column({
+    name: 'p_cofins',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pCofins!: string | null;
 
   @Column({ name: 'nfce_csc_id', type: 'varchar', length: 6, nullable: true })
   nfceCscId!: string | null;

@@ -6,12 +6,16 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+import {
+  NFE_ICMS_CST_VALUES,
+  NFE_PIS_COFINS_CST_VALUES,
+  type NfeIcmsCst,
+} from '../domain/nfe-settings';
 
 export class UpdateCompanyNfeSettingsDto {
   @ApiPropertyOptional({
@@ -26,13 +30,13 @@ export class UpdateCompanyNfeSettingsDto {
   stateRegistration?: string;
 
   @ApiPropertyOptional({
-    enum: [1, 4],
+    enum: [1, 3, 4],
     description:
-      'Tax regime code (CRT). Leave it out: it follows the tax regime of the company (Simples Nacional is 1, MEI is 4). Only send it to override.',
+      'Tax regime code (CRT). Leave it out: it follows the tax regime of the company (Simples Nacional is 1, MEI is 4, Lucro Presumido and Lucro Real are 3, the regime normal). Only send it to override.',
   })
   @IsOptional()
-  @IsIn([1, 4])
-  crt?: 1 | 4;
+  @IsIn([1, 3, 4])
+  crt?: 1 | 3 | 4;
 
   @ApiPropertyOptional({
     minimum: 0,
@@ -165,20 +169,72 @@ export class UpdateCompanyNfeSettingsDto {
   defaultOrigin?: number;
 
   @ApiPropertyOptional({
-    enum: ['49'],
-    default: '49',
-    description: 'Default PIS CST (zeroed group, Simples Nacional).',
+    enum: [...NFE_PIS_COFINS_CST_VALUES],
+    description:
+      'Default PIS CST. Left out: 49 (zeroed group) in the Simples Nacional, 01 (by rate, `pPIS`) in the regime normal (CRT 3).',
   })
   @IsOptional()
-  @Matches(/^49$/)
+  @IsIn([...NFE_PIS_COFINS_CST_VALUES])
   defaultPisCst?: string;
 
   @ApiPropertyOptional({
-    enum: ['49'],
-    default: '49',
-    description: 'Default COFINS CST (zeroed group, Simples Nacional).',
+    enum: [...NFE_PIS_COFINS_CST_VALUES],
+    description:
+      'Default COFINS CST. Left out: 49 (zeroed group) in the Simples Nacional, 01 (by rate, `pCOFINS`) in the regime normal (CRT 3).',
   })
   @IsOptional()
-  @Matches(/^49$/)
+  @IsIn([...NFE_PIS_COFINS_CST_VALUES])
   defaultCofinsCst?: string;
+
+  @ApiPropertyOptional({
+    enum: [...NFE_ICMS_CST_VALUES],
+    default: '00',
+    description:
+      'Regime normal (CRT 3) only: CST of the ICMS of the items that do not send one (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Left out, the saved value stays.',
+  })
+  @IsOptional()
+  @IsIn([...NFE_ICMS_CST_VALUES])
+  defaultIcmsCst?: NfeIcmsCst;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 18,
+    description:
+      'Regime normal (CRT 3) only: ICMS rate in percent (up to 4 decimals) of the items that do not send `pICMS`. Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pICMS?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 0.65,
+    description:
+      'Regime normal (CRT 3) only: PIS rate in percent (up to 4 decimals), as the accountant informs (0.65 in the cumulative regime, 1.65 in the non-cumulative). Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pPIS?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 3,
+    description:
+      'Regime normal (CRT 3) only: COFINS rate in percent (up to 4 decimals), as the accountant informs (3 in the cumulative regime, 7.6 in the non-cumulative). Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCOFINS?: number | null;
 }

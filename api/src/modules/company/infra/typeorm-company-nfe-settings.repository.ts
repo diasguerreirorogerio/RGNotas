@@ -13,6 +13,7 @@ import {
   type Crt,
   type NfeCAtivSN,
   type NfeCsosn,
+  type NfeIcmsCst,
   type NfeSettings,
   type NfeSettingsToSave,
 } from '../domain/nfe-settings';
@@ -71,6 +72,10 @@ export class TypeOrmCompanyNfeSettingsRepository implements ICompanyNfeSettingsR
           cAtivSn: input.cAtivSN,
           pIbsSn: input.pIBSSN,
           pCbsSn: input.pCBSSN,
+          defaultIcmsCst: input.defaultIcmsCst,
+          pIcms: input.pICMS,
+          pPis: input.pPIS,
+          pCofins: input.pCOFINS,
         },
         ['companyId'],
       );
@@ -125,6 +130,10 @@ function toDomain(row: CompanyNfeSettingsOrmEntity): NfeSettings {
     cAtivSN: row.cAtivSn as NfeCAtivSN,
     pIBSSN: row.pIbsSn,
     pCBSSN: row.pCbsSn,
+    defaultIcmsCst: (row.defaultIcmsCst ?? '00') as NfeIcmsCst,
+    pICMS: row.pIcms ?? null,
+    pPIS: row.pPis ?? null,
+    pCOFINS: row.pCofins ?? null,
     enabledAt: row.enabledAt,
   };
 }

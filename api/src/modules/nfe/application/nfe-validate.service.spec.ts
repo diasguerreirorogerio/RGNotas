@@ -50,6 +50,10 @@ const settings: NfeSettings = {
   cAtivSN: '01',
   pIBSSN: null,
   pCBSSN: null,
+  defaultIcmsCst: '00',
+  pICMS: null,
+  pPIS: null,
+  pCOFINS: null,
   nfceAutoOffline: false,
   enabledAt: null,
 };

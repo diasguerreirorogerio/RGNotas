@@ -22,7 +22,9 @@ export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples 
 export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
-export interface NfeCreateInput { companyId: string; natOp?: string; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
+/** Purpose of the NF-e (finNFe): 1 normal, 2 complementar, 4 devolução. */
+export type NfeFinality = 1 | 2 | 4;
+export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
 export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
@@ -40,7 +42,8 @@ export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
-  natOp: string; /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
+  natOp: string; /** NF-e only: 1 normal, 2 complementar, 4 devolução; 0 entrada / 1 saída; the keys it refers to. */ finNfe?: number; tpNf?: number; references?: string[];
+  /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
   payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;
@@ -61,8 +64,11 @@ export type NfeMissingField = string;
 export type NfeCAtivSN = "01" | "02" | "03" | "04" | "90";
 export const NFE_CATIVSN: readonly NfeCAtivSN[] = ["01", "02", "03", "04", "90"];
 
+/** CST of the ICMS of the regime normal (CRT 3) that RGNotas issues. */
+export const NFE_ICMS_CSTS = ["00", "20", "40", "41", "50", "51", "60", "90"] as const;
+export type NfeIcmsCst = (typeof NFE_ICMS_CSTS)[number];
 export interface NfeSettings {
-  companyId: string; stateRegistration: string | null; crt: number | null; /** Tax regime of the company (its fiscal profile), as the company API names it: `Simples Nacional`, `MEI`... */ taxRegime?: string | null; defaultSeries: number; /** Series of the NFC-e (1 when never set). */ nfceDefaultSeries?: number; /** @deprecated Ignored: the NFC-e always goes off-line by itself when the SEFAZ cannot be reached. */ nfceAutoOffline?: boolean; defaultNatOp: string; defaultCsosn: string; /** Simples credit rate (%) used by CSOSN 101. */ pCredSN?: number | null; /** IBS/CBS of the Simples Nacional in the XML (NT 2026.005): off by default, CRT 1 only, homologação only for now. */ ibsCbsSimples?: boolean; /** Simples Nacional activity code of the items (01 by default). */ cAtivSN?: NfeCAtivSN; /** Effective IBS and CBS rates (%) of the Simples Nacional, from the accountant. */ pIBSSN?: number | null; pCBSSN?: number | null; defaultOrigin: number; defaultPisCst: string; defaultCofinsCst: string;
+  companyId: string; stateRegistration: string | null; crt: number | null; /** Tax regime of the company (its fiscal profile), as the company API names it: `Simples Nacional`, `MEI`... */ taxRegime?: string | null; defaultSeries: number; /** Series of the NFC-e (1 when never set). */ nfceDefaultSeries?: number; /** @deprecated Ignored: the NFC-e always goes off-line by itself when the SEFAZ cannot be reached. */ nfceAutoOffline?: boolean; defaultNatOp: string; defaultCsosn: string; /** Simples credit rate (%) used by CSOSN 101. */ pCredSN?: number | null; /** IBS/CBS of the Simples Nacional in the XML (NT 2026.005): off by default, CRT 1 only, homologação only for now. */ ibsCbsSimples?: boolean; /** Simples Nacional activity code of the items (01 by default). */ cAtivSN?: NfeCAtivSN; /** Effective IBS and CBS rates (%) of the Simples Nacional, from the accountant. */ pIBSSN?: number | null; pCBSSN?: number | null; defaultOrigin: number; defaultPisCst: string; defaultCofinsCst: string; /** Regime normal (CRT 3, Lucro Presumido or Real): CST of the ICMS of the items that send none. */ defaultIcmsCst?: NfeIcmsCst; /** CRT 3: ICMS, PIS and COFINS rates (%) of the items that send none; null while not informed. */ pICMS?: number | null; pPIS?: number | null; pCOFINS?: number | null;
   enabledAt: string | null;
   /** What the company still lacks to issue an NF-e (`state_registration`, `crt`, `address`...). */
   missing: NfeMissingField[];
@@ -74,7 +80,7 @@ export interface NfeSettings {
 export type NfeReadinessStatus = "ready" | "ie_suggested" | "ie_choose" | "no_registration" | "not_enabled" | "not_credentialed" | "ie_mismatch" | "unavailable" | "sefaz_rejected" | "no_certificate" | "company_incomplete";
 /** Can the company issue NF-e/NFC-e? Checked at the SEFAZ cadastro (`readiness` of `GET /companies/{id}/nfe-settings?check=sefaz`). */
 export interface NfeReadiness { companyId: string; ready: boolean; status: NfeReadinessStatus; message: string; stateRegistration: string | null; suggestedStateRegistration: string | null; registrations: { stateRegistration: string; enabled: boolean }[]; /** With `sefaz_rejected`: what the SEFAZ answered. */ sefazCStat?: string | null; sefazReason?: string | null; missing: NfeMissingField[]; checkedAt: string | null }
-export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: NfeCsosn; /** Simples credit rate (%), the one in the PGDAS; asked when the default CSOSN is 101. `null` clears it; left out, it stays. */ pCredSN?: number | null; /** Left out, each of the four IBS/CBS fields keeps its stored value; `null` clears a rate. */ ibsCbsSimples?: boolean; cAtivSN?: NfeCAtivSN; pIBSSN?: number | null; pCBSSN?: number | null; defaultOrigin?: number }
+export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 3 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: NfeCsosn; /** Simples credit rate (%), the one in the PGDAS; asked when the default CSOSN is 101. `null` clears it; left out, it stays. */ pCredSN?: number | null; /** Left out, each of the four IBS/CBS fields keeps its stored value; `null` clears a rate. */ ibsCbsSimples?: boolean; cAtivSN?: NfeCAtivSN; pIBSSN?: number | null; pCBSSN?: number | null; defaultOrigin?: number; /** CRT 3 only; left out, the stored value stays. */ defaultIcmsCst?: NfeIcmsCst; /** CRT 3 only, percent; `null` clears it, left out it stays. */ pICMS?: number | null; pPIS?: number | null; pCOFINS?: number | null }
 export interface NfeListQuery extends PageParams { companyId?: string; status?: NfeStatus; /** NF-e when omitted. */ type?: NfeKind }
 export interface NfeDownload { downloadUrl: string; expiresAt: string; fileName: string; mimeType: string }
 
@@ -166,7 +172,7 @@ export const NFE_PENDING: readonly NfeStatus[] = ["queued", "contingency_pending
 export const isNfePending = (status: NfeStatus) => NFE_PENDING.includes(status);
 
 /** What each action needs. The API checks again; this only keeps the buttons honest. */
-export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> & { type?: NfeKind }, can: (permission: string) => boolean) => {
+export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> & { type?: NfeKind; finNfe?: number }, can: (permission: string) => boolean) => {
   const manage = can("nfe.documents.manage");
   const issue = can("nfe.documents.issue");
   return {
@@ -177,6 +183,9 @@ export const nfeActions = (doc: Pick<NfeDocument, "status" | "documentsReady"> &
     resubmit: issue && doc.status === "rejected",
     // "Copy": a new note with the same content, to review and issue (any note that was typed once).
     copy: issue,
+    // "Devolver" and "Complementar": a new NF-e that refers to this authorized sale (not to a NFC-e, nor to another devolução or complement).
+    returnGoods: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
+    complement: issue && doc.status === "authorized" && doc.type !== "nfce" && (doc.finNfe ?? 1) === 1,
     // Only an authorized note whose files are ready can be e-mailed again.
     resendEmail: issue && doc.status === "authorized" && doc.documentsReady,
     // The same link the e-mail carries, sent by WhatsApp: the consumer needs no e-mail.

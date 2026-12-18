@@ -13,6 +13,7 @@ export interface NewFiscalProfile {
   ibsCbsRegularFrom: string | null;
   simplesIssRate: string | null;
   simplesApuracao?: SimplesApuracao | null;
+  ibsCbsSimplesDeclaration?: boolean;
   validFrom: string; // YYYY-MM-DD, inclusive
   source: string;
   reviewStatus: ProfileReviewStatus;

@@ -1,0 +1,171 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Optional,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
+import {
+  ExecutionEnvironmentGuard,
+  executionEnvironment,
+} from '@/modules/auth/execution-environment.guard';
+import { RequirePermission } from '@/modules/auth/require-permission.decorator';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import { CompanyService } from '@/modules/company/application/company.service';
+import { recordSafely } from '@/shared/audit/record-safely';
+import { data } from '@/shared/http/response';
+import { PurchaseNotesService } from '../application/purchase-notes.service';
+import type { NoteScope } from '../domain/purchase-note';
+import {
+  ImportPurchaseNoteDto,
+  ListPurchaseNotesQueryDto,
+  SetAutoSyncDto,
+} from './purchase-notes.dto';
+
+const ISSUE = ['nfse.invoices.issue', 'nfe.documents.issue'] as const;
+
+/**
+ * Dashboard → Produtos → Notas de compra: the NF-e the SEFAZ has for the company's CNPJ. Kept out of
+ * the public API: it talks to the SEFAZ with the company's certificate on the person's click.
+ */
+@Controller('companies/:companyId/purchase-notes')
+@UseGuards(ExecutionEnvironmentGuard)
+@ApiExcludeController()
+export class PurchaseNotesController {
+  constructor(
+    private readonly notes: PurchaseNotesService,
+    private readonly companies: CompanyService,
+    @Optional() private readonly audit?: AccountAuditRecorder,
+  ) {}
+
+  /** The company must belong to the active tenant and environment (404 otherwise). */
+  private async scope(
+    companyId: string,
+    req: RequestWithAuthContext,
+  ): Promise<NoteScope> {
+    const auth = req.authContext!;
+    const environment = executionEnvironment(auth);
+    await this.companies.findById(companyId, auth.activeTenantId, environment);
+    return { tenantId: auth.activeTenantId, environment, companyId };
+  }
+
+  @Get()
+  @RequirePermission('nfe.documents.view')
+  async list(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Query() query: ListPurchaseNotesQueryDto,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    const scope = await this.scope(companyId, req);
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const [result, state] = await Promise.all([
+      this.notes.list(scope, page, pageSize),
+      this.notes.syncState(scope),
+    ]);
+    return data({ ...result, page, pageSize, sync: state });
+  }
+
+  /** "Buscar agora": reads what is new at the SEFAZ (respects its one-hour wait). */
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Post('sync')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async sync(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(await this.notes.sync(await this.scope(companyId, req)));
+  }
+
+  @Put('auto-sync')
+  @RequirePermission([...ISSUE])
+  async setAutoSync(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: SetAutoSyncDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.setAutoSync(
+        await this.scope(companyId, req),
+        dto.autoSync,
+      ),
+    );
+  }
+
+  /** "Baixar XML completo": registers the Ciência da Operação (once) and asks for the full XML. */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':noteId/request-xml')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async requestXml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.requestXml(await this.scope(companyId, req), noteId),
+    );
+  }
+
+  @Get(':noteId/xml')
+  @RequirePermission('nfe.documents.view')
+  async xml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Req() req: RequestWithAuthContext,
+    @Res() res: Response,
+  ) {
+    const file = await this.notes.xml(await this.scope(companyId, req), noteId);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.name}"`);
+    res.send(file.xml);
+  }
+
+  /** "Importar para produtos": `dryRun` true shows the preview; false saves (the person's click). */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':noteId/import')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async import(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Body() dto: ImportPurchaseNoteDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    const scope = await this.scope(companyId, req);
+    const result = await this.notes.import(scope, noteId, {
+      markupPercent: dto.markupPercent ?? 0,
+      addToStock: dto.addToStock === true,
+      dryRun: dto.dryRun,
+    });
+    if (!result.dryRun && this.audit)
+      await recordSafely(this.audit, {
+        tenantId: scope.tenantId,
+        action: 'product.imported',
+        target: { type: 'company', id: companyId },
+        metadata: {
+          source: 'purchase_xml',
+          origin: 'sefaz',
+          created: result.totals.created,
+          updated: result.totals.updated,
+        },
+      });
+    return data(result);
+  }
+}

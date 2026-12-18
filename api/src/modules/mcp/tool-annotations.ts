@@ -65,6 +65,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   nfse_list: read('List invoices'),
   nfse_query: read('Query an invoice by access key'),
   payment_status: read('Payment status', true),
+  receivables_list: read('List receivables'),
   schedule_get: read('Get a schedule'),
   schedule_list: read('List schedules'),
   schedule_runs: read('Schedule runs'),
@@ -86,6 +87,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_update: write('Update a schedule', { idempotent: true }),
   service_favorite_create: write('Create a favorite service'),
   webhook_delivery_retry: write('Retry a webhook delivery', { world: true }),
+  receivable_mark_paid: write('Mark a receivable as received', {
+    idempotent: true,
+    world: true,
+  }),
 
   // irreversible: issue, cancel, delete, send, pay
   accountant_package_send: destructive('Send the month package', {
@@ -93,6 +98,11 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   }),
   certificate_upload: destructive('Upload a certificate', { idempotent: true }),
   credits_purchase: destructive('Buy credits', { world: true }),
+  pix_charge_create: destructive('Charge a note by Pix', { world: true }),
+  receivable_cancel: destructive('Cancel a receivable', {
+    idempotent: true,
+    world: true,
+  }),
   customer_delete: destructive('Delete a customer', { idempotent: true }),
   import_discard: destructive('Discard an import', { idempotent: true }),
   import_emit: destructive('Issue the rows of an import', {

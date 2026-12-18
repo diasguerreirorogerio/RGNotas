@@ -1,0 +1,11 @@
+[Unit]
+Description=RGNotas: backup diário
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10min
+# A server that was off at 03:15 runs the missed backup when it comes back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,388 @@
+import {
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import {
+  BUYER_CNPJ,
+  KEY_A,
+  KEY_B,
+  procNFe,
+} from '../../../../test/fixtures/nfe/distribution';
+import {
+  readResNFe,
+  summaryOfProcNFe,
+} from '@/infra/external/nfe/sefaz/dfe-distribution';
+import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
+import type { CompanyService } from '@/modules/company/application/company.service';
+import type { NfeEmissionPreconditions } from '@/modules/fiscal-core/application/nfe-emission-preconditions';
+import type { IServiceFavoriteRepository } from '@/modules/service-favorites/domain/service-favorite';
+import { ProductImportService } from '@/modules/service-favorites/application/product-import.service';
+import type { NoteScope } from '../domain/purchase-note';
+import { RecipientCertificateError } from '../domain/recipient-certificate.error';
+import {
+  MemoryPurchaseNotesRepository,
+  ScriptedPurchaseNotesGateway,
+} from '../testing/memory-purchase-notes';
+import { resNFe } from '../../../../test/fixtures/nfe/distribution';
+import { PurchaseNotesService, SEFAZ_WAIT_MS } from './purchase-notes.service';
+
+const NOW = new Date('2026-12-17T13:00:00Z');
+const scope: NoteScope = {
+  tenantId: 't-1',
+  environment: 'test',
+  companyId: 'c-1',
+};
+
+function nsu(n: number): string {
+  return String(n).padStart(15, '0');
+}
+
+function build(
+  options: {
+    company?: { taxId: string; addressState?: string };
+    productionEnabled?: boolean;
+    accountReleased?: boolean;
+  } = {},
+) {
+  const repository = new MemoryPurchaseNotesRepository();
+  const gateway = new ScriptedPurchaseNotesGateway();
+  const companies = {
+    findById: jest
+      .fn()
+      .mockResolvedValue(
+        options.company ?? { taxId: BUYER_CNPJ, addressState: 'SP' },
+      ),
+  } as unknown as CompanyService;
+  const preconditions = {
+    productionEnabled: () => options.productionEnabled ?? false,
+    checkAccount: jest.fn().mockResolvedValue(
+      options.accountReleased === false
+        ? {
+            code: 'NFE_PRODUCTION_DISABLED',
+            message: 'NF-e em produção ainda não liberada para esta conta',
+            details: { scope: 'account' },
+          }
+        : null,
+    ),
+  } as unknown as NfeEmissionPreconditions;
+  const favorites = {
+    list: jest.fn().mockResolvedValue([]),
+    saveProducts: jest.fn().mockResolvedValue({ created: 2, updated: 0 }),
+  } as unknown as jest.Mocked<IServiceFavoriteRepository>;
+  const service = new PurchaseNotesService(
+    repository,
+    gateway,
+    companies,
+    preconditions,
+    new ProductImportService(favorites),
+  );
+  service.clock = () => NOW;
+  return { service, repository, gateway, favorites };
+}
+
+describe('PurchaseNotesService.sync', () => {
+  it('stores the summaries, follows the NSU and waits an hour once caught up', async () => {
+    const { service, repository, gateway } = build();
+    gateway.distributions.push(
+      {
+        kind: 'documents',
+        ultNsu: nsu(2),
+        maxNsu: nsu(3),
+        documents: [
+          { nsu: nsu(1), kind: 'summary', summary: readResNFe(resNFe())! },
+          {
+            nsu: nsu(2),
+            kind: 'full',
+            summary: summaryOfProcNFe(procNFe({ key: KEY_B }))!,
+            xml: procNFe({ key: KEY_B }),
+          },
+        ],
+      },
+      {
+        kind: 'documents',
+        ultNsu: nsu(3),
+        maxNsu: nsu(3),
+        documents: [
+          { nsu: nsu(3), kind: 'event', accessKey: KEY_A, eventType: '110111' },
+        ],
+      },
+    );
+
+    const outcome = await service.sync(scope);
+
+    expect(gateway.asked).toEqual([
+      `distribute:${nsu(0)}`,
+      `distribute:${nsu(2)}`,
+    ]);
+    expect(outcome.received).toBe(2);
+    expect(outcome.waited).toBe(false);
+    expect(outcome.state).toMatchObject({
+      lastNsu: nsu(3),
+      maxNsu: nsu(3),
+      lastResult: 'documents',
+      nextAllowedAt: new Date(NOW.getTime() + SEFAZ_WAIT_MS),
+    });
+    const [first, second] = repository.notes;
+    expect(first).toMatchObject({ accessKey: KEY_A, status: 'cancelled' });
+    expect(second).toMatchObject({ accessKey: KEY_B, hasFullXml: true });
+  });
+
+  it('137: keeps the NSU and waits one hour; a second click in that hour asks nothing', async () => {
+    const { service, gateway } = build();
+    gateway.distributions.push({
+      kind: 'empty',
+      ultNsu: nsu(10),
+      maxNsu: nsu(10),
+    });
+    const first = await service.sync(scope);
+    expect(first.state).toMatchObject({
+      lastNsu: nsu(10),
+      lastResult: 'empty',
+      nextAllowedAt: new Date(NOW.getTime() + SEFAZ_WAIT_MS),
+    });
+
+    const second = await service.sync(scope);
+    expect(second.waited).toBe(true);
+    expect(gateway.asked).toHaveLength(1);
+  });
+
+  it('656 (consumo indevido) waits one hour and keeps the reason', async () => {
+    const { service, gateway } = build();
+    gateway.distributions.push({
+      kind: 'throttled',
+      reason: 'Rejeicao: Consumo Indevido',
+    });
+    const outcome = await service.sync(scope);
+    expect(outcome.state).toMatchObject({
+      lastResult: 'throttled',
+      lastMessage: 'Rejeicao: Consumo Indevido',
+      lastNsu: nsu(0),
+    });
+    expect(outcome.state.nextAllowedAt).toEqual(
+      new Date(NOW.getTime() + SEFAZ_WAIT_MS),
+    );
+  });
+
+  it('a SEFAZ that does not answer leaves the NSU and no wait', async () => {
+    const { service } = build();
+    const outcome = await service.sync(scope);
+    expect(outcome.state).toMatchObject({
+      lastResult: 'unavailable',
+      lastNsu: nsu(0),
+      nextAllowedAt: null,
+    });
+  });
+
+  it('the NSU never goes back', async () => {
+    const { service, repository, gateway } = build();
+    await repository.saveSyncState(scope, { lastNsu: nsu(50) });
+    gateway.distributions.push({
+      kind: 'empty',
+      ultNsu: nsu(7),
+      maxNsu: nsu(7),
+    });
+    expect((await service.sync(scope)).state.lastNsu).toBe(nsu(50));
+  });
+
+  it('stops after five lots even when there is more', async () => {
+    const { service, gateway } = build();
+    for (let i = 1; i <= 7; i++)
+      gateway.distributions.push({
+        kind: 'documents',
+        ultNsu: nsu(i),
+        maxNsu: nsu(100),
+        documents: [{ nsu: nsu(i), kind: 'ignored', reason: 'other-schema' }],
+      });
+    const outcome = await service.sync(scope);
+    expect(gateway.asked).toHaveLength(5);
+    expect(outcome.state).toMatchObject({
+      lastNsu: nsu(5),
+      nextAllowedAt: null,
+    });
+  });
+
+  it('production stays closed while the NF-e production switch is off', async () => {
+    const { service, gateway } = build({ productionEnabled: false });
+    await expect(
+      service.sync({ ...scope, environment: 'live' }),
+    ).rejects.toMatchObject({
+      response: { code: 'NFE_PRODUCTION_DISABLED' },
+    });
+    expect(gateway.asked).toEqual([]);
+  });
+
+  it('production also needs the account released', async () => {
+    const { service } = build({
+      productionEnabled: true,
+      accountReleased: false,
+    });
+    await expect(
+      service.sync({ ...scope, environment: 'live' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it('a company with a CPF or without UF is not supported', async () => {
+    const { service } = build({
+      company: { taxId: '12345678909', addressState: 'SP' },
+    });
+    await expect(service.sync(scope)).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTES_COMPANY_NOT_SUPPORTED' },
+    });
+  });
+
+  it('a missing certificate becomes the 422 of the NF-e routes', async () => {
+    const { service, gateway } = build();
+    jest
+      .spyOn(gateway, 'distribute')
+      .mockRejectedValue(
+        new RecipientCertificateError(new CertificateNotFoundError('c-1')),
+      );
+    await expect(service.sync(scope)).rejects.toMatchObject({
+      response: { code: 'CERTIFICATE_NOT_FOUND' },
+    });
+  });
+});
+
+describe('PurchaseNotesService.requestXml', () => {
+  async function withSummary() {
+    const built = build();
+    await built.repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    return { ...built, id: built.repository.notes[0].id };
+  }
+
+  it('registers the ciência once, then brings the full XML by key', async () => {
+    const { service, gateway, repository, id } = await withSummary();
+    gateway.consultations.push({
+      kind: 'documents',
+      ultNsu: nsu(0),
+      maxNsu: nsu(0),
+      documents: [
+        {
+          nsu: nsu(9),
+          kind: 'full',
+          summary: summaryOfProcNFe(procNFe())!,
+          xml: procNFe(),
+        },
+      ],
+    });
+    const outcome = await service.requestXml(scope, id);
+    expect(gateway.asked).toEqual([`awareness:${KEY_A}`, `consult:${KEY_A}`]);
+    expect(outcome.pending).toBe(false);
+    expect(outcome.note.hasFullXml).toBe(true);
+    expect(repository.notes[0].awarenessSentAt).not.toBeNull();
+  });
+
+  it('when the full XML is not ready yet, says pending and does not send the ciência again', async () => {
+    const { service, gateway, id } = await withSummary();
+    gateway.consultations.push({
+      kind: 'empty',
+      ultNsu: nsu(0),
+      maxNsu: nsu(0),
+    });
+    expect((await service.requestXml(scope, id)).pending).toBe(true);
+    await service.requestXml(scope, id);
+    expect(gateway.asked.filter((a) => a.startsWith('awareness'))).toHaveLength(
+      1,
+    );
+  });
+
+  it('a rejected ciência is a 422 with the SEFAZ reason', async () => {
+    const { service, gateway, id } = await withSummary();
+    gateway.awareness = {
+      kind: 'rejected',
+      cStat: '650',
+      reason: 'Evento não permitido',
+    };
+    await expect(service.requestXml(scope, id)).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_AWARENESS_REJECTED' },
+    });
+  });
+
+  it('a SEFAZ that does not answer the ciência is a 503', async () => {
+    const { service, gateway, id } = await withSummary();
+    gateway.awareness = { kind: 'unavailable' };
+    await expect(service.requestXml(scope, id)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('a cancelled note never gets a ciência', async () => {
+    const { service, gateway, repository, id } = await withSummary();
+    await repository.markCancelled(scope, KEY_A);
+    await expect(service.requestXml(scope, id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(gateway.asked).toEqual([]);
+  });
+
+  it('a note of another company is not found', async () => {
+    const { service, id } = await withSummary();
+    await expect(
+      service.requestXml({ ...scope, companyId: 'c-2' }, id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('PurchaseNotesService.import', () => {
+  async function withFull() {
+    const built = build();
+    await built.repository.upsert(
+      scope,
+      summaryOfProcNFe(procNFe())!,
+      nsu(1),
+      procNFe(),
+    );
+    return { ...built, id: built.repository.notes[0].id };
+  }
+
+  it('the preview saves nothing; the confirmation saves and records the import', async () => {
+    const { service, favorites, repository, id } = await withFull();
+    const preview = await service.import(scope, id, {
+      markupPercent: 50,
+      addToStock: true,
+      dryRun: true,
+    });
+    expect(preview.dryRun).toBe(true);
+    expect(preview.totals.rows).toBe(2);
+    expect(favorites.saveProducts).not.toHaveBeenCalled();
+    expect(repository.notes[0].importedAt).toBeNull();
+
+    await service.import(scope, id, {
+      markupPercent: 50,
+      addToStock: true,
+      dryRun: false,
+    });
+    expect(favorites.saveProducts).toHaveBeenCalledTimes(1);
+    expect(repository.notes[0].importedAt).not.toBeNull();
+    expect(repository.notes[0].stockAddedAt).not.toBeNull();
+  });
+
+  it('the stock of one note is added once', async () => {
+    const { service, id } = await withFull();
+    const input = { markupPercent: 0, addToStock: true, dryRun: false };
+    await service.import(scope, id, input);
+    await expect(service.import(scope, id, input)).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_STOCK_ALREADY_ADDED' },
+    });
+    // the products alone can still be imported again (prices updated)
+    await expect(
+      service.import(scope, id, { ...input, addToStock: false }),
+    ).resolves.toMatchObject({ dryRun: false });
+  });
+
+  it('without the full XML it asks for it first', async () => {
+    const { service, repository } = build();
+    await repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    await expect(
+      service.import(scope, repository.notes[0].id, {
+        markupPercent: 0,
+        addToStock: false,
+        dryRun: true,
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_XML_MISSING' },
+    });
+  });
+});

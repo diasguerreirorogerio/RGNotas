@@ -142,6 +142,10 @@ const DETAILED_NFE_FIELDS = [
   'cancelReason',
   'cancelRequestedAt',
   'natOp',
+  // Purpose (1 normal, 2 complementar, 4 devolução), direction and the notes it refers to
+  'finNfe',
+  'tpNf',
+  'references',
   'recipient',
   'items',
   'totals',
