@@ -1683,6 +1683,109 @@
         ]
       }
     },
+    "/companies/{companyId}/service-favorites/{favoriteId}/pricing": {
+      "put": {
+        "description": "Sets the unit cost (`costPrice`, `null` clears it) and the selling price (`unitPrice`) of a product. The cost also comes in by itself from the purchase XML import (item value plus shared freight, insurance, other costs, IPI and ICMS-ST, minus the discount, per unit bought) and from the spreadsheet column `custo`; an import without a cost keeps the saved one. Recorded in the account history as `product.pricing_changed`. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "serviceFavorites_setPricing",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifier (UUID) of the favorite service.",
+            "in": "path",
+            "name": "favoriteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductPricing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ServiceFavorite"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Set the unit cost and the sale price of a product (`costPrice: null` clears the cost)",
+        "tags": [
+          "Service favorites"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      }
+    },
     "/companies/{companyId}/service-favorites/{favoriteId}/stock": {
       "put": {
         "description": "Sets the counted stock of a product: `quantity` on hand (`null` stops tracking it) and `min`, at or below which the product is low on stock. A change of quantity is recorded as an `adjustment` movement. Once tracked, every authorized NF-e or NFC-e (also off-line) takes its items out, matching the product by code, then GTIN, then description; a cancelled or refused note gives them back. The stock may go negative: a sale is never blocked. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
@@ -13844,6 +13947,14 @@
             "maxLength": 60,
             "type": "string"
           },
+          "costPrice": {
+            "description": "Product: what one unit cost the company, in reais. Left out or `null` keeps the cost already saved.",
+            "example": 32.5,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
           "csosn": {
             "description": "Product: CSOSN. Leave out to follow the company.",
             "enum": [
@@ -20899,6 +21010,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "costPrice": {
+            "description": "Product: what one unit cost the company, in reais; null = not known.",
+            "nullable": true,
+            "type": "number"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -20999,6 +21115,7 @@
           "origin",
           "stockQuantity",
           "stockMin",
+          "costPrice",
           "createdAt"
         ],
         "type": "object"
@@ -21271,6 +21388,30 @@
         },
         "required": [
           "nextNumber"
+        ],
+        "type": "object"
+      },
+      "SetProductPricing": {
+        "properties": {
+          "costPrice": {
+            "description": "What one unit cost the company, in reais, up to 4 decimals. `null` clears the cost.",
+            "example": 32.5,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "unitPrice": {
+            "description": "Sale price of one unit, in reais, up to 4 decimals.",
+            "example": 49.9,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "costPrice",
+          "unitPrice"
         ],
         "type": "object"
       },

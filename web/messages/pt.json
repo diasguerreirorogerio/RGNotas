@@ -835,7 +835,7 @@
       "pix_account": { "connected": "Conectou a conta de recebimento por Pix", "disconnected": "Desconectou a conta de recebimento por Pix" },
       "receivable": { "paid": "Marcou conta a receber como recebida", "cancelled": "Cancelou conta a receber" },
       "customer": { "imported": "Importou clientes por planilha" },
-      "product": { "imported": "Importou produtos", "stock_adjusted": "Ajustou o estoque de um produto" },
+      "product": { "imported": "Importou produtos", "stock_adjusted": "Ajustou o estoque de um produto", "pricing_changed": "Mudou o custo ou o preço de um produto" },
       "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" }
     }
   },
@@ -4358,7 +4358,9 @@
       "ncm": "NCM",
       "unitPrice": "Preço",
       "actions": "Ações",
-      "stock": "Estoque"
+      "stock": "Estoque",
+      "cost": "Custo",
+      "margin": "Margem"
     },
     "empty": {
       "title": "Nenhum produto salvo ainda",
@@ -4487,13 +4489,62 @@
       "onlyLow": "Ver só os de estoque baixo",
       "showAll": "Ver todos"
     },
+    "pricing": {
+      "button": "Preços",
+      "open": "Custo e preço de {name}",
+      "title": "Custo e preço de {name}",
+      "intro": "O custo vem sozinho quando você importa o XML de uma nota de compra: é o valor do item com frete, IPI e ST rateados, menos o desconto. Aqui você corrige ou digita.",
+      "cost": "Custo unitário",
+      "costHint": "Deixe em branco se não souber.",
+      "price": "Preço de venda",
+      "margin": "Margem",
+      "marginValue": "{margin}% do preço de venda",
+      "belowCost": "Abaixo do custo",
+      "targetMargin": "Calcular o preço por uma margem de (%)",
+      "apply": "Usar este preço",
+      "invalid": "Use um número de 0 em diante, com até 4 casas decimais.",
+      "priceRequired": "Informe o preço de venda.",
+      "save": "Salvar preços",
+      "saved": "Custo e preço de {name} salvos.",
+      "saveFailed": "Não foi possível salvar o custo e o preço.",
+      "unknown": "—"
+    },
+    "inventory": {
+      "open": "Inventário",
+      "back": "Voltar para Produtos",
+      "title": "Inventário de estoque",
+      "subtitle": "O que havia em estoque no fim de um dia, com o valor pelo custo de cada produto. É a lista que o contador pede em 31/12.",
+      "loadFailed": "Não foi possível montar o inventário.",
+      "company": "Empresa",
+      "date": "Posição no fim do dia",
+      "download": "Baixar planilha",
+      "print": "Imprimir ou salvar PDF",
+      "partial": "Esse dia ainda não terminou: a lista mostra o estoque de agora ({when}).",
+      "withoutCost": "{count, plural, =1 {1 produto está} other {# produtos estão}} sem custo e não entram no total. Corrija em Produtos, no botão Preços.",
+      "negative": "{count, plural, =1 {1 produto ficou} other {# produtos ficaram}} com saldo negativo (vendeu mais do que foi contado) e não entram no total. Vale fazer uma contagem.",
+      "empty": {
+        "title": "Nenhum produto em estoque nesse dia",
+        "body": "Só entram os produtos com estoque controlado que já tinham movimentação até o fim do dia escolhido."
+      },
+      "columns": {
+        "code": "Código",
+        "description": "Produto",
+        "quantity": "Quantidade",
+        "unitCost": "Custo unitário",
+        "total": "Total"
+      },
+      "noCost": "sem custo",
+      "sheetTitle": "Inventário de {company} em {date}",
+      "sheetNote": "Quantidades pelas movimentações do estoque até o fim do dia; valores pelo custo unitário salvo hoje.",
+      "total": "Valor total do estoque"
+    },
     "export": "Exportar planilha",
     "import": {
       "open": "Importar planilha",
       "title": "Importar produtos de uma planilha",
       "intro": "Envie um arquivo .xlsx ou .csv com um produto por linha. Primeiro conferimos o arquivo sem salvar nada; depois você confirma.",
       "required": "Colunas obrigatórias: descrição, NCM e preço.",
-      "optional": "Colunas opcionais: código, GTIN/EAN, CEST, CFOP, unidade, CSOSN e origem.",
+      "optional": "Colunas opcionais: código, GTIN/EAN, CEST, CFOP, unidade, CSOSN, origem e custo.",
       "rules": "Um produto com a mesma descrição de um já salvo é atualizado. Até 1.000 linhas por arquivo e 500 produtos por empresa.",
       "pick": "Escolher arquivo",
       "pickOther": "Escolher outro arquivo",
@@ -4520,7 +4571,8 @@
         "unidade": "unidade",
         "preco": "preço",
         "csosn": "CSOSN",
-        "origem": "origem"
+        "origem": "origem",
+        "custo": "custo"
       },
       "errors": {
         "required": "falta {field}",

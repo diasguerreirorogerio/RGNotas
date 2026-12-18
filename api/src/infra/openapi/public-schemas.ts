@@ -1397,6 +1397,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     stockMin: nullable(
       num({ description: 'Product: at or below it the stock is low.' }),
     ),
+    costPrice: nullable(
+      num({
+        description:
+          'Product: what one unit cost the company, in reais; null = not known.',
+      }),
+    ),
     createdAt: dateTime(),
   }),
   StockMovement: obj({

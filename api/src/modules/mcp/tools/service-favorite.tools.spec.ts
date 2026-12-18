@@ -114,6 +114,7 @@ describe('service favorite tools', () => {
       cfop: null,
       unit: 'UN',
       unitPrice: 49.9,
+      costPrice: null,
       csosn: null,
       origin: null,
     });
