@@ -1,6 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, PurchaseNote, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -517,6 +517,18 @@ export const serviceFavorites = {
   create: async (companyId: string, input: ServiceFavoriteInput) => unwrap(await request<Envelope<ServiceFavorite>>(`/companies/${idPath(companyId)}/service-favorites`, json(input))),
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
+/** NF-e issued to the company's CNPJ, read from the SEFAZ on the person's click or by the automatic search. */
+export const purchaseNotes = {
+  list: async (companyId: string, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseNotePage>>(`/companies/${idPath(companyId)}/purchase-notes${query({ page: String(page), pageSize: "20" })}`, { signal })),
+  sync: async (companyId: string) => unwrap(await request<Envelope<PurchaseNoteSyncOutcome>>(`/companies/${idPath(companyId)}/purchase-notes/sync`, { method: "POST" })),
+  setAutoSync: async (companyId: string, autoSync: boolean) => unwrap(await request<Envelope<PurchaseNoteSyncState>>(`/companies/${idPath(companyId)}/purchase-notes/auto-sync`, json({ autoSync }, "PUT"))),
+  /** Registers the Ciência da Operação at the SEFAZ (once) and asks for the full XML. */
+  requestXml: async (companyId: string, noteId: string) => unwrap(await request<Envelope<{ note: PurchaseNote; pending: boolean }>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/request-xml`, { method: "POST" })),
+  xml: (companyId: string, noteId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/xml`, {}, true),
+  /** The items of the note into the products: `dryRun` only previews, false saves. */
+  importToProducts: async (companyId: string, noteId: string, markupPercent: number, dryRun: boolean, addToStock = false) => unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/import`, json({ markupPercent, dryRun, addToStock }))),
+};
+
 /** Saved products: the same favorites as the services, with `kind: "product"`. */
 export const productFavorites = {
   list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductFavorite[]>>(`/companies/${idPath(companyId)}/service-favorites${query({ kind: "product" })}`, { signal })),

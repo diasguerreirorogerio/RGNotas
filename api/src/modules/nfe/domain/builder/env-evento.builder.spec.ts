@@ -1,6 +1,7 @@
 import { XmllintSchemaValidator } from '@/infra/external/nfe/sefaz/schema-validator';
 import { withStructuralSignature } from '@/infra/external/nfe/sefaz/xml-signer';
 import {
+  buildAwarenessEvent,
   buildCancelEvent,
   buildCorrectionEvent,
   CORRECTION_USE_CONDITIONS,
@@ -78,5 +79,20 @@ describe('NF-e event builders against the XSD', () => {
     expect(built.referenceTag).toBe('infInut');
     const signed = withStructuralSignature(built.xml, built.referenceTag);
     expect(await schema.validate(signed, 'inutNFe')).toEqual({ ok: true });
+  });
+
+  it('ciência da operação: cOrgao 91, nSeqEvento 1, the recipient CNPJ, passes envEvento', async () => {
+    const built = buildAwarenessEvent({
+      accessKey: KEY,
+      cnpj: '98765432000198',
+      tpAmb: 2,
+      dhEvento: base.dhEvento,
+    });
+    expect(built.id).toBe(`ID210210${KEY}01`);
+    expect(built.xml).toContain('<cOrgao>91</cOrgao>');
+    expect(built.xml).toContain('<CNPJ>98765432000198</CNPJ>');
+    expect(built.xml).toContain('<descEvento>Ciencia da Operacao</descEvento>');
+    const signed = withStructuralSignature(built.xml, built.referenceTag);
+    expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
   });
 });

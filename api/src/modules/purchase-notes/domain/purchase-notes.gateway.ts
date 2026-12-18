@@ -1,0 +1,35 @@
+import type {
+  AwarenessAnswer,
+  DistributionAnswer,
+} from '@/infra/external/nfe/sefaz/dfe-distribution';
+import type { Uf } from '@/modules/fiscal-core/domain/ports/authority.port';
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+
+/** The company that receives the notes: whose certificate signs and whose CNPJ is asked about. */
+export interface RecipientCompany {
+  tenantId: string;
+  companyId: string;
+  environment: ExecutionEnvironment;
+  /** CNPJ, digits only. */
+  cnpj: string;
+  uf: Uf;
+}
+
+/**
+ * The Ambiente Nacional, seen from the recipient. A missing or unusable certificate is thrown (the
+ * certificate module's errors), anything else the SEFAZ says comes back as an answer.
+ */
+export abstract class PurchaseNotesGateway {
+  abstract distribute(
+    company: RecipientCompany,
+    ultNsu: string,
+  ): Promise<DistributionAnswer>;
+  abstract consultKey(
+    company: RecipientCompany,
+    accessKey: string,
+  ): Promise<DistributionAnswer>;
+  abstract sendAwareness(
+    company: RecipientCompany,
+    accessKey: string,
+  ): Promise<AwarenessAnswer>;
+}
