@@ -6,7 +6,6 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
-import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
 import {
   IWorkspaceRepository,
@@ -86,10 +85,10 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       permissions: workspace.permissions,
       isActive: true,
     });
-    if (workspace.grantWelcomeNotes)
+    if (workspace.welcomeNotes > 0)
       await this.db.repository(CreditTransactionOrmEntity).insert({
         tenantId: workspace.tenantId,
-        amount: WELCOME_FREE_NOTES,
+        amount: workspace.welcomeNotes,
         type: 'bonus',
         source: 'bonus',
         description: 'Notas grátis de boas-vindas',

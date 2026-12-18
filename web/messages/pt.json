@@ -962,10 +962,10 @@
         "desc": "Respostas estruturadas, exemplos em Node, Python e Go."
       }
     },
-    "freeCreditsTag": "5 NOTAS GRÁTIS",
+    "freeCreditsTag": "{count, plural, =0 {TESTES GRÁTIS} one {# NOTA GRÁTIS} other {# NOTAS GRÁTIS}}",
     "headline": "Da primeira emissão à nota fiscal em minutos.",
     "afterSignup": "APÓS O CADASTRO",
-    "footerNote": "Sem cartão de crédito. Sem contrato. As 5 primeiras notas são grátis.",
+    "footerNote": "{count, plural, =0 {Sem cartão de crédito. Sem contrato. Notas de teste são sempre grátis.} one {Sem cartão de crédito. Sem contrato. A primeira nota é grátis.} other {Sem cartão de crédito. Sem contrato. As # primeiras notas são grátis.}}",
     "magicLink": {
       "sendCode": "Enviar código",
       "sending": "Enviando...",
@@ -1080,7 +1080,7 @@
     "subtitle": "Envie os dados da venda e a RGNotas emite a nota fiscal da sua empresa MEI ou do Simples Nacional no Brasil: NFS-e (serviço) e, em teste, NF-e e NFC-e (produto). Use pela API ou peça ao Claude e ao Cursor (via MCP).",
     "startFree": "Começar grátis",
     "viewDocs": "Ver documentação",
-    "mono": "As 5 primeiras notas são grátis. Sem cartão de crédito."
+    "mono": "{count, plural, =0 {Notas de teste sempre grátis. Sem cartão de crédito.} one {A primeira nota é grátis. Sem cartão de crédito.} other {As # primeiras notas são grátis. Sem cartão de crédito.}}"
   },
   "Nav": {
     "product": "Produto",
@@ -1098,11 +1098,11 @@
   },
   "FreeTrial": {
     "eyebrow": "COMEÇAR GRÁTIS",
-    "title": "As 5 primeiras notas são grátis.",
+    "title": "{count, plural, one {# nota grátis para começar.} other {# primeiras notas grátis.}}",
     "subtitle": "Sem cartão de crédito.",
-    "description": "Crie a conta e emita 5 notas de verdade, sem pagar. Depois, escolha um plano ou compre notas avulsas por R$ 0,99 (mínimo de 3).",
+    "description": "{count, plural, one {Crie a conta e emita # nota de verdade, sem pagar.} other {Crie a conta e emita # notas de verdade, sem pagar.}} Depois, escolha um plano ou compre notas avulsas por R$ 0,99 (mínimo de 3).",
     "startFree": "Começar grátis",
-    "finePrint": "5 notas grátis por pessoa. Notas de teste não contam.",
+    "finePrint": "{count, plural, one {# nota grátis por pessoa.} other {# notas grátis por pessoa.}} Notas de teste não contam.",
     "points": {
       "test": {
         "title": "Teste antes de pagar",
@@ -1117,7 +1117,7 @@
   "Pricing": {
     "eyebrow": "PREÇOS",
     "title": "Preços simples. Sem surpresas.",
-    "description": "As 5 primeiras notas são grátis. Depois, escolha um plano ou compre notas avulsas.",
+    "description": "{count, plural, =0 {Escolha um plano ou compre notas avulsas.} one {A primeira nota é grátis. Depois, escolha um plano ou compre notas avulsas.} other {As # primeiras notas são grátis. Depois, escolha um plano ou compre notas avulsas.}}",
     "cycle": {
       "label": "Ciclo de cobrança",
       "monthly": "Mensal",
@@ -1312,7 +1312,7 @@
       },
       "s7": {
         "title": "7. Planos, cotas e renovação",
-        "content": "Os planos Solo, Equipe, Empresa e Escala definem a cota mensal de notas, apresentada na oferta e no painel. Cada conta recebe 5 notas grátis, uma única vez e sem renovação, e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Ao esgotar a cota, a emissão é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
+        "content": "Os planos Solo, Equipe, Empresa e Escala definem a cota mensal de notas, apresentada na oferta e no painel. Uma conta nova pode receber notas grátis, uma única vez e sem renovação, na quantidade informada no momento do cadastro (pode ser nenhuma), e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Ao esgotar a cota, a emissão é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
       },
       "s8": {
         "title": "8. Como o consumo e as notas avulsas funcionam",
@@ -6587,6 +6587,18 @@
     "errorStripe": "A Stripe não respondeu como esperado. Tente de novo.",
     "noPublicUrl": "Falta o endereço público da API (PUBLIC_API_URL) no servidor. Sem ele não dá para cadastrar os webhooks.",
     "updated": "Última alteração em {date} por {email}.",
+    "welcomeNotes": {
+      "title": "Notas grátis no cadastro",
+      "description": "Quantas notas cada conta nova ganha uma única vez ao se cadastrar. 0 não dá nenhuma. Contas que já existem mantêm o saldo.",
+      "label": "Notas grátis por conta nova",
+      "hint": "De 0 a 100. Notas de teste (homologação) são sempre grátis.",
+      "on": "{count} por conta",
+      "off": "Desligado",
+      "invalid": "Use um número de 0 a 100.",
+      "saved": "Salvo. Vale para os próximos cadastros.",
+      "saveError": "Não foi possível salvar.",
+      "save": "Salvar"
+    },
     "renewalNotices": {
       "title": "Faturas de renovação",
       "description": "Cada assinante recebe por e-mail a fatura em PDF antes do vencimento, no dia, no dia seguinte e no último dia da tolerância. Depois de um pagamento por Pix, recebe o recibo.",

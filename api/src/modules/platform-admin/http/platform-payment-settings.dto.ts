@@ -163,6 +163,13 @@ export class PlatformPaymentSettingsDto {
   @Min(0)
   @Max(90)
   nonpaymentSuspendDays?: number;
+
+  /** Notes a new account gets once, free, at sign-up; 0 = none. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  welcomeFreeNotes?: number;
 }
 
 export class PixKeyPaymentParams {

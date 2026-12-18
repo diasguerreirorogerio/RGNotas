@@ -4,7 +4,8 @@ import { LandingPage } from "@/components/landing/landing-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import { faqPageJsonLd } from "@/lib/landing-faq";
 import { paidPlanOffers } from "@/lib/pricing-jsonld";
-import { fetchPlanCatalog } from "@/lib/plans-catalog-server";
+import { fetchPlanCatalog, fetchWelcomeNotes } from "@/lib/plans-catalog-server";
+import { WelcomeNotesProvider } from "@/lib/welcome-notes";
 import { PlansProvider } from "@/components/pricing/plans-context";
 import { SITE_COPY, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 
@@ -29,7 +30,7 @@ export default async function Page({ params }: Props) {
   const locale = seoLocale((await params).locale);
   setRequestLocale(locale);
   const copy = SITE_COPY[locale];
-  const plans = await fetchPlanCatalog();
+  const [plans, welcomeNotes] = await Promise.all([fetchPlanCatalog(), fetchWelcomeNotes()]);
 
   const software = {
     "@context": "https://schema.org",
@@ -62,13 +63,17 @@ export default async function Page({ params }: Props) {
             "AI agents through MCP",
           ],
     offers: [
-      {
-        "@type": "Offer",
-        name: locale === "pt" ? "5 notas grátis" : "5 invoices free",
-        price: "0",
-        priceCurrency: "BRL",
-        url: pageUrl(locale),
-      },
+      ...(welcomeNotes > 0
+        ? [
+            {
+              "@type": "Offer",
+              name: locale === "pt" ? `${welcomeNotes} notas grátis` : `${welcomeNotes} invoices free`,
+              price: "0",
+              priceCurrency: "BRL",
+              url: pageUrl(locale),
+            },
+          ]
+        : []),
       ...paidPlanOffers(locale, plans),
     ],
   };
@@ -78,7 +83,9 @@ export default async function Page({ params }: Props) {
       <JsonLd data={software} />
       <JsonLd data={faqPageJsonLd(locale)} />
       <PlansProvider plans={plans}>
-        <LandingPage />
+        <WelcomeNotesProvider notes={welcomeNotes}>
+          <LandingPage />
+        </WelcomeNotesProvider>
       </PlansProvider>
     </>
   );

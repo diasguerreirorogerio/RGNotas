@@ -17,6 +17,7 @@ import { NoPaymentMethodBanner } from "@/components/admin/no-payment-method-bann
 import { PixKeyCard } from "@/components/admin/pix-key-card";
 import { EfiCard } from "@/components/admin/efi-card";
 import { RenewalNoticesCard } from "@/components/admin/renewal-notices-card";
+import { WelcomeNotesCard } from "@/components/admin/welcome-notes-card";
 import { DeploymentModeCard } from "@/components/admin/deployment-mode-card";
 
 /** 32 random URL-safe characters for the Woovi webhook token. */
@@ -306,6 +307,7 @@ export default function AdminBillingPage() {
       <PixKeyCard settings={settings} onSettings={setSettings} />
 
       <RenewalNoticesCard settings={settings} onSettings={setSettings} />
+      <WelcomeNotesCard settings={settings} onSettings={setSettings} />
 
       {settings.updatedAt && (
         <p className="text-sm text-text-3">{t("updated", { date: formatDate(settings.updatedAt, locale), email: settings.updatedByEmail ?? "—" })}</p>

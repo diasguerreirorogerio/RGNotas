@@ -1,7 +1,9 @@
 import { TypeOrmUnitOfWork } from '@/infra/persistence/typeorm/typeorm-unit-of-work';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
-import { WELCOME_FREE_NOTES } from '@/modules/auth/domain/welcome-notes';
+import type { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
+
+const WELCOME_FREE_NOTES = 5;
 import { PasswordlessWorkspaceService } from '@/modules/auth/application/passwordless-workspace.service';
 import { TypeOrmWorkspaceRepository } from '@/modules/auth/infra/typeorm-workspace.repository';
 import type { AuthUser } from '@/modules/auth/domain/auth-user';
@@ -248,6 +250,10 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     const service = new PasswordlessWorkspaceService(
       new TypeOrmUnitOfWork(runtime, context),
       new TypeOrmWorkspaceRepository(helper, context),
+      'cloud',
+      {
+        welcomeFreeNotes: () => WELCOME_FREE_NOTES,
+      } as unknown as PaymentSettingsService,
     );
     return { helper, service };
   };

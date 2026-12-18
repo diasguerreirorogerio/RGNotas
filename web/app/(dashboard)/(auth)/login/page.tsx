@@ -1,5 +1,6 @@
 "use client";
 
+import { useWelcomeNotes } from "@/lib/welcome-notes";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -51,6 +52,7 @@ const OAUTH_ERRORS = new Set(["oauth_failed", "oauth_denied", "oauth_unavailable
 function LoginPageContent() {
   const locale = useLocale();
   const t = useTranslations("Login");
+  const welcomeNotes = useWelcomeNotes();
   const apiError = useApiErrorText();
   const tCommon = useTranslations("Common");
   const searchParams = useSearchParams();
@@ -481,7 +483,7 @@ function LoginPageContent() {
         <div className="relative flex flex-col gap-8">
           <div className="flex flex-col gap-4">
             <span className="w-fit rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[10.5px] tracking-[0.12em] text-accent">
-              {t("freeCreditsTag")}
+              {t("freeCreditsTag", { count: welcomeNotes })}
             </span>
             <h2 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.035em]">
               {t("headline")}
@@ -536,7 +538,7 @@ function LoginPageContent() {
             </div>
           </div>
 
-          <p className="text-[13px] leading-relaxed text-text-4">{t("footerNote")}</p>
+          <p className="text-[13px] leading-relaxed text-text-4">{t("footerNote", { count: welcomeNotes })}</p>
         </div>
       </div>
     </div>

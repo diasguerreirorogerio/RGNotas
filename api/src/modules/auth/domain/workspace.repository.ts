@@ -9,8 +9,8 @@ export interface NewWorkspace {
   currentPeriodEnd: Date;
   role: TenantMembershipRole;
   permissions: TenantPermission[];
-  /** Credit the one-time welcome notes together with the workspace. */
-  grantWelcomeNotes: boolean;
+  /** One-time welcome notes credited together with the workspace; 0 = none. */
+  welcomeNotes: number;
 }
 
 export abstract class IWorkspaceRepository {

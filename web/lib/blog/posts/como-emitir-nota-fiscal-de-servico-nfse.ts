@@ -76,7 +76,7 @@ export const post: BlogPost = {
         "**Cadastre a empresa:** razão social, CNPJ, se é MEI ou Simples Nacional e o município. Antes de emitir notas de verdade, o painel também pede a **inscrição municipal** da empresa.",
         "Emita uma nota de teste. Ela não tem valor fiscal, não precisa de certificado e não custa nada. Serve para você conhecer o painel sem medo de errar.",
         "**Envie o certificado digital A1 da empresa** para emitir notas de verdade. Não sabe o que é isso? Veja o [guia do certificado digital A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
-        "Emita a nota real. As 5 primeiras são grátis.",
+        "Emita a nota real.",
       ],
     },
     { kind: "h2", text: "O que a RGNotas faz por você" },

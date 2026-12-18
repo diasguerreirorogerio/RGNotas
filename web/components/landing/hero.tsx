@@ -5,6 +5,7 @@ import { Conversation } from "@/components/landing/agents-section";
 
 import { motion, type Variants } from "motion/react";
 import { useTranslations, useLocale } from "next-intl";
+import { useWelcomeNotes } from "@/lib/welcome-notes";
 
 const stagger: Variants = {
   hidden: {},
@@ -30,6 +31,7 @@ export const fadeUp: Variants = {
 
 export function Hero() {
   const t = useTranslations("Hero");
+  const welcomeNotes = useWelcomeNotes();
   const locale = useLocale();
 
   return (
@@ -70,7 +72,7 @@ export function Hero() {
           </motion.div>
 
           <motion.p variants={fadeUp} className="font-mono text-xs text-text-4">
-            {t("mono")}
+            {t("mono", { count: welcomeNotes })}
           </motion.p>
         </motion.div>
 

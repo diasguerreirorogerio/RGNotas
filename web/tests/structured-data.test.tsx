@@ -55,7 +55,8 @@ describe("structured data", () => {
   it.each(["pt", "en"] as const)("%s landing offers are all BRL with a numeric price, no ratings, unique @ids", async (locale) => {
     const data = jsonLd(await LandingPage({ params: Promise.resolve({ locale }) }));
     const software = data.find((d) => d["@type"] === "SoftwareApplication") as { offers: { price: string; priceCurrency: string }[] };
-    expect(software.offers).toHaveLength(5);
+    // No API in tests: no free notes offered, so only the 4 paid plans.
+    expect(software.offers).toHaveLength(4);
     for (const offer of software.offers) {
       expect(offer.priceCurrency).toBe("BRL");
       expect(Number.isFinite(Number(offer.price))).toBe(true);

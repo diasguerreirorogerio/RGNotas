@@ -12,7 +12,7 @@ const user: AuthUser = {
   createdAt: new Date(),
   updatedAt: new Date(),
 };
-function build(mode: 'cloud' | 'self_hosted' = 'cloud') {
+function build(mode: 'cloud' | 'self_hosted' = 'cloud', welcome = 5) {
   let active = false;
   const unitOfWork = {
     execute: jest.fn(async (work: () => Promise<void>) => {
@@ -41,6 +41,7 @@ function build(mode: 'cloud' | 'self_hosted' = 'cloud') {
       unitOfWork as never,
       workspaces,
       mode,
+      { welcomeFreeNotes: () => welcome } as never,
     ),
     unitOfWork,
     workspaces,
@@ -56,7 +57,7 @@ describe('PasswordlessWorkspaceService', () => {
     expect(f.workspaces.create).toHaveBeenCalledWith(
       expect.objectContaining({
         planId: 'self-hosted-plan',
-        grantWelcomeNotes: false,
+        welcomeNotes: 0,
       }),
     );
   });
@@ -128,7 +129,7 @@ describe('PasswordlessWorkspaceService', () => {
       user.id,
     );
     expect(f.workspaces.create).toHaveBeenCalledWith(
-      expect.objectContaining({ grantWelcomeNotes: true }),
+      expect.objectContaining({ welcomeNotes: 5 }),
     );
   });
   it('still creates the workspace, without the welcome notes, when it was already claimed', async () => {
@@ -136,7 +137,15 @@ describe('PasswordlessWorkspaceService', () => {
     f.workspaces.claimWelcomeNotes.mockResolvedValue(false);
     await f.service.ensureWorkspace(user);
     expect(f.workspaces.create).toHaveBeenCalledWith(
-      expect.objectContaining({ grantWelcomeNotes: false }),
+      expect.objectContaining({ welcomeNotes: 0 }),
+    );
+  });
+  it('gives no welcome notes, and claims no e-mail, while the admin chose none', async () => {
+    const f = build('cloud', 0);
+    await f.service.ensureWorkspace(user);
+    expect(f.workspaces.claimWelcomeNotes).not.toHaveBeenCalled();
+    expect(f.workspaces.create).toHaveBeenCalledWith(
+      expect.objectContaining({ welcomeNotes: 0 }),
     );
   });
   it('propagates persistence failures to the unit of work', async () => {

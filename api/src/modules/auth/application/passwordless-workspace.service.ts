@@ -1,3 +1,4 @@
+import { PaymentSettingsService } from '@/modules/payment-settings/application/payment-settings.service';
 import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import {
   ForbiddenException,
@@ -20,6 +21,8 @@ export class PasswordlessWorkspaceService {
     @Optional()
     @Inject(DEPLOYMENT_MODE)
     private readonly mode: DeploymentMode = 'cloud',
+    @Optional()
+    private readonly settings?: PaymentSettingsService,
   ) {}
 
   async ensureWorkspace(user: AuthUser): Promise<void> {
@@ -45,12 +48,18 @@ export class PasswordlessWorkspaceService {
         const planId = selfHosted
           ? await this.workspaces.selfHostedPlanId()
           : await this.workspaces.freePlanId();
-        const grantWelcomeNotes =
-          !selfHosted &&
+        // The admin chooses how many (Admin → Cobrança); none until then.
+        const offered = selfHosted
+          ? 0
+          : (this.settings?.welcomeFreeNotes() ?? 0);
+        const welcomeNotes =
+          offered > 0 &&
           (await this.workspaces.claimWelcomeNotes(
             normalizeEmailKey(user.email),
             user.id,
-          ));
+          ))
+            ? offered
+            : 0;
 
         const now = new Date();
         await this.workspaces.create({
@@ -74,7 +83,7 @@ export class PasswordlessWorkspaceService {
 
           role: 'admin',
           permissions: permissionsForTenantRole('admin'),
-          grantWelcomeNotes,
+          welcomeNotes,
         });
       });
     });
