@@ -76,6 +76,7 @@
     "alt": "Painel da RGNotas mostrando as notas emitidas, o status e o consumo do plano"
   },
   "Sidebar": {
+    "installApp": "Instalar o app",
     "nav": {
       "overview": "Visão geral",
       "connections": "Conexões",
