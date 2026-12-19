@@ -1538,6 +1538,7 @@
   },
   "Invoices": {
     "anonymousCustomer": "Consumidor não identificado",
+    "received": "NFS-e recebidas",
     "noteType": { "nfse": "NFS-e", "nfe": "NF-e", "nfce": "NFC-e" },
     "calculate": {
       "button": "Calcular tributos",
@@ -2400,6 +2401,7 @@
     "purchase_notes_key_limit": "A SEFAZ permite 20 consultas por chave por hora e elas acabaram. Tente de novo mais tarde.",
     "purchase_notes_queue_invalid": "Marque de 1 a 100 notas.",
     "fiscal_events_period_invalid": "Escolha um período válido, com o início antes do fim.",
+    "received_nfse_not_found": "Essa NFS-e recebida não foi encontrada nesta empresa.",
     "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
     "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
@@ -4862,6 +4864,64 @@
     "billetPdf": "Baixar o PDF",
     "boletoPixHint": "Ou pague pelo Pix do boleto:",
     "paidBoletoInfo": "O cliente pagou o boleto em {date}."
+  },
+  "ReceivedNfse": {
+    "title": "NFS-e recebidas",
+    "subtitle": "As NFS-e que outros prestadores emitiram para a empresa (como tomadora ou intermediária), como o portal nacional entregou ao certificado dela. Abrir esta página não consulta o portal.",
+    "back": "Voltar às NFS-e emitidas",
+    "company": "Empresa",
+    "loadFailed": "Não foi possível carregar as NFS-e recebidas.",
+    "loading": "Carregando as NFS-e recebidas…",
+    "noPermission": "Seu papel não permite ver notas de serviço.",
+    "xml": "XML",
+    "xmlFor": "Baixar o XML da NFS-e {key}",
+    "eventXmlFor": "Baixar o XML do evento {event}",
+    "xmlFailed": "Não foi possível baixar o XML.",
+    "number": "nº {number}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {page} de {pages}",
+    "empty": {
+      "title": "Nenhuma NFS-e recebida",
+      "description": "Aparecem aqui as notas em que a empresa é tomadora, assim que a leitura do portal nacional trouxer. A leitura usa o certificado A1 da empresa."
+    },
+    "columns": {
+      "issued": "Emissão",
+      "provider": "Prestador",
+      "service": "Serviço",
+      "amount": "Valor líquido",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "status": {
+      "active": "Ativa",
+      "cancelled": "Cancelada"
+    },
+    "filters": {
+      "from": "De",
+      "to": "Até",
+      "search": "Buscar",
+      "searchHint": "CNPJ do prestador, nome ou serviço",
+      "clear": "Limpar filtros"
+    },
+    "events": {
+      "CANCELAMENTO": "Cancelamento",
+      "CANCELAMENTO_POR_SUBSTITUICAO": "Cancelada por substituição",
+      "CANCELAMENTO_DEFERIDO_ANALISE_FISCAL": "Cancelamento deferido",
+      "CANCELAMENTO_INDEFERIDO_ANALISE_FISCAL": "Cancelamento indeferido",
+      "SOLICITACAO_CANCELAMENTO_ANALISE_FISCAL": "Pedido de cancelamento",
+      "CANCELAMENTO_POR_OFICIO": "Cancelada de ofício",
+      "CONFIRMACAO_TOMADOR": "Confirmada pelo tomador",
+      "REJEICAO_TOMADOR": "Rejeitada pelo tomador",
+      "CONFIRMACAO_PRESTADOR": "Confirmada pelo prestador",
+      "REJEICAO_PRESTADOR": "Rejeitada pelo prestador",
+      "CONFIRMACAO_INTERMEDIARIO": "Confirmada pelo intermediário",
+      "REJEICAO_INTERMEDIARIO": "Rejeitada pelo intermediário",
+      "CONFIRMACAO_TACITA": "Confirmação tácita",
+      "ANULACAO_REJEICAO": "Rejeição anulada",
+      "BLOQUEIO_POR_OFICIO": "Bloqueada de ofício",
+      "DESBLOQUEIO_POR_OFICIO": "Desbloqueada de ofício"
+    }
   },
   "FiscalEvents": {
     "title": "Eventos das notas",

@@ -9,6 +9,9 @@ import { NfeDocumentOrmEntity } from '@/modules/nfe/infra/nfe-document.orm-entit
 import { PurchaseNoteEventOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-event.orm-entity';
 import { PurchaseNoteOrmEntity } from '@/modules/purchase-notes/infra/purchase-note.orm-entity';
 import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
+import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
+import { PortalDocumentOrmEntity } from '@/modules/portal-sync/infra/portal-document.orm-entity';
+import { receivedCondition } from '@/modules/received-nfse/infra/typeorm-received-nfse.repository';
 import {
   ANSWER_DAYS,
   DEADLINE_WINDOW_DAYS,
@@ -140,6 +143,25 @@ export class TypeormFiscalEventsRepository extends FiscalEventsRepository {
         FROM ${invoiceEvents} ie
         JOIN ${invoices} i ON i.id = ie.invoice_id
         WHERE i.tenant_id = $1 AND i.company_id = $2 AND i.environment = $3 AND ie.source = 'portal'`);
+    if (scope.sees.nfse) {
+      // Events of NFS-e issued to the company; the note's number and provider come from its XML.
+      const documents = this.table(PortalDocumentOrmEntity);
+      const companies = this.table(CompanyOrmEntity);
+      parts.push(`SELECT 'rnfse:' || pe.id AS id, 'received_nfse' AS source, 'received' AS direction,
+          'nfse' AS model, pe.generated_at AS occurred_at,
+          pe.event_type::text AS event_type, pe.event_type::text AS description, 'registered' AS status,
+          pn.id::text AS document_id, substring(pn.xml from '<nNFSe>([^<]{1,20})</nNFSe>') AS document_number,
+          pe.access_key::text AS access_key,
+          left(substring(substring(pn.xml from '<emit>.*</emit>') from '<xNome>([^<]+)</xNome>'), 200) AS counterpart_name,
+          substr(pe.access_key, 10, 14) AS counterpart_tax_id, NULL::text AS detail,
+          pe.id::text AS event_xml_id
+        FROM ${documents} pe
+        LEFT JOIN LATERAL (SELECT n.id, n.xml FROM ${documents} n
+          WHERE n.tenant_id = pe.tenant_id AND n.company_id = pe.company_id AND n.environment = pe.environment
+            AND n.access_key = pe.access_key AND n.document_type = 'NFSE' ORDER BY n.nsu LIMIT 1) pn ON true
+        WHERE pe.tenant_id = $1 AND pe.company_id = $2 AND pe.environment = $3
+          AND pe.document_type = 'EVENTO' AND pe.event_type IS NOT NULL AND ${receivedCondition('pe', companies)}`);
+    }
     return parts.join('\n      UNION ALL\n      ');
   }
 

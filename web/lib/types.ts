@@ -695,7 +695,12 @@ export interface PurchaseNotePage { items: PurchaseNote[]; total: number; page: 
 export interface PurchaseNoteSyncOutcome { state: PurchaseNoteSyncState; received: number; /** The one-hour wait of the SEFAZ was still on: nothing was asked. */ waited: boolean }
 
 /** One line of the panel of events: an event of a note issued or received by the company. */
-export interface FiscalEvent { id: string; source: "received" | "answer" | "issued_nfe" | "issued_nfse"; direction: "received" | "issued"; model: "nfe" | "nfce" | "nfse"; occurredAt: string | null; /** `tpEvento` for NF-e/NFC-e, the portal's name for NFS-e. */ eventType: string; description: string; status: "registered" | "pending" | "rejected"; documentId: string | null; documentNumber: string | null; accessKey: string | null; counterpartName: string | null; counterpartTaxId: string | null; detail: string | null; /** A received event whose XML is kept. */ eventXmlId: string | null }
+export interface FiscalEvent { id: string; source: "received" | "answer" | "issued_nfe" | "issued_nfse" | "received_nfse"; direction: "received" | "issued"; model: "nfe" | "nfce" | "nfse"; occurredAt: string | null; /** `tpEvento` for NF-e/NFC-e, the portal's name for NFS-e. */ eventType: string; description: string; status: "registered" | "pending" | "rejected"; documentId: string | null; documentNumber: string | null; accessKey: string | null; counterpartName: string | null; counterpartTaxId: string | null; detail: string | null; /** A received event whose XML is kept. */ eventXmlId: string | null }
 export interface FiscalEventPage { items: FiscalEvent[]; total: number; page: number; pageSize: number }
 export interface FiscalEventSummary { unanswered: number; deadlineSoon: number; receivedCancellations: number; rejectedIssued: number }
 export interface FiscalEventFilter { from?: string; to?: string; direction?: FiscalEvent["direction"]; model?: FiscalEvent["model"]; status?: FiscalEvent["status"]; types?: string[]; q?: string; actionable?: boolean }
+
+/** An NFS-e another provider issued to the company, as the national portal distributed it. */
+export interface ReceivedNfse { id: string; accessKey: string; issuerTaxId: string; issuerName: string | null; number: string | null; issuedAt: string | null; amount: number | null; service: string | null; receivedAt: string; status: "active" | "cancelled"; events: Array<{ id: string; eventType: string; at: string }> }
+export interface ReceivedNfsePage { items: ReceivedNfse[]; total: number; page: number; pageSize: number }
+export interface ReceivedNfseFilter { from?: string; to?: string; q?: string }
