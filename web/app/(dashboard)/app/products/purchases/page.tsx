@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
 import { PurchaseNoteAnswerModal } from "@/components/products/purchase-note-answer-modal";
+import { PurchaseNoteEventsModal } from "@/components/products/purchase-note-events-modal";
 import { Select } from "@/components/ui/select";
 import { collectAll, companies as companiesApi, purchaseNotes } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -47,6 +48,7 @@ export default function PurchaseNotesPage() {
   const [busyNote, setBusyNote] = useState<string | null>(null);
   const [importing, setImporting] = useState<PurchaseNote | null>(null);
   const [answering, setAnswering] = useState<PurchaseNote | null>(null);
+  const [viewingEvents, setViewingEvents] = useState<PurchaseNote | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -140,9 +142,10 @@ export default function PurchaseNotesPage() {
     { id: "status", header: t("columns.status"), cell: (n) => <span className="inline-flex flex-wrap gap-1">{status(n)}{answer(n)}</span> },
     {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
-      cell: (n: PurchaseNote) => n.status !== "authorized" ? null : (
+      cell: (n: PurchaseNote) => (
         <span className="inline-flex gap-1">
-          {n.hasFullXml ? (
+          <Button variant="ghost" onClick={() => setViewingEvents(n)} aria-label={t("events.openFor", { issuer: n.issuerName })}>{t("events.open")}</Button>
+          {n.status !== "authorized" ? null : n.hasFullXml ? (
             <>
               <Button variant="ghost" onClick={() => void downloadXml(n)} aria-label={t("xml.downloadFor", { issuer: n.issuerName })}>{t("xml.download")}</Button>
               {canAct && <Button variant="ghost" onClick={() => { setNotice(null); setImporting(n); }} aria-label={t("import.openFor", { issuer: n.issuerName })}>{t("import.open")}</Button>}
@@ -150,7 +153,7 @@ export default function PurchaseNotesPage() {
           ) : canAct ? (
             <Button variant="ghost" loading={busyNote === n.id} onClick={() => void fullXml(n)} aria-label={t("xml.requestFor", { issuer: n.issuerName })}>{t("xml.request")}</Button>
           ) : null}
-          {canAct && !n.manifestation && (
+          {canAct && n.status === "authorized" && !n.manifestation && (
             <Button variant="ghost" onClick={() => { setNotice(null); setAnswering(n); }} aria-label={t("answer.openFor", { issuer: n.issuerName })}>{t("answer.open")}</Button>
           )}
         </span>
@@ -219,6 +222,10 @@ export default function PurchaseNotesPage() {
 
       {answering && (
         <PurchaseNoteAnswerModal companyId={companyId} note={answering} onClose={() => setAnswering(null)} onAnswered={(note) => void answered(note)} />
+      )}
+
+      {viewingEvents && (
+        <PurchaseNoteEventsModal companyId={companyId} note={viewingEvents} onClose={() => setViewingEvents(null)} />
       )}
 
       {importing && (

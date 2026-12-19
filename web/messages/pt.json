@@ -2392,6 +2392,7 @@
   "ApiErrors": {
     "purchase_note_not_found": "Nota de compra não encontrada.",
     "purchase_notes_sefaz_unavailable": "A SEFAZ não respondeu agora. Tente de novo em alguns minutos.",
+    "purchase_note_event_not_found": "Evento não encontrado.",
     "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
     "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
@@ -4446,6 +4447,20 @@
       }
     },
     "purchases": {
+      "events": {
+        "open": "Eventos",
+        "openFor": "Ver os eventos da nota de {issuer}",
+        "title": "Eventos da nota de {issuer}",
+        "loading": "Carregando os eventos…",
+        "empty": "A SEFAZ ainda não mandou nenhum evento desta nota.",
+        "protocol": "Protocolo {protocol}",
+        "noProtocol": "Sem protocolo",
+        "summaryOnly": "só o resumo",
+        "download": "Baixar XML",
+        "downloadFor": "Baixar o XML do evento {event}",
+        "failed": "Não foi possível carregar os eventos da nota.",
+        "close": "Fechar"
+      },
       "open": "Notas de compra",
       "title": "Notas de compra",
       "subtitle": "As NF-e que os fornecedores emitiram para o CNPJ da empresa, lidas na SEFAZ. Nada entra nos produtos ou no estoque sem você conferir e confirmar.",

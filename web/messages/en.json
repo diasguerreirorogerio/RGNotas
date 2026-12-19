@@ -2392,6 +2392,7 @@
   "ApiErrors": {
     "purchase_note_not_found": "Purchase note not found.",
     "purchase_notes_sefaz_unavailable": "The SEFAZ did not answer now. Try again in a few minutes.",
+    "purchase_note_event_not_found": "Event not found.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
@@ -4446,6 +4447,20 @@
       }
     },
     "purchases": {
+      "events": {
+        "open": "Events",
+        "openFor": "See the events of the note from {issuer}",
+        "title": "Events of the note from {issuer}",
+        "loading": "Loading the events…",
+        "empty": "The SEFAZ has not sent any event for this note yet.",
+        "protocol": "Protocol {protocol}",
+        "noProtocol": "No protocol",
+        "summaryOnly": "summary only",
+        "download": "Download XML",
+        "downloadFor": "Download the XML of the event {event}",
+        "failed": "Could not load the events of the note.",
+        "close": "Close"
+      },
       "open": "Purchase notes",
       "title": "Purchase notes",
       "subtitle": "The NF-e that suppliers issued to the company's CNPJ, read from the SEFAZ. Nothing goes into the products or the stock until you check and confirm.",

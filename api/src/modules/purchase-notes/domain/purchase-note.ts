@@ -1,4 +1,7 @@
-import type { NoteSummary } from '@/infra/external/nfe/sefaz/dfe-distribution';
+import type {
+  NoteSummary,
+  ReceivedEvent,
+} from '@/infra/external/nfe/sefaz/dfe-distribution';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 
 export type PurchaseNoteStatus = NoteSummary['status'];
@@ -42,6 +45,25 @@ export interface PurchaseNote {
   manifestationReason: string | null;
   importedAt: Date | null;
   stockAddedAt: Date | null;
+  createdAt: Date;
+}
+
+/** An event the SEFAZ distributed for a note issued to the company (kept even before the note). */
+export interface PurchaseNoteEvent {
+  id: string;
+  accessKey: string;
+  nsu: string | null;
+  eventType: string;
+  sequence: number;
+  occurredAt: Date | null;
+  registeredAt: Date | null;
+  authorTaxId: string | null;
+  authorOrgan: string | null;
+  description: string;
+  detail: string | null;
+  protocol: string | null;
+  /** The full `procEventoNFe` is kept, not only the summary. */
+  full: boolean;
   createdAt: Date;
 }
 
@@ -94,6 +116,31 @@ export abstract class PurchaseNotesRepository {
     fullXml: string | null,
   ): Promise<void>;
   abstract markCancelled(scope: NoteScope, accessKey: string): Promise<void>;
+  /**
+   * Keeps one event (by key, type and sequence): a full `procEventoNFe` replaces the summary of the
+   * same event, never the other way round.
+   */
+  abstract saveEvent(
+    scope: NoteScope,
+    event: ReceivedEvent,
+    nsu: string | null,
+    xml: string,
+  ): Promise<void>;
+  /** The events of one note, oldest first. */
+  abstract events(
+    scope: NoteScope,
+    accessKey: string,
+  ): Promise<PurchaseNoteEvent[]>;
+  /** The XML of one event, with what names its file. */
+  abstract eventXml(
+    scope: NoteScope,
+    eventId: string,
+  ): Promise<{
+    accessKey: string;
+    eventType: string;
+    sequence: number;
+    xml: string;
+  } | null>;
   abstract list(
     query: PurchaseNoteQuery,
   ): Promise<{ items: PurchaseNote[]; total: number }>;

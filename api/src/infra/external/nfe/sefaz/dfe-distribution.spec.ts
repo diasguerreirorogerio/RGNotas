@@ -5,6 +5,7 @@ import {
   distributionSoap,
   KEY_A,
   KEY_B,
+  procEventoNFe,
   procNFe,
   resEvento,
   resNFe,
@@ -22,6 +23,7 @@ import {
   padNsu,
   parseAwarenessAnswer,
   parseRetDistDFeInt,
+  readEvent,
   readResNFe,
   SefazDistributionClient,
   summaryOfProcNFe,
@@ -105,7 +107,40 @@ describe('parseRetDistDFeInt', () => {
       expect(full.xml).toContain('<nfeProc');
     }
     if (event.kind === 'event')
-      expect(event).toMatchObject({ accessKey: KEY_A, eventType: '110111' });
+      expect(event).toMatchObject({
+        accessKey: KEY_A,
+        eventType: '110111',
+        sequence: 1,
+        occurredAt: '2026-12-11T10:00:00-03:00',
+        registeredAt: '2026-12-11T10:00:01-03:00',
+        authorTaxId: '11222333000181',
+        authorOrgan: '35',
+        description: 'Cancelamento',
+        protocol: '135260000000999',
+        full: false,
+      });
+    if (event.kind === 'event') expect(event.xml).toContain('<resEvento');
+  });
+
+  it('reads a full procEventoNFe: the correction text and the registration', () => {
+    expect(readEvent(procEventoNFe(KEY_A))).toEqual({
+      accessKey: KEY_A,
+      eventType: '110110',
+      sequence: 1,
+      occurredAt: '2026-12-12T09:00:00-03:00',
+      registeredAt: '2026-12-12T09:00:02-03:00',
+      authorTaxId: '11222333000181',
+      authorOrgan: '35',
+      description: 'Carta de Correcao',
+      detail: 'Corrigir o endereço de entrega para a Rua B, 100',
+      protocol: '135260000001000',
+      full: true,
+    });
+  });
+
+  it('an event without a key or a type of six digits is not read', () => {
+    expect(readEvent(resEvento('123', '110111'))).toBeUndefined();
+    expect(readEvent(resEvento(KEY_A, 'abc'))).toBeUndefined();
   });
 
   it('137: nothing new, with the NSUs', () => {

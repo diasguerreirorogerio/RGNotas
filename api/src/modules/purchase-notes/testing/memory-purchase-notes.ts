@@ -3,11 +3,13 @@ import type {
   AwarenessAnswer,
   DistributionAnswer,
   NoteSummary,
+  ReceivedEvent,
 } from '@/infra/external/nfe/sefaz/dfe-distribution';
 import {
   PurchaseNotesRepository,
   type NoteScope,
   type PurchaseNote,
+  type PurchaseNoteEvent,
   type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
   type PurchaseNoteSyncState,
@@ -18,12 +20,19 @@ import {
 } from '../domain/purchase-notes.gateway';
 
 type Stored = PurchaseNote & { fullXml: string | null };
+type StoredEvent = PurchaseNoteEvent & NoteScope & { xml: string };
+
+const dateOf = (value: string | undefined) => {
+  const date = new Date(value ?? '');
+  return Number.isNaN(date.getTime()) ? null : date;
+};
 
 const key = (scope: NoteScope) => `${scope.companyId}:${scope.environment}`;
 
 /** In-memory stand-in of the repository, for the service tests. */
 export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
   readonly notes: Stored[] = [];
+  readonly storedEvents: StoredEvent[] = [];
   readonly states = new Map<
     string,
     PurchaseNoteSyncState & { tenantId: string }
@@ -122,6 +131,99 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
     for (const note of this.notes)
       if (this.match(scope)(note) && note.accessKey === accessKey)
         note.status = 'cancelled';
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async saveEvent(
+    scope: NoteScope,
+    event: ReceivedEvent,
+    nsu: string | null,
+    xml: string,
+  ): Promise<void> {
+    const existing = this.storedEvents.find(
+      (e) =>
+        e.tenantId === scope.tenantId &&
+        e.companyId === scope.companyId &&
+        e.environment === scope.environment &&
+        e.accessKey === event.accessKey &&
+        e.eventType === event.eventType &&
+        e.sequence === event.sequence,
+    );
+    if (existing) {
+      existing.nsu = existing.nsu ?? nsu;
+      if (event.full || !existing.full) {
+        existing.xml = xml;
+        existing.description = event.description;
+        existing.detail = event.detail ?? existing.detail;
+        existing.protocol = event.protocol ?? existing.protocol;
+      } else {
+        existing.detail = existing.detail ?? event.detail ?? null;
+        existing.protocol = existing.protocol ?? event.protocol ?? null;
+      }
+      existing.full = existing.full || event.full;
+      return;
+    }
+    this.storedEvents.push({
+      id: randomUUID(),
+      ...scope,
+      accessKey: event.accessKey,
+      nsu,
+      eventType: event.eventType,
+      sequence: event.sequence,
+      occurredAt: dateOf(event.occurredAt),
+      registeredAt: dateOf(event.registeredAt),
+      authorTaxId: event.authorTaxId ?? null,
+      authorOrgan: event.authorOrgan ?? null,
+      description: event.description,
+      detail: event.detail ?? null,
+      protocol: event.protocol ?? null,
+      full: event.full,
+      xml,
+      createdAt: new Date(),
+    });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async events(
+    scope: NoteScope,
+    accessKey: string,
+  ): Promise<PurchaseNoteEvent[]> {
+    return this.storedEvents
+      .filter(
+        (e) =>
+          e.tenantId === scope.tenantId &&
+          e.companyId === scope.companyId &&
+          e.environment === scope.environment &&
+          e.accessKey === accessKey,
+      )
+      .map(
+        ({
+          xml: _xml,
+          tenantId: _t,
+          companyId: _c,
+          environment: _e,
+          ...event
+        }) => event,
+      );
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async eventXml(scope: NoteScope, eventId: string) {
+    const event = this.storedEvents.find(
+      (e) =>
+        e.tenantId === scope.tenantId &&
+        e.companyId === scope.companyId &&
+        e.environment === scope.environment &&
+        e.id === eventId,
+    );
+    return event
+      ? {
+          accessKey: event.accessKey,
+          eventType: event.eventType,
+          sequence: event.sequence,
+          xml: event.xml,
+        }
+      : null;
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await

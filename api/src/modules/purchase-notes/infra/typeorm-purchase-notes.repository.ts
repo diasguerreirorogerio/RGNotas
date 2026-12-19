@@ -1,13 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import type { NoteSummary } from '@/infra/external/nfe/sefaz/dfe-distribution';
+import type {
+  NoteSummary,
+  ReceivedEvent,
+} from '@/infra/external/nfe/sefaz/dfe-distribution';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import {
   PurchaseNotesRepository,
   type NoteScope,
   type PurchaseNote,
+  type PurchaseNoteEvent,
   type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
   type PurchaseNoteStatus,
@@ -15,6 +19,7 @@ import {
   type SyncResult,
 } from '../domain/purchase-note';
 import { PurchaseNoteOrmEntity } from './purchase-note.orm-entity';
+import { PurchaseNoteEventOrmEntity } from './purchase-note-event.orm-entity';
 import { PurchaseNoteSyncStateOrmEntity } from './purchase-note-sync-state.orm-entity';
 
 interface NoteRow {
@@ -38,6 +43,26 @@ interface NoteRow {
   stock_added_at: Date | null;
   created_at: Date;
 }
+
+interface EventRow {
+  id: string;
+  access_key: string;
+  nsu: string | null;
+  event_type: string;
+  sequence: number;
+  occurred_at: Date | null;
+  registered_at: Date | null;
+  author_tax_id: string | null;
+  author_organ: string | null;
+  description: string;
+  detail: string | null;
+  protocol: string | null;
+  full: boolean;
+  created_at: Date;
+}
+
+const EVENT_COLUMNS = `id, access_key, nsu, event_type, sequence, occurred_at, registered_at, author_tax_id,
+  author_organ, description, detail, protocol, "full", created_at`;
 
 interface StateRow {
   company_id: string;
@@ -73,6 +98,18 @@ const STATE_FIELDS: Record<string, string> = {
   lastMessage: 'last_message',
 };
 
+/** The incoming event replaces the stored one unless only the stored one is the full event. */
+const replaces = (table: string) => `(EXCLUDED."full" OR NOT ${table}."full")`;
+
+/** Each column takes the incoming value when the incoming event replaces, otherwise only fills gaps. */
+const preferNewer = (table: string, columns: string[]) =>
+  columns
+    .map(
+      (column) =>
+        `${column} = CASE WHEN ${replaces(table)} THEN COALESCE(EXCLUDED.${column}, ${table}.${column}) ELSE COALESCE(${table}.${column}, EXCLUDED.${column}) END`,
+    )
+    .join(',\n           ');
+
 /** A `dhEmi` that is not a date is kept as unknown rather than failing the whole lot. */
 function dateOrNull(value: string): Date | null {
   const date = new Date(value);
@@ -92,6 +129,10 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
 
   private notes(): string {
     return this.dataSource.getMetadata(PurchaseNoteOrmEntity).tablePath;
+  }
+
+  private eventsTable(): string {
+    return this.dataSource.getMetadata(PurchaseNoteEventOrmEntity).tablePath;
   }
 
   private states(): string {
@@ -212,6 +253,93 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
          WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND access_key = $4`,
         [scope.tenantId, scope.companyId, scope.environment, accessKey],
       );
+    });
+  }
+
+  saveEvent(
+    scope: NoteScope,
+    event: ReceivedEvent,
+    nsu: string | null,
+    xml: string,
+  ): Promise<void> {
+    const table = this.eventsTable();
+    return runWithTenant(scope.tenantId, async () => {
+      await this.dataSource.query(
+        `INSERT INTO ${table} (tenant_id, environment, company_id, access_key, nsu, event_type, sequence,
+           occurred_at, registered_at, author_tax_id, author_organ, description, detail, protocol, "full", xml)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         ON CONFLICT (company_id, environment, access_key, event_type, sequence) DO UPDATE SET
+           nsu = COALESCE(${table}.nsu, EXCLUDED.nsu),
+           ${preferNewer(table, ['occurred_at', 'registered_at', 'author_tax_id', 'author_organ', 'detail', 'protocol'])},
+           description = CASE WHEN ${replaces(table)} THEN EXCLUDED.description ELSE ${table}.description END,
+           xml = CASE WHEN ${replaces(table)} THEN EXCLUDED.xml ELSE ${table}.xml END,
+           "full" = ${table}."full" OR EXCLUDED."full",
+           updated_at = now()`,
+        [
+          scope.tenantId,
+          scope.environment,
+          scope.companyId,
+          event.accessKey,
+          nsu,
+          event.eventType,
+          event.sequence,
+          dateOrNull(event.occurredAt),
+          dateOrNull(event.registeredAt ?? ''),
+          event.authorTaxId?.slice(0, 14) ?? null,
+          event.authorOrgan?.slice(0, 2) ?? null,
+          event.description.slice(0, 120),
+          event.detail ?? null,
+          event.protocol?.slice(0, 64) ?? null,
+          event.full,
+          xml,
+        ],
+      );
+    });
+  }
+
+  events(scope: NoteScope, accessKey: string): Promise<PurchaseNoteEvent[]> {
+    return runWithTenant(scope.tenantId, async () => {
+      const rows = await this.dataSource.query<EventRow[]>(
+        `SELECT ${EVENT_COLUMNS} FROM ${this.eventsTable()}
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND access_key = $4
+         ORDER BY occurred_at ASC NULLS LAST, event_type, sequence`,
+        [scope.tenantId, scope.companyId, scope.environment, accessKey],
+      );
+      return rows.map((row) => toEvent(row));
+    });
+  }
+
+  eventXml(
+    scope: NoteScope,
+    eventId: string,
+  ): Promise<{
+    accessKey: string;
+    eventType: string;
+    sequence: number;
+    xml: string;
+  } | null> {
+    return runWithTenant(scope.tenantId, async () => {
+      const rows = await this.dataSource.query<
+        Array<{
+          access_key: string;
+          event_type: string;
+          sequence: number;
+          xml: string;
+        }>
+      >(
+        `SELECT access_key, event_type, sequence, xml FROM ${this.eventsTable()}
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND id = $4`,
+        [scope.tenantId, scope.companyId, scope.environment, eventId],
+      );
+      const row = rows[0];
+      return row
+        ? {
+            accessKey: row.access_key,
+            eventType: row.event_type,
+            sequence: Number(row.sequence),
+            xml: row.xml,
+          }
+        : null;
     });
   }
 
@@ -358,4 +486,23 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
       lastMessage: row.last_message,
     };
   }
+}
+
+export function toEvent(row: EventRow): PurchaseNoteEvent {
+  return {
+    id: row.id,
+    accessKey: row.access_key,
+    nsu: row.nsu,
+    eventType: row.event_type,
+    sequence: Number(row.sequence),
+    occurredAt: row.occurred_at,
+    registeredAt: row.registered_at,
+    authorTaxId: row.author_tax_id,
+    authorOrgan: row.author_organ,
+    description: row.description,
+    detail: row.detail,
+    protocol: row.protocol,
+    full: row.full,
+    createdAt: row.created_at,
+  };
 }
