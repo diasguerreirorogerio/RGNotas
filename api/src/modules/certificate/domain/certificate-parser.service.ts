@@ -156,12 +156,12 @@ export class CertificateParserService {
       /^(.{2})(.{3})(.{3})(.{4})(.{2})$/,
       '$1.$2.$3/$4-$5',
     );
-    const escape = (text: string) =>
-      text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-    const withoutCnpj = commonName.replace(
-      new RegExp(`${escape(punctuated)}|${escape(taxId)}`, 'gi'),
-      ' ',
-    );
+    // Plain text replacement (no dynamic regular expression): the CN carries the CNPJ in capitals.
+    const withoutCnpj = commonName
+      .split(punctuated)
+      .join(' ')
+      .split(taxId)
+      .join(' ');
     return this.cleanName(withoutCnpj);
   }
 
