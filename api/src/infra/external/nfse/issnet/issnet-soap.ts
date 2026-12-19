@@ -63,6 +63,16 @@ export function issnetSoapAction(operation: IssnetOperation): string {
   return `${NFSE_NS}/${operation}`;
 }
 
+/** Fixed patterns per operation (no RegExp built from a variable). */
+const RESULT_PATTERNS: Record<IssnetOperation, RegExp> = {
+  GerarNfse:
+    /<(?:[\w-]+:)?GerarNfseResult\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?GerarNfseResult>/,
+  CancelarNfse:
+    /<(?:[\w-]+:)?CancelarNfseResult\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?CancelarNfseResult>/,
+  ConsultarNfseDps:
+    /<(?:[\w-]+:)?ConsultarNfseDpsResult\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?ConsultarNfseDpsResult>/,
+};
+
 /**
  * The answer document (`GerarNfseResposta`...) out of `<OperationResult>`, which carries it as
  * escaped text; an answer already sent as child elements is returned as it is.
@@ -71,9 +81,7 @@ export function extractIssnetResult(
   responseXml: string,
   operation: IssnetOperation,
 ): string | null {
-  const result = new RegExp(
-    `<(?:[\\w-]+:)?${operation}Result\\b[^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?${operation}Result>`,
-  ).exec(responseXml);
+  const result = RESULT_PATTERNS[operation].exec(responseXml);
   if (!result) return null;
   const inner = result[1].trim();
   if (!inner) return null;

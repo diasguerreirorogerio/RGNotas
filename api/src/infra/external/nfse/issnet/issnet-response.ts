@@ -18,10 +18,18 @@ const UNAVAILABLE_CODES = new Set(['E999']);
 const MESSAGE_BLOCK =
   /<(?:[\w-]+:)?MensagemRetorno\b[^>]*>[\s\S]*?<\/(?:[\w-]+:)?MensagemRetorno>/g;
 
-function tagText(xml: string, tag: string): string | undefined {
-  const match = new RegExp(
-    `<(?:[\\w-]+:)?${tag}\\b[^>]*>([\\s\\S]*?)</(?:[\\w-]+:)?${tag}>`,
-  ).exec(xml);
+/** Fixed patterns per element (no RegExp built from a variable). */
+const TAG_PATTERNS = {
+  Codigo: /<(?:[\w-]+:)?Codigo\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?Codigo>/,
+  Mensagem: /<(?:[\w-]+:)?Mensagem\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?Mensagem>/,
+  Correcao: /<(?:[\w-]+:)?Correcao\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?Correcao>/,
+} as const;
+
+function tagText(
+  xml: string,
+  tag: keyof typeof TAG_PATTERNS,
+): string | undefined {
+  const match = TAG_PATTERNS[tag].exec(xml);
   return match ? unescapeXmlText(match[1]).trim() : undefined;
 }
 
