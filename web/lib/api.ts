@@ -549,6 +549,8 @@ export const purchaseNotes = {
   list: async (companyId: string, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseNotePage>>(`/companies/${idPath(companyId)}/purchase-notes${query({ page: String(page), pageSize: "20" })}`, { signal })),
   sync: async (companyId: string) => unwrap(await request<Envelope<PurchaseNoteSyncOutcome>>(`/companies/${idPath(companyId)}/purchase-notes/sync`, { method: "POST" })),
   setAutoSync: async (companyId: string, autoSync: boolean) => unwrap(await request<Envelope<PurchaseNoteSyncState>>(`/companies/${idPath(companyId)}/purchase-notes/auto-sync`, json({ autoSync }, "PUT"))),
+  setAutoRequestXml: async (companyId: string, autoRequestXml: boolean) => unwrap(await request<Envelope<PurchaseNoteSyncState>>(`/companies/${idPath(companyId)}/purchase-notes/auto-request-xml`, json({ autoRequestXml }, "PUT"))),
+  queueXml: async (companyId: string, ids: string[]) => unwrap(await request<Envelope<{ queued: number; skipped: number }>>(`/companies/${idPath(companyId)}/purchase-notes/xml-queue`, json({ ids }))),
   /** Registers the Ciência da Operação at the SEFAZ (once) and asks for the full XML. */
   requestXml: async (companyId: string, noteId: string) => unwrap(await request<Envelope<{ note: PurchaseNote; pending: boolean }>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/request-xml`, { method: "POST" })),
   /** The conclusive answer to the SEFAZ, once per note: `reason` only for `not_done` (15 to 255 characters). */

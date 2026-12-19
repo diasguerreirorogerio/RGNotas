@@ -14,13 +14,17 @@ import {
   type PurchaseNoteQuery,
   type PurchaseNoteSelection,
   type PurchaseNoteSyncState,
+  type QueuedNote,
 } from '../domain/purchase-note';
 import {
   PurchaseNotesGateway,
   type RecipientCompany,
 } from '../domain/purchase-notes.gateway';
 
-type Stored = PurchaseNote & { fullXml: string | null };
+type Stored = PurchaseNote & {
+  fullXml: string | null;
+  xmlRequestAttempts: number;
+};
 type StoredEvent = PurchaseNoteEvent & NoteScope & { xml: string };
 
 const dateOf = (value: string | undefined) => {
@@ -48,6 +52,7 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
         maxNsu: '000000000000000',
         nextAllowedAt: null,
         autoSync: false,
+        autoRequestXml: false,
         lastSyncedAt: null,
         lastResult: null,
         lastMessage: null,
@@ -103,6 +108,10 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
       if (existing.status !== 'cancelled') existing.status = summary.status;
       existing.fullXml = existing.fullXml ?? fullXml;
       existing.hasFullXml = existing.fullXml !== null;
+      if (fullXml !== null) {
+        existing.xmlRequestedAt = null;
+        existing.xmlRequestError = null;
+      }
       return;
     }
     this.notes.push({
@@ -123,6 +132,9 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
       manifestationReason: null,
       importedAt: null,
       stockAddedAt: null,
+      xmlRequestedAt: null,
+      xmlRequestError: null,
+      xmlRequestAttempts: 0,
       createdAt: new Date(),
     });
   }
@@ -130,8 +142,10 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
   // eslint-disable-next-line @typescript-eslint/require-await
   async markCancelled(scope: NoteScope, accessKey: string): Promise<void> {
     for (const note of this.notes)
-      if (this.match(scope)(note) && note.accessKey === accessKey)
+      if (this.match(scope)(note) && note.accessKey === accessKey) {
         note.status = 'cancelled';
+        note.xmlRequestedAt = null;
+      }
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -288,6 +302,86 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
     note.manifestationAt = new Date();
     note.manifestationReason = answer.reason;
     return true;
+  }
+
+  readonly keyWindows = new Map<string, { started: Date; used: number }>();
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async queueXmlRequests(
+    scope: NoteScope,
+    by: { ids: string[] } | { accessKeys: string[] },
+  ): Promise<string[]> {
+    const queued: string[] = [];
+    for (const note of this.notes) {
+      const chosen =
+        'ids' in by
+          ? by.ids.includes(note.id)
+          : by.accessKeys.includes(note.accessKey);
+      if (!this.match(scope)(note) || !chosen) continue;
+      if (note.status !== 'authorized' || note.fullXml !== null) continue;
+      if (!note.xmlRequestedAt) note.xmlRequestAttempts = 0;
+      note.xmlRequestedAt = note.xmlRequestedAt ?? new Date();
+      note.xmlRequestError = null;
+      queued.push(note.id);
+    }
+    return queued;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async scopesWithXmlQueue(tenantId: string): Promise<NoteScope[]> {
+    const seen = new Map<string, NoteScope>();
+    for (const note of this.notes)
+      if (note.tenantId === tenantId && note.xmlRequestedAt)
+        seen.set(`${note.companyId}:${note.environment}`, {
+          tenantId,
+          companyId: note.companyId,
+          environment: note.environment,
+        });
+    return [...seen.values()];
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async nextQueued(scope: NoteScope, limit: number): Promise<QueuedNote[]> {
+    return this.notes
+      .filter((note) => this.match(scope)(note) && note.xmlRequestedAt)
+      .sort((a, b) => a.xmlRequestedAt!.getTime() - b.xmlRequestedAt!.getTime())
+      .slice(0, limit)
+      .map((note) => ({
+        id: note.id,
+        accessKey: note.accessKey,
+        attempts: note.xmlRequestAttempts,
+      }));
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async markQueueAttempt(
+    scope: NoteScope,
+    id: string,
+    error: string,
+    giveUp: boolean,
+  ): Promise<void> {
+    const note = this.notes.find((n) => this.match(scope)(n) && n.id === id);
+    if (!note) return;
+    note.xmlRequestAttempts++;
+    note.xmlRequestError = error;
+    if (giveUp) note.xmlRequestedAt = null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async takeKeyQuery(scope: NoteScope, now: Date, perHour: number) {
+    const window = this.keyWindows.get(key(scope));
+    if (!window || window.started.getTime() <= now.getTime() - 3_600_000) {
+      this.keyWindows.set(key(scope), { started: now, used: 1 });
+      return { allowed: true, retryAt: null };
+    }
+    if (window.used < perHour) {
+      window.used++;
+      return { allowed: true, retryAt: null };
+    }
+    return {
+      allowed: false,
+      retryAt: new Date(window.started.getTime() + 3_600_000),
+    };
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await

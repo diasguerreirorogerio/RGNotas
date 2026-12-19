@@ -15,6 +15,7 @@ import { PurchaseNoteSyncStateOrmEntity } from './infra/purchase-note-sync-state
 import { SefazPurchaseNotesGateway } from './infra/sefaz-purchase-notes.gateway';
 import { TypeormPurchaseNotesRepository } from './infra/typeorm-purchase-notes.repository';
 import { PurchaseNotesSyncScheduler } from './jobs/purchase-notes-sync.scheduler';
+import { PurchaseNotesXmlQueueScheduler } from './jobs/purchase-notes-xml-queue.scheduler';
 
 /**
  * Notas de compra: the NF-e issued to the company's CNPJ, read from the SEFAZ (Ambiente Nacional)
@@ -37,6 +38,7 @@ import { PurchaseNotesSyncScheduler } from './jobs/purchase-notes-sync.scheduler
     PurchaseNotesService,
     PurchaseNotesZipService,
     PurchaseNotesSyncScheduler,
+    PurchaseNotesXmlQueueScheduler,
     {
       provide: PurchaseNotesRepository,
       useClass: TypeormPurchaseNotesRepository,

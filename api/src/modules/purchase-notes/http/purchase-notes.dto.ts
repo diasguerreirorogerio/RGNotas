@@ -1,11 +1,15 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -81,4 +85,18 @@ export class ZipPurchaseNotesQueryDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   to?: string;
+}
+
+/** "Pedir XML completo" of the marked notes: they go into the queue of the worker. */
+export class QueueXmlDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  ids!: string[];
+}
+
+export class SetAutoRequestXmlDto {
+  @IsBoolean()
+  autoRequestXml!: boolean;
 }

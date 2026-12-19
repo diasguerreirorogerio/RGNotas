@@ -14,6 +14,8 @@ Ciência da Operação (210210).
 | **Buscar sozinho** (desligado por padrão) | o mesmo `distNSU`, de hora em hora (`17 * * * *`, America/Sao_Paulo), só para quem ligou | o mesmo da busca manual |
 | **Baixar ZIP** | nada | junta o XML completo das notas do período (até 366 dias e 1.000 notas) ou das marcadas (até 100) e a planilha `resumo.csv` com todas as notas escolhidas |
 | **Baixar XML completo** | evento 210210 (cOrgao 91), uma vez por nota, e depois `consChNFe` | guarda o `procNFe` |
+| **Pedir XML completo das marcadas** | depois da confirmação, a fila do worker (a cada 10 minutos) manda o evento 210210 uma vez por nota e o `consChNFe`, no máximo 20 consultas por chave por hora por empresa, somadas às do botão de uma nota | marca a nota como "na fila"; guarda o `procNFe` quando chega; até 5 tentativas, e uma Ciência recusada tira a nota da fila com o motivo |
+| **Pedir o XML completo de toda nota nova** (desligado por padrão) | o mesmo da fila, para cada resumo novo que a busca trouxer | põe as notas novas na fila |
 | **Responder** | um evento conclusivo (cOrgao 91, `nSeqEvento` 1): Confirmação da Operação (210200), Desconhecimento da Operação (210220) ou Operação não Realizada (210240, com `xJust` de 15 a 255 caracteres) | guarda a resposta, a data, o protocolo e o motivo; só depois de a SEFAZ registrar, e uma vez por nota |
 | **Eventos** | nada | mostra os eventos já guardados da nota (cancelamento, carta de correção, comprovante de entrega e outros), com o texto da correção ou o motivo, o protocolo e o XML de cada um |
 | **Importar para produtos** | nada | a prévia usa a importação de XML de compra que já existe; só o clique em "Salvar" grava produtos, e "Somar ao estoque" vale uma vez por nota |
@@ -28,6 +30,10 @@ recusa aparece com o código da SEFAZ e nada é gravado. O RGNotas não troca um
 se a empresa precisar mudar a resposta, isso fica fora do sistema por enquanto.
 
 ## Espera da SEFAZ
+
+A consulta por chave (`consChNFe`) tem um limite próprio de 20 por hora (NT 2014.002, mensagem do
+`cStat 656`). O RGNotas guarda a janela (`key_window_started_at` e `key_queries`) por empresa e
+ambiente e não passa desse número, nem somando o botão de uma nota e a fila.
 
 `cStat 137` (nenhum documento) e `656` (consumo indevido) pedem uma hora sem nova consulta. O
 RGNotas guarda `next_allowed_at` por empresa e ambiente e não consulta antes disso, nem no clique;

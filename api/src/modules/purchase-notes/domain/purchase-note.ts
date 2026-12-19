@@ -45,6 +45,10 @@ export interface PurchaseNote {
   manifestationReason: string | null;
   importedAt: Date | null;
   stockAddedAt: Date | null;
+  /** In the queue of full XML requests since then; null when not queued. */
+  xmlRequestedAt: Date | null;
+  /** Why the last try of the queue did not bring the XML (it is tried again, then given up). */
+  xmlRequestError: string | null;
   createdAt: Date;
 }
 
@@ -79,6 +83,8 @@ export interface PurchaseNoteSyncState {
   /** The SEFAZ asked for a one-hour wait (cStat 137 or 656) until this moment. */
   nextAllowedAt: Date | null;
   autoSync: boolean;
+  /** Every new note goes into the queue of full XML requests (registers its Ciência). */
+  autoRequestXml: boolean;
   lastSyncedAt: Date | null;
   lastResult: SyncResult | null;
   lastMessage: string | null;
@@ -99,6 +105,13 @@ export interface PurchaseNoteQuery extends NoteScope {
 /** Which notes go into a ZIP: the marked ones, or those issued in a period. */
 export type PurchaseNoteSelection =
   { ids: string[] } | { from: Date; to: Date };
+
+/** A note of the queue, with how many tries it already had. */
+export interface QueuedNote {
+  id: string;
+  accessKey: string;
+  attempts: number;
+}
 
 export abstract class PurchaseNotesRepository {
   /** The state, or the default one (NSU 0, automatic search off) when there is none yet. */
@@ -173,6 +186,34 @@ export abstract class PurchaseNotesRepository {
       protocol: string | null;
     },
   ): Promise<boolean>;
+  /**
+   * Puts authorized notes without the full XML into the queue (by id, or by key for the automatic
+   * option); returns the ids now in the queue.
+   */
+  abstract queueXmlRequests(
+    scope: NoteScope,
+    by: { ids: string[] } | { accessKeys: string[] },
+  ): Promise<string[]>;
+  /** Companies of the tenant with notes in the queue. */
+  abstract scopesWithXmlQueue(tenantId: string): Promise<NoteScope[]>;
+  /** The oldest notes of the queue of one company. */
+  abstract nextQueued(scope: NoteScope, limit: number): Promise<QueuedNote[]>;
+  /** One try of the queue that did not bring the XML: counted, and out of the queue when `giveUp`. */
+  abstract markQueueAttempt(
+    scope: NoteScope,
+    id: string,
+    error: string,
+    giveUp: boolean,
+  ): Promise<void>;
+  /**
+   * Takes one of the key queries (consChNFe) the SEFAZ allows per hour: false, with when the window
+   * opens again, when they are used up.
+   */
+  abstract takeKeyQuery(
+    scope: NoteScope,
+    now: Date,
+    perHour: number,
+  ): Promise<{ allowed: boolean; retryAt: Date | null }>;
   /** Records the import; `stock` when it added the quantities to the stock. */
   abstract markImported(
     scope: NoteScope,

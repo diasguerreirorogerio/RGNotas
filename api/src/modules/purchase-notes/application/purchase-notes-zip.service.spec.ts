@@ -130,6 +130,8 @@ describe('summaryCsv', () => {
         manifestationReason: null,
         importedAt: null,
         stockAddedAt: null,
+        xmlRequestedAt: null,
+        xmlRequestError: null,
         createdAt: new Date(),
       },
     ]);

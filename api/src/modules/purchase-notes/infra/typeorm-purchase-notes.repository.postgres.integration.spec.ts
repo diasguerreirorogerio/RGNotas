@@ -331,4 +331,58 @@ describePostgres('Purchase notes (RLS integration)', () => {
       ),
     ).resolves.toEqual([]);
   });
+
+  it('queues notes without the full XML, counts tries and leaves the queue when the XML arrives', async () => {
+    await repo.upsert(scopeA, readResNFe(resNFe())!, null, null);
+    await repo.upsert(scopeA, readResNFe(resNFe({ key: KEY_B }))!, null, null);
+    await repo.markCancelled(scopeA, KEY_B);
+    const all = (await repo.list({ ...scopeA, page: 1, pageSize: 10 })).items;
+    const queued = await repo.queueXmlRequests(scopeA, {
+      ids: all.map((n) => n.id),
+    });
+    expect(queued).toHaveLength(1);
+    await expect(repo.scopesWithXmlQueue(tenantA)).resolves.toEqual([scopeA]);
+    await expect(repo.scopesWithXmlQueue(tenantB)).resolves.toEqual([]);
+    const [next] = await repo.nextQueued(scopeA, 10);
+    expect(next).toMatchObject({ accessKey: KEY_A, attempts: 0 });
+    await repo.markQueueAttempt(scopeA, next.id, 'ainda não', false);
+    await expect(repo.nextQueued(scopeA, 10)).resolves.toEqual([
+      expect.objectContaining({ attempts: 1 }),
+    ]);
+    await repo.upsert(scopeA, summaryOfProcNFe(procNFe())!, null, procNFe());
+    await expect(repo.nextQueued(scopeA, 10)).resolves.toEqual([]);
+    expect(await repo.find(scopeA, next.id)).toMatchObject({
+      hasFullXml: true,
+      xmlRequestedAt: null,
+      xmlRequestError: null,
+    });
+    // Queued by key for the automatic option.
+    await repo.upsert(scopeA, readResNFe(resNFe({ key: KEY_B }))!, null, null);
+    await expect(
+      repo.queueXmlRequests(scopeA, { accessKeys: [KEY_B] }),
+    ).resolves.toEqual([]);
+  });
+
+  it('gives 20 key queries per hour per company, then the window opens again', async () => {
+    const now = new Date('2026-12-19T10:00:00Z');
+    for (let i = 0; i < 20; i++)
+      await expect(repo.takeKeyQuery(scopeA, now, 20)).resolves.toEqual({
+        allowed: true,
+        retryAt: null,
+      });
+    await expect(repo.takeKeyQuery(scopeA, now, 20)).resolves.toEqual({
+      allowed: false,
+      retryAt: new Date('2026-12-19T11:00:00Z'),
+    });
+    await expect(repo.takeKeyQuery(scopeB, now, 20)).resolves.toMatchObject({
+      allowed: true,
+    });
+    await expect(
+      repo.takeKeyQuery(scopeA, new Date('2026-12-19T11:00:01Z'), 20),
+    ).resolves.toMatchObject({ allowed: true });
+    await expect(repo.syncState(scopeA)).resolves.toMatchObject({
+      autoSync: false,
+      autoRequestXml: false,
+    });
+  });
 });
