@@ -767,3 +767,44 @@ describe('PurchaseNotesService XML queue', () => {
     ).rejects.toMatchObject({ response: { code: 'NFE_PRODUCTION_DISABLED' } });
   });
 });
+
+describe('PurchaseNotesService.recoverNsu', () => {
+  it('reads one NSU again, keeps what it brings and counts it in the 20 per hour', async () => {
+    const { service, repository, gateway } = build();
+    await repository.saveSyncState(scope, { maxNsu: nsu(9), lastNsu: nsu(9) });
+    gateway.consultations.push({
+      kind: 'documents',
+      ultNsu: nsu(4),
+      maxNsu: nsu(9),
+      documents: [
+        { nsu: nsu(4), kind: 'summary', summary: readResNFe(resNFe())! },
+      ],
+    });
+    await expect(service.recoverNsu(scope, '4')).resolves.toEqual({
+      nsu: nsu(4),
+      result: 'documents',
+      kept: 1,
+      ignored: 0,
+    });
+    expect(gateway.asked).toEqual([`nsu:${nsu(4)}`]);
+    expect((await service.list(scope, 1, 20)).total).toBe(1);
+    // The wait of one hour of the reading by NSU does not change.
+    expect((await repository.syncState(scope)).lastNsu).toBe(nsu(9));
+  });
+
+  it('refuses an NSU the SEFAZ has not handed out, and stops at the hourly limit', async () => {
+    const { service, repository, gateway } = build();
+    await repository.saveSyncState(scope, { maxNsu: nsu(9) });
+    await expect(service.recoverNsu(scope, '10')).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTES_NSU_INVALID' },
+    });
+    await expect(service.recoverNsu(scope, '0')).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    for (let i = 0; i < 20; i++) await repository.takeKeyQuery(scope, NOW, 20);
+    await expect(service.recoverNsu(scope, '3')).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTES_KEY_LIMIT' },
+    });
+    expect(gateway.asked).toEqual([]);
+  });
+});

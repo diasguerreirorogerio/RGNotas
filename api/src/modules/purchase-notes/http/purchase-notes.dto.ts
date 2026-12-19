@@ -100,3 +100,9 @@ export class SetAutoRequestXmlDto {
   @IsBoolean()
   autoRequestXml!: boolean;
 }
+
+export class RecoverNsuDto {
+  @IsString()
+  @Matches(/^\d{1,15}$/)
+  nsu!: string;
+}

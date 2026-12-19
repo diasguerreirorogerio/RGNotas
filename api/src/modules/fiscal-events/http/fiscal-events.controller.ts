@@ -97,6 +97,18 @@ export class FiscalEventsController {
     return data(await this.events.summary(await this.scope(companyId, req)));
   }
 
+  /** Saúde da busca: the state of each reading and of the certificate. Read only. */
+  @Get('health')
+  @RequirePermission(['nfe.documents.view', 'nfse.invoices.view'])
+  async health(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return data(await this.events.health(await this.scope(companyId, req)));
+  }
+
   /** "Resumo diário por e-mail": the admins get one e-mail a day when something happened. */
   @Put('digest')
   @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])

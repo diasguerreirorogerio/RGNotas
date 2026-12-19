@@ -212,4 +212,39 @@ describePostgres('Painel de eventos on PostgreSQL', () => {
     await repo.setDigest(live, false);
     await expect(repo.digestCompanies(h.tenantId)).resolves.toEqual([]);
   });
+
+  it('the health tells where the readings stand and which kept NSUs have gaps', async () => {
+    const noteScope = {
+      tenantId: h.tenantId,
+      environment: 'test' as const,
+      companyId: h.companyId,
+    };
+    // Kept NSUs so far: 1, 2 and 3. A note at 6 leaves 4 and 5 without a document.
+    await notes.upsert(
+      noteScope,
+      { ...readResNFe(resNFe())!, accessKey: '3'.repeat(44) },
+      '6',
+      null,
+    );
+    await notes.saveSyncState(noteScope, {
+      lastNsu: '000000000000006',
+      maxNsu: '000000000000008',
+      lastResult: 'throttled',
+      lastMessage: 'Consumo indevido',
+    });
+    await expect(repo.health(scope)).resolves.toMatchObject({
+      purchaseNotes: {
+        lastResult: 'throttled',
+        lastNsu: '000000000000006',
+        maxNsu: '000000000000008',
+        missingNsus: ['5', '4'],
+        missingCount: 2,
+      },
+      freight: null,
+      portal: null,
+    });
+    await expect(
+      repo.health({ ...scope, sees: { nfe: false, nfse: true } }),
+    ).resolves.toMatchObject({ purchaseNotes: null, freight: null });
+  });
 });

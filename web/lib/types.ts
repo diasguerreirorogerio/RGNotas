@@ -710,3 +710,14 @@ export interface FreightNote { id: string; accessKey: string; number: string; se
 export interface FreightSyncState { lastNsu: string; maxNsu: string; nextAllowedAt: string | null; autoSync: boolean; lastSyncedAt: string | null; lastResult: PurchaseNoteSyncResult | null; lastMessage: string | null }
 export interface FreightNotePage { items: FreightNote[]; total: number; page: number; pageSize: number; sync: FreightSyncState }
 export interface FreightFilter { from?: string; to?: string; takerOnly?: boolean }
+
+/** Where one reading (NF-e or CT-e distribution) stands. */
+export interface ReadingHealth { autoSync: boolean; lastSyncedAt: string | null; lastResult: PurchaseNoteSyncResult | null; lastMessage: string | null; nextAllowedAt: string | null; lastNsu: string; maxNsu: string }
+/** Saúde da busca of one company. */
+export interface FiscalEventsHealth {
+  purchaseNotes: (ReadingHealth & { missingNsus: string[]; missingCount: number }) | null;
+  freight: ReadingHealth | null;
+  portal: { lastRunAt: string | null; nextRunAt: string | null; failures: number; lastError: string | null } | null;
+  certificate: { validUntil: string; daysLeft: number } | null;
+}
+export interface RecoverNsuOutcome { nsu: string; result: "documents" | "empty" | "throttled" | "rejected"; kept: number; ignored: number; message?: string }
