@@ -30,3 +30,19 @@ o papel da pessoa permite.
 `GET /v1/companies/{id}/fiscal-events` (filtros `from`, `to`, `direction`, `model`, `status`,
 `types`, `q`, `actionable`, `page`, `pageSize`) e `GET /v1/companies/{id}/fiscal-events/summary`,
 fora da API pública.
+
+## Resumo diário por e-mail
+
+No painel, quem pode emitir notas liga "Receber por e-mail um resumo diário dos eventos" por empresa
+(`PUT /v1/companies/{id}/fiscal-events/digest`, guardado em `purchase_note_sync_states.events_digest`).
+Às 8h05 (Brasília) o worker olha as últimas 24 horas de cada empresa em produção com o resumo ligado e
+manda um e-mail aos membros da conta só quando há novidade:
+
+- notas de compra canceladas pelo fornecedor (número e fornecedor, até 5 nomes);
+- notas de compra com carta de correção;
+- notas de compra com o prazo de resposta acabando em até 15 dias;
+- eventos das notas emitidas pela empresa recusados pela SEFAZ;
+- busca automática das notas de compra parada por recusa ou espera da SEFAZ.
+
+O resumo não consulta a SEFAZ. Cada empresa recebe no máximo um por dia, mesmo que o worker rode de
+novo. Empresas em homologação não recebem. Os webhooks não mandam esses eventos por enquanto.

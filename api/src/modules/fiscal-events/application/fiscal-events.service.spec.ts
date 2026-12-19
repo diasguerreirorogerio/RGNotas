@@ -26,6 +26,8 @@ function build() {
       receivedCancellations: 0,
       rejectedIssued: 0,
     }),
+    digestEnabled: jest.fn().mockResolvedValue(true),
+    setDigest: jest.fn().mockResolvedValue(undefined),
   } as unknown as FiscalEventsRepository;
   return { service: new FiscalEventsService(repository), filters, repository };
 }
@@ -61,7 +63,18 @@ describe('FiscalEventsService', () => {
     const { service, repository } = build();
     const now = new Date('2026-12-19T12:00:00Z');
     service.clock = () => now;
-    await service.summary(scope);
+    await expect(service.summary(scope)).resolves.toMatchObject({
+      unanswered: 0,
+      digest: true,
+    });
     expect(repository.summary).toHaveBeenCalledWith(scope, now);
+  });
+
+  it('turns the daily summary on and off', async () => {
+    const { service, repository } = build();
+    await expect(service.setDigest(scope, false)).resolves.toEqual({
+      digest: false,
+    });
+    expect(repository.setDigest).toHaveBeenCalledWith(scope, false);
   });
 });

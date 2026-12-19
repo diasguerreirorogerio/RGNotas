@@ -7,13 +7,13 @@ import { documentHref } from "@/lib/fiscal-events";
 import type { FiscalEvent } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), summary: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn(), can: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), summary: vi.fn(), setDigest: vi.fn(), search: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn(), can: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => ({ get: mocks.search }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: mocks.can, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, collectAll: async () => mocks.companies(), fiscalEvents: { list: mocks.list, summary: mocks.summary }, purchaseNotes: { eventXml: mocks.eventXml } };
+  return { ...api, collectAll: async () => mocks.companies(), fiscalEvents: { list: mocks.list, summary: mocks.summary, setDigest: mocks.setDigest }, purchaseNotes: { eventXml: mocks.eventXml } };
 });
 
 const t = messages.FiscalEvents;
@@ -60,6 +60,21 @@ describe("Painel de eventos", () => {
     await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith("c1", expect.objectContaining({ actionable: true }), 1, expect.anything()));
     fireEvent.click(screen.getByRole("button", { name: t.filters.clear }));
     await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith("c1", {}, 1, expect.anything()));
+  });
+
+  it("opens on the company the e-mail names and turns the daily summary on", async () => {
+    mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }, { id: "c2", legalName: "Beta Ltda", tradeName: "Beta" }]);
+    mocks.search.mockImplementation((name: string) => (name === "company" ? "c2" : null));
+    mocks.summary.mockResolvedValue({ unanswered: 0, deadlineSoon: 0, receivedCancellations: 0, rejectedIssued: 0, digest: false });
+    mocks.list.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 50 });
+    mocks.setDigest.mockResolvedValue({ digest: true });
+    renderPage();
+    const toggle = (await screen.findByRole("checkbox", { name: new RegExp(t.digest.label) })) as HTMLInputElement;
+    expect(mocks.list).toHaveBeenLastCalledWith("c2", {}, 1, expect.anything());
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(mocks.setDigest).toHaveBeenCalledWith("c2", true));
+    await waitFor(() => expect(toggle.checked).toBe(true));
   });
 
   it("a role that sees no notes is told so and asks nothing", async () => {

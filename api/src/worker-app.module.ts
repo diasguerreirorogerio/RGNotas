@@ -7,6 +7,7 @@ import { NfseWorkflowService } from '@/modules/invoice/application/nfse-workflow
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
+import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
 import { NfseReconciliationProcessor } from '@/modules/invoice/jobs/nfse-reconciliation.processor';
 import { NfseCancellationProcessor } from '@/modules/invoice/jobs/nfse-cancellation.processor';
@@ -113,6 +114,8 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     // Daily payment reminders (Contas a receber).
     ReceivablesModule,
     PurchaseNotesModule,
+    // Daily summary of the events of the notes (Painel de eventos).
+    FiscalEventsModule,
     TypeOrmModule.forFeature([InvoiceFiscalReconciliationOrmEntity]),
     BullModule.registerQueue({ name: 'email' }),
     BullModule.registerQueue({ name: 'nfse-doc-prep' }),

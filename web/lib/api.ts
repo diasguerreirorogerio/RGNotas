@@ -547,7 +547,9 @@ export const serviceFavorites = {
 /** NF-e issued to the company's CNPJ, read from the SEFAZ on the person's click or by the automatic search. */
 export const fiscalEvents = {
   list: async (companyId: string, filter: FiscalEventFilter, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<FiscalEventPage>>(`/companies/${idPath(companyId)}/fiscal-events${query({ ...filter, types: filter.types?.join(","), actionable: filter.actionable ? "true" : undefined, page: String(page), pageSize: "50" })}`, { signal })),
-  summary: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<FiscalEventSummary>>(`/companies/${idPath(companyId)}/fiscal-events/summary`, { signal })),
+  /** The counters, and whether the company gets the daily summary by e-mail. */
+  summary: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<FiscalEventSummary & { digest?: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/summary`, { signal })),
+  setDigest: async (companyId: string, digest: boolean) => unwrap(await request<Envelope<{ digest: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/digest`, json({ digest }, "PUT"))),
 };
 
 export const purchaseNotes = {

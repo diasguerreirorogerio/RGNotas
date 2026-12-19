@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,10 +30,13 @@ const TYPING_PAUSE_MS = 300;
 export default function FiscalEventsPage() {
   const t = useTranslations("FiscalEvents");
   const router = useRouter();
+  // The daily e-mail links here with its company already chosen.
+  const wanted = useSearchParams().get("company");
   const apiError = useApiErrorText();
   const locale = useLocale();
   const { can, fiscalEnvironment } = useAuth();
   const allowed = can("nfe.documents.view") || can("nfse.invoices.view");
+  const canChange = can("nfe.documents.issue") || can("nfse.invoices.issue");
   const tag = locale === "pt" ? "pt-BR" : "en-US";
   const when = (value: string | null) => (value ? new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "—");
 
@@ -43,14 +46,15 @@ export default function FiscalEventsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<FiscalEventPage | null>(null);
-  const [summary, setSummary] = useState<FiscalEventSummary | null>(null);
+  const [summary, setSummary] = useState<(FiscalEventSummary & { digest?: boolean }) | null>(null);
+  const [savingDigest, setSavingDigest] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!allowed) return;
     const controller = new AbortController();
     collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
-      .then((list) => { setCompanies(list); setCompanyId((current) => current || list[0]?.id || ""); })
+      .then((list) => { setCompanies(list); setCompanyId((current) => current || list.find((company) => company.id === wanted)?.id || list[0]?.id || ""); })
       .catch((cause: unknown) => { if (!controller.signal.aborted) { setCompanies([]); setError(apiError(cause, t("loadFailed"))); } });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,6 +126,19 @@ export default function FiscalEventsPage() {
     },
   ];
 
+  async function toggleDigest(next: boolean) {
+    setSavingDigest(true);
+    setError(null);
+    try {
+      const saved = await fiscalEvents.setDigest(companyId, next);
+      setSummary((current) => (current ? { ...current, digest: saved.digest } : current));
+    } catch (cause) {
+      setError(apiError(cause, t("digest.failed")));
+    } finally {
+      setSavingDigest(false);
+    }
+  }
+
   if (!allowed) return <EmptyState title={t("title")} description={t("noPermission")} />;
 
   const loading = companies === null || (companyId !== "" && data === null && error === null);
@@ -155,6 +172,13 @@ export default function FiscalEventsPage() {
           {counter("receivedCancellations", () => change({ direction: "received", types: ["110111"], status: undefined, actionable: undefined }), "warn")}
           {counter("rejectedIssued", () => change({ direction: "issued", status: "rejected", types: undefined, actionable: undefined }), "warn")}
         </div>
+      )}
+
+      {companyId && summary && canChange && (
+        <label className="flex items-start gap-2 text-[13px] text-text">
+          <input type="checkbox" className="mt-0.5" checked={summary.digest === true} disabled={savingDigest} onChange={(e) => void toggleDigest(e.target.checked)} />
+          <span>{t("digest.label")}<span className="block text-text-3">{t("digest.hint")}</span></span>
+        </label>
       )}
 
       {companyId && (

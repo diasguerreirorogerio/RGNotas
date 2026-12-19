@@ -25,6 +25,7 @@ import {
   invoiceRejectedByTakerEmail,
   nfceContingencyDeadlineEmail,
   creditsAddedEmail,
+  fiscalEventsDigestEmail,
   creditsExhaustedEmail,
   memberInvitedEmail,
   memberJoinedEmail,
@@ -316,6 +317,21 @@ export class AccountNoticeListener {
           nfseNumber: notice.nfseNumber,
           reason: notice.reason,
           invoiceUrl: this.page(`invoices/${notice.invoiceId}`),
+        });
+        to = await this.recipients.emailsFor(tenantId);
+        break;
+      }
+      case 'fiscal-events-digest': {
+        const key = `fiscal-events-digest:${notice.companyId}:${notice.day}`;
+        if (!(await this.once(key, 2 * DAY_MS))) return;
+        message = fiscalEventsDigestEmail({
+          companyName: notice.companyName,
+          cancelledPurchases: notice.cancelledPurchases,
+          correctedPurchases: notice.correctedPurchases,
+          deadlineSoon: notice.deadlineSoon,
+          rejectedIssued: notice.rejectedIssued,
+          searchStopped: notice.searchStopped,
+          eventsUrl: this.page(`events?company=${notice.companyId}`),
         });
         to = await this.recipients.emailsFor(tenantId);
         break;
