@@ -2393,6 +2393,9 @@
     "purchase_note_not_found": "Purchase note not found.",
     "purchase_notes_sefaz_unavailable": "The SEFAZ did not answer now. Try again in a few minutes.",
     "purchase_note_event_not_found": "Event not found.",
+    "purchase_notes_zip_selection_invalid": "Choose the notes or a valid period of up to 366 days.",
+    "purchase_notes_zip_too_large": "The period has more than 1,000 notes. Choose a shorter period.",
+    "purchase_notes_zip_empty": "No purchase note in this selection.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
@@ -4466,6 +4469,16 @@
       "subtitle": "The NF-e that suppliers issued to the company's CNPJ, read from the SEFAZ. Nothing goes into the products or the stock until you check and confirm.",
       "back": "Back to products",
       "loadFailed": "Could not load the purchase notes.",
+      "zip": {
+        "from": "Issued from",
+        "to": "to",
+        "period": "Download the period as ZIP",
+        "marked": "{count, plural, one {Download the marked note as ZIP} other {Download the # marked notes as ZIP}}",
+        "clear": "Unmark all",
+        "markFor": "Mark the note from {issuer} for the ZIP",
+        "hint": "The ZIP has the full XML of the notes that already have it and a sheet (resumo.csv) with every chosen note. Nothing is asked of the SEFAZ. Up to 1,000 notes per period or 100 marked.",
+        "failed": "Could not build the ZIP of the notes."
+      },
       "awarenessHint": "To download the full XML, RGNotas registers the Ciência da Operação at the SEFAZ: a notice that the company has seen the note. It does not accept or refuse the purchase.",
       "sync": {
         "button": "Search now",
@@ -4482,6 +4495,7 @@
         "failed": "Could not change the automatic search."
       },
       "columns": {
+        "mark": "Mark",
         "issuer": "Supplier",
         "issuedAt": "Issued",
         "total": "Amount",

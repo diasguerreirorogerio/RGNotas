@@ -11,6 +11,7 @@ import {
   Query,
   Req,
   Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -26,13 +27,16 @@ import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-aud
 import { CompanyService } from '@/modules/company/application/company.service';
 import { recordSafely } from '@/shared/audit/record-safely';
 import { data } from '@/shared/http/response';
+import { RawResponse } from '@/shared/http/response.interceptor';
 import { PurchaseNotesService } from '../application/purchase-notes.service';
+import { PurchaseNotesZipService } from '../application/purchase-notes-zip.service';
 import type { NoteScope } from '../domain/purchase-note';
 import {
   ImportPurchaseNoteDto,
   ListPurchaseNotesQueryDto,
   ManifestPurchaseNoteDto,
   SetAutoSyncDto,
+  ZipPurchaseNotesQueryDto,
 } from './purchase-notes.dto';
 
 const ISSUE = ['nfse.invoices.issue', 'nfe.documents.issue'] as const;
@@ -48,6 +52,7 @@ export class PurchaseNotesController {
   constructor(
     private readonly notes: PurchaseNotesService,
     private readonly companies: CompanyService,
+    private readonly zips: PurchaseNotesZipService,
     @Optional() private readonly audit?: AccountAuditRecorder,
   ) {}
 
@@ -79,6 +84,30 @@ export class PurchaseNotesController {
       this.notes.syncState(scope),
     ]);
     return data({ ...result, page, pageSize, sync: state });
+  }
+
+  /**
+   * "Baixar ZIP": the full XML of the marked notes or of a period, with a sheet of every note.
+   * Reads only what is kept here; nothing goes to the SEFAZ.
+   */
+  @RawResponse()
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Get('zip')
+  @RequirePermission('nfe.documents.view')
+  async zip(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Query() query: ZipPurchaseNotesQueryDto,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { fileName, stream } = await this.zips.open(
+      await this.scope(companyId, req),
+      { ids: query.ids?.split(','), from: query.from, to: query.to },
+    );
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return new StreamableFile(stream);
   }
 
   /** "Buscar agora": reads what is new at the SEFAZ (respects its one-hour wait). */

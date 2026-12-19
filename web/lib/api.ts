@@ -556,6 +556,7 @@ export const purchaseNotes = {
   xml: (companyId: string, noteId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/xml`, {}, true),
   events: async (companyId: string, noteId: string, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseNoteEvent[]>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/events`, { signal })),
   eventXml: (companyId: string, eventId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/events/${idPath(eventId)}/xml`, {}, true),
+  zip: (companyId: string, selection: { ids: string[] } | { from: string; to: string }) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/zip${query("ids" in selection ? { ids: selection.ids.join(",") } : selection)}`, {}, true),
   /** The items of the note into the products: `dryRun` only previews, false saves. */
   importToProducts: async (companyId: string, noteId: string, markupPercent: number, dryRun: boolean, addToStock = false) => unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/import`, json({ markupPercent, dryRun, addToStock }))),
 };

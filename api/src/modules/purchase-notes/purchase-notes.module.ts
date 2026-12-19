@@ -5,6 +5,7 @@ import { NfeModule } from '@/modules/nfe/nfe.module';
 import { PortalReachabilityReadModule } from '@/modules/portal-reachability/portal-reachability-read.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
 import { PurchaseNotesService } from './application/purchase-notes.service';
+import { PurchaseNotesZipService } from './application/purchase-notes-zip.service';
 import { PurchaseNotesRepository } from './domain/purchase-note';
 import { PurchaseNotesGateway } from './domain/purchase-notes.gateway';
 import { PurchaseNotesController } from './http/purchase-notes.controller';
@@ -34,6 +35,7 @@ import { PurchaseNotesSyncScheduler } from './jobs/purchase-notes-sync.scheduler
   controllers: [PurchaseNotesController],
   providers: [
     PurchaseNotesService,
+    PurchaseNotesZipService,
     PurchaseNotesSyncScheduler,
     {
       provide: PurchaseNotesRepository,
