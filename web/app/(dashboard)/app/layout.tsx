@@ -50,6 +50,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/receivables": t("Receivables.title"),
     "/app/reports": t("Reports.title"),
     "/app/products": t("Products.title"),
+    "/app/products/freight": `${t("Products.title")} / ${t("Freight.title")}`,
     "/app/pos": t("Pos.title"),
     "/app/pos/closing": `${t("Pos.title")} / ${t("CashClosing.title")}`,
     "/app/pos/registers": `${t("Pos.title")} / ${t("CashRegisters.title")}`,

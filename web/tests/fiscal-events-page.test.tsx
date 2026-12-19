@@ -88,6 +88,7 @@ describe("Painel de eventos", () => {
     expect(documentHref(event({ source: "issued_nfse", documentId: "i1" }))).toBe("/app/invoices/i1");
     expect(documentHref(event({ source: "answer" }))).toBe("/app/products/purchases");
     expect(documentHref(event({ source: "received_nfse", documentId: "p1" }))).toBe("/app/invoices/received");
+    expect(documentHref(event({ source: "received_cte", documentId: "f1" }))).toBe("/app/products/freight");
     expect(documentHref(event({ documentId: null }))).toBeNull();
   });
 });

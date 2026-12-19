@@ -247,6 +247,7 @@ export default function PurchaseNotesPage() {
         actions={companyId ? (
           <>
             <Link href="/app/products" className="btn btn-secondary"><ArrowLeft size={16} aria-hidden /> {t("back")}</Link>
+            <Link href="/app/products/freight" className="btn btn-secondary">{t("freight")}</Link>
             {canAct && <Button onClick={() => void syncNow()} loading={syncing}><RefreshCw size={16} aria-hidden /> {t("sync.button")}</Button>}
           </>
         ) : undefined}
