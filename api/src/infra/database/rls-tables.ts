@@ -40,6 +40,7 @@ export const TENANT_RLS_TABLES = [
   'invoice_receivables',
   'purchase_notes',
   'purchase_note_sync_states',
+  'purchase_note_events',
   'quotes',
   'cash_sessions',
   'cash_session_movements',

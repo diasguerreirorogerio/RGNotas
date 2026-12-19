@@ -11,8 +11,10 @@ import {
   procNFe,
 } from '../../../../test/fixtures/nfe/distribution';
 import {
+  readEvent,
   readResNFe,
   summaryOfProcNFe,
+  type DistributionDocument,
 } from '@/infra/external/nfe/sefaz/dfe-distribution';
 import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
 import type { CompanyService } from '@/modules/company/application/company.service';
@@ -25,7 +27,11 @@ import {
   MemoryPurchaseNotesRepository,
   ScriptedPurchaseNotesGateway,
 } from '../testing/memory-purchase-notes';
-import { resNFe } from '../../../../test/fixtures/nfe/distribution';
+import {
+  procEventoNFe,
+  resEvento,
+  resNFe,
+} from '../../../../test/fixtures/nfe/distribution';
 import { PurchaseNotesService, SEFAZ_WAIT_MS } from './purchase-notes.service';
 
 const NOW = new Date('2026-12-17T13:00:00Z');
@@ -37,6 +43,10 @@ const scope: NoteScope = {
 
 function nsu(n: number): string {
   return String(n).padStart(15, '0');
+}
+
+function eventDoc(n: number, xml: string): DistributionDocument {
+  return { nsu: nsu(n), kind: 'event', xml, ...readEvent(xml)! };
 }
 
 function build(
@@ -104,9 +114,7 @@ describe('PurchaseNotesService.sync', () => {
         kind: 'documents',
         ultNsu: nsu(3),
         maxNsu: nsu(3),
-        documents: [
-          { nsu: nsu(3), kind: 'event', accessKey: KEY_A, eventType: '110111' },
-        ],
+        documents: [eventDoc(3, resEvento(KEY_A))],
       },
     );
 
@@ -127,6 +135,63 @@ describe('PurchaseNotesService.sync', () => {
     const [first, second] = repository.notes;
     expect(first).toMatchObject({ accessKey: KEY_A, status: 'cancelled' });
     expect(second).toMatchObject({ accessKey: KEY_B, hasFullXml: true });
+  });
+
+  it('keeps every event, the cancellation and the others, with its XML', async () => {
+    const { service, repository, gateway } = build();
+    gateway.distributions.push({
+      kind: 'documents',
+      ultNsu: nsu(3),
+      maxNsu: nsu(3),
+      documents: [
+        { nsu: nsu(1), kind: 'summary', summary: readResNFe(resNFe())! },
+        eventDoc(2, resEvento(KEY_A, '110110')),
+        eventDoc(3, resEvento(KEY_B, '110111')),
+      ],
+    });
+
+    await service.sync(scope);
+
+    expect(repository.storedEvents).toHaveLength(2);
+    expect(repository.storedEvents[0]).toMatchObject({
+      accessKey: KEY_A,
+      eventType: '110110',
+      nsu: nsu(2),
+      full: false,
+    });
+    // A carta de correção does not change the note; the event of a note not seen yet is kept too.
+    expect(repository.notes[0]).toMatchObject({ status: 'authorized' });
+    expect(repository.storedEvents[1]).toMatchObject({ accessKey: KEY_B });
+  });
+
+  it('the full event replaces its summary, and a summary never replaces the full event', async () => {
+    const { service, repository, gateway } = build();
+    gateway.distributions.push(
+      {
+        kind: 'documents',
+        ultNsu: nsu(1),
+        maxNsu: nsu(3),
+        documents: [eventDoc(1, resEvento(KEY_A, '110110'))],
+      },
+      {
+        kind: 'documents',
+        ultNsu: nsu(3),
+        maxNsu: nsu(3),
+        documents: [
+          eventDoc(2, procEventoNFe(KEY_A, '110110')),
+          eventDoc(3, resEvento(KEY_A, '110110')),
+        ],
+      },
+    );
+
+    await service.sync(scope);
+
+    expect(repository.storedEvents).toHaveLength(1);
+    expect(repository.storedEvents[0]).toMatchObject({
+      full: true,
+      detail: 'Corrigir o endereço de entrega para a Rua B, 100',
+    });
+    expect(repository.storedEvents[0].xml).toContain('procEventoNFe');
   });
 
   it('137: keeps the NSU and waits one hour; a second click in that hour asks nothing', async () => {
@@ -242,6 +307,42 @@ describe('PurchaseNotesService.sync', () => {
     await expect(service.sync(scope)).rejects.toMatchObject({
       response: { code: 'CERTIFICATE_NOT_FOUND' },
     });
+  });
+});
+
+describe('PurchaseNotesService.events', () => {
+  it('lists the events of a note and gives the XML of one', async () => {
+    const { service, repository } = build();
+    await repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    const note = repository.notes[0];
+    await repository.saveEvent(
+      scope,
+      readEvent(resEvento(KEY_A, '110110'))!,
+      nsu(2),
+      resEvento(KEY_A, '110110'),
+    );
+
+    const events = await service.events(scope, note.id);
+    expect(events).toEqual([
+      expect.objectContaining({ eventType: '110110', sequence: 1 }),
+    ]);
+    const file = await service.eventXml(scope, events[0].id);
+    expect(file.name).toBe(`${KEY_A}-110110-1-evento.xml`);
+    expect(file.xml).toContain('<resEvento');
+  });
+
+  it('an event of another company is not found', async () => {
+    const { service, repository } = build();
+    await repository.saveEvent(
+      scope,
+      readEvent(resEvento(KEY_A))!,
+      nsu(2),
+      resEvento(KEY_A),
+    );
+    const [event] = repository.storedEvents;
+    await expect(
+      service.eventXml({ ...scope, companyId: 'c-2' }, event.id),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

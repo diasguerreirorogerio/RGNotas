@@ -162,6 +162,39 @@ export class PurchaseNotesController {
     res.send(file.xml);
   }
 
+  /** The events the SEFAZ distributed for the note (cancelamento, carta de correção...). */
+  @Get(':noteId/events')
+  @RequirePermission('nfe.documents.view')
+  async events(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return data(
+      await this.notes.events(await this.scope(companyId, req), noteId),
+    );
+  }
+
+  @Get('events/:eventId/xml')
+  @RequirePermission('nfe.documents.view')
+  async eventXml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('eventId', new ParseUUIDPipe()) eventId: string,
+    @Req() req: RequestWithAuthContext,
+    @Res() res: Response,
+  ) {
+    const file = await this.notes.eventXml(
+      await this.scope(companyId, req),
+      eventId,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.name}"`);
+    res.send(file.xml);
+  }
+
   /** "Importar para produtos": `dryRun` true shows the preview; false saves (the person's click). */
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post(':noteId/import')

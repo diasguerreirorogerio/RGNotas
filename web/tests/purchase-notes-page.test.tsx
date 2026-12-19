@@ -6,7 +6,7 @@ import PurchaseNotesPage from "@/app/(dashboard)/app/products/purchases/page";
 import type { ProductImportResult, PurchaseNote, PurchaseNotePage } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), events: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest },
+    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest, events: mocks.events, eventXml: mocks.eventXml },
   };
 });
 
@@ -77,12 +77,31 @@ describe("Purchase notes page", () => {
     await waitFor(() => expect(mocks.importToProducts).toHaveBeenLastCalledWith("c1", "n1", 0, false, false));
   });
 
-  it("offers nothing to do on a cancelled note", async () => {
+  it("offers nothing to do on a cancelled note but its events", async () => {
     mocks.list.mockResolvedValue(pageOf([note({ status: "cancelled" })]));
     renderPage();
     const table = within(await screen.findByRole("table"));
     expect(table.getByText(t.status.cancelled)).toBeTruthy();
-    expect(table.queryByRole("button")).toBeNull();
+    expect(table.getAllByRole("button").map((b) => b.textContent)).toEqual([t.events.open]);
+  });
+
+  it("lists the events of a note and downloads the XML of one", async () => {
+    mocks.list.mockResolvedValue(pageOf([note({ status: "cancelled" })]));
+    mocks.events.mockResolvedValue([{
+      id: "e1", accessKey: note().accessKey, nsu: "000000000000002", eventType: "110110", sequence: 2, occurredAt: "2026-12-12T09:00:00-03:00",
+      registeredAt: null, authorTaxId: "12345678000195", authorOrgan: "35", description: "Carta de Correcao", detail: "Corrigir o endereço",
+      protocol: "135260000001000", full: true, createdAt: "2026-12-12T12:00:00Z",
+    }]);
+    mocks.eventXml.mockResolvedValue(new Blob(["<procEventoNFe/>"]));
+    renderPage();
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "See the events of the note from Fornecedor Atacado" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(await dialog.findByText("Corrigir o endereço")).toBeTruthy();
+    expect(dialog.getByText("Protocol 135260000001000")).toBeTruthy();
+    await waitFor(() => expect(mocks.events).toHaveBeenCalledWith("c1", "n1", expect.anything()));
+    fireEvent.click(dialog.getByRole("button", { name: "Download the XML of the event Carta de Correcao" }));
+    await waitFor(() => expect(mocks.eventXml).toHaveBeenCalledWith("c1", "e1"));
+    expect(mocks.saveBlob).toHaveBeenCalledWith(expect.any(Blob), `${note().accessKey}-110110-2.xml`);
   });
 
   it("confirms the operation at the SEFAZ only after the person picks the answer and sends", async () => {
