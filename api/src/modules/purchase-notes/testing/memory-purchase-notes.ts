@@ -12,6 +12,7 @@ import {
   type PurchaseNoteEvent,
   type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
+  type PurchaseNoteSelection,
   type PurchaseNoteSyncState,
 } from '../domain/purchase-note';
 import {
@@ -247,6 +248,26 @@ export class MemoryPurchaseNotesRepository extends PurchaseNotesRepository {
     return (await this.find(scope, id))
       ? (this.notes.find((n) => n.id === id)?.fullXml ?? null)
       : null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async select(
+    scope: NoteScope,
+    selection: PurchaseNoteSelection,
+    limit: number,
+  ): Promise<PurchaseNote[]> {
+    const inSelection = (note: Stored) =>
+      'ids' in selection
+        ? selection.ids.includes(note.id)
+        : note.issuedAt !== null &&
+          note.issuedAt >= selection.from &&
+          note.issuedAt < selection.to;
+    return this.notes
+      .filter((note) => this.match(scope)(note) && inSelection(note))
+      .sort(
+        (a, b) => (a.issuedAt?.getTime() ?? 0) - (b.issuedAt?.getTime() ?? 0),
+      )
+      .slice(0, limit);
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await

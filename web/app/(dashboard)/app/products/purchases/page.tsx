@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, Download, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Field } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
 import { PurchaseNoteAnswerModal } from "@/components/products/purchase-note-answer-modal";
@@ -25,6 +25,15 @@ import { useApiErrorText } from "@/lib/use-api-error";
  * supplier; "Baixar XML completo" registers the Ciência da Operação, and only "Importar para produtos",
  * after the preview, saves anything into the products or the stock.
  */
+/** Today in São Paulo, as YYYY-MM-DD. */
+function today(): string {
+  return new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function monthStart(): string {
+  return `${today().slice(0, 8)}01`;
+}
+
 export default function PurchaseNotesPage() {
   const t = useTranslations("Products.purchases");
   const tp = useTranslations("Products");
@@ -49,6 +58,10 @@ export default function PurchaseNotesPage() {
   const [importing, setImporting] = useState<PurchaseNote | null>(null);
   const [answering, setAnswering] = useState<PurchaseNote | null>(null);
   const [viewingEvents, setViewingEvents] = useState<PurchaseNote | null>(null);
+  const [marked, setMarked] = useState<Set<string>>(() => new Set());
+  const [zipFrom, setZipFrom] = useState(() => monthStart());
+  const [zipTo, setZipTo] = useState(() => today());
+  const [zipping, setZipping] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -112,6 +125,24 @@ export default function PurchaseNotesPage() {
     catch (cause) { setError(apiError(cause, t("xml.failed"))); }
   }
 
+  function toggleMark(note: PurchaseNote, on: boolean) {
+    setMarked((current) => {
+      const next = new Set(current);
+      if (on) next.add(note.id); else next.delete(note.id);
+      return next;
+    });
+  }
+
+  async function downloadZip() {
+    setZipping(true); setError(null); setNotice(null);
+    const ids = [...marked];
+    try {
+      const blob = await purchaseNotes.zip(companyId, ids.length > 0 ? { ids } : { from: zipFrom, to: zipTo });
+      saveBlob(blob, ids.length > 0 ? `notas-de-compra-${ids.length}.zip` : `notas-de-compra-${zipFrom}-a-${zipTo}.zip`);
+    } catch (cause) { setError(apiError(cause, t("zip.failed"))); }
+    finally { setZipping(false); }
+  }
+
   async function imported(result: ProductImportResult) {
     setImporting(null);
     setNotice(tp("import.done", { created: result.totals.created, updated: result.totals.updated }));
@@ -136,6 +167,10 @@ export default function PurchaseNotesPage() {
   };
 
   const columns: Column<PurchaseNote>[] = [
+    {
+      id: "mark", header: t("columns.mark"),
+      cell: (n) => <input type="checkbox" checked={marked.has(n.id)} onChange={(event) => toggleMark(n, event.target.checked)} aria-label={t("zip.markFor", { issuer: n.issuerName })} />,
+    },
     { id: "issuer", header: t("columns.issuer"), primary: true, cell: (n) => <span className="font-medium text-text">{n.issuerName}</span> },
     { id: "issuedAt", header: t("columns.issuedAt"), hideOnMobile: true, cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{day(n.issuedAt)}</span> },
     { id: "total", header: t("columns.total"), cell: (n) => <span className="text-[13px] tabular-nums text-text-2">{money(n.totalAmount)}</span> },
@@ -181,7 +216,7 @@ export default function PurchaseNotesPage() {
       {companies && companies.length > 1 && (
         <Field label={tp("company")}>
           {(c) => (
-            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setData(null); setNotice(null); setPage(1); setCompanyId(event.target.value); }}>
+            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setData(null); setNotice(null); setPage(1); setMarked(new Set()); setCompanyId(event.target.value); }}>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
             </Select>
           )}
@@ -199,6 +234,23 @@ export default function PurchaseNotesPage() {
           <p className="text-text-3">{t("auto.hint")}</p>
           {sync.lastSyncedAt && <p>{t("sync.last", { time: when(sync.lastSyncedAt) })}</p>}
           {sync.nextAllowedAt && new Date(sync.nextAllowedAt) > new Date() && <p>{t("sync.nextAllowed", { time: when(sync.nextAllowedAt) })}</p>}
+        </div>
+      )}
+
+      {companyId && (
+        <div className="flex flex-wrap items-end gap-3 text-[13px]">
+          {marked.size === 0 ? (
+            <>
+              <label className="flex flex-col gap-1"><span className="text-text-3">{t("zip.from")}</span><Input type="date" value={zipFrom} max={zipTo} onChange={(event) => setZipFrom(event.target.value)} /></label>
+              <label className="flex flex-col gap-1"><span className="text-text-3">{t("zip.to")}</span><Input type="date" value={zipTo} min={zipFrom} onChange={(event) => setZipTo(event.target.value)} /></label>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => setMarked(new Set())}>{t("zip.clear")}</Button>
+          )}
+          <Button variant="secondary" loading={zipping} disabled={marked.size === 0 && (!zipFrom || !zipTo)} onClick={() => void downloadZip()}>
+            <Download size={16} aria-hidden /> {marked.size > 0 ? t("zip.marked", { count: marked.size }) : t("zip.period")}
+          </Button>
+          <p className="basis-full text-text-3">{t("zip.hint")}</p>
         </div>
       )}
 

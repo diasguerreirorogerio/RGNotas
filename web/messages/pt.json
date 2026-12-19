@@ -2393,6 +2393,9 @@
     "purchase_note_not_found": "Nota de compra não encontrada.",
     "purchase_notes_sefaz_unavailable": "A SEFAZ não respondeu agora. Tente de novo em alguns minutos.",
     "purchase_note_event_not_found": "Evento não encontrado.",
+    "purchase_notes_zip_selection_invalid": "Escolha as notas ou um período válido de até 366 dias.",
+    "purchase_notes_zip_too_large": "O período tem mais de 1.000 notas. Escolha um período menor.",
+    "purchase_notes_zip_empty": "Nenhuma nota de compra nesta seleção.",
     "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
     "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
@@ -4466,6 +4469,16 @@
       "subtitle": "As NF-e que os fornecedores emitiram para o CNPJ da empresa, lidas na SEFAZ. Nada entra nos produtos ou no estoque sem você conferir e confirmar.",
       "back": "Voltar aos produtos",
       "loadFailed": "Não foi possível carregar as notas de compra.",
+      "zip": {
+        "from": "Emitidas de",
+        "to": "até",
+        "period": "Baixar ZIP do período",
+        "marked": "{count, plural, one {Baixar ZIP da nota marcada} other {Baixar ZIP das # notas marcadas}}",
+        "clear": "Desmarcar todas",
+        "markFor": "Marcar a nota de {issuer} para o ZIP",
+        "hint": "O ZIP traz o XML completo das notas que já o têm e uma planilha (resumo.csv) com todas as notas escolhidas. Nada é pedido à SEFAZ. Até 1.000 notas por período ou 100 marcadas.",
+        "failed": "Não foi possível montar o ZIP das notas."
+      },
       "awarenessHint": "Para baixar o XML completo, o RGNotas registra na SEFAZ a Ciência da Operação: um aviso de que a empresa viu a nota. Ele não aceita nem recusa a compra.",
       "sync": {
         "button": "Buscar agora",
@@ -4482,6 +4495,7 @@
         "failed": "Não foi possível mudar a busca automática."
       },
       "columns": {
+        "mark": "Marcar",
         "issuer": "Fornecedor",
         "issuedAt": "Emissão",
         "total": "Valor",

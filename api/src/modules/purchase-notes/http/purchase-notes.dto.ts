@@ -6,6 +6,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -64,4 +65,20 @@ export class ManifestPurchaseNoteDto {
   @IsString()
   @MaxLength(NOT_DONE_REASON_MAX)
   reason?: string;
+}
+
+/** "Baixar ZIP": the marked notes (`ids`, comma separated) or a period (`from` and `to`, YYYY-MM-DD). */
+export class ZipPurchaseNotesQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(3800)
+  ids?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
 }

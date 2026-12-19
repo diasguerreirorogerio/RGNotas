@@ -12,6 +12,7 @@ Ciência da Operação (210210).
 | Abrir a página | nada | nada |
 | **Buscar agora** | `distNSU` a partir do último NSU lido (até 5 lotes por clique) | guarda os resumos (`resNFe`), as notas completas (`procNFe`) e todos os eventos (`resEvento` e `procEventoNFe`) que vierem, com o XML; um cancelamento (evento 110111) também marca a nota como cancelada |
 | **Buscar sozinho** (desligado por padrão) | o mesmo `distNSU`, de hora em hora (`17 * * * *`, America/Sao_Paulo), só para quem ligou | o mesmo da busca manual |
+| **Baixar ZIP** | nada | junta o XML completo das notas do período (até 366 dias e 1.000 notas) ou das marcadas (até 100) e a planilha `resumo.csv` com todas as notas escolhidas |
 | **Baixar XML completo** | evento 210210 (cOrgao 91), uma vez por nota, e depois `consChNFe` | guarda o `procNFe` |
 | **Responder** | um evento conclusivo (cOrgao 91, `nSeqEvento` 1): Confirmação da Operação (210200), Desconhecimento da Operação (210220) ou Operação não Realizada (210240, com `xJust` de 15 a 255 caracteres) | guarda a resposta, a data, o protocolo e o motivo; só depois de a SEFAZ registrar, e uma vez por nota |
 | **Eventos** | nada | mostra os eventos já guardados da nota (cancelamento, carta de correção, comprovante de entrega e outros), com o texto da correção ou o motivo, o protocolo e o XML de cada um |
