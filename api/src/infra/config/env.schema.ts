@@ -45,6 +45,14 @@ export const envSchema = z
      */
     NFSE_TEST_PROVIDER: z.enum(['sefin', 'fake']).default('sefin'),
     /**
+     * Goiânia and Anápolis: companies outside the Simples Nacional issue on the city's own web
+     * service (ISSNet, national layout). `off` (default) keeps every NFS-e on the Sefin; `test`
+     * sends only test invoices, to the city's homologation; `on` sends test and live.
+     */
+    NFSE_ISSNET: z.enum(['off', 'test', 'on']).default('off'),
+    /** Production address of a city's web service by IBGE code, as JSON: `{"5201108":"https://..."}`. */
+    NFSE_ISSNET_URLS: optionalNonEmptyString(),
+    /**
      * The one NF-e / NFC-e switch: blocks tpAmb=1 (production); only homologation is allowed while
      * false. NF-e and NFC-e in test are open to every workspace and need no flag.
      */
