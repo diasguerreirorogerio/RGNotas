@@ -109,6 +109,37 @@ export interface FiscalEventDigest {
   searchStopped: boolean;
 }
 
+/** Where one reading (NF-e or CT-e distribution) stands. */
+export interface ReadingHealth {
+  autoSync: boolean;
+  lastSyncedAt: Date | null;
+  lastResult: string | null;
+  lastMessage: string | null;
+  /** The SEFAZ asked to wait until then. */
+  nextAllowedAt: Date | null;
+  lastNsu: string;
+  maxNsu: string;
+}
+
+/** Saúde da busca: how the readings of the company stand, and what could stop them. */
+export interface FiscalEventsHealth {
+  purchaseNotes:
+    | (ReadingHealth & {
+        /** NSUs inside the kept range with no document kept, newest first (at most 20). */
+        missingNsus: string[];
+        missingCount: number;
+      })
+    | null;
+  freight: ReadingHealth | null;
+  /** The reading of the national NFS-e portal. */
+  portal: {
+    lastRunAt: Date | null;
+    nextRunAt: Date | null;
+    failures: number;
+    lastError: string | null;
+  } | null;
+}
+
 /** Days the recipient has to answer a note (Ajuste SINIEF 14/2026, NT 2020.001 v1.60). */
 export const ANSWER_DAYS = 90;
 /** The counter of deadlines looks this many days ahead. */
@@ -129,6 +160,8 @@ export abstract class FiscalEventsRepository {
     since: Date,
     now: Date,
   ): Promise<FiscalEventDigest>;
+  /** Saúde da busca, from the reading states; asks nothing outside. */
+  abstract health(scope: FiscalEventScope): Promise<FiscalEventsHealth>;
   /** Whether the company gets the daily summary by e-mail. */
   abstract digestEnabled(scope: FiscalEventScope): Promise<boolean>;
   abstract setDigest(scope: FiscalEventScope, enabled: boolean): Promise<void>;

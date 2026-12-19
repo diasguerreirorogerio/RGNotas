@@ -4,6 +4,7 @@ import {
   type FiscalEventFilter,
   type FiscalEventScope,
 } from '../domain/fiscal-event';
+import type { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import { FiscalEventsService } from './fiscal-events.service';
 
 const scope: FiscalEventScope = {
@@ -28,8 +29,22 @@ function build() {
     }),
     digestEnabled: jest.fn().mockResolvedValue(true),
     setDigest: jest.fn().mockResolvedValue(undefined),
+    health: jest.fn().mockResolvedValue({
+      purchaseNotes: null,
+      freight: null,
+      portal: null,
+    }),
   } as unknown as FiscalEventsRepository;
-  return { service: new FiscalEventsService(repository), filters, repository };
+  const certificates = {
+    findActiveByCompanyId: jest.fn().mockResolvedValue({
+      validUntil: new Date('2027-01-03T12:00:00Z'),
+    }),
+  } as unknown as ICertificateRepository;
+  return {
+    service: new FiscalEventsService(repository, certificates),
+    filters,
+    repository,
+  };
 }
 
 describe('FiscalEventsService', () => {
@@ -76,5 +91,14 @@ describe('FiscalEventsService', () => {
       digest: false,
     });
     expect(repository.setDigest).toHaveBeenCalledWith(scope, false);
+  });
+
+  it('the health says how many days the certificate has left', async () => {
+    const { service } = build();
+    service.clock = () => new Date('2026-12-19T12:00:00Z');
+    await expect(service.health(scope)).resolves.toMatchObject({
+      purchaseNotes: null,
+      certificate: { daysLeft: 15 },
+    });
   });
 });

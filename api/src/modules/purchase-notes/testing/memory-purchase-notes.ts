@@ -421,6 +421,12 @@ export class ScriptedPurchaseNotesGateway extends PurchaseNotesGateway {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
+  async consultNsu(_company: RecipientCompany, nsu: string) {
+    this.asked.push(`nsu:${nsu}`);
+    return this.consultations.shift() ?? { kind: 'unavailable' as const };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
   async sendAwareness(_company: RecipientCompany, accessKey: string) {
     this.asked.push(`awareness:${accessKey}`);
     return this.awareness;

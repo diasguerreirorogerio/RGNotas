@@ -82,6 +82,11 @@ export function distNsuXml(query: DistributionQuery, ultNsu: string): string {
   return `${head(query)}<distNSU><ultNSU>${padNsu(ultNsu)}</ultNSU></distNSU></distDFeInt>`;
 }
 
+/** One NSU (`consNSU`): to read again a document whose NSU the reading passed without keeping it. */
+export function consNsuXml(query: DistributionQuery, nsu: string): string {
+  return `${head(query)}<consNSU><NSU>${padNsu(nsu)}</NSU></consNSU></distDFeInt>`;
+}
+
 export function consChNFeXml(
   query: DistributionQuery,
   accessKey: string,
@@ -449,6 +454,17 @@ export class SefazDistributionClient {
     if (!KEY_PATTERN.test(accessKey))
       return Promise.resolve({ kind: 'unavailable' });
     return this.ask(query, consChNFeXml(query, accessKey), certificate);
+  }
+
+  /** One NSU by its number; shares the limit of 20 queries per hour with the query by key. */
+  consultNsu(
+    query: DistributionQuery,
+    nsu: string,
+    certificate: LoadedCertificate,
+  ): Promise<DistributionAnswer> {
+    if (!/^\d{1,15}$/.test(nsu))
+      return Promise.resolve({ kind: 'unavailable' });
+    return this.ask(query, consNsuXml(query, nsu), certificate);
   }
 
   /** Sends a signed `envEvento` of the recipient (the ciência) to the Ambiente Nacional. */

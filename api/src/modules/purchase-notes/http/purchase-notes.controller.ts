@@ -39,6 +39,7 @@ import {
   SetAutoRequestXmlDto,
   SetAutoSyncDto,
   ZipPurchaseNotesQueryDto,
+  RecoverNsuDto,
 } from './purchase-notes.dto';
 
 const ISSUE = ['nfse.invoices.issue', 'nfe.documents.issue'] as const;
@@ -122,6 +123,21 @@ export class PurchaseNotesController {
     @Req() req: RequestWithAuthContext,
   ) {
     return data(await this.notes.sync(await this.scope(companyId, req)));
+  }
+
+  /** "Recuperar NSU": one NSU again, within the 20 queries per hour of the SEFAZ. */
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Post('recover-nsu')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async recoverNsu(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: RecoverNsuDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.recoverNsu(await this.scope(companyId, req), dto.nsu),
+    );
   }
 
   @Put('auto-sync')

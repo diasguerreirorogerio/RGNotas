@@ -15,6 +15,8 @@ import {
   FreightNoteEventOrmEntity,
   FreightNoteOrmEntity,
 } from '@/modules/freight-notes/infra/freight-note.orm-entity';
+import { FreightNoteSyncStateOrmEntity } from '@/modules/freight-notes/infra/freight-note.orm-entity';
+import { PortalSyncCursorOrmEntity } from '@/modules/portal-sync/infra/portal-sync-cursor.orm-entity';
 import { receivedCondition } from '@/modules/received-nfse/infra/typeorm-received-nfse.repository';
 import {
   ANSWER_DAYS,
@@ -22,6 +24,8 @@ import {
   FiscalEventsRepository,
   type FiscalEvent,
   type FiscalEventDigest,
+  type FiscalEventsHealth,
+  type ReadingHealth,
   type FiscalEventDirection,
   type FiscalEventFilter,
   type FiscalEventModel,
@@ -50,6 +54,16 @@ interface Row {
 }
 
 const DAY_MS = 86_400_000;
+
+interface StateRow {
+  auto_sync: boolean;
+  last_synced_at: Date | null;
+  last_result: string | null;
+  last_message: string | null;
+  next_allowed_at: Date | null;
+  last_nsu: string;
+  max_nsu: string;
+}
 
 /** `%` and `_` typed by the person are letters, not wildcards. */
 const likeText = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -338,6 +352,87 @@ export class TypeormFiscalEventsRepository extends FiscalEventsRepository {
         deadlineSoon: summary.deadlineSoon,
         rejectedIssued: Number(row?.rejected ?? 0),
         searchStopped: row?.stopped === true,
+      };
+    });
+  }
+
+  health(scope: FiscalEventScope): Promise<FiscalEventsHealth> {
+    const params = [scope.tenantId, scope.companyId, scope.environment];
+    const where = 'tenant_id = $1 AND company_id = $2 AND environment = $3';
+    const reading = (row: StateRow | undefined): ReadingHealth | null =>
+      row
+        ? {
+            autoSync: row.auto_sync,
+            lastSyncedAt: row.last_synced_at,
+            lastResult: row.last_result,
+            lastMessage: row.last_message,
+            nextAllowedAt: row.next_allowed_at,
+            lastNsu: row.last_nsu,
+            maxNsu: row.max_nsu,
+          }
+        : null;
+    const notes = this.table(PurchaseNoteOrmEntity);
+    const events = this.table(PurchaseNoteEventOrmEntity);
+    return runWithTenant(scope.tenantId, async () => {
+      const [purchase] = scope.sees.nfe
+        ? await this.dataSource.query<StateRow[]>(
+            `SELECT * FROM ${this.table(PurchaseNoteSyncStateOrmEntity)} WHERE ${where}`,
+            params,
+          )
+        : [];
+      const [freight] = scope.sees.nfe
+        ? await this.dataSource.query<StateRow[]>(
+            `SELECT * FROM ${this.table(FreightNoteSyncStateOrmEntity)} WHERE ${where}`,
+            params,
+          )
+        : [];
+      const [portal] = scope.sees.nfse
+        ? await this.dataSource.query<
+            Array<{
+              last_run_at: Date | null;
+              next_run_at: Date | null;
+              failures: number;
+              last_error: string | null;
+            }>
+          >(
+            `SELECT last_run_at, next_run_at, failures, last_error FROM ${this.table(PortalSyncCursorOrmEntity)} WHERE ${where}`,
+            params,
+          )
+        : [];
+      // NSUs of the last thousand inside the range kept that have no document: a document the
+      // reading passed without keeping (often a kind RGNotas does not read, such as a CT-e event).
+      const missing =
+        purchase && scope.sees.nfe
+          ? await this.dataSource.query<Array<{ n: string; total: string }>>(
+              `WITH kept AS (
+                 SELECT nsu::bigint AS n FROM ${notes} WHERE ${where} AND nsu ~ '^[0-9]{1,15}$'
+                 UNION SELECT nsu::bigint FROM ${events} WHERE ${where} AND nsu ~ '^[0-9]{1,15}$'),
+               bounds AS (SELECT min(n) AS lo, max(n) AS hi FROM kept)
+               SELECT s.n::text AS n, count(*) OVER () AS total
+                 FROM bounds, generate_series(GREATEST(bounds.lo, bounds.hi - 999), bounds.hi) AS s(n)
+                WHERE bounds.hi IS NOT NULL AND NOT EXISTS (SELECT 1 FROM kept WHERE kept.n = s.n)
+                ORDER BY s.n DESC LIMIT 20`,
+              params,
+            )
+          : [];
+      const purchaseReading = reading(purchase);
+      return {
+        purchaseNotes: purchaseReading
+          ? {
+              ...purchaseReading,
+              missingNsus: missing.map((row) => row.n),
+              missingCount: missing.length > 0 ? Number(missing[0].total) : 0,
+            }
+          : null,
+        freight: reading(freight),
+        portal: portal
+          ? {
+              lastRunAt: portal.last_run_at,
+              nextRunAt: portal.next_run_at,
+              failures: Number(portal.failures),
+              lastError: portal.last_error?.slice(0, 300) ?? null,
+            }
+          : null,
       };
     });
   }

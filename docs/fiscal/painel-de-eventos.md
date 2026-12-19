@@ -46,3 +46,20 @@ manda um e-mail aos membros da conta só quando há novidade:
 
 O resumo não consulta a SEFAZ. Cada empresa recebe no máximo um por dia, mesmo que o worker rode de
 novo. Empresas em homologação não recebem. Os webhooks não mandam esses eventos por enquanto.
+
+## Saúde da busca
+
+No topo do painel, um quadro mostra, por empresa, sem consultar nada fora:
+
+- notas de compra (NF-e) e CT-e de frete: última leitura, se a SEFAZ pediu pausa ou bloqueou (até
+  quando e o motivo), se a busca automática está ligada e quantos documentos faltam ler (diferença
+  entre o último NSU lido e o maior que a SEFAZ informou);
+- NFS-e do portal nacional: última leitura e falhas seguidas;
+- certificado A1: dias até vencer, ou vencido;
+- NSUs sem documento guardado dentro da faixa já lida (até os últimos mil): muitas vezes é um
+  documento que o RGNotas não lê, como um evento de CT-e.
+
+Cada NSU sem documento pode ser lido de novo pela consulta individual (`consNSU`, NT 2014.002), com
+`POST /v1/companies/{id}/purchase-notes/recover-nsu`. Só vale para um NSU que a SEFAZ já entregou à
+empresa e entra no mesmo limite de 20 consultas por hora da consulta por chave. Rota do quadro:
+`GET /v1/companies/{id}/fiscal-events/health`.
