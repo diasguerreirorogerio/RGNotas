@@ -49,26 +49,27 @@ export function issnetProductionUrl(
 export function parseIssnetUrlOverrides(
   raw: string | undefined,
 ): Record<string, string> {
+  const parsed = parseJsonObject(raw);
+  return Object.fromEntries(
+    Object.entries(parsed).filter(
+      (entry): entry is [string, string] =>
+        /^\d{7}$/.test(entry[0]) &&
+        typeof entry[1] === 'string' &&
+        /^https:\/\//.test(entry[1]),
+    ),
+  );
+}
+
+function parseJsonObject(raw: string | undefined): Record<string, unknown> {
   if (!raw?.trim()) return {};
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
   } catch {
     return {};
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-  const result: Record<string, string> = {};
-  for (const [code, url] of Object.entries(
-    parsed as Record<string, unknown>,
-  )) {
-    if (
-      /^\d{7}$/.test(code) &&
-      typeof url === 'string' &&
-      /^https:\/\//.test(url)
-    )
-      result[code] = url;
-  }
-  return result;
 }
 
 export type NfseChannel = 'national' | 'issnet';
