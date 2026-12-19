@@ -22,6 +22,7 @@ aqui foi validado contra a **Calculadora RTC oficial** nem contra o ambiente de
 
 - **Nenhum cenário** foi executado contra a **Calculadora RTC oficial** (adaptador real = Spec 3).
 - **Nenhum cenário** foi executado contra a **Produção Restrita** da NFS-e nacional.
+- **Goiânia e Anápolis, regime normal**: empresas do Lucro Presumido ou Real dessas cidades emitem no webservice da prefeitura (ISSNet, leiaute nacional), desligado por padrão (`NFSE_ISSNET=off`). O envio, a consulta e o cancelamento nunca foram testados contra a prefeitura; MEI e Simples seguem na Sefin. Ver [`nfse-goiania-anapolis.md`](./nfse-goiania-anapolis.md).
 - Os valores de **2026** (CBS 0,9% / IBS 0,1%, dispensa de recolhimento) foram lidos das fontes oficiais (LC 214/2025 art. 343/346/348) e registrados em `docs/fiscal/rules-verification.md`, mas **não** validados fim a fim pelo sistema nacional.
 - **Dedução `vDedRed/vDR`** (`deduction`): nenhuma nota com dedução foi enviada à **Produção Restrita**. Não se sabe se o município ou o sistema nacional aceitam a dedução sem exigir os documentos (`documentos`/`docDedRed`) nem se algum município a rejeita. Uma rejeição chega ao usuário em `lastErrorCode`/`lastErrorMessage`.
 - **IBS/CBS com dedução**: a Calculadora RTC tem `vCalcDedRedIBSCBS` (locação de imóveis e serviços médicos) e `vCalcReeRepRes` (reembolso de bens de terceiros), que são hipóteses específicas; a dedução genérica `deduction` **não** é enviada a eles, então a base de IBS/CBS **não** é reduzida (conservador — nunca sub-exige). O Sefin pode calcular de outra forma.

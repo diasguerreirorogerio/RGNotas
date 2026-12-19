@@ -117,6 +117,7 @@ export const NotFoundError = sdk.NotFoundError;
 export const fetchDpsStatus = sdk.fetchDpsStatus;
 export const pendingEmissionId = sdk.pendingEmissionId;
 export const JustificativaCancelamento = sdk.JustificativaCancelamento;
+export const buildCancelamentoXml = sdk.buildCancelamentoXml;
 export const JustificativaSubstituicao = sdk.JustificativaSubstituicao;
 
 // Portal sync: the feed's enums, the events parser and the errors that mean the portal is down.
