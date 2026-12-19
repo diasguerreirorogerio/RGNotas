@@ -112,6 +112,17 @@ describe("Product invoices list (NF-e and NFC-e)", () => {
     expect(screen.getByRole("link", { name: /Skipped numbers/ }).getAttribute("href")).toBe("/app/nfe/number-gaps");
   });
 
+  it("draws 'New NFC-e' with the same look as 'New NF-e'", async () => {
+    renderPage();
+    await screen.findAllByRole("link", { name: "Maria da Silva" });
+    const nfeLink = screen.getByRole("link", { name: /New NF-e/ });
+    const nfceLink = screen.getByRole("link", { name: /New NFC-e/ });
+    expect(nfceLink.className).toBe(nfeLink.className);
+    expect(nfceLink.className).toMatch(/\bbtn-accent\b/);
+    expect(nfceLink.querySelector("svg")).not.toBeNull();
+    expect(nfeLink.querySelector("svg")).not.toBeNull();
+  });
+
   it("shows an empty state and a load error", async () => {
     mocks.list.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
     renderPage();
