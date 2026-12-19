@@ -25,6 +25,17 @@ import { useApiErrorText } from "@/lib/use-api-error";
  * supplier; "Baixar XML completo" registers the Ciência da Operação, and only "Importar para produtos",
  * after the preview, saves anything into the products or the stock.
  */
+const DAY_MS = 86_400_000;
+/** The recipient answers a note within 90 days of its authorization (Ajuste SINIEF 14/2026). */
+const ANSWER_DAYS = 90;
+const DEADLINE_WARN_DAYS = 15;
+
+/** Until when the company can answer an authorized note; null when there is nothing to answer. */
+function answerDeadline(note: PurchaseNote): Date | null {
+  if (note.status !== "authorized" || note.manifestation || !note.issuedAt) return null;
+  return new Date(new Date(note.issuedAt).getTime() + ANSWER_DAYS * DAY_MS);
+}
+
 /** Today in São Paulo, as YYYY-MM-DD. */
 function today(): string {
   return new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
@@ -176,9 +187,14 @@ export default function PurchaseNotesPage() {
     await load();
   }
 
-  const answer = (note: PurchaseNote) => note.manifestation
-    ? <Badge variant={note.manifestation === "confirmed" ? "accent" : "warn"}>{t(`answer.badge.${note.manifestation}`)}</Badge>
-    : null;
+  const answer = (note: PurchaseNote) => {
+    if (note.manifestation) return <Badge variant={note.manifestation === "confirmed" ? "accent" : "warn"}>{t(`answer.badge.${note.manifestation}`)}</Badge>;
+    const deadline = answerDeadline(note);
+    if (!deadline) return null;
+    const left = Math.ceil((deadline.getTime() - Date.now()) / DAY_MS);
+    if (left < 0) return <Badge variant="danger">{t("deadline.passed")}</Badge>;
+    return <Badge variant={left <= DEADLINE_WARN_DAYS ? "warn" : "gray"}>{t("deadline.until", { date: day(deadline.toISOString()) })}</Badge>;
+  };
 
   const status = (note: PurchaseNote) => {
     if (note.status === "cancelled") return <Badge variant="danger">{t("status.cancelled")}</Badge>;

@@ -693,3 +693,9 @@ export type PurchaseNoteSyncResult = "documents" | "empty" | "throttled" | "reje
 export interface PurchaseNoteSyncState { lastNsu: string; maxNsu: string; /** The SEFAZ asked to wait until this moment. */ nextAllowedAt: string | null; autoSync: boolean; /** Every new note goes into the queue of full XML requests. */ autoRequestXml: boolean; lastSyncedAt: string | null; lastResult: PurchaseNoteSyncResult | null; lastMessage: string | null }
 export interface PurchaseNotePage { items: PurchaseNote[]; total: number; page: number; pageSize: number; sync: PurchaseNoteSyncState }
 export interface PurchaseNoteSyncOutcome { state: PurchaseNoteSyncState; received: number; /** The one-hour wait of the SEFAZ was still on: nothing was asked. */ waited: boolean }
+
+/** One line of the panel of events: an event of a note issued or received by the company. */
+export interface FiscalEvent { id: string; source: "received" | "answer" | "issued_nfe" | "issued_nfse"; direction: "received" | "issued"; model: "nfe" | "nfce" | "nfse"; occurredAt: string | null; /** `tpEvento` for NF-e/NFC-e, the portal's name for NFS-e. */ eventType: string; description: string; status: "registered" | "pending" | "rejected"; documentId: string | null; documentNumber: string | null; accessKey: string | null; counterpartName: string | null; counterpartTaxId: string | null; detail: string | null; /** A received event whose XML is kept. */ eventXmlId: string | null }
+export interface FiscalEventPage { items: FiscalEvent[]; total: number; page: number; pageSize: number }
+export interface FiscalEventSummary { unanswered: number; deadlineSoon: number; receivedCancellations: number; rejectedIssued: number }
+export interface FiscalEventFilter { from?: string; to?: string; direction?: FiscalEvent["direction"]; model?: FiscalEvent["model"]; status?: FiscalEvent["status"]; types?: string[]; q?: string; actionable?: boolean }
