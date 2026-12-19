@@ -11,6 +11,7 @@ import {
   CertificateNotFoundError,
   CertificateExpiredError,
   CertificateTaxIdMismatchError,
+  CertificateWithoutCnpjError,
 } from '../domain/errors';
 import { MunicipalityAgreementService } from '@/modules/company/application/municipality-agreement.service';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
@@ -22,6 +23,17 @@ function formatCnpj(taxId: string): string {
     ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
     : taxId;
 }
+
+/** What a certificate says about the company it was issued to. Nothing secret, nothing stored. */
+export type CertificateIdentity = {
+  /** CNPJ, digits only (or the alphanumeric 2026 format). */
+  taxId: string;
+  /** Legal name read from the certificate, or null when it does not carry one. */
+  legalName: string | null;
+  validFrom: Date;
+  validUntil: Date;
+  expired: boolean;
+};
 
 /** Certificates that need a new upload soon: the panel banner warns this far ahead. */
 export const RENEWAL_WARNING_DAYS = 30;
@@ -84,6 +96,32 @@ export class CertificateService {
     private readonly municipalityAgreements: MunicipalityAgreementService,
     private readonly audit: AccountAuditRecorder,
   ) {}
+
+  /**
+   * Reads the CNPJ, the legal name and the validity of an A1 certificate before the company exists,
+   * to fill the registration form. Nothing is saved, and the password only opens the file here.
+   * An expired certificate is still read (its CNPJ does not change), flagged as expired.
+   */
+  inspect(
+    p12File: Buffer,
+    password: string,
+    now: Date = new Date(),
+  ): CertificateIdentity {
+    const parsed = this.parser.parseP12(p12File, password);
+    // Same trust rule as the upload: a self-signed file could claim any CNPJ.
+    if (process.env.NODE_ENV !== 'test')
+      assertIcpBrasilChain(parsed.p12Buffer, password);
+    const taxId =
+      parsed.taxId ?? this.parser.extractCNPJFromSubject(parsed.subject);
+    if (!taxId) throw new CertificateWithoutCnpjError();
+    return {
+      taxId,
+      legalName: parsed.legalName ?? null,
+      validFrom: parsed.validFrom,
+      validUntil: parsed.validUntil,
+      expired: parsed.validUntil.getTime() <= now.getTime(),
+    };
+  }
 
   async upload(
     companyId: string,

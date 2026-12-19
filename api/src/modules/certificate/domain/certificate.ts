@@ -50,6 +50,8 @@ export interface DecryptedCertificate {
 export interface ParsedP12 {
   /** CNPJ the certificate was issued to, when it can be read reliably; null for e-CPF or unknown layouts. */
   taxId?: string | null;
+  /** Legal name (razão social) from the certificate, when it can be read; never the password or the file. */
+  legalName?: string | null;
   serialNumber: string;
   issuer: string;
   subject: string;

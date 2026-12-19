@@ -14,6 +14,8 @@ const CNPJ_REGEX =
 const CNPJ_AT_END = /(?:^|[^0-9A-Z])([0-9A-Z]{12}\d{2})\s*$/;
 /** ICP-Brasil: otherName in subjectAltName holding the CNPJ of an e-CNPJ certificate. */
 const OID_ICP_BRASIL_CNPJ = '2.16.76.1.3.3';
+/** ICP-Brasil: optional otherName with the legal name (nome empresarial) of the company. */
+const OID_ICP_BRASIL_LEGAL_NAME = '2.16.76.1.3.8';
 
 export class CertificateParserService {
   parseP12(p12Buffer: Buffer, password: string): ParsedP12 {
@@ -82,6 +84,7 @@ export class CertificateParserService {
 
       return {
         taxId: this.extractTaxId(cert),
+        legalName: this.extractLegalName(cert),
         serialNumber,
         issuer,
         subject,
@@ -134,7 +137,52 @@ export class CertificateParserService {
     return CNPJ_AT_END.exec(upper)?.[1] ?? null;
   }
 
+  /**
+   * Legal name (razão social) of the company the certificate was issued to. The ICP-Brasil
+   * otherName 2.16.76.1.3.8 comes first when present; otherwise the CN without its CNPJ
+   * ("EMPRESA LTDA:11222333000181" gives "EMPRESA LTDA"). Null when nothing is left.
+   */
+  extractLegalName(cert: any): string | null {
+    const fromAltName = this.cleanName(
+      this.otherNameValue(cert, OID_ICP_BRASIL_LEGAL_NAME) ?? '',
+    );
+    if (fromAltName) return fromAltName;
+    const commonName = cert.subject?.getField?.('CN')?.value;
+    if (typeof commonName !== 'string') return null;
+    const taxId = this.extractTaxId(cert);
+    if (!taxId) return this.cleanName(commonName);
+    // Only the certificate's own CNPJ is removed, plain or punctuated, never other text.
+    const punctuated = taxId.replace(
+      /^(.{2})(.{3})(.{3})(.{4})(.{2})$/,
+      '$1.$2.$3/$4-$5',
+    );
+    const escape = (text: string) =>
+      text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    const withoutCnpj = commonName.replace(
+      new RegExp(`${escape(punctuated)}|${escape(taxId)}`, 'gi'),
+      ' ',
+    );
+    return this.cleanName(withoutCnpj);
+  }
+
+  /** Collapses spaces and trims the separators left around a removed CNPJ. */
+  private cleanName(value: string): string | null {
+    const name = value
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s:;,/-]+|[\s:;,/-]+$/g, '')
+      .trim();
+    return name.length > 0 ? name : null;
+  }
+
   private cnpjFromAltName(cert: any): string | null {
+    const raw = (this.otherNameValue(cert, OID_ICP_BRASIL_CNPJ) ?? '')
+      .trim()
+      .toUpperCase();
+    return /^[0-9A-Z]{12}\d{2}$/.test(raw) ? raw : null;
+  }
+
+  /** Text of an ICP-Brasil otherName in subjectAltName, or null when absent or malformed. */
+  private otherNameValue(cert: any, wantedOid: string): string | null {
     try {
       const extension = cert.getExtension?.('subjectAltName');
       if (!extension?.value) return null;
@@ -147,11 +195,12 @@ export class CertificateParserService {
         )
           continue;
         const [oid, wrapped] = general.value as any[];
-        if (forge.asn1.derToOid(oid.value) !== OID_ICP_BRASIL_CNPJ) continue;
-        const raw = String(wrapped?.value?.[0]?.value ?? '')
-          .trim()
-          .toUpperCase();
-        if (/^[0-9A-Z]{12}\d{2}$/.test(raw)) return raw;
+        if (forge.asn1.derToOid(oid.value) !== wantedOid) continue;
+        const inner = wrapped?.value?.[0];
+        if (!inner || typeof inner.value !== 'string') return null;
+        return inner.type === forge.asn1.Type.UTF8
+          ? String(forge.util.decodeUtf8(inner.value))
+          : String(inner.value);
       }
     } catch {
       // A malformed extension must not block the upload: fall back to the CN.

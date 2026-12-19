@@ -34,3 +34,11 @@ export class CertificateTaxIdMismatchError extends Error {
     }
   }
 }
+
+/** The certificate holds no CNPJ (an e-CPF, or an unknown layout), so it cannot fill a company. */
+export class CertificateWithoutCnpjError extends Error {
+  constructor() {
+    super('Certificate does not carry a CNPJ');
+    this.name = 'CertificateWithoutCnpjError';
+  }
+}
