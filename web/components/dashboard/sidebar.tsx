@@ -22,6 +22,7 @@ import {
   ShoppingCart,
   Wallet,
   ClipboardList,
+  Activity,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const navMain: NavItem[] = [
   { key: "Sidebar.nav.companies", href: "/app/companies", icon: Building2 },
   { key: "Sidebar.nav.invoices", href: "/app/invoices", icon: FileText },
   { key: "Sidebar.nav.nfe", href: "/app/nfe", icon: Package },
+  { key: "Sidebar.nav.events", href: "/app/events", icon: Activity },
   { key: "Sidebar.nav.pos", href: "/app/pos", icon: ShoppingCart },
   { key: "Sidebar.nav.quotes", href: "/app/quotes", icon: ClipboardList },
   { key: "Sidebar.nav.receivables", href: "/app/receivables", icon: Wallet },

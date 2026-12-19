@@ -94,6 +94,7 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e/NFC-e)",
+      "events": "Eventos das notas",
       "pos": "Venda rápida",
       "receivables": "Contas a receber",
       "admin": "Admin",
@@ -2398,6 +2399,7 @@
     "purchase_notes_zip_empty": "Nenhuma nota de compra nesta seleção.",
     "purchase_notes_key_limit": "A SEFAZ permite 20 consultas por chave por hora e elas acabaram. Tente de novo mais tarde.",
     "purchase_notes_queue_invalid": "Marque de 1 a 100 notas.",
+    "fiscal_events_period_invalid": "Escolha um período válido, com o início antes do fim.",
     "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
     "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
@@ -4471,6 +4473,10 @@
       "subtitle": "As NF-e que os fornecedores emitiram para o CNPJ da empresa, lidas na SEFAZ. Nada entra nos produtos ou no estoque sem você conferir e confirmar.",
       "back": "Voltar aos produtos",
       "loadFailed": "Não foi possível carregar as notas de compra.",
+      "deadline": {
+        "until": "Responder até {date}",
+        "passed": "Prazo de resposta acabou"
+      },
       "zip": {
         "from": "Emitidas de",
         "to": "até",
@@ -4856,6 +4862,89 @@
     "billetPdf": "Baixar o PDF",
     "boletoPixHint": "Ou pague pelo Pix do boleto:",
     "paidBoletoInfo": "O cliente pagou o boleto em {date}."
+  },
+  "FiscalEvents": {
+    "title": "Eventos das notas",
+    "subtitle": "Tudo o que aconteceu com as notas da empresa, emitidas ou recebidas: cancelamentos, cartas de correção, respostas às notas de compra e o que o portal nacional disse das NFS-e. Abrir esta página não envia nada à SEFAZ.",
+    "company": "Empresa",
+    "loadFailed": "Não foi possível carregar os eventos.",
+    "loading": "Carregando os eventos…",
+    "noPermission": "Seu papel não permite ver notas de produto nem de serviço.",
+    "xml": "Baixar XML",
+    "xmlFor": "Baixar o XML do evento {event}",
+    "xmlFailed": "Não foi possível baixar o XML do evento.",
+    "note": "Nota {number}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {page} de {pages}",
+    "empty": {
+      "title": "Nenhum evento",
+      "description": "Nenhum evento com esses filtros. Os eventos das notas de compra aparecem depois de buscar as notas na SEFAZ."
+    },
+    "summary": {
+      "unanswered": {
+        "label": "Notas de compra sem resposta",
+        "action": "Responder às notas"
+      },
+      "deadlineSoon": {
+        "label": "Prazo de resposta acaba em até 15 dias",
+        "action": "Ver as notas"
+      },
+      "receivedCancellations": {
+        "label": "Notas de compra canceladas nos últimos 7 dias",
+        "action": "Ver os cancelamentos"
+      },
+      "rejectedIssued": {
+        "label": "Eventos recusados das suas notas (30 dias)",
+        "action": "Ver os recusados"
+      }
+    },
+    "columns": {
+      "when": "Quando",
+      "event": "Evento",
+      "direction": "Origem",
+      "note": "Nota",
+      "counterpart": "Fornecedor ou cliente",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "direction": {
+      "received": "Recebida",
+      "issued": "Emitida"
+    },
+    "model": {
+      "nfe": "NF-e",
+      "nfce": "NFC-e",
+      "nfse": "NFS-e"
+    },
+    "status": {
+      "registered": "Registrado",
+      "pending": "Pendente",
+      "rejected": "Recusado"
+    },
+    "filters": {
+      "from": "De",
+      "to": "Até",
+      "direction": "Origem",
+      "model": "Tipo de nota",
+      "type": "Evento",
+      "status": "Situação",
+      "search": "Buscar",
+      "searchHint": "Nome, CNPJ ou chave",
+      "actionable": "Só o que pede ação",
+      "all": "Todos",
+      "clear": "Limpar filtros"
+    },
+    "types": {
+      "110111": "Cancelamento",
+      "110110": "Carta de correção",
+      "210210": "Ciência da Operação",
+      "210200": "Confirmação da Operação",
+      "210220": "Desconhecimento da Operação",
+      "210240": "Operação não Realizada",
+      "110130": "Comprovante de entrega",
+      "110192": "Insucesso na entrega"
+    }
   },
   "Receivables": {
     "title": "Contas a receber",
