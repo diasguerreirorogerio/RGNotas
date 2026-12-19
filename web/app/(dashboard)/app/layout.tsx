@@ -41,6 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/companies": t("Companies.title"),
     "/app/invoices": t("Invoices.title"),
     "/app/invoices/new": t("Invoices.newTitle"),
+    "/app/invoices/received": t("ReceivedNfse.title"),
     "/app/nfe": t("Nfe.title"),
     "/app/nfe/new": t("Nfe.new.title"),
     "/app/nfe/number-gaps": t("Nfe.gaps.title"),
