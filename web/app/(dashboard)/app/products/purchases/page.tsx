@@ -62,6 +62,8 @@ export default function PurchaseNotesPage() {
   const [zipFrom, setZipFrom] = useState(() => monthStart());
   const [zipTo, setZipTo] = useState(() => today());
   const [zipping, setZipping] = useState(false);
+  const [confirmQueue, setConfirmQueue] = useState(false);
+  const [queueing, setQueueing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,6 +109,25 @@ export default function PurchaseNotesPage() {
       const sync = await purchaseNotes.setAutoSync(companyId, autoSync);
       setData((current) => (current ? { ...current, sync } : current));
     } catch (cause) { setError(apiError(cause, t("auto.failed"))); }
+  }
+
+  async function toggleAutoXml(autoRequestXml: boolean) {
+    setError(null);
+    try {
+      const sync = await purchaseNotes.setAutoRequestXml(companyId, autoRequestXml);
+      setData((current) => (current ? { ...current, sync } : current));
+    } catch (cause) { setError(apiError(cause, t("auto.failed"))); }
+  }
+
+  async function queueMarked() {
+    setQueueing(true); setError(null); setNotice(null);
+    try {
+      const outcome = await purchaseNotes.queueXml(companyId, [...marked]);
+      setNotice(t("queue.done", { queued: outcome.queued, skipped: outcome.skipped }));
+      setConfirmQueue(false); setMarked(new Set());
+      await load();
+    } catch (cause) { setError(apiError(cause, t("queue.failed"))); }
+    finally { setQueueing(false); }
   }
 
   async function fullXml(note: PurchaseNote) {
@@ -163,6 +184,8 @@ export default function PurchaseNotesPage() {
     if (note.status === "cancelled") return <Badge variant="danger">{t("status.cancelled")}</Badge>;
     if (note.status === "denied") return <Badge variant="warn">{t("status.denied")}</Badge>;
     if (note.importedAt) return <Badge variant="accent">{t("status.imported")}</Badge>;
+    if (note.xmlRequestedAt) return <Badge>{t("status.queued")}</Badge>;
+    if (!note.hasFullXml && note.xmlRequestError) return <Badge variant="warn" title={note.xmlRequestError}>{t("status.queueFailed")}</Badge>;
     return <Badge>{note.hasFullXml ? t("status.fullXml") : t("status.summary")}</Badge>;
   };
 
@@ -185,7 +208,7 @@ export default function PurchaseNotesPage() {
               <Button variant="ghost" onClick={() => void downloadXml(n)} aria-label={t("xml.downloadFor", { issuer: n.issuerName })}>{t("xml.download")}</Button>
               {canAct && <Button variant="ghost" onClick={() => { setNotice(null); setImporting(n); }} aria-label={t("import.openFor", { issuer: n.issuerName })}>{t("import.open")}</Button>}
             </>
-          ) : canAct ? (
+          ) : canAct && !n.xmlRequestedAt ? (
             <Button variant="ghost" loading={busyNote === n.id} onClick={() => void fullXml(n)} aria-label={t("xml.requestFor", { issuer: n.issuerName })}>{t("xml.request")}</Button>
           ) : null}
           {canAct && n.status === "authorized" && !n.manifestation && (
@@ -232,6 +255,11 @@ export default function PurchaseNotesPage() {
             {t("auto.label")}
           </label>
           <p className="text-text-3">{t("auto.hint")}</p>
+          <label className="mt-2 flex items-center gap-2 text-text">
+            <input type="checkbox" checked={sync.autoRequestXml} disabled={!canAct} onChange={(event) => void toggleAutoXml(event.target.checked)} />
+            {t("autoXml.label")}
+          </label>
+          <p className="text-text-3">{t("autoXml.hint")}</p>
           {sync.lastSyncedAt && <p>{t("sync.last", { time: when(sync.lastSyncedAt) })}</p>}
           {sync.nextAllowedAt && new Date(sync.nextAllowedAt) > new Date() && <p>{t("sync.nextAllowed", { time: when(sync.nextAllowedAt) })}</p>}
         </div>
@@ -250,7 +278,20 @@ export default function PurchaseNotesPage() {
           <Button variant="secondary" loading={zipping} disabled={marked.size === 0 && (!zipFrom || !zipTo)} onClick={() => void downloadZip()}>
             <Download size={16} aria-hidden /> {marked.size > 0 ? t("zip.marked", { count: marked.size }) : t("zip.period")}
           </Button>
+          {canAct && marked.size > 0 && (
+            <Button variant="secondary" onClick={() => setConfirmQueue(true)}>{t("queue.button", { count: marked.size })}</Button>
+          )}
           <p className="basis-full text-text-3">{t("zip.hint")}</p>
+        </div>
+      )}
+
+      {confirmQueue && marked.size > 0 && (
+        <div role="group" aria-label={t("queue.confirmLabel")} className="banner flex flex-col gap-2">
+          <p>{t("queue.confirm", { count: marked.size })}</p>
+          <span className="flex gap-2">
+            <Button loading={queueing} onClick={() => void queueMarked()}>{t("queue.send")}</Button>
+            <Button variant="ghost" onClick={() => setConfirmQueue(false)}>{t("queue.cancel")}</Button>
+          </span>
         </div>
       )}
 

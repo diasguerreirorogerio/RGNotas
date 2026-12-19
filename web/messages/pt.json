@@ -2396,6 +2396,8 @@
     "purchase_notes_zip_selection_invalid": "Escolha as notas ou um período válido de até 366 dias.",
     "purchase_notes_zip_too_large": "O período tem mais de 1.000 notas. Escolha um período menor.",
     "purchase_notes_zip_empty": "Nenhuma nota de compra nesta seleção.",
+    "purchase_notes_key_limit": "A SEFAZ permite 20 consultas por chave por hora e elas acabaram. Tente de novo mais tarde.",
+    "purchase_notes_queue_invalid": "Marque de 1 a 100 notas.",
     "purchase_notes_company_not_supported": "As notas de compra precisam de uma empresa com CNPJ e UF cadastrados.",
     "purchase_note_not_authorized": "Esta nota não está autorizada (cancelada ou denegada): o XML completo não pode ser pedido.",
     "purchase_note_awareness_rejected": "A SEFAZ recusou o registro da Ciência da Operação desta nota.",
@@ -4494,6 +4496,19 @@
         "hint": "Só lê a SEFAZ. Não registra Ciência, não baixa o XML completo e não mexe nos produtos.",
         "failed": "Não foi possível mudar a busca automática."
       },
+      "autoXml": {
+        "label": "Pedir o XML completo de toda nota nova",
+        "hint": "Cada nota nova entra na fila: o RGNotas registra a Ciência da Operação e pede o XML completo, até 20 notas por hora, como a SEFAZ permite. Quem registra a Ciência precisa responder à nota (confirmar, desconhecer ou dizer que não houve a operação) em até 90 dias da autorização."
+      },
+      "queue": {
+        "button": "{count, plural, one {Pedir XML completo da marcada} other {Pedir XML completo das # marcadas}}",
+        "confirmLabel": "Confirmar o pedido de XML completo",
+        "confirm": "{count, plural, one {A nota marcada entra na fila.} other {As # notas marcadas entram na fila.}} Para cada uma, o RGNotas registra a Ciência da Operação na SEFAZ e pede o XML completo, até 20 por hora. Depois da Ciência, a empresa precisa responder à nota em até 90 dias da autorização.",
+        "send": "Registrar a Ciência e pedir",
+        "cancel": "Cancelar",
+        "done": "{queued, plural, =0 {Nenhuma nota entrou na fila.} one {Uma nota entrou na fila.} other {# notas entraram na fila.}} {skipped, plural, =0 {} one {Uma ficou de fora (cancelada ou já com XML).} other {# ficaram de fora (canceladas ou já com XML).}}",
+        "failed": "Não foi possível pôr as notas na fila."
+      },
       "columns": {
         "mark": "Marcar",
         "issuer": "Fornecedor",
@@ -4503,6 +4518,8 @@
         "actions": "Ações"
       },
       "status": {
+        "queued": "Na fila do XML",
+        "queueFailed": "XML não veio",
         "summary": "Resumo",
         "fullXml": "XML completo",
         "imported": "Importada",

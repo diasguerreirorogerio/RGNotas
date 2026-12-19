@@ -1,5 +1,7 @@
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -42,6 +44,28 @@ import { RecipientCertificateError } from '../domain/recipient-certificate.error
 export const SEFAZ_WAIT_MS = 60 * 60_000;
 /** Lots of up to 50 documents: five lots per run keeps one run short, the next run goes on. */
 export const MAX_ROUNDS = 5;
+/** NT 2014.002: at most 20 queries by key (consChNFe) per hour; the click and the queue share them. */
+export const KEY_QUERIES_PER_HOUR = 20;
+/** Notes of the queue tried per company in one run of the worker. */
+export const QUEUE_BATCH = 10;
+/** Tries of one note before it leaves the queue with its last error. */
+export const QUEUE_MAX_ATTEMPTS = 5;
+/** Notes marked at once for the full XML. */
+export const QUEUE_MAX_IDS = 100;
+
+export interface QueueOutcome {
+  /** Notes whose full XML arrived in this run. */
+  fetched: number;
+  /** Tried, not there yet: they stay in the queue (or leave it after the last try). */
+  pending: number;
+  /** The key queries of the hour are used up: the queue goes on after this moment. */
+  limitedUntil: Date | null;
+}
+
+type BringOutcome =
+  | { kind: 'full' }
+  | { kind: 'pending' }
+  | { kind: 'limited'; retryAt: Date | null };
 
 export interface SyncOutcome {
   state: PurchaseNoteSyncState;
@@ -194,7 +218,7 @@ export class PurchaseNotesService {
         this.gateway.distribute(company, lastNsu),
       );
       if (answer.kind === 'documents') {
-        received += await this.store(scope, answer);
+        received += await this.store(scope, answer, state.autoRequestXml);
         lastNsu = maxNsu(lastNsu, answer.ultNsu);
         const caughtUp = lastNsu >= padNsu(answer.maxNsu);
         state = await this.repository.saveSyncState(scope, {
@@ -256,8 +280,10 @@ export class PurchaseNotesService {
   private async store(
     scope: NoteScope,
     answer: Extract<DistributionAnswer, { kind: 'documents' }>,
+    autoRequestXml = false,
   ): Promise<number> {
     let notes = 0;
+    const summaries: string[] = [];
     for (const document of answer.documents) {
       if (document.kind === 'summary') {
         await this.repository.upsert(
@@ -266,6 +292,8 @@ export class PurchaseNotesService {
           document.nsu,
           null,
         );
+        if (document.summary.status === 'authorized')
+          summaries.push(document.summary.accessKey);
         notes++;
       } else if (document.kind === 'full') {
         await this.repository.upsert(
@@ -282,6 +310,8 @@ export class PurchaseNotesService {
           await this.repository.markCancelled(scope, document.accessKey);
       }
     }
+    if (autoRequestXml)
+      await this.repository.queueXmlRequests(scope, { accessKeys: summaries });
     return notes;
   }
 
@@ -302,6 +332,21 @@ export class PurchaseNotesService {
     await this.assertEnvironment(scope);
     const company = await this.recipient(scope);
 
+    const outcome = await this.bringFull(scope, company, note);
+    if (outcome.kind === 'limited') throw keyLimit(outcome.retryAt);
+    const updated = (await this.repository.find(scope, id)) ?? note;
+    return { note: updated, pending: !updated.hasFullXml };
+  }
+
+  /**
+   * The ciência (once) and the query by key that brings the full XML. Throws the 422 or 503 of a
+   * rejected or unanswered ciência; a used-up hour of key queries comes back as `limited`.
+   */
+  private async bringFull(
+    scope: NoteScope,
+    company: RecipientCompany,
+    note: PurchaseNote,
+  ): Promise<BringOutcome> {
     if (!note.awarenessSentAt) {
       const answer = await this.call(() =>
         this.gateway.sendAwareness(company, note.accessKey),
@@ -314,9 +359,19 @@ export class PurchaseNotesService {
             `A SEFAZ recusou a ciência da operação: ${answer.cStat} ${answer.reason}`.trim(),
           details: { cStat: answer.cStat },
         });
-      await this.repository.markAwareness(scope, id, answer.protocol ?? null);
+      await this.repository.markAwareness(
+        scope,
+        note.id,
+        answer.protocol ?? null,
+      );
     }
 
+    const slot = await this.repository.takeKeyQuery(
+      scope,
+      this.clock(),
+      KEY_QUERIES_PER_HOUR,
+    );
+    if (!slot.allowed) return { kind: 'limited', retryAt: slot.retryAt };
     const answer = await this.call(() =>
       this.gateway.consultKey(company, note.accessKey),
     );
@@ -333,8 +388,100 @@ export class PurchaseNotesService {
             document.xml,
           );
     }
-    const updated = (await this.repository.find(scope, id)) ?? note;
-    return { note: updated, pending: !updated.hasFullXml };
+    const after = await this.repository.find(scope, note.id);
+    return after?.hasFullXml ? { kind: 'full' } : { kind: 'pending' };
+  }
+
+  /** Every new note goes into the queue of full XML requests (each gets its Ciência). */
+  async setAutoRequestXml(
+    scope: NoteScope,
+    autoRequestXml: boolean,
+  ): Promise<PurchaseNoteSyncState> {
+    if (autoRequestXml) {
+      await this.assertEnvironment(scope);
+      await this.recipient(scope);
+    }
+    return this.repository.saveSyncState(scope, { autoRequestXml });
+  }
+
+  /**
+   * "Pedir XML completo" of the marked notes: they go into the queue, which registers the Ciência
+   * and asks for the full XML in the background, at most 20 key queries per hour.
+   */
+  async queueXml(
+    scope: NoteScope,
+    ids: string[],
+  ): Promise<{ queued: number; skipped: number }> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0 || unique.length > QUEUE_MAX_IDS)
+      throw new UnprocessableEntityException({
+        code: 'PURCHASE_NOTES_QUEUE_INVALID',
+        message: `Marque de 1 a ${QUEUE_MAX_IDS} notas`,
+      });
+    await this.assertEnvironment(scope);
+    await this.recipient(scope);
+    const queued = await this.repository.queueXmlRequests(scope, {
+      ids: unique,
+    });
+    return { queued: queued.length, skipped: unique.length - queued.length };
+  }
+
+  /** One run of the queue of one company (the worker calls it every ten minutes). */
+  async processXmlQueue(scope: NoteScope): Promise<QueueOutcome> {
+    await this.assertEnvironment(scope);
+    const company = await this.recipient(scope);
+    const outcome: QueueOutcome = {
+      fetched: 0,
+      pending: 0,
+      limitedUntil: null,
+    };
+    for (const queued of await this.repository.nextQueued(scope, QUEUE_BATCH)) {
+      const note = await this.repository.find(scope, queued.id);
+      if (!note) continue;
+      const lastTry = queued.attempts + 1 >= QUEUE_MAX_ATTEMPTS;
+      if (note.status !== 'authorized') {
+        await this.repository.markQueueAttempt(
+          scope,
+          note.id,
+          'A nota foi cancelada ou denegada',
+          true,
+        );
+        continue;
+      }
+      let result: BringOutcome;
+      try {
+        result = await this.bringFull(scope, company, note);
+      } catch (error) {
+        // A problem of the company (certificate, production closed) stops its queue for this run
+        // and costs the note no try.
+        if (isConfigurationProblem(error)) break;
+        const rejected =
+          error instanceof UnprocessableEntityException ||
+          error instanceof ConflictException;
+        await this.repository.markQueueAttempt(
+          scope,
+          note.id,
+          errorMessage(error),
+          rejected || lastTry,
+        );
+        continue;
+      }
+      if (result.kind === 'limited') {
+        outcome.limitedUntil = result.retryAt;
+        break;
+      }
+      if (result.kind === 'full') outcome.fetched++;
+      else {
+        outcome.pending++;
+        await this.repository.markQueueAttempt(
+          scope,
+          note.id,
+          'A SEFAZ ainda não liberou o XML completo',
+          lastTry,
+        );
+      }
+    }
+    return outcome;
   }
 
   /**
@@ -462,6 +609,32 @@ export class PurchaseNotesService {
       await this.repository.markImported(scope, id, input.addToStock);
     return result;
   }
+}
+
+function keyLimit(retryAt: Date | null): HttpException {
+  return new HttpException(
+    {
+      code: 'PURCHASE_NOTES_KEY_LIMIT',
+      message:
+        'A SEFAZ permite 20 consultas por chave por hora e elas acabaram; tente de novo mais tarde',
+      details: { retryAt: retryAt?.toISOString() ?? null },
+    },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
+}
+
+function errorMessage(error: unknown): string {
+  const response = (error as { response?: { message?: unknown } })?.response;
+  return typeof response?.message === 'string'
+    ? response.message
+    : 'A SEFAZ não respondeu agora';
+}
+
+function isConfigurationProblem(error: unknown): boolean {
+  return (
+    (error as { response?: { type?: unknown } })?.response?.type ===
+    'configuration'
+  );
 }
 
 function xmlMissing(): ConflictException {

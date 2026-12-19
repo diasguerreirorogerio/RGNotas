@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  HttpException,
   NotFoundException,
   ServiceUnavailableException,
   UnprocessableEntityException,
@@ -32,7 +33,12 @@ import {
   resEvento,
   resNFe,
 } from '../../../../test/fixtures/nfe/distribution';
-import { PurchaseNotesService, SEFAZ_WAIT_MS } from './purchase-notes.service';
+import {
+  KEY_QUERIES_PER_HOUR,
+  PurchaseNotesService,
+  QUEUE_MAX_ATTEMPTS,
+  SEFAZ_WAIT_MS,
+} from './purchase-notes.service';
 
 const NOW = new Date('2026-12-17T13:00:00Z');
 const scope: NoteScope = {
@@ -612,5 +618,152 @@ describe('PurchaseNotesService.import', () => {
     ).rejects.toMatchObject({
       response: { code: 'PURCHASE_NOTE_XML_MISSING' },
     });
+  });
+});
+
+describe('PurchaseNotesService XML queue', () => {
+  const full = (key: string) => ({
+    kind: 'documents' as const,
+    ultNsu: nsu(0),
+    maxNsu: nsu(0),
+    documents: [
+      {
+        nsu: nsu(0),
+        kind: 'full' as const,
+        summary: summaryOfProcNFe(procNFe({ key }))!,
+        xml: procNFe({ key }),
+      },
+    ],
+  });
+
+  async function seeded() {
+    const built = build();
+    await built.repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    await built.repository.upsert(
+      scope,
+      readResNFe(resNFe({ key: KEY_B }))!,
+      nsu(2),
+      null,
+    );
+    return built;
+  }
+
+  it('queues only authorized notes without the full XML, and the worker brings them', async () => {
+    const { service, repository, gateway } = await seeded();
+    const [a, b] = repository.notes;
+    await repository.markCancelled(scope, KEY_B);
+
+    await expect(service.queueXml(scope, [a.id, b.id])).resolves.toEqual({
+      queued: 1,
+      skipped: 1,
+    });
+    expect(gateway.asked).toEqual([]);
+
+    gateway.consultations.push(full(KEY_A));
+    await expect(service.processXmlQueue(scope)).resolves.toEqual({
+      fetched: 1,
+      pending: 0,
+      limitedUntil: null,
+    });
+    expect(gateway.asked).toEqual([`awareness:${KEY_A}`, `consult:${KEY_A}`]);
+    expect(repository.notes[0]).toMatchObject({
+      hasFullXml: true,
+      xmlRequestedAt: null,
+    });
+  });
+
+  it('a note not released yet stays in the queue and leaves it after the last try', async () => {
+    const { service, repository, gateway } = await seeded();
+    await service.queueXml(scope, [repository.notes[0].id]);
+    for (let attempt = 1; attempt <= QUEUE_MAX_ATTEMPTS; attempt++) {
+      gateway.consultations.push({
+        kind: 'empty',
+        ultNsu: nsu(0),
+        maxNsu: nsu(0),
+      });
+      await expect(service.processXmlQueue(scope)).resolves.toMatchObject({
+        pending: 1,
+      });
+    }
+    expect(repository.notes[0]).toMatchObject({
+      xmlRequestedAt: null,
+      xmlRequestError: 'A SEFAZ ainda não liberou o XML completo',
+    });
+    // The ciência went once, the queries by key once per try.
+    expect(gateway.asked.filter((a) => a.startsWith('awareness'))).toHaveLength(
+      1,
+    );
+  });
+
+  it('a rejected ciência takes the note out of the queue with the reason', async () => {
+    const { service, repository, gateway } = await seeded();
+    gateway.awareness = {
+      kind: 'rejected',
+      cStat: '596',
+      reason: 'Fora do prazo',
+    };
+    await service.queueXml(scope, [repository.notes[0].id]);
+    await service.processXmlQueue(scope);
+    expect(repository.notes[0].xmlRequestedAt).toBeNull();
+    expect(repository.notes[0].xmlRequestError).toContain('596 Fora do prazo');
+  });
+
+  it('never asks more than 20 keys per hour, the click and the queue together', async () => {
+    const { service, repository, gateway } = await seeded();
+    for (let i = 0; i < KEY_QUERIES_PER_HOUR; i++)
+      await repository.takeKeyQuery(scope, new Date(), KEY_QUERIES_PER_HOUR);
+    await service.queueXml(scope, [repository.notes[0].id]);
+    const outcome = await service.processXmlQueue(scope);
+    expect(outcome.limitedUntil).toBeInstanceOf(Date);
+    expect(gateway.asked.filter((a) => a.startsWith('consult'))).toEqual([]);
+    expect(repository.notes[0].xmlRequestedAt).not.toBeNull();
+    const error: unknown = await service
+      .requestXml(scope, repository.notes[1].id)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
+  });
+
+  it('with the automatic option, every new summary goes into the queue', async () => {
+    const { service, repository, gateway } = build();
+    await service.setAutoRequestXml(scope, true);
+    gateway.distributions.push({
+      kind: 'documents',
+      ultNsu: nsu(1),
+      maxNsu: nsu(1),
+      documents: [
+        { nsu: nsu(1), kind: 'summary', summary: readResNFe(resNFe())! },
+      ],
+    });
+    await service.sync(scope);
+    expect(repository.notes[0].xmlRequestedAt).not.toBeNull();
+  });
+
+  it('without the automatic option nothing is queued by the search', async () => {
+    const { service, repository, gateway } = build();
+    gateway.distributions.push({
+      kind: 'documents',
+      ultNsu: nsu(1),
+      maxNsu: nsu(1),
+      documents: [
+        { nsu: nsu(1), kind: 'summary', summary: readResNFe(resNFe())! },
+      ],
+    });
+    await service.sync(scope);
+    expect(repository.notes[0].xmlRequestedAt).toBeNull();
+  });
+
+  it('marks 1 to 100 notes', async () => {
+    const { service } = build();
+    await expect(service.queueXml(scope, [])).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+  });
+
+  it('production stays closed for the queue too', async () => {
+    const { service } = build({ productionEnabled: false });
+    await expect(
+      service.queueXml({ ...scope, environment: 'live' }, ['x']),
+    ).rejects.toMatchObject({ response: { code: 'NFE_PRODUCTION_DISABLED' } });
   });
 });

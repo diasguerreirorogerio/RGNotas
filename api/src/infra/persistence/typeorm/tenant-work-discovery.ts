@@ -23,6 +23,7 @@ import { ImportOrmEntity } from '@/modules/import/infra/import.orm-entity';
 import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
 import { InvoiceReceivableOrmEntity } from '@/modules/receivables/infra/invoice-receivable.orm-entity';
 import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
+import { PurchaseNoteOrmEntity } from '@/modules/purchase-notes/infra/purchase-note.orm-entity';
 
 export type TenantWork =
   | 'invoice-recovery'
@@ -42,6 +43,7 @@ export type TenantWork =
   | 'accountant-package'
   | 'receivable-reminders'
   | 'purchase-notes-sync'
+  | 'purchase-notes-xml-queue'
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
@@ -134,6 +136,12 @@ export class TenantWorkDiscovery {
             'work.auto_sync = true AND (work.next_allowed_at IS NULL OR work.next_allowed_at <= :now)',
             { now },
           );
+      } else if (kind === 'purchase-notes-xml-queue') {
+        // Companies with purchase notes waiting in the queue of full XML requests.
+        query = this.database
+          .getRepository(PurchaseNoteOrmEntity)
+          .createQueryBuilder('work')
+          .where('work.xml_requested_at IS NOT NULL');
       } else if (kind === 'accountant-package') {
         query = this.database
           .getRepository(CompanyOrmEntity)

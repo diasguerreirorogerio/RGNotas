@@ -2396,6 +2396,8 @@
     "purchase_notes_zip_selection_invalid": "Choose the notes or a valid period of up to 366 days.",
     "purchase_notes_zip_too_large": "The period has more than 1,000 notes. Choose a shorter period.",
     "purchase_notes_zip_empty": "No purchase note in this selection.",
+    "purchase_notes_key_limit": "The SEFAZ allows 20 key queries per hour and they are used up. Try again later.",
+    "purchase_notes_queue_invalid": "Mark 1 to 100 notes.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
@@ -4494,6 +4496,19 @@
         "hint": "It only reads the SEFAZ. It does not register the Ciência, download the full XML or change the products.",
         "failed": "Could not change the automatic search."
       },
+      "autoXml": {
+        "label": "Ask for the full XML of every new note",
+        "hint": "Each new note goes into the queue: RGNotas registers the Ciência da Operação and asks for the full XML, up to 20 notes per hour, as the SEFAZ allows. Whoever registers the Ciência has to answer the note (confirm, not recognize, or say the operation did not happen) within 90 days of its authorization."
+      },
+      "queue": {
+        "button": "{count, plural, one {Ask for the full XML of the marked note} other {Ask for the full XML of the # marked notes}}",
+        "confirmLabel": "Confirm the request for the full XML",
+        "confirm": "{count, plural, one {The marked note goes into the queue.} other {The # marked notes go into the queue.}} For each one, RGNotas registers the Ciência da Operação at the SEFAZ and asks for the full XML, up to 20 per hour. After the Ciência, the company has to answer the note within 90 days of its authorization.",
+        "send": "Register the Ciência and ask",
+        "cancel": "Cancel",
+        "done": "{queued, plural, =0 {No note went into the queue.} one {One note went into the queue.} other {# notes went into the queue.}} {skipped, plural, =0 {} one {One was left out (cancelled or already with XML).} other {# were left out (cancelled or already with XML).}}",
+        "failed": "Could not put the notes in the queue."
+      },
       "columns": {
         "mark": "Mark",
         "issuer": "Supplier",
@@ -4503,6 +4518,8 @@
         "actions": "Actions"
       },
       "status": {
+        "queued": "Queued for XML",
+        "queueFailed": "XML didn't come",
         "summary": "Summary",
         "fullXml": "Full XML",
         "imported": "Imported",
