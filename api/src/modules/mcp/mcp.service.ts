@@ -116,6 +116,10 @@ import {
   createCertificateUploadHandler,
 } from './tools/certificate-upload.tool';
 import {
+  CERTIFICATE_INSPECT_TOOL,
+  createCertificateInspectHandler,
+} from './tools/certificate-inspect.tool';
+import {
   NFSE_CALCULATE_TOOL,
   createNfseCalculateHandler,
 } from './tools/nfse-calculate.tool';
@@ -529,6 +533,14 @@ export class McpService {
         createCompanyCreateHandler(this.companyService),
         'nfse:write',
         toolPermission(COMPANY_CREATE_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      CERTIFICATE_INSPECT_TOOL,
+      this.wrapWithScopeCheck(
+        createCertificateInspectHandler(this.certificates, this.cnpjRegistry),
+        'nfse:certificates',
+        toolPermission(CERTIFICATE_INSPECT_TOOL),
       ),
     );
     this.server.registerTool(

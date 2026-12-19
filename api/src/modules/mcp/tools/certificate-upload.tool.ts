@@ -43,7 +43,7 @@ class CertificateUploadInput {
 }
 
 /** Message that is safe to show: fixed text or public data only. */
-class CertificateToolError extends Error {}
+export class CertificateToolError extends Error {}
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const DATA_URL_PREFIX = /^data:[^,]*;base64,/i;
@@ -66,7 +66,7 @@ function holderOf(subject: string): string {
   return (cn?.[1] ?? subject).trim();
 }
 
-function decodePfx(raw: string): Buffer {
+export function decodePfx(raw: string): Buffer {
   const text = raw.trim().replace(DATA_URL_PREFIX, '').replace(/\s+/g, '');
   if (text.length > MAX_PFX_BASE64_CHARS) {
     throw new CertificateToolError('O arquivo tem mais de 50 KB.');

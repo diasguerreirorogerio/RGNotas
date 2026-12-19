@@ -914,6 +914,47 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
       },
     },
   },
+  'POST /certificates/inspect': {
+    id: 'certificates_inspect',
+    tag: 'Certificates',
+    description:
+      'Reads an A1 certificate before the company exists, to fill the company form: multipart `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. Returns the CNPJ, the legal name and the validity. Nothing is stored, and the file and password are never returned. The state registration and the tax regime are not in the certificate. `expired` is true for a certificate past its date (it still identifies the company, but cannot be uploaded). A certificate without a CNPJ (e-CPF) answers 422 `ERROR_CERTIFICATE_WITHOUT_CNPJ`.',
+    ok: {
+      200: data({
+        type: 'object',
+        required: ['taxId', 'legalName', 'validFrom', 'validUntil', 'expired'],
+        properties: {
+          taxId: { type: 'string', description: 'CNPJ, without punctuation.' },
+          legalName: {
+            type: 'string',
+            nullable: true,
+            description:
+              'Legal name read from the certificate; null when it carries none.',
+          },
+          validFrom: { type: 'string', format: 'date-time' },
+          validUntil: { type: 'string', format: 'date-time' },
+          expired: { type: 'boolean' },
+        },
+      }),
+    },
+    errors: [413, 422],
+    multipart: {
+      type: 'object',
+      required: ['file', 'password'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.',
+        },
+        password: {
+          type: 'string',
+          format: 'password',
+          description: 'Password of the certificate.',
+        },
+      },
+    },
+  },
   'GET /certificates/expiring': {
     id: 'certificates_expiring',
     tag: 'Certificates',

@@ -75,7 +75,7 @@ export class McpToolResult {
 export function mcpInstructions(selfHosted: boolean): string {
   const lines = [
     'RGNotas issues Brazilian NFS-e invoices. The person already signed in through OAuth. Follow this route:',
-    '1. cnpj_lookup: fetch the public registry data of the CNPJ.',
+    '1. cnpj_lookup: fetch the public registry data of the CNPJ. When the person has the A1 certificate, certificate_inspect reads the CNPJ and legal name from it and returns the same registry data (nothing is saved; the state registration and the tax regime still come from the person).',
     '2. company_create: create the issuing company with that data.',
     '3. certificate_upload: send the A1 certificate. Take the password only from your own secret vault and never repeat it in the conversation.',
     '4. company_fiscal_status: repeat until the company is ready to issue.',

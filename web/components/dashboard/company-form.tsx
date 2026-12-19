@@ -3,18 +3,20 @@ import { MunicipalityAgreementNotice } from "@/components/companies/municipality
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Check, Loader2, Search, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { ServiceCodeCombobox } from "@/components/ui/service-code-combobox";
 import { allowsSpecialTaxRegime, isSimpleNational, SPECIAL_TAX_REGIME_CODES, SUPPORTED_TAX_REGIMES, simplesRateError } from "@/lib/company-fiscal";
 import { CertificateUpload } from "@/components/dashboard/certificate-upload";
+import { CertificatePrefill } from "@/components/dashboard/certificate-prefill";
 import { useAuth } from "@/lib/auth";
 import { cleanTaxId, isValidCnpj, maskCnpj, maskDigits, maskState, maskZip, onlyDigits } from "@/lib/masks";
 import { lookupCep } from "@/lib/viacep";
 import { mapIssues } from "@/lib/api-errors";
-import { ApiError, billing, cnpj as cnpjApi, companies as companiesApi, isCompanyLimitError } from "@/lib/api";
+import { ApiError, billing, cnpj as cnpjApi, companies as companiesApi, isCompanyLimitError, type CertificateIdentity } from "@/lib/api";
+import { formatDate } from "@/lib/i18n-helpers";
 import type { Company, CompanyFormInput, TaxRegime } from "@/lib/types";
 import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -27,6 +29,9 @@ const posthogConfigured = Boolean(
 );
 
 const STEPS = ["cnpj", "data", "fiscal", "certificate"] as const;
+
+/** A certificate read on the first step: its data fills the form, and the same file goes up on the last step. Memory only. */
+type CertificateSource = CertificateIdentity & { file: File; password: string };
 type Step = (typeof STEPS)[number];
 
 interface CompanyFormProps {
@@ -67,6 +72,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const td = useTranslations("CompanyDetail");
   const te = useTranslations("ApiErrors");
   const { can, fiscalEnvironment } = useAuth();
+  const locale = useLocale();
   const wizard = !company;
   const canUploadCertificate = can("nfse.certificates.manage");
   const address = company?.address;
@@ -124,14 +130,27 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const [suggestedService, setSuggestedService] = useState<{ code: string; description: string } | null>(null);
   // Newly opened CNPJs can be missing from the registry: the person may go on by hand after a not-found.
   const [manualAnyway, setManualAnyway] = useState(false);
+  // Filled from the A1 certificate: the ref is read inside the lookup callbacks, the state drives the screen.
+  const [certSource, setCertSource] = useState<CertificateSource | null>(null);
+  const certRef = useRef<CertificateSource | null>(null);
+  const dropCertificate = () => { certRef.current = null; setCertSource(null); };
   const clearProfile = () => {
     setValues((previous) => ({ ...previous, legalName: "", tradeName: "", zip: "", street: "", number: "", complement: "", district: "", city: "", state: "", municipalityCode: "", taxRegime: autoRegime.current ? "" : previous.taxRegime }));
     autoRegime.current = false; setEditing(false);
+  };
+  const onCertificateRead = (identity: CertificateIdentity, file: File, password: string) => {
+    const source = { ...identity, file, password };
+    certRef.current = source; setCertSource(source);
+    if (posthogConfigured) posthog.capture("company_certificate_prefill", { expired: identity.expired });
+    onTaxIdChange(identity.taxId);
   };
   const onTaxIdChange = (raw: string) => {
     const masked = maskCnpj(raw);
     set("taxId", masked);
     if (!wizard) return;
+    // Another CNPJ typed by hand: the certificate read before no longer belongs to this company.
+    if (certRef.current && cleanTaxId(masked) !== certRef.current.taxId) dropCertificate();
+    const certName = certRef.current?.legalName ?? "";
     cnpjRequest.current?.abort();
     setCnpjInfo(null); setSuggestedService(null); setManualAnyway(false); clearProfile();
     if (!isValidCnpj(masked)) { setCnpjState("idle"); return; }
@@ -142,7 +161,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
       autoRegime.current = true;
       setValues((previous) => ({
         ...previous,
-        legalName: profile.legalName, tradeName: profile.tradeName,
+        legalName: profile.legalName || certName, tradeName: profile.tradeName,
         zip: a.zip ? maskZip(a.zip) : "", street: a.street, number: a.number, complement: a.complement,
         district: a.district, city: a.city, state: a.state,
         municipalityCode: profile.municipalityCode ?? "",
@@ -154,7 +173,10 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return;
       // Only an explicit "the Receita does not know it" is a typo; anything else is the lookup being down.
-      setCnpjState(cause instanceof ApiError && cause.status === 404 && cause.code === "CNPJ_NOT_FOUND" ? "notFound" : "unavailable");
+      const notFound = cause instanceof ApiError && cause.status === 404 && cause.code === "CNPJ_NOT_FOUND";
+      setCnpjState(notFound ? "notFound" : "unavailable");
+      // The certificate proves the CNPJ and gives the legal name: a CNPJ too new for the registry goes on by hand.
+      if (certName) { setValues((previous) => ({ ...previous, legalName: previous.legalName || certName })); if (notFound) setManualAnyway(true); }
       setEditing(true);
     });
   };
@@ -324,11 +346,12 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
               <h3 className="text-[15px] font-medium text-text">{t("certificateTitle")}</h3>
               <p className="mt-1 text-[13px] text-text-3">{t("certificateIntro")}</p>
             </div>
-            <CertificateUpload companyId={created.id} onUploaded={() => setUploaded(true)} />
+            {certSource && !certSource.expired && <p className="banner banner-ok">{t("fromCertificate.ready")}</p>}
+            <CertificateUpload companyId={created.id} onUploaded={() => { setUploaded(true); dropCertificate(); }} initialFile={certSource && !certSource.expired ? certSource.file : undefined} initialPassword={certSource && !certSource.expired ? certSource.password : undefined} />
           </>
         )}
         <div className="flex justify-end gap-3 border-t border-border-soft pt-4">
-          <Button variant={uploaded ? "accent" : "ghost"} onClick={() => onFinish?.(created)}>{uploaded ? t("finish") : t("later")}</Button>
+          <Button variant={uploaded ? "accent" : "ghost"} onClick={() => { dropCertificate(); onFinish?.(created); }}>{uploaded ? t("finish") : t("later")}</Button>
         </div>
       </div>
     );
@@ -343,6 +366,14 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
       {section(t("sectionCompany"), wizard ? t("stepHint.cnpj") : undefined)}
       {!wizard && <>{field("legalName", { required: true, span: true })}{field("tradeName")}</>}
       {field("taxId", { required: true, maxLength: 18, mask: maskCnpj, inputMode: "text", mono: true, readOnly: !wizard, autoFocus: wizard, span: wizard, hint: wizard ? (cnpjState === "idle" ? t("cnpj.hint") : undefined) : t("hints.taxIdLocked") })}
+      {wizard && !certSource && <CertificatePrefill onRead={onCertificateRead} disabled={saving} />}
+      {wizard && certSource && <div className={`sm:col-span-2 -mt-1 flex items-start gap-3 rounded-[12px] border px-4 py-3 ${certSource.expired ? "border-warn/40 bg-warn/10" : "border-border bg-surface"}`}>
+        {certSource.expired ? <ShieldAlert size={16} aria-hidden className="mt-0.5 flex-none text-warn" /> : <ShieldCheck size={16} aria-hidden className="mt-0.5 flex-none text-accent" />}
+        <div className="min-w-0 text-[13px] text-text-2">
+          <p>{certSource.expired ? t("fromCertificate.expired", { date: formatDate(certSource.validUntil, locale) }) : t("fromCertificate.readOk", { name: certSource.legalName || cleanTaxId(values.taxId), date: formatDate(certSource.validUntil, locale) })}</p>
+          <p className="mt-1 text-text-3">{t("fromCertificate.missing")}</p>
+        </div>
+      </div>}
       {wizard && <div className="sm:col-span-2 -mt-2 flex flex-col gap-3" role="status" aria-live="polite">
         {(cnpjState === "loading" || (cnpjValid && !preflight.ready && cnpjState !== "idle")) && <p className="flex items-center gap-2 text-[13px] text-text-3"><Loader2 size={14} className="animate-spin" aria-hidden />{t("cnpj.loading")}</p>}
         {outcome === "duplicate" && duplicate && <p role="alert" className="banner banner-danger"><span>{t("cnpj.duplicate")}{" "}<Link href={`/app/companies/${duplicate.id}`} className="underline">{t("openCompany")}</Link></span></p>}

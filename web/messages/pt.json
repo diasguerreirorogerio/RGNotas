@@ -2072,6 +2072,17 @@
     "certificateNext": "Próximo passo: certificado digital (opcional agora).",
     "cnpjInvalid": "Informe um CNPJ válido.",
     "created": "Empresa {name} criada.",
+    "fromCertificate": {
+      "open": "Preencher pelo certificado A1",
+      "title": "Preencher pelo certificado A1",
+      "intro": "O CNPJ e a razão social vêm do certificado, e o resto vem da Receita. Nada é salvo agora: o mesmo certificado já fica pronto para a última etapa.",
+      "read": "Ler certificado",
+      "close": "Fechar",
+      "readOk": "Lido do certificado de {name}, válido até {date}.",
+      "expired": "Este certificado venceu em {date}. Os dados foram preenchidos, mas para emitir você vai precisar de um certificado válido.",
+      "missing": "A inscrição estadual e o regime tributário não vêm no certificado: confira na etapa Fiscal.",
+      "ready": "O certificado lido no começo já está aqui, com a senha. É só enviar."
+    },
     "certificateTitle": "Certificado digital A1",
     "certificateIntro": "Necessário para emitir em produção. Você pode enviar agora ou depois, na página da empresa.",
     "certificateDone": "Certificado enviado",
@@ -2178,6 +2189,7 @@
       "tooLarge": "Arquivo maior que 50 KiB.",
       "mismatch": "O CNPJ do certificado é diferente do CNPJ da empresa.",
       "expired": "Este certificado está vencido.",
+      "withoutCnpj": "Este certificado não traz um CNPJ (parece um e-CPF). Use o certificado e-CNPJ da empresa.",
       "notYetValid": "Este certificado ainda não é válido.",
       "invalid": "Não foi possível ler o certificado. Confira o arquivo e a senha."
     },
@@ -2584,6 +2596,7 @@
     "certificate_invalid": "O certificado digital é inválido.",
     "certificate_expired": "O certificado digital da empresa venceu. Envie um novo.",
     "certificate_tax_id_mismatch": "O certificado não é do CNPJ desta empresa.",
+    "certificate_without_cnpj": "O certificado não traz um CNPJ. Use o certificado e-CNPJ da empresa.",
     "idempotency_conflict": "Esta solicitação já foi enviada com dados diferentes.",
     "rate_limit_exceeded": "Muitas tentativas. Aguarde um instante e tente de novo.",
     "tax_regime_not_supported": "Atendemos apenas MEI e Simples Nacional.",

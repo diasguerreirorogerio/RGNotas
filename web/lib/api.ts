@@ -285,7 +285,10 @@ export const certificates = {
   delete: (companyId: string, certId: string) => request<null>(`/companies/${idPath(companyId)}/certificates/${idPath(certId)}`, { method: "DELETE" }),
   /** Companies whose newest certificate ends within 30 days or already ended, soonest first. */
   expiring: async (signal?: AbortSignal) => unwrap(await request<Envelope<CertificateRenewal[]>>("/certificates/expiring", { signal })),
+  /** Reads the CNPJ, legal name and validity of a certificate before the company exists. Nothing is saved. */
+  inspect: async (formData: FormData) => unwrap(await request<Envelope<CertificateIdentity>>("/certificates/inspect", { method: "POST", body: formData })),
 };
+export interface CertificateIdentity { taxId: string; legalName: string | null; validFrom: string; validUntil: string; expired: boolean }
 export interface CertificateRenewal { companyId: string; companyName: string; validUntil: string; daysLeft: number; expired: boolean }
 export type InvoiceWire = Omit<Invoice, "customerName" | "customerTaxId" | "serviceDescription">;
 export function adaptInvoice(props: InvoiceWire): Invoice {
