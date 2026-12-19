@@ -94,6 +94,7 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e/NFC-e)",
+      "events": "Note events",
       "pos": "Quick sale",
       "receivables": "Receivables",
       "admin": "Admin",
@@ -2398,6 +2399,7 @@
     "purchase_notes_zip_empty": "No purchase note in this selection.",
     "purchase_notes_key_limit": "The SEFAZ allows 20 key queries per hour and they are used up. Try again later.",
     "purchase_notes_queue_invalid": "Mark 1 to 100 notes.",
+    "fiscal_events_period_invalid": "Choose a valid period, with the start before the end.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
@@ -4471,6 +4473,10 @@
       "subtitle": "The NF-e that suppliers issued to the company's CNPJ, read from the SEFAZ. Nothing goes into the products or the stock until you check and confirm.",
       "back": "Back to products",
       "loadFailed": "Could not load the purchase notes.",
+      "deadline": {
+        "until": "Answer by {date}",
+        "passed": "Answer deadline passed"
+      },
       "zip": {
         "from": "Issued from",
         "to": "to",
@@ -4856,6 +4862,89 @@
     "billetPdf": "Download the PDF",
     "boletoPixHint": "Or pay by the boleto's Pix:",
     "paidBoletoInfo": "The customer paid the boleto on {date}."
+  },
+  "FiscalEvents": {
+    "title": "Note events",
+    "subtitle": "Everything that happened to the company's notes, issued or received: cancellations, correction letters, answers to purchase notes and what the national portal said about the NFS-e. Opening this page sends nothing to the SEFAZ.",
+    "company": "Company",
+    "loadFailed": "Could not load the events.",
+    "loading": "Loading the events…",
+    "noPermission": "Your role cannot see product or service notes.",
+    "xml": "Download XML",
+    "xmlFor": "Download the XML of the event {event}",
+    "xmlFailed": "Could not download the XML of the event.",
+    "note": "Note {number}",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "empty": {
+      "title": "No events",
+      "description": "No event with these filters. The events of purchase notes show up after searching the notes at the SEFAZ."
+    },
+    "summary": {
+      "unanswered": {
+        "label": "Purchase notes without an answer",
+        "action": "Answer the notes"
+      },
+      "deadlineSoon": {
+        "label": "Answer deadline ends within 15 days",
+        "action": "See the notes"
+      },
+      "receivedCancellations": {
+        "label": "Purchase notes cancelled in the last 7 days",
+        "action": "See the cancellations"
+      },
+      "rejectedIssued": {
+        "label": "Rejected events of your notes (30 days)",
+        "action": "See the rejected"
+      }
+    },
+    "columns": {
+      "when": "When",
+      "event": "Event",
+      "direction": "Origin",
+      "note": "Note",
+      "counterpart": "Supplier or customer",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "direction": {
+      "received": "Received",
+      "issued": "Issued"
+    },
+    "model": {
+      "nfe": "NF-e",
+      "nfce": "NFC-e",
+      "nfse": "NFS-e"
+    },
+    "status": {
+      "registered": "Registered",
+      "pending": "Pending",
+      "rejected": "Rejected"
+    },
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "direction": "Origin",
+      "model": "Note type",
+      "type": "Event",
+      "status": "Status",
+      "search": "Search",
+      "searchHint": "Name, CNPJ or key",
+      "actionable": "Only what asks for action",
+      "all": "All",
+      "clear": "Clear filters"
+    },
+    "types": {
+      "110111": "Cancellation",
+      "110110": "Correction letter",
+      "210210": "Ciência da Operação",
+      "210200": "Confirmation of the operation",
+      "210220": "Operation not recognized",
+      "210240": "Operation not carried out",
+      "110130": "Proof of delivery",
+      "110192": "Failed delivery"
+    }
   },
   "Receivables": {
     "title": "Receivables",
