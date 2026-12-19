@@ -44,6 +44,7 @@ export type TenantWork =
   | 'receivable-reminders'
   | 'purchase-notes-sync'
   | 'purchase-notes-xml-queue'
+  | 'fiscal-events-digest'
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
@@ -142,6 +143,12 @@ export class TenantWorkDiscovery {
           .getRepository(PurchaseNoteOrmEntity)
           .createQueryBuilder('work')
           .where('work.xml_requested_at IS NOT NULL');
+      } else if (kind === 'fiscal-events-digest') {
+        // Live companies that turned on the daily summary of the events of their notes.
+        query = this.database
+          .getRepository(PurchaseNoteSyncStateOrmEntity)
+          .createQueryBuilder('work')
+          .where("work.events_digest = true AND work.environment = 'live'");
       } else if (kind === 'accountant-package') {
         query = this.database
           .getRepository(CompanyOrmEntity)

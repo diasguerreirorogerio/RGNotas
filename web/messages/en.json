@@ -4899,6 +4899,11 @@
         "action": "See the rejected"
       }
     },
+    "digest": {
+      "label": "Get a daily e-mail summary of the events",
+      "hint": "At 8 a.m., only when there is news: purchase notes cancelled or corrected, answers close to their deadline, refused events and a stopped automatic search. Only production companies get it.",
+      "failed": "Could not change the daily summary."
+    },
     "columns": {
       "when": "When",
       "event": "Event",

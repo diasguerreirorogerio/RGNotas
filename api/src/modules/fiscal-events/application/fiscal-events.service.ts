@@ -50,7 +50,18 @@ export class FiscalEventsService {
     return await this.repository.list(scope, { ...query, from, to });
   }
 
-  summary(scope: FiscalEventScope) {
-    return this.repository.summary(scope, this.clock());
+  /** The counters, and whether the company gets the daily summary by e-mail. */
+  async summary(scope: FiscalEventScope) {
+    const [counters, digest] = await Promise.all([
+      this.repository.summary(scope, this.clock()),
+      this.repository.digestEnabled(scope),
+    ]);
+    return { ...counters, digest };
+  }
+
+  /** "Resumo diário por e-mail": on or off for the company. Only live companies get it sent. */
+  async setDigest(scope: FiscalEventScope, enabled: boolean) {
+    await this.repository.setDigest(scope, enabled);
+    return { digest: enabled };
   }
 }

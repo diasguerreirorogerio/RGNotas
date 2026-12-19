@@ -90,6 +90,20 @@ export interface FiscalEventSummary {
   rejectedIssued: number;
 }
 
+/** What the daily summary tells, for one company, about the last day. */
+export interface FiscalEventDigest {
+  /** Purchase notes the supplier cancelled in the period (number and supplier). */
+  cancelledPurchases: Array<{ number: string | null; supplier: string | null }>;
+  /** Correction letters of purchase notes in the period. */
+  correctedPurchases: number;
+  /** Purchase notes whose 90 days to answer end in the next 15. */
+  deadlineSoon: number;
+  /** Events of the company's own notes the authority rejected in the period. */
+  rejectedIssued: number;
+  /** The automatic search of purchase notes stopped on a refusal or a block of the SEFAZ. */
+  searchStopped: boolean;
+}
+
 /** Days the recipient has to answer a note (Ajuste SINIEF 14/2026, NT 2020.001 v1.60). */
 export const ANSWER_DAYS = 90;
 /** The counter of deadlines looks this many days ahead. */
@@ -104,4 +118,15 @@ export abstract class FiscalEventsRepository {
     scope: FiscalEventScope,
     now: Date,
   ): Promise<FiscalEventSummary>;
+  /** What happened from `since` to `now`, for the daily summary. */
+  abstract digest(
+    scope: FiscalEventScope,
+    since: Date,
+    now: Date,
+  ): Promise<FiscalEventDigest>;
+  /** Whether the company gets the daily summary by e-mail. */
+  abstract digestEnabled(scope: FiscalEventScope): Promise<boolean>;
+  abstract setDigest(scope: FiscalEventScope, enabled: boolean): Promise<void>;
+  /** Production companies of the tenant with the daily summary on. */
+  abstract digestCompanies(tenantId: string): Promise<string[]>;
 }

@@ -51,6 +51,8 @@ export class PurchaseNoteSyncStateOrmEntity {
   autoSync!: boolean;
   @Column({ name: 'auto_request_xml', type: 'boolean', default: false })
   autoRequestXml!: boolean;
+  @Column({ name: 'events_digest', type: 'boolean', default: false })
+  eventsDigest!: boolean;
   @Column({
     name: 'key_window_started_at',
     type: 'timestamptz',

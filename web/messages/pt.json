@@ -4899,6 +4899,11 @@
         "action": "Ver os recusados"
       }
     },
+    "digest": {
+      "label": "Receber por e-mail um resumo diário dos eventos",
+      "hint": "Às 8h, só quando houver novidade: notas de compra canceladas ou corrigidas, prazos de resposta perto do fim, eventos recusados e busca automática parada. Só empresas em produção recebem.",
+      "failed": "Não foi possível mudar o resumo diário."
+    },
     "columns": {
       "when": "Quando",
       "event": "Evento",

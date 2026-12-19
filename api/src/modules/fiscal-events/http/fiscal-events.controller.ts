@@ -1,8 +1,10 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
+  Put,
   Query,
   Req,
   Res,
@@ -20,7 +22,10 @@ import { CompanyService } from '@/modules/company/application/company.service';
 import { data } from '@/shared/http/response';
 import { FiscalEventsService } from '../application/fiscal-events.service';
 import type { FiscalEventScope } from '../domain/fiscal-event';
-import { ListFiscalEventsQueryDto } from './fiscal-events.dto';
+import {
+  ListFiscalEventsQueryDto,
+  SetFiscalEventsDigestDto,
+} from './fiscal-events.dto';
 
 /**
  * Dashboard → Notas → Eventos: one list of what happened to the company's notes, issued or
@@ -90,5 +95,18 @@ export class FiscalEventsController {
   ) {
     res.setHeader('Cache-Control', 'no-store');
     return data(await this.events.summary(await this.scope(companyId, req)));
+  }
+
+  /** "Resumo diário por e-mail": the admins get one e-mail a day when something happened. */
+  @Put('digest')
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  async setDigest(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: SetFiscalEventsDigestDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.events.setDigest(await this.scope(companyId, req), dto.digest),
+    );
   }
 }
