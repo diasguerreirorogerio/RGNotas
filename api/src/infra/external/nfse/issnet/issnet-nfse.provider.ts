@@ -16,7 +16,7 @@ import type {
   ICancelPayload,
   IIssuePayload,
 } from '../nfse-fiscal-provider';
-import { ParsedCertificateCache } from '../parsed-certificate.cache';
+import { loadCertificate } from '@/infra/external/nfe/sefaz/certificate-loader';
 import {
   ISSNET_HOMOLOGATION_URL,
   issnetMunicipality,
@@ -94,7 +94,6 @@ function pendingIssue(errorMessage: string): FiscalIssueResult {
  */
 @Injectable()
 export class IssnetNfseProvider implements FiscalProvider {
-  private readonly certificates = new ParsedCertificateCache();
   private readonly urlOverrides: Record<string, string>;
   /** `NFSE_SEFIN_ENVIRONMENT=restricted` (homologation mode) also keeps live notes in homologation. */
   private readonly homologationOnly: boolean;
@@ -120,13 +119,10 @@ export class IssnetNfseProvider implements FiscalProvider {
   }
 
   private key(
-    payload: Pick<IIssuePayload, 'tenantId' | 'pfxBuffer' | 'p12Password'>,
+    payload: Pick<IIssuePayload, 'pfxBuffer' | 'p12Password'>,
   ): IssnetSigningKey {
-    return this.certificates.get(
-      payload.tenantId,
-      payload.pfxBuffer,
-      payload.p12Password,
-    );
+    // Opened in memory for each call (a few milliseconds); the key never leaves this process.
+    return loadCertificate(payload.pfxBuffer, payload.p12Password);
   }
 
   private municipalityOf(code: string | undefined): IssnetMunicipality {
