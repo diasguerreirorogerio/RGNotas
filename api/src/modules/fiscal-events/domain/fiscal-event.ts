@@ -11,10 +11,12 @@ export type FiscalEventSource =
   /** What the national portal reported for an NFS-e the company issued. */
   | 'issued_nfse'
   /** What the national portal distributed for an NFS-e another provider issued to the company. */
-  | 'received_nfse';
+  | 'received_nfse'
+  /** Distributed by the Ambiente Nacional for a CT-e in which the company appears (freight). */
+  | 'received_cte';
 
 export type FiscalEventDirection = 'received' | 'issued';
-export type FiscalEventModel = 'nfe' | 'nfce' | 'nfse';
+export type FiscalEventModel = 'nfe' | 'nfce' | 'nfse' | 'cte';
 export type FiscalEventStatus = 'registered' | 'pending' | 'rejected';
 
 export const FISCAL_EVENT_DIRECTIONS: readonly FiscalEventDirection[] = [
@@ -25,6 +27,7 @@ export const FISCAL_EVENT_MODELS: readonly FiscalEventModel[] = [
   'nfe',
   'nfce',
   'nfse',
+  'cte',
 ];
 export const FISCAL_EVENT_STATUSES: readonly FiscalEventStatus[] = [
   'registered',

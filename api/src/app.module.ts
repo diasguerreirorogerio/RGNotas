@@ -27,6 +27,7 @@ import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
 import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module';
 import { ReceivedNfseModule } from '@/modules/received-nfse/received-nfse.module';
+import { FreightNotesModule } from '@/modules/freight-notes/freight-notes.module';
 import { QuotesModule } from '@/modules/quotes/quotes.module';
 import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
@@ -83,6 +84,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     PurchaseNotesModule,
     FiscalEventsModule,
     ReceivedNfseModule,
+    FreightNotesModule,
     QuotesModule,
     CashSessionsModule,
     CertificateModule,

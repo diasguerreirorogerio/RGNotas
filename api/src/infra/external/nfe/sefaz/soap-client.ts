@@ -18,6 +18,8 @@ export interface SoapRequest {
    * named after the method: `<nfeDistDFeInteresse><nfeDadosMsg>...`. Absent = the 4.00 layout.
    */
   wrapInMethod?: boolean;
+  /** The element that carries the message: `nfeDadosMsg` (NF-e, default) or `cteDadosMsg` (CT-e). */
+  messageElement?: 'nfeDadosMsg' | 'cteDadosMsg';
 }
 
 export type SoapResult =
@@ -156,11 +158,12 @@ export function buildEnvelope(
   namespace: string,
   bodyXml: string,
   method?: string,
+  element: 'nfeDadosMsg' | 'cteDadosMsg' = 'nfeDadosMsg',
 ): string {
   const message = stripDeclaration(bodyXml);
   const body = method
-    ? `<${method} xmlns="${namespace}"><nfeDadosMsg>${message}</nfeDadosMsg></${method}>`
-    : `<nfeDadosMsg xmlns="${namespace}">${message}</nfeDadosMsg>`;
+    ? `<${method} xmlns="${namespace}"><${element}>${message}</${element}></${method}>`
+    : `<${element} xmlns="${namespace}">${message}</${element}>`;
   return (
     '<?xml version="1.0" encoding="utf-8"?>' +
     `<soap12:Envelope xmlns:soap12="${SOAP12_ENVELOPE}">` +
@@ -220,6 +223,7 @@ export class SefazSoapClient {
           namespaceOf(endpoint.soapAction),
           req.bodyXml,
           req.wrapInMethod ? methodOf(endpoint.soapAction) : undefined,
+          req.messageElement,
         ),
         headersTimeout: req.timeoutMs,
         bodyTimeout: req.timeoutMs,

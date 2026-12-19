@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, fiscalEvents, purchaseNotes, receivedNfse } from "@/lib/api";
+import { collectAll, companies as companiesApi, fiscalEvents, freightNotes, purchaseNotes, receivedNfse } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { saveBlob } from "@/lib/download";
 import type { Company, FiscalEvent, FiscalEventFilter, FiscalEventPage, FiscalEventSummary } from "@/lib/types";
@@ -89,7 +89,7 @@ export default function FiscalEventsPage() {
     if (!event.eventXmlId) return;
     setError(null);
     try {
-      const xml = event.source === "received_nfse" ? receivedNfse.xml(companyId, event.eventXmlId) : purchaseNotes.eventXml(companyId, event.eventXmlId);
+      const xml = event.source === "received_nfse" ? receivedNfse.xml(companyId, event.eventXmlId) : event.source === "received_cte" ? freightNotes.eventXml(companyId, event.eventXmlId) : purchaseNotes.eventXml(companyId, event.eventXmlId);
       saveBlob(await xml, `${event.accessKey ?? "evento"}-${event.eventType}.xml`);
     }
     catch (cause) { setError(apiError(cause, t("xmlFailed"))); }
@@ -201,6 +201,7 @@ export default function FiscalEventsPage() {
               <option value="nfe">{t("model.nfe")}</option>
               <option value="nfce">{t("model.nfce")}</option>
               <option value="nfse">{t("model.nfse")}</option>
+              <option value="cte">{t("model.cte")}</option>
             </Select>
           </label>
           <label className="flex flex-col gap-1"><span className="text-text-3">{t("filters.type")}</span>

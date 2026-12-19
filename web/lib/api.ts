@@ -1,6 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, PurchaseNote, PurchaseNoteEvent, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, PurchaseNote, PurchaseNoteEvent, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -550,6 +550,15 @@ export const fiscalEvents = {
   /** The counters, and whether the company gets the daily summary by e-mail. */
   summary: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<FiscalEventSummary & { digest?: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/summary`, { signal })),
   setDigest: async (companyId: string, digest: boolean) => unwrap(await request<Envelope<{ digest: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/digest`, json({ digest }, "PUT"))),
+};
+
+/** CT-e de frete: read by NSU from the CT-e distribution of the Ambiente Nacional. */
+export const freightNotes = {
+  list: async (companyId: string, filter: FreightFilter, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<FreightNotePage>>(`/companies/${idPath(companyId)}/freight-notes${query({ from: filter.from, to: filter.to, takerOnly: filter.takerOnly ? "true" : undefined, page: String(page), pageSize: "20" })}`, { signal })),
+  sync: async (companyId: string) => unwrap(await request<Envelope<{ state: FreightSyncState; received: number; waited: boolean }>>(`/companies/${idPath(companyId)}/freight-notes/sync`, { method: "POST" })),
+  setAutoSync: async (companyId: string, autoSync: boolean) => unwrap(await request<Envelope<FreightSyncState>>(`/companies/${idPath(companyId)}/freight-notes/auto-sync`, json({ autoSync }, "PUT"))),
+  xml: (companyId: string, noteId: string) => request<Blob>(`/companies/${idPath(companyId)}/freight-notes/${idPath(noteId)}/xml`, {}, true),
+  eventXml: (companyId: string, eventId: string) => request<Blob>(`/companies/${idPath(companyId)}/freight-notes/events/${idPath(eventId)}/xml`, {}, true),
 };
 
 /** NFS-e recebidas: read from what the portal sync stored; nothing here asks the portal. */
