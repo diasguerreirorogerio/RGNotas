@@ -5,10 +5,13 @@ import { DataSource } from 'typeorm';
 import {
   KEY_A,
   KEY_B,
+  procEventoNFe,
   procNFe,
+  resEvento,
   resNFe,
 } from '../../../../test/fixtures/nfe/distribution';
 import {
+  readEvent,
   readResNFe,
   summaryOfProcNFe,
 } from '@/infra/external/nfe/sefaz/dfe-distribution';
@@ -99,6 +102,7 @@ describePostgres('Purchase notes (RLS integration)', () => {
   afterEach(async () => {
     await admin.query(`DELETE FROM ${table('purchase_notes')}`);
     await admin.query(`DELETE FROM ${table('purchase_note_sync_states')}`);
+    await admin.query(`DELETE FROM ${table('purchase_note_events')}`);
   });
 
   afterAll(async () => {
@@ -238,5 +242,57 @@ describePostgres('Purchase notes (RLS integration)', () => {
       manifestationReason: 'Pedido cancelado antes da entrega',
     });
     expect(after?.manifestationAt).toBeInstanceOf(Date);
+  });
+
+  it('keeps each event once; the full one replaces the summary, never the other way', async () => {
+    await repo.saveEvent(
+      scopeA,
+      readEvent(resEvento(KEY_A, '110110'))!,
+      '000000000000002',
+      resEvento(KEY_A, '110110'),
+    );
+    await repo.saveEvent(
+      scopeA,
+      readEvent(procEventoNFe(KEY_A))!,
+      '000000000000003',
+      procEventoNFe(KEY_A),
+    );
+    await repo.saveEvent(
+      scopeA,
+      readEvent(resEvento(KEY_A, '110110'))!,
+      '000000000000004',
+      resEvento(KEY_A, '110110'),
+    );
+    const events = await repo.events(scopeA, KEY_A);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      eventType: '110110',
+      sequence: 1,
+      nsu: '000000000000002',
+      full: true,
+      description: 'Carta de Correcao',
+      detail: 'Corrigir o endereço de entrega para a Rua B, 100',
+      protocol: '135260000001000',
+      authorTaxId: '11222333000181',
+    });
+    expect(events[0].occurredAt).toBeInstanceOf(Date);
+    const file = await repo.eventXml(scopeA, events[0].id);
+    expect(file?.xml).toContain('<procEventoNFe');
+  });
+
+  it('an event of one tenant is invisible to the other', async () => {
+    await repo.saveEvent(
+      scopeA,
+      readEvent(resEvento(KEY_A))!,
+      null,
+      resEvento(KEY_A),
+    );
+    const [event] = await repo.events(scopeA, KEY_A);
+    await expect(
+      repo.eventXml({ ...scopeB, companyId: companyA }, event.id),
+    ).resolves.toBeNull();
+    await expect(
+      repo.events({ ...scopeB, companyId: companyA }, KEY_A),
+    ).resolves.toEqual([]);
   });
 });

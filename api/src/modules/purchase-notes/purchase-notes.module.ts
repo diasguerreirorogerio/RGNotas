@@ -9,6 +9,7 @@ import { PurchaseNotesRepository } from './domain/purchase-note';
 import { PurchaseNotesGateway } from './domain/purchase-notes.gateway';
 import { PurchaseNotesController } from './http/purchase-notes.controller';
 import { PurchaseNoteOrmEntity } from './infra/purchase-note.orm-entity';
+import { PurchaseNoteEventOrmEntity } from './infra/purchase-note-event.orm-entity';
 import { PurchaseNoteSyncStateOrmEntity } from './infra/purchase-note-sync-state.orm-entity';
 import { SefazPurchaseNotesGateway } from './infra/sefaz-purchase-notes.gateway';
 import { TypeormPurchaseNotesRepository } from './infra/typeorm-purchase-notes.repository';
@@ -27,6 +28,7 @@ import { PurchaseNotesSyncScheduler } from './jobs/purchase-notes-sync.scheduler
     TypeOrmModule.forFeature([
       PurchaseNoteOrmEntity,
       PurchaseNoteSyncStateOrmEntity,
+      PurchaseNoteEventOrmEntity,
     ]),
   ],
   controllers: [PurchaseNotesController],

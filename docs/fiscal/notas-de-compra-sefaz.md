@@ -10,17 +10,19 @@ Ciência da Operação (210210).
 | Ação | O que vai para a SEFAZ | O que muda no RGNotas |
 | --- | --- | --- |
 | Abrir a página | nada | nada |
-| **Buscar agora** | `distNSU` a partir do último NSU lido (até 5 lotes por clique) | guarda os resumos (`resNFe`) e as notas completas (`procNFe`) que vierem; um cancelamento (evento 110111) marca a nota como cancelada |
+| **Buscar agora** | `distNSU` a partir do último NSU lido (até 5 lotes por clique) | guarda os resumos (`resNFe`), as notas completas (`procNFe`) e todos os eventos (`resEvento` e `procEventoNFe`) que vierem, com o XML; um cancelamento (evento 110111) também marca a nota como cancelada |
 | **Buscar sozinho** (desligado por padrão) | o mesmo `distNSU`, de hora em hora (`17 * * * *`, America/Sao_Paulo), só para quem ligou | o mesmo da busca manual |
 | **Baixar XML completo** | evento 210210 (cOrgao 91), uma vez por nota, e depois `consChNFe` | guarda o `procNFe` |
 | **Responder** | um evento conclusivo (cOrgao 91, `nSeqEvento` 1): Confirmação da Operação (210200), Desconhecimento da Operação (210220) ou Operação não Realizada (210240, com `xJust` de 15 a 255 caracteres) | guarda a resposta, a data, o protocolo e o motivo; só depois de a SEFAZ registrar, e uma vez por nota |
+| **Eventos** | nada | mostra os eventos já guardados da nota (cancelamento, carta de correção, comprovante de entrega e outros), com o texto da correção ou o motivo, o protocolo e o XML de cada um |
 | **Importar para produtos** | nada | a prévia usa a importação de XML de compra que já existe; só o clique em "Salvar" grava produtos, e "Somar ao estoque" vale uma vez por nota |
 
 A Ciência da Operação só registra que a empresa viu a nota: não confirma nem recusa a compra. A
 busca automática nunca registra Ciência, nunca baixa o XML completo e nunca mexe nos produtos.
 
 "Responder" é a manifestação conclusiva do destinatário. A SEFAZ aceita cada evento em prazos
-contados da autorização da nota (em geral 180 dias para a confirmação) e recusa fora deles; a
+contados da autorização da nota (10 dias para a Ciência e, desde 01/06/2026, 90 dias para as
+respostas conclusivas, pelo Ajuste SINIEF 14/2026 e a NT 2020.001 v1.60) e recusa fora deles; a
 recusa aparece com o código da SEFAZ e nada é gravado. O RGNotas não troca uma resposta por outra:
 se a empresa precisar mudar a resposta, isso fica fora do sistema por enquanto.
 
@@ -44,7 +46,9 @@ com um certificado real.
 
 Migração `AddPurchaseNotes`: tabelas `purchase_notes` (uma linha por chave de acesso, empresa e
 ambiente) e `purchase_note_sync_states` (NSU, espera e busca automática por empresa e ambiente),
-as duas com RLS por conta. Os logs nunca levam o CNPJ nem a chave de acesso.
+as duas com RLS por conta. Migração `AddPurchaseNoteEvents`: tabela `purchase_note_events`, uma
+linha por chave, tipo e sequência do evento, ligada à nota pela chave (o evento pode chegar antes
+da nota), também com RLS. O `procEventoNFe` substitui o resumo do mesmo evento, nunca o contrário. Os logs nunca levam o CNPJ nem a chave de acesso.
 
 ## Erros da API
 

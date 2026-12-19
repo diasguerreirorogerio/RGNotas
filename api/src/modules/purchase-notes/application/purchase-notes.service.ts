@@ -28,6 +28,7 @@ import {
   NOT_DONE_REASON_MAX,
   NOT_DONE_REASON_MIN,
   type PurchaseNote,
+  type PurchaseNoteEvent,
   type PurchaseNoteManifestation,
   type PurchaseNoteSyncState,
 } from '../domain/purchase-note';
@@ -274,11 +275,11 @@ export class PurchaseNotesService {
           document.xml,
         );
         notes++;
-      } else if (
-        document.kind === 'event' &&
-        document.eventType === CANCEL_EVENT
-      ) {
-        await this.repository.markCancelled(scope, document.accessKey);
+      } else if (document.kind === 'event') {
+        const { nsu, kind: _kind, xml, ...event } = document;
+        await this.repository.saveEvent(scope, event, nsu, xml);
+        if (document.eventType === CANCEL_EVENT)
+          await this.repository.markCancelled(scope, document.accessKey);
       }
     }
     return notes;
@@ -397,6 +398,29 @@ export class PurchaseNotesService {
     const xml = await this.repository.fullXml(scope, id);
     if (!xml) throw xmlMissing();
     return { name: `${note.accessKey}-procNFe.xml`, xml };
+  }
+
+  /** Every event the SEFAZ distributed for one note (cancelamento, carta de correção...). */
+  async events(scope: NoteScope, id: string): Promise<PurchaseNoteEvent[]> {
+    const note = await this.repository.find(scope, id);
+    if (!note) throw notFound();
+    return this.repository.events(scope, note.accessKey);
+  }
+
+  async eventXml(
+    scope: NoteScope,
+    eventId: string,
+  ): Promise<{ name: string; xml: string }> {
+    const event = await this.repository.eventXml(scope, eventId);
+    if (!event)
+      throw new NotFoundException({
+        code: 'PURCHASE_NOTE_EVENT_NOT_FOUND',
+        message: 'Evento não encontrado',
+      });
+    return {
+      name: `${event.accessKey}-${event.eventType}-${event.sequence}-evento.xml`,
+      xml: event.xml,
+    };
   }
 
   /**

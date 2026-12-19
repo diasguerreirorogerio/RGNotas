@@ -109,8 +109,8 @@ export interface NoteSummary {
 export type DistributionDocument =
   | { nsu: string; kind: 'summary'; summary: NoteSummary }
   | { nsu: string; kind: 'full'; summary: NoteSummary; xml: string }
-  /** An event of a note: a cancellation (110111) changes the note; the others are kept out. */
-  | { nsu: string; kind: 'event'; accessKey: string; eventType: string }
+  /** An event of a note: every one is kept; a cancellation (110111) also changes the note. */
+  | ({ nsu: string; kind: 'event'; xml: string } & ReceivedEvent)
   /** A document we do not read (a CT-e event, a broken zip): its NSU still moves on. */
   | { nsu: string; kind: 'ignored'; reason: string };
 
@@ -258,16 +258,64 @@ export function summaryOfProcNFe(xml: string): NoteSummary | undefined {
   };
 }
 
-/** `resEvento` or `procEventoNFe`: the key and the type of the event. */
-export function readEvent(
-  xml: string,
-): { accessKey: string; eventType: string } | undefined {
+/** What an event of a note says, from its summary (`resEvento`) or the full `procEventoNFe`. */
+export interface ReceivedEvent {
+  accessKey: string;
+  /** `tpEvento`, six digits (110111 cancelamento, 110110 carta de correção...). */
+  eventType: string;
+  /** `nSeqEvento`: 1 for most; the correction letters count up. */
+  sequence: number;
+  /** `dhEvento` as written, with its offset. */
+  occurredAt: string;
+  /** `dhRecbto` (summary) or `dhRegEvento` (full): when the authority registered it. */
+  registeredAt?: string;
+  /** CNPJ or CPF of who sent it (the supplier, the recipient, a carrier), digits only. */
+  authorTaxId?: string;
+  /** `cOrgao`: 91 is the Ambiente Nacional, otherwise the IBGE code of the UF. */
+  authorOrgan?: string;
+  /** `xEvento` or `descEvento`, as the authority names it. */
+  description: string;
+  /** The text of a correction letter or the reason of a cancellation, when there is one. */
+  detail?: string;
+  protocol?: string;
+  /** `procEventoNFe`: the signed event with its registration, not only the summary. */
+  full: boolean;
+}
+
+const clip = (value: string | undefined, max: number) => {
+  const trimmed = (value ?? '').replace(/\s+/g, ' ').trim();
+  return trimmed === '' ? undefined : trimmed.slice(0, max);
+};
+
+/** `resEvento` or `procEventoNFe`: who sent which event, when, and what it says. */
+export function readEvent(xml: string): ReceivedEvent | undefined {
   const tree = parse(xml);
-  const node = findKey(tree, 'resEvento') ?? findKey(tree, 'infEvento');
-  const accessKey = digits(node?.chNFe);
-  const eventType = digits(node?.tpEvento);
-  if (!KEY_PATTERN.test(accessKey) || eventType === '') return undefined;
-  return { accessKey, eventType };
+  const summary = findKey(tree, 'resEvento');
+  const proc = summary ? undefined : findKey(tree, 'procEventoNFe');
+  const node = summary ?? asTree(asTree(proc?.evento)?.infEvento);
+  if (!node) return undefined;
+  const accessKey = digits(node.chNFe);
+  const eventType = digits(node.tpEvento);
+  if (!KEY_PATTERN.test(accessKey) || !/^\d{6}$/.test(eventType))
+    return undefined;
+  const sequence = Number(digits(node.nSeqEvento) || '1');
+  const detailNode = asTree(node.detEvento);
+  const registration = asTree(asTree(proc?.retEvento)?.infEvento);
+  return {
+    accessKey,
+    eventType,
+    sequence: sequence >= 1 && sequence <= 99 ? sequence : 1,
+    occurredAt: text(node.dhEvento) ?? '',
+    registeredAt: text(summary ? node.dhRecbto : registration?.dhRegEvento),
+    authorTaxId: digits(node.CNPJ) || digits(node.CPF) || undefined,
+    authorOrgan: digits(node.cOrgao) || undefined,
+    description:
+      clip(text(summary ? node.xEvento : detailNode?.descEvento), 120) ??
+      eventType,
+    detail: clip(text(detailNode?.xCorrecao) ?? text(detailNode?.xJust), 1000),
+    protocol: digits(summary ? node.nProt : registration?.nProt) || undefined,
+    full: !summary,
+  };
 }
 
 function readDocument(entry: unknown): DistributionDocument | undefined {
@@ -292,7 +340,7 @@ function readDocument(entry: unknown): DistributionDocument | undefined {
   if (schema.startsWith('resEvento') || schema.startsWith('procEventoNFe')) {
     const event = readEvent(xml);
     return event
-      ? { nsu, kind: 'event', ...event }
+      ? { nsu, kind: 'event', xml, ...event }
       : { nsu, kind: 'ignored', reason: 'unreadable' };
   }
   return { nsu, kind: 'ignored', reason: 'other-schema' };

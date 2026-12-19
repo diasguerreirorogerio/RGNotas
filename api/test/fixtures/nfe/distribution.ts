@@ -67,6 +67,20 @@ export function resEvento(key: string, tpEvento = '110111'): string {
   );
 }
 
+/** A full correction letter (110110) of the supplier, with its registration. */
+export function procEventoNFe(key: string, tpEvento = '110110'): string {
+  return (
+    `<procEventoNFe xmlns="${NS}" versao="1.00"><evento versao="1.00"><infEvento Id="ID${tpEvento}${key}01">` +
+    `<cOrgao>35</cOrgao><tpAmb>2</tpAmb><CNPJ>${SUPPLIER_CNPJ}</CNPJ><chNFe>${key}</chNFe>` +
+    `<dhEvento>2026-12-12T09:00:00-03:00</dhEvento><tpEvento>${tpEvento}</tpEvento><nSeqEvento>1</nSeqEvento>` +
+    '<verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>Carta de Correcao</descEvento>' +
+    '<xCorrecao>Corrigir o endereço de entrega para a Rua B, 100</xCorrecao></detEvento></infEvento></evento>' +
+    `<retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><cStat>135</cStat><chNFe>${key}</chNFe>` +
+    `<tpEvento>${tpEvento}</tpEvento><nSeqEvento>1</nSeqEvento><dhRegEvento>2026-12-12T09:00:02-03:00</dhRegEvento>` +
+    '<nProt>135260000001000</nProt></infEvento></retEvento></procEventoNFe>'
+  );
+}
+
 export interface DocZip {
   nsu: string;
   schema: string;
