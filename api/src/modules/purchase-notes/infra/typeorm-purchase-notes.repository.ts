@@ -17,6 +17,7 @@ import {
   type PurchaseNoteSelection,
   type PurchaseNoteStatus,
   type PurchaseNoteSyncState,
+  type QueuedNote,
   type SyncResult,
 } from '../domain/purchase-note';
 import { PurchaseNoteOrmEntity } from './purchase-note.orm-entity';
@@ -42,6 +43,8 @@ interface NoteRow {
   manifestation_reason: string | null;
   imported_at: Date | null;
   stock_added_at: Date | null;
+  xml_requested_at: Date | null;
+  xml_request_error: string | null;
   created_at: Date;
 }
 
@@ -72,6 +75,7 @@ interface StateRow {
   max_nsu: string;
   next_allowed_at: Date | null;
   auto_sync: boolean;
+  auto_request_xml: boolean;
   last_synced_at: Date | null;
   last_result: string | null;
   last_message: string | null;
@@ -87,13 +91,15 @@ function rowsOf<T>(result: T[] | [T[], number]): T[] {
 
 const NOTE_COLUMNS = `id, tenant_id, environment, company_id, access_key, nsu, issuer_tax_id, issuer_name,
   issued_at, total_amount, status, full_xml IS NOT NULL AS has_full_xml, awareness_sent_at, manifestation,
-  manifestation_at, manifestation_reason, imported_at, stock_added_at, created_at`;
+  manifestation_at, manifestation_reason, imported_at, stock_added_at, xml_requested_at, xml_request_error,
+  created_at`;
 
 const STATE_FIELDS: Record<string, string> = {
   lastNsu: 'last_nsu',
   maxNsu: 'max_nsu',
   nextAllowedAt: 'next_allowed_at',
   autoSync: 'auto_sync',
+  autoRequestXml: 'auto_request_xml',
   lastSyncedAt: 'last_synced_at',
   lastResult: 'last_result',
   lastMessage: 'last_message',
@@ -156,6 +162,7 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
             maxNsu: '000000000000000',
             nextAllowedAt: null,
             autoSync: false,
+            autoRequestXml: false,
             lastSyncedAt: null,
             lastResult: null,
             lastMessage: null,
@@ -229,6 +236,8 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
            total_amount = EXCLUDED.total_amount,
            status = CASE WHEN ${this.notes()}.status = 'cancelled' THEN 'cancelled' ELSE EXCLUDED.status END,
            full_xml = COALESCE(${this.notes()}.full_xml, EXCLUDED.full_xml),
+           xml_requested_at = CASE WHEN EXCLUDED.full_xml IS NOT NULL THEN NULL ELSE ${this.notes()}.xml_requested_at END,
+           xml_request_error = CASE WHEN EXCLUDED.full_xml IS NOT NULL THEN NULL ELSE ${this.notes()}.xml_request_error END,
            updated_at = now()`,
         [
           scope.tenantId,
@@ -250,7 +259,7 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
   markCancelled(scope: NoteScope, accessKey: string): Promise<void> {
     return runWithTenant(scope.tenantId, async () => {
       await this.dataSource.query(
-        `UPDATE ${this.notes()} SET status = 'cancelled', updated_at = now()
+        `UPDATE ${this.notes()} SET status = 'cancelled', xml_requested_at = NULL, updated_at = now()
          WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND access_key = $4`,
         [scope.tenantId, scope.companyId, scope.environment, accessKey],
       );
@@ -464,6 +473,141 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
     });
   }
 
+  queueXmlRequests(
+    scope: NoteScope,
+    by: { ids: string[] } | { accessKeys: string[] },
+  ): Promise<string[]> {
+    const column = 'ids' in by ? 'id' : 'access_key';
+    const values = 'ids' in by ? by.ids : by.accessKeys;
+    const cast = 'ids' in by ? 'uuid[]' : 'varchar[]';
+    if (values.length === 0) return Promise.resolve([]);
+    return runWithTenant(scope.tenantId, async () => {
+      const result = await this.dataSource.query<
+        Array<{ id: string }> | [Array<{ id: string }>, number]
+      >(
+        `UPDATE ${this.notes()} SET xml_requested_at = COALESCE(xml_requested_at, now()),
+           xml_request_attempts = CASE WHEN xml_requested_at IS NULL THEN 0 ELSE xml_request_attempts END,
+           xml_request_error = NULL, updated_at = now()
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND ${column} = ANY($4::${cast})
+           AND status = 'authorized' AND full_xml IS NULL
+         RETURNING id`,
+        [scope.tenantId, scope.companyId, scope.environment, values],
+      );
+      return rowsOf(result).map((row) => row.id);
+    });
+  }
+
+  scopesWithXmlQueue(tenantId: string): Promise<NoteScope[]> {
+    return runWithTenant(tenantId, async () => {
+      const rows = await this.dataSource.query<
+        Array<{ company_id: string; environment: string }>
+      >(
+        `SELECT DISTINCT company_id, environment FROM ${this.notes()}
+         WHERE tenant_id = $1 AND xml_requested_at IS NOT NULL
+         ORDER BY company_id, environment`,
+        [tenantId],
+      );
+      return rows.map((row) => ({
+        tenantId,
+        companyId: row.company_id,
+        environment: row.environment as ExecutionEnvironment,
+      }));
+    });
+  }
+
+  nextQueued(scope: NoteScope, limit: number): Promise<QueuedNote[]> {
+    return runWithTenant(scope.tenantId, async () => {
+      const rows = await this.dataSource.query<
+        Array<{ id: string; access_key: string; xml_request_attempts: number }>
+      >(
+        `SELECT id, access_key, xml_request_attempts FROM ${this.notes()}
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND xml_requested_at IS NOT NULL
+         ORDER BY xml_requested_at, created_at LIMIT $4`,
+        [scope.tenantId, scope.companyId, scope.environment, limit],
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        accessKey: row.access_key,
+        attempts: Number(row.xml_request_attempts),
+      }));
+    });
+  }
+
+  markQueueAttempt(
+    scope: NoteScope,
+    id: string,
+    error: string,
+    giveUp: boolean,
+  ): Promise<void> {
+    return runWithTenant(scope.tenantId, async () => {
+      await this.dataSource.query(
+        `UPDATE ${this.notes()} SET xml_request_attempts = xml_request_attempts + 1,
+           xml_request_error = $5,
+           xml_requested_at = CASE WHEN $6 THEN NULL ELSE xml_requested_at END,
+           updated_at = now()
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND id = $4`,
+        [
+          scope.tenantId,
+          scope.companyId,
+          scope.environment,
+          id,
+          error.slice(0, 300),
+          giveUp,
+        ],
+      );
+    });
+  }
+
+  takeKeyQuery(
+    scope: NoteScope,
+    now: Date,
+    perHour: number,
+  ): Promise<{ allowed: boolean; retryAt: Date | null }> {
+    return runWithTenant(scope.tenantId, async () => {
+      const hourAgo = new Date(now.getTime() - 3_600_000);
+      // One statement: two clicks at the same time never take the same query.
+      const result = await this.dataSource.query<
+        Array<{ id: string }> | [Array<{ id: string }>, number]
+      >(
+        `INSERT INTO ${this.states()} (tenant_id, environment, company_id, key_window_started_at, key_queries)
+         VALUES ($1, $2, $3, $4, 1)
+         ON CONFLICT (company_id, environment) DO UPDATE SET
+           key_window_started_at = CASE
+             WHEN ${this.states()}.key_window_started_at IS NULL OR ${this.states()}.key_window_started_at <= $5
+             THEN $4 ELSE ${this.states()}.key_window_started_at END,
+           key_queries = CASE
+             WHEN ${this.states()}.key_window_started_at IS NULL OR ${this.states()}.key_window_started_at <= $5
+             THEN 1 ELSE ${this.states()}.key_queries + 1 END,
+           updated_at = now()
+         WHERE ${this.states()}.key_window_started_at IS NULL
+            OR ${this.states()}.key_window_started_at <= $5
+            OR ${this.states()}.key_queries < $6
+         RETURNING id`,
+        [
+          scope.tenantId,
+          scope.environment,
+          scope.companyId,
+          now,
+          hourAgo,
+          perHour,
+        ],
+      );
+      if (rowsOf(result).length > 0) return { allowed: true, retryAt: null };
+      const [row] = await this.dataSource.query<
+        Array<{ key_window_started_at: Date | null }>
+      >(
+        `SELECT key_window_started_at FROM ${this.states()}
+         WHERE tenant_id = $1 AND company_id = $2 AND environment = $3`,
+        [scope.tenantId, scope.companyId, scope.environment],
+      );
+      const started = row?.key_window_started_at;
+      return {
+        allowed: false,
+        retryAt: started ? new Date(started.getTime() + 3_600_000) : null,
+      };
+    });
+  }
+
   markImported(scope: NoteScope, id: string, stock: boolean): Promise<void> {
     return runWithTenant(scope.tenantId, async () => {
       await this.dataSource.query(
@@ -496,6 +640,8 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
       manifestationReason: row.manifestation_reason,
       importedAt: row.imported_at,
       stockAddedAt: row.stock_added_at,
+      xmlRequestedAt: row.xml_requested_at,
+      xmlRequestError: row.xml_request_error,
       createdAt: row.created_at,
     };
   }
@@ -508,6 +654,7 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
       maxNsu: row.max_nsu,
       nextAllowedAt: row.next_allowed_at,
       autoSync: row.auto_sync,
+      autoRequestXml: row.auto_request_xml,
       lastSyncedAt: row.last_synced_at,
       lastResult: row.last_result as SyncResult | null,
       lastMessage: row.last_message,

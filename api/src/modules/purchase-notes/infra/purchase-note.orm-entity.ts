@@ -85,6 +85,17 @@ export class PurchaseNoteOrmEntity {
     nullable: true,
   })
   manifestationReason!: string | null;
+  @Column({ name: 'xml_requested_at', type: 'timestamptz', nullable: true })
+  xmlRequestedAt!: Date | null;
+  @Column({ name: 'xml_request_attempts', type: 'smallint', default: 0 })
+  xmlRequestAttempts!: number;
+  @Column({
+    name: 'xml_request_error',
+    type: 'varchar',
+    length: 300,
+    nullable: true,
+  })
+  xmlRequestError!: string | null;
   @Column({ name: 'imported_at', type: 'timestamptz', nullable: true })
   importedAt!: Date | null;
   @Column({ name: 'stock_added_at', type: 'timestamptz', nullable: true })

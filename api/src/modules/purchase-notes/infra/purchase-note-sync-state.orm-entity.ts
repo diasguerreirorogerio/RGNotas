@@ -49,6 +49,16 @@ export class PurchaseNoteSyncStateOrmEntity {
   nextAllowedAt!: Date | null;
   @Column({ name: 'auto_sync', type: 'boolean', default: false })
   autoSync!: boolean;
+  @Column({ name: 'auto_request_xml', type: 'boolean', default: false })
+  autoRequestXml!: boolean;
+  @Column({
+    name: 'key_window_started_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  keyWindowStartedAt!: Date | null;
+  @Column({ name: 'key_queries', type: 'smallint', default: 0 })
+  keyQueries!: number;
   @Column({ name: 'last_synced_at', type: 'timestamptz', nullable: true })
   lastSyncedAt!: Date | null;
   @Column({ name: 'last_result', type: 'varchar', length: 12, nullable: true })

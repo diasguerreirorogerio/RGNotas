@@ -35,6 +35,8 @@ import {
   ImportPurchaseNoteDto,
   ListPurchaseNotesQueryDto,
   ManifestPurchaseNoteDto,
+  QueueXmlDto,
+  SetAutoRequestXmlDto,
   SetAutoSyncDto,
   ZipPurchaseNotesQueryDto,
 } from './purchase-notes.dto';
@@ -133,6 +135,40 @@ export class PurchaseNotesController {
       await this.notes.setAutoSync(
         await this.scope(companyId, req),
         dto.autoSync,
+      ),
+    );
+  }
+
+  /**
+   * "Pedir XML completo das marcadas": the notes go into the queue; the worker registers each
+   * Ciência and asks for the full XML, at most 20 key queries per hour.
+   */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('xml-queue')
+  @HttpCode(200)
+  @RequirePermission([...ISSUE])
+  async queueXml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: QueueXmlDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.queueXml(await this.scope(companyId, req), dto.ids),
+    );
+  }
+
+  /** "Pedir o XML completo de toda nota nova": each new note goes into the queue. */
+  @Put('auto-request-xml')
+  @RequirePermission([...ISSUE])
+  async setAutoRequestXml(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: SetAutoRequestXmlDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.setAutoRequestXml(
+        await this.scope(companyId, req),
+        dto.autoRequestXml,
       ),
     );
   }

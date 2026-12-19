@@ -6,7 +6,7 @@ import PurchaseNotesPage from "@/app/(dashboard)/app/products/purchases/page";
 import type { ProductImportResult, PurchaseNote, PurchaseNotePage } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), events: vi.fn(), eventXml: vi.fn(), zip: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), events: vi.fn(), eventXml: vi.fn(), zip: vi.fn(), queueXml: vi.fn(), setAutoRequestXml: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest, events: mocks.events, eventXml: mocks.eventXml, zip: mocks.zip },
+    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest, events: mocks.events, eventXml: mocks.eventXml, zip: mocks.zip, queueXml: mocks.queueXml, setAutoRequestXml: mocks.setAutoRequestXml },
   };
 });
 
@@ -22,11 +22,11 @@ const t = messages.Products.purchases;
 const note = (over: Partial<PurchaseNote> = {}): PurchaseNote => ({
   id: "n1", companyId: "c1", accessKey: "35261212345678000195550010000012341000012345", nsu: "000000000000001",
   issuerTaxId: "12345678000195", issuerName: "Fornecedor Atacado", issuedAt: "2026-12-10T10:00:00-03:00", totalAmount: "273.33",
-  status: "authorized", hasFullXml: false, awarenessSentAt: null, manifestation: null, manifestationAt: null, manifestationReason: null, importedAt: null, stockAddedAt: null, createdAt: "2026-12-10T13:00:00Z", ...over,
+  status: "authorized", hasFullXml: false, awarenessSentAt: null, manifestation: null, manifestationAt: null, manifestationReason: null, importedAt: null, stockAddedAt: null, xmlRequestedAt: null, xmlRequestError: null, createdAt: "2026-12-10T13:00:00Z", ...over,
 });
 const pageOf = (items: PurchaseNote[]): PurchaseNotePage => ({
   items, total: items.length, page: 1, pageSize: 20,
-  sync: { lastNsu: "000000000000001", maxNsu: "000000000000001", nextAllowedAt: null, autoSync: false, lastSyncedAt: null, lastResult: null, lastMessage: null },
+  sync: { lastNsu: "000000000000001", maxNsu: "000000000000001", nextAllowedAt: null, autoSync: false, autoRequestXml: false, lastSyncedAt: null, lastResult: null, lastMessage: null },
 });
 const preview: ProductImportResult = {
   dryRun: true, totals: { rows: 2, created: 2, updated: 0, invalid: 0, duplicate: 0 }, existing: 0, limit: 500, overLimit: false, unknownColumns: [],
@@ -166,6 +166,31 @@ describe("Purchase notes page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download the marked note as ZIP" }));
     await waitFor(() => expect(mocks.zip).toHaveBeenLastCalledWith("c1", { ids: ["n2"] }));
     expect(screen.queryByLabelText(t.zip.from)).toBeNull();
+  });
+
+  it("asks for the full XML of the marked notes only after the confirmation", async () => {
+    mocks.list.mockResolvedValueOnce(pageOf([note(), note({ id: "n2", issuerName: "Distribuidora Sul" })]))
+      .mockResolvedValue(pageOf([note({ xmlRequestedAt: "2026-12-19T01:00:00Z" }), note({ id: "n2", issuerName: "Distribuidora Sul", xmlRequestedAt: "2026-12-19T01:00:00Z" })]));
+    mocks.queueXml.mockResolvedValue({ queued: 2, skipped: 0 });
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    fireEvent.click(table.getByRole("checkbox", { name: "Mark the note from Fornecedor Atacado for the ZIP" }));
+    fireEvent.click(table.getByRole("checkbox", { name: "Mark the note from Distribuidora Sul for the ZIP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask for the full XML of the 2 marked notes" }));
+    expect(mocks.queueXml).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("group", { name: t.queue.confirmLabel })).getByRole("button", { name: t.queue.send }));
+    await waitFor(() => expect(mocks.queueXml).toHaveBeenCalledWith("c1", ["n1", "n2"]));
+    expect(await screen.findByText(/2 notes went into the queue/)).toBeTruthy();
+    expect((await within(screen.getByRole("table")).findAllByText(t.status.queued)).length).toBe(2);
+  });
+
+  it("turns on the full XML of every new note only on the click", async () => {
+    mocks.list.mockResolvedValue(pageOf([note()]));
+    mocks.setAutoRequestXml.mockResolvedValue({ ...pageOf([]).sync, autoRequestXml: true });
+    renderPage();
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("checkbox", { name: t.autoXml.label }));
+    await waitFor(() => expect(mocks.setAutoRequestXml).toHaveBeenCalledWith("c1", true));
   });
 
   it("a note already answered offers no second answer", async () => {
