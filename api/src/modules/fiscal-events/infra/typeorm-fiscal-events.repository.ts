@@ -8,11 +8,13 @@ import { NfeDocumentEventOrmEntity } from '@/modules/nfe/infra/nfe-document-even
 import { NfeDocumentOrmEntity } from '@/modules/nfe/infra/nfe-document.orm-entity';
 import { PurchaseNoteEventOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-event.orm-entity';
 import { PurchaseNoteOrmEntity } from '@/modules/purchase-notes/infra/purchase-note.orm-entity';
+import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
 import {
   ANSWER_DAYS,
   DEADLINE_WINDOW_DAYS,
   FiscalEventsRepository,
   type FiscalEvent,
+  type FiscalEventDigest,
   type FiscalEventDirection,
   type FiscalEventFilter,
   type FiscalEventModel,
@@ -251,6 +253,89 @@ export class TypeormFiscalEventsRepository extends FiscalEventsRepository {
         receivedCancellations: Number(row?.received_cancellations ?? 0),
         rejectedIssued: Number(row?.rejected_issued ?? 0),
       };
+    });
+  }
+
+  digest(
+    scope: FiscalEventScope,
+    since: Date,
+    now: Date,
+  ): Promise<FiscalEventDigest> {
+    const events = this.table(PurchaseNoteEventOrmEntity);
+    const notes = this.table(PurchaseNoteOrmEntity);
+    const states = this.table(PurchaseNoteSyncStateOrmEntity);
+    const base = [scope.tenantId, scope.companyId, scope.environment];
+    return runWithTenant(scope.tenantId, async () => {
+      const cancelled = await this.dataSource.query<
+        Array<{ number: string | null; supplier: string | null }>
+      >(
+        `SELECT NULLIF(ltrim(substr(e.access_key, 26, 9), '0'), '') AS number, n.issuer_name AS supplier
+           FROM ${events} e
+           LEFT JOIN ${notes} n ON n.tenant_id = e.tenant_id AND n.company_id = e.company_id
+             AND n.environment = e.environment AND n.access_key = e.access_key
+          WHERE e.tenant_id = $1 AND e.company_id = $2 AND e.environment = $3
+            AND e.event_type = '110111' AND e.created_at >= $4 AND e.created_at < $5
+          ORDER BY e.created_at LIMIT 20`,
+        [...base, since, now],
+      );
+      const [row] = await this.dataSource.query<
+        Array<{ corrected: string; rejected: string; stopped: boolean | null }>
+      >(
+        `SELECT
+           (SELECT count(*) FROM ${events} e WHERE e.tenant_id = $1 AND e.company_id = $2 AND e.environment = $3
+              AND e.event_type = '110110' AND e.created_at >= $4 AND e.created_at < $5)::text AS corrected,
+           (SELECT count(*) FROM ${this.table(NfeDocumentEventOrmEntity)} ev
+              JOIN ${this.table(NfeDocumentOrmEntity)} d ON d.id = ev.document_id AND d.tenant_id = ev.tenant_id
+              WHERE ev.tenant_id = $1 AND d.company_id = $2 AND d.environment = $3
+              AND ev.status = 'rejected' AND ev.updated_at >= $4 AND ev.updated_at < $5)::text AS rejected,
+           (SELECT s.auto_sync AND s.last_result IN ('rejected', 'throttled') FROM ${states} s
+              WHERE s.tenant_id = $1 AND s.company_id = $2 AND s.environment = $3) AS stopped`,
+        [...base, since, now],
+      );
+      const summary = await this.summary(scope, now);
+      return {
+        cancelledPurchases: cancelled,
+        correctedPurchases: Number(row?.corrected ?? 0),
+        deadlineSoon: summary.deadlineSoon,
+        rejectedIssued: Number(row?.rejected ?? 0),
+        searchStopped: row?.stopped === true,
+      };
+    });
+  }
+
+  digestEnabled(scope: FiscalEventScope): Promise<boolean> {
+    const states = this.table(PurchaseNoteSyncStateOrmEntity);
+    return runWithTenant(scope.tenantId, async () => {
+      const [row] = await this.dataSource.query<
+        Array<{ events_digest: boolean }>
+      >(
+        `SELECT events_digest FROM ${states} WHERE tenant_id = $1 AND company_id = $2 AND environment = $3`,
+        [scope.tenantId, scope.companyId, scope.environment],
+      );
+      return row?.events_digest === true;
+    });
+  }
+
+  setDigest(scope: FiscalEventScope, enabled: boolean): Promise<void> {
+    const states = this.table(PurchaseNoteSyncStateOrmEntity);
+    return runWithTenant(scope.tenantId, async () => {
+      await this.dataSource.query(
+        `INSERT INTO ${states} (tenant_id, environment, company_id, events_digest) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (company_id, environment) DO UPDATE SET events_digest = EXCLUDED.events_digest, updated_at = now()`,
+        [scope.tenantId, scope.environment, scope.companyId, enabled],
+      );
+    });
+  }
+
+  digestCompanies(tenantId: string): Promise<string[]> {
+    const states = this.table(PurchaseNoteSyncStateOrmEntity);
+    return runWithTenant(tenantId, async () => {
+      const rows = await this.dataSource.query<Array<{ company_id: string }>>(
+        `SELECT company_id FROM ${states}
+         WHERE tenant_id = $1 AND environment = 'live' AND events_digest = true ORDER BY company_id`,
+        [tenantId],
+      );
+      return rows.map((row) => row.company_id);
     });
   }
 }

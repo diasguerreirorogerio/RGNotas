@@ -175,4 +175,41 @@ describePostgres('Painel de eventos on PostgreSQL', () => {
       repo.summary(scope, new Date('2027-04-01T12:00:00Z')),
     ).resolves.toMatchObject({ unanswered: 0, deadlineSoon: 0 });
   });
+
+  it('sums up the last day for the daily e-mail, and keeps the on/off per company', async () => {
+    const now = new Date(Date.now() + 3_600_000);
+    const digest = await repo.digest(
+      scope,
+      new Date(Date.now() - 3_600_000),
+      now,
+    );
+    expect(digest.cancelledPurchases).toHaveLength(1);
+    expect(digest.correctedPurchases).toBe(1);
+    expect(digest.searchStopped).toBe(false);
+    // The rejected correction letter was written in this run (updated_at is now).
+    expect(digest.rejectedIssued).toBe(1);
+    const quiet = await repo.digest(
+      scope,
+      new Date('2026-01-01T00:00:00Z'),
+      new Date('2026-01-02T00:00:00Z'),
+    );
+    expect(quiet).toMatchObject({
+      cancelledPurchases: [],
+      correctedPurchases: 0,
+      rejectedIssued: 0,
+    });
+
+    await expect(repo.digestEnabled(scope)).resolves.toBe(false);
+    await repo.setDigest(scope, true);
+    await expect(repo.digestEnabled(scope)).resolves.toBe(true);
+    // Test companies never get the e-mail: only live ones are listed.
+    await expect(repo.digestCompanies(h.tenantId)).resolves.toEqual([]);
+    const live = { ...scope, environment: 'live' as const };
+    await repo.setDigest(live, true);
+    await expect(repo.digestCompanies(h.tenantId)).resolves.toEqual([
+      h.companyId,
+    ]);
+    await repo.setDigest(live, false);
+    await expect(repo.digestCompanies(h.tenantId)).resolves.toEqual([]);
+  });
 });

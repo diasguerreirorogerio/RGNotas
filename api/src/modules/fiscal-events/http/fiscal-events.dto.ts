@@ -81,3 +81,8 @@ export class ListFiscalEventsQueryDto {
   @Max(100)
   pageSize?: number;
 }
+
+export class SetFiscalEventsDigestDto {
+  @IsBoolean()
+  digest!: boolean;
+}

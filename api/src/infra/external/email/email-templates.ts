@@ -875,6 +875,70 @@ export function nfceContingencyDeadlineEmail(input: {
   ]);
 }
 
+/** Daily summary of the events of one company's notes. Only the lines that have something to say. */
+export function fiscalEventsDigestEmail(input: {
+  companyName: string;
+  cancelledPurchases: ReadonlyArray<{
+    number: string | null;
+    supplier: string | null;
+  }>;
+  correctedPurchases: number;
+  deadlineSoon: number;
+  rejectedIssued: number;
+  searchStopped: boolean;
+  eventsUrl: string;
+}): RenderedEmail {
+  const lines: Block[] = [];
+  const cancelled = input.cancelledPurchases;
+  if (cancelled.length > 0) {
+    const names = cancelled
+      .slice(0, 5)
+      .map((note) =>
+        [note.number ? `nota ${note.number}` : 'uma nota', note.supplier]
+          .filter(Boolean)
+          .join(' de '),
+      )
+      .join('; ');
+    const more = cancelled.length > 5 ? ` e mais ${cancelled.length - 5}` : '';
+    lines.push(
+      paragraph(
+        `${plural(cancelled.length, 'Uma nota de compra foi cancelada', `${cancelled.length} notas de compra foram canceladas`)} pelo fornecedor: ${names}${more}. Confira se a mercadoria entrou no estoque.`,
+      ),
+    );
+  }
+  if (input.correctedPurchases > 0)
+    lines.push(
+      paragraph(
+        `${plural(input.correctedPurchases, 'Uma nota de compra recebeu', `${input.correctedPurchases} notas de compra receberam`)} carta de correção.`,
+      ),
+    );
+  if (input.deadlineSoon > 0)
+    lines.push(
+      paragraph(
+        `${plural(input.deadlineSoon, 'Uma nota de compra precisa', `${input.deadlineSoon} notas de compra precisam`)} de resposta (confirmação ou desconhecimento) nos próximos 15 dias. O prazo é de 90 dias desde a emissão.`,
+      ),
+    );
+  if (input.rejectedIssued > 0)
+    lines.push(
+      paragraph(
+        `${plural(input.rejectedIssued, 'Um evento', `${input.rejectedIssued} eventos`)} das notas emitidas pela empresa (cancelamento ou carta de correção) ${plural(input.rejectedIssued, 'foi recusado', 'foram recusados')} pela SEFAZ.`,
+      ),
+    );
+  if (input.searchStopped)
+    lines.push(
+      paragraph(
+        'A busca automática das notas de compra parou por uma recusa ou espera da SEFAZ. Veja o motivo na tela de notas de compra.',
+      ),
+    );
+  return emailLayout(`Eventos das notas de ${input.companyName}`, [
+    ...lines,
+    button(input.eventsUrl, 'Abrir o painel de eventos'),
+    note(
+      'Você recebe este resumo uma vez por dia, só quando há novidade. Para parar, desligue o resumo diário no painel de eventos.',
+    ),
+  ]);
+}
+
 /** A webhook gave up after every retry. No url, secret or body: only which event, and where to look. */
 export function webhookDeliveryFailedEmail(input: {
   eventType: string;

@@ -196,6 +196,35 @@ describe('AccountNoticeListener', () => {
     expect(again.email.enqueueNotice).not.toHaveBeenCalled();
   });
 
+  it('sends the daily summary of events once a day, with only the lines that have news', async () => {
+    const notice = {
+      kind: 'fiscal-events-digest',
+      companyId: 'c1',
+      companyName: 'Mercado <Bom>',
+      day: '2026-12-19',
+      cancelledPurchases: [{ number: '123', supplier: 'Atacado & Cia' }],
+      correctedPurchases: 0,
+      deadlineSoon: 2,
+      rejectedIssued: 0,
+      searchStopped: false,
+    } as const;
+    const first = build();
+    await first.listener.handle(accountNotice('t1', notice));
+    const sent = first.email.enqueueNotice.mock.calls as unknown as Array<
+      [unknown, { subject: string; html: string; text: string }]
+    >;
+    expect(first.recipients.emailsFor).toHaveBeenCalledWith('t1');
+    expect(sent[0][1].subject).toBe('Eventos das notas de Mercado <Bom>');
+    expect(sent[0][1].html).toContain('Mercado &lt;Bom&gt;');
+    expect(sent[0][1].text).toContain('nota 123 de Atacado & Cia');
+    expect(sent[0][1].text).toContain('2 notas de compra precisam');
+    expect(sent[0][1].text).not.toContain('carta de correção');
+    expect(sent[0][1].html).toContain('events?company=c1');
+    const again = build({ first: false });
+    await again.listener.handle(accountNotice('t1', notice));
+    expect(again.email.enqueueNotice).not.toHaveBeenCalled();
+  });
+
   it('does nothing when the workspace has no recipients', async () => {
     const { listener, email } = build({ admins: [] });
     await listener.handle(

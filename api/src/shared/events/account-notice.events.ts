@@ -101,6 +101,22 @@ export type AccountNotice =
       number: number | null;
       deadlineAt: Date;
     }
+  // Daily summary of the events of a company's notes, for companies that turned it on.
+  | {
+      kind: 'fiscal-events-digest';
+      companyId: string;
+      companyName: string;
+      /** YYYY-MM-DD, São Paulo: the day the summary is about to be sent. */
+      day: string;
+      cancelledPurchases: ReadonlyArray<{
+        number: string | null;
+        supplier: string | null;
+      }>;
+      correctedPurchases: number;
+      deadlineSoon: number;
+      rejectedIssued: number;
+      searchStopped: boolean;
+    }
   | {
       kind: 'invoice-blocked-on-portal';
       invoiceId: string;
