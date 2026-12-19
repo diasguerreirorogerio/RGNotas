@@ -14,6 +14,7 @@ import {
   type PurchaseNoteEvent,
   type PurchaseNoteManifestation,
   type PurchaseNoteQuery,
+  type PurchaseNoteSelection,
   type PurchaseNoteStatus,
   type PurchaseNoteSyncState,
   type SyncResult,
@@ -386,6 +387,32 @@ export class TypeormPurchaseNotesRepository extends PurchaseNotesRepository {
         [scope.tenantId, scope.companyId, scope.environment, id],
       );
       return rows[0]?.full_xml ?? null;
+    });
+  }
+
+  select(
+    scope: NoteScope,
+    selection: PurchaseNoteSelection,
+    limit: number,
+  ): Promise<PurchaseNote[]> {
+    return runWithTenant(scope.tenantId, async () => {
+      const base = [scope.tenantId, scope.companyId, scope.environment];
+      const rows =
+        'ids' in selection
+          ? await this.dataSource.query<NoteRow[]>(
+              `SELECT ${NOTE_COLUMNS} FROM ${this.notes()}
+               WHERE tenant_id = $1 AND company_id = $2 AND environment = $3 AND id = ANY($4::uuid[])
+               ORDER BY issued_at ASC NULLS LAST, created_at ASC LIMIT $5`,
+              [...base, selection.ids, limit],
+            )
+          : await this.dataSource.query<NoteRow[]>(
+              `SELECT ${NOTE_COLUMNS} FROM ${this.notes()}
+               WHERE tenant_id = $1 AND company_id = $2 AND environment = $3
+                 AND issued_at >= $4 AND issued_at < $5
+               ORDER BY issued_at ASC, created_at ASC LIMIT $6`,
+              [...base, selection.from, selection.to, limit],
+            );
+      return rows.map((row) => this.toNote(row));
     });
   }
 

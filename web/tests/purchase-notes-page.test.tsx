@@ -6,7 +6,7 @@ import PurchaseNotesPage from "@/app/(dashboard)/app/products/purchases/page";
 import type { ProductImportResult, PurchaseNote, PurchaseNotePage } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), events: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), sync: vi.fn(), setAutoSync: vi.fn(), requestXml: vi.fn(), xml: vi.fn(), importToProducts: vi.fn(), manifest: vi.fn(), events: vi.fn(), eventXml: vi.fn(), zip: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
-    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest, events: mocks.events, eventXml: mocks.eventXml },
+    purchaseNotes: { list: mocks.list, sync: mocks.sync, setAutoSync: mocks.setAutoSync, requestXml: mocks.requestXml, xml: mocks.xml, importToProducts: mocks.importToProducts, manifest: mocks.manifest, events: mocks.events, eventXml: mocks.eventXml, zip: mocks.zip },
   };
 });
 
@@ -150,6 +150,22 @@ describe("Purchase notes page", () => {
     fireEvent.click(dialog.getByRole("button", { name: t.answer.send }));
     expect(await dialog.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("downloads the period as a ZIP, or only the marked notes", async () => {
+    mocks.list.mockResolvedValue(pageOf([note(), note({ id: "n2", issuerName: "Distribuidora Sul" })]));
+    mocks.zip.mockResolvedValue(new Blob(["zip"]));
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    fireEvent.change(screen.getByLabelText(t.zip.from), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText(t.zip.to), { target: { value: "2026-12-18" } });
+    fireEvent.click(screen.getByRole("button", { name: t.zip.period }));
+    await waitFor(() => expect(mocks.zip).toHaveBeenCalledWith("c1", { from: "2026-12-01", to: "2026-12-18" }));
+    expect(mocks.saveBlob).toHaveBeenCalledWith(expect.any(Blob), "notas-de-compra-2026-12-01-a-2026-12-18.zip");
+    fireEvent.click(table.getByRole("checkbox", { name: "Mark the note from Distribuidora Sul for the ZIP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download the marked note as ZIP" }));
+    await waitFor(() => expect(mocks.zip).toHaveBeenLastCalledWith("c1", { ids: ["n2"] }));
+    expect(screen.queryByLabelText(t.zip.from)).toBeNull();
   });
 
   it("a note already answered offers no second answer", async () => {

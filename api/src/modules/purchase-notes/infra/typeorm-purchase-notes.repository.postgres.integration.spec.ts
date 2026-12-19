@@ -295,4 +295,40 @@ describePostgres('Purchase notes (RLS integration)', () => {
       repo.events({ ...scopeB, companyId: companyA }, KEY_A),
     ).resolves.toEqual([]);
   });
+
+  it('selects the notes of a period or the marked ones, of this company only', async () => {
+    await repo.upsert(scopeA, readResNFe(resNFe())!, null, null);
+    await repo.upsert(
+      scopeA,
+      summaryOfProcNFe(procNFe({ key: KEY_B }))!,
+      null,
+      procNFe({ key: KEY_B }),
+    );
+    const december = {
+      from: new Date('2026-12-01T03:00:00Z'),
+      to: new Date('2027-01-01T03:00:00Z'),
+    };
+    const notes = await repo.select(scopeA, december, 10);
+    expect(notes.map((n) => n.accessKey).sort()).toEqual([KEY_A, KEY_B].sort());
+    await expect(repo.select(scopeA, december, 1)).resolves.toHaveLength(1);
+    await expect(
+      repo.select(
+        scopeA,
+        {
+          from: new Date('2025-01-01T03:00:00Z'),
+          to: new Date('2025-02-01T03:00:00Z'),
+        },
+        10,
+      ),
+    ).resolves.toEqual([]);
+    const [marked] = await repo.select(scopeA, { ids: [notes[1].id] }, 10);
+    expect(marked.id).toBe(notes[1].id);
+    await expect(
+      repo.select(
+        { ...scopeB, companyId: companyA },
+        { ids: [notes[1].id] },
+        10,
+      ),
+    ).resolves.toEqual([]);
+  });
 });

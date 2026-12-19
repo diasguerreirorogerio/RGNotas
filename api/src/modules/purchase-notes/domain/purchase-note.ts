@@ -96,6 +96,10 @@ export interface PurchaseNoteQuery extends NoteScope {
   pageSize: number;
 }
 
+/** Which notes go into a ZIP: the marked ones, or those issued in a period. */
+export type PurchaseNoteSelection =
+  { ids: string[] } | { from: Date; to: Date };
+
 export abstract class PurchaseNotesRepository {
   /** The state, or the default one (NSU 0, automatic search off) when there is none yet. */
   abstract syncState(scope: NoteScope): Promise<PurchaseNoteSyncState>;
@@ -146,6 +150,12 @@ export abstract class PurchaseNotesRepository {
   ): Promise<{ items: PurchaseNote[]; total: number }>;
   abstract find(scope: NoteScope, id: string): Promise<PurchaseNote | null>;
   abstract fullXml(scope: NoteScope, id: string): Promise<string | null>;
+  /** The notes of a selection, oldest first, up to `limit` (one more tells there are too many). */
+  abstract select(
+    scope: NoteScope,
+    selection: PurchaseNoteSelection,
+    limit: number,
+  ): Promise<PurchaseNote[]>;
   abstract markAwareness(
     scope: NoteScope,
     id: string,
