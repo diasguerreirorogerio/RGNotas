@@ -40,8 +40,6 @@ export class NcmController {
   @Get(':code')
   @RequirePermission(PERMISSIONS)
   async check(@Param('code') code: string) {
-    return data(
-      await this.catalog.check(code, todayInEstablishmentTimezone()),
-    );
+    return data(await this.catalog.check(code, todayInEstablishmentTimezone()));
   }
 }

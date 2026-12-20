@@ -12,12 +12,42 @@ const SISCOMEX = {
   Data_Ultima_Atualizacao_NCM: 'Vigente em 01/12/2026',
   Ato: 'Resolução Gecex nº 0/2026',
   Nomenclaturas: [
-    { Codigo: '61', Descricao: 'Vestuário de malha', Data_Inicio: '01/04/2022', Data_Fim: '31/12/9999' },
-    { Codigo: '61.09', Descricao: 'Camisetas, incluindo as interiores, de malha.', Data_Inicio: '01/04/2022', Data_Fim: '31/12/9999' },
-    { Codigo: '6109.10.00', Descricao: '- De algodão', Data_Inicio: '01/04/2022', Data_Fim: '31/12/9999' },
-    { Codigo: '6109.90.00', Descricao: '- <i>De outras matérias têxteis</i>', Data_Inicio: '01/04/2022', Data_Fim: '31/12/9999' },
-    { Codigo: '09.01', Descricao: 'Café', Data_Inicio: '01/04/2022', Data_Fim: '31/12/9999' },
-    { Codigo: '0901.21.00', Descricao: '-- Não descafeinado', Data_Inicio: '01/04/2022', Data_Fim: '31/03/2026' },
+    {
+      Codigo: '61',
+      Descricao: 'Vestuário de malha',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/12/9999',
+    },
+    {
+      Codigo: '61.09',
+      Descricao: 'Camisetas, incluindo as interiores, de malha.',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/12/9999',
+    },
+    {
+      Codigo: '6109.10.00',
+      Descricao: '- De algodão',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/12/9999',
+    },
+    {
+      Codigo: '6109.90.00',
+      Descricao: '- <i>De outras matérias têxteis</i>',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/12/9999',
+    },
+    {
+      Codigo: '09.01',
+      Descricao: 'Café',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/12/9999',
+    },
+    {
+      Codigo: '0901.21.00',
+      Descricao: '-- Não descafeinado',
+      Data_Inicio: '01/04/2022',
+      Data_Fim: '31/03/2026',
+    },
   ],
 };
 

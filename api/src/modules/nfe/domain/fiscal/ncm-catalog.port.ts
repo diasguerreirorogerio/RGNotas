@@ -12,7 +12,12 @@ export interface NcmEntry {
 export type NcmSource = 'siscomex' | 'ibpt';
 
 export type NcmSearchResult =
-  | { status: 'ok'; source: NcmSource; updatedAt: string | null; items: NcmEntry[] }
+  | {
+      status: 'ok';
+      source: NcmSource;
+      updatedAt: string | null;
+      items: NcmEntry[];
+    }
   /** Neither the NCM table nor the IBPT tables are installed. */
   | { status: 'unavailable'; items: [] };
 

@@ -72,7 +72,9 @@ export class FileNcmCatalog extends NcmCatalog {
     if (/^\d{2,8}$/.test(digits)) {
       items = table.entries.filter((e) => e.code.startsWith(digits));
     } else {
-      const words = fold(text).split(/\s+/).filter((w) => w.length > 1);
+      const words = fold(text)
+        .split(/\s+/)
+        .filter((w) => w.length > 1);
       items = words.length
         ? table.entries.filter((_, i) =>
             words.every((w) => table.folded[i].includes(w)),
@@ -156,7 +158,10 @@ export class FileNcmCatalog extends NcmCatalog {
       }
       return this.index('ibpt', file.version || null, entries);
     } catch (error) {
-      this.logger.error('IBPT table could not be read for the NCM search', error);
+      this.logger.error(
+        'IBPT table could not be read for the NCM search',
+        error,
+      );
       return null;
     }
   }
