@@ -71,6 +71,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^companies\/[^/]+\/fiscal-events$/, ["GET"]],
   [/^companies\/[^/]+\/fiscal-events\/summary$/, ["GET"]],
   [/^companies\/[^/]+\/fiscal-events\/digest$/, ["PUT"]],
+  [/^companies\/[^/]+\/received-nfse$/, ["GET"]],
+  [/^companies\/[^/]+\/received-nfse\/[^/]+\/xml$/, ["GET"]],
   [/^companies\/[^/]+\/purchase-notes$/, ["GET"]],
   [/^companies\/[^/]+\/purchase-notes\/sync$/, ["POST"]],
   [/^companies\/[^/]+\/purchase-notes\/auto-sync$/, ["PUT"]],

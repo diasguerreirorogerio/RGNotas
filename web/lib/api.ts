@@ -1,6 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, PurchaseNote, PurchaseNoteEvent, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, PurchaseNote, PurchaseNoteEvent, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -550,6 +550,13 @@ export const fiscalEvents = {
   /** The counters, and whether the company gets the daily summary by e-mail. */
   summary: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<FiscalEventSummary & { digest?: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/summary`, { signal })),
   setDigest: async (companyId: string, digest: boolean) => unwrap(await request<Envelope<{ digest: boolean }>>(`/companies/${idPath(companyId)}/fiscal-events/digest`, json({ digest }, "PUT"))),
+};
+
+/** NFS-e recebidas: read from what the portal sync stored; nothing here asks the portal. */
+export const receivedNfse = {
+  list: async (companyId: string, filter: ReceivedNfseFilter, page: number, signal?: AbortSignal) => unwrap(await request<Envelope<ReceivedNfsePage>>(`/companies/${idPath(companyId)}/received-nfse${query({ ...filter, page: String(page), pageSize: "20" })}`, { signal })),
+  /** The XML of the note or of one of its events. */
+  xml: (companyId: string, documentId: string) => request<Blob>(`/companies/${idPath(companyId)}/received-nfse/${idPath(documentId)}/xml`, {}, true),
 };
 
 export const purchaseNotes = {

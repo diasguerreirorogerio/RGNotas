@@ -66,6 +66,7 @@ function InvoicesList() {
         actions={
           <>
             {can("nfse.invoices.view") && <InvoicePackageButton />}
+            {can("nfse.invoices.view") && <Link href="/app/invoices/received" className="btn btn-secondary">{t("received")}</Link>}
             {can("nfse.invoices.issue") && (
             <>
               <Link href="/app/invoices/import" className="btn btn-secondary">

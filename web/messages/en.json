@@ -1538,6 +1538,7 @@
   },
   "Invoices": {
     "anonymousCustomer": "Unidentified consumer",
+    "received": "Received NFS-e",
     "noteType": { "nfse": "NFS-e", "nfe": "NF-e", "nfce": "NFC-e" },
     "calculate": {
       "button": "Calculate taxes",
@@ -2400,6 +2401,7 @@
     "purchase_notes_key_limit": "The SEFAZ allows 20 key queries per hour and they are used up. Try again later.",
     "purchase_notes_queue_invalid": "Mark 1 to 100 notes.",
     "fiscal_events_period_invalid": "Choose a valid period, with the start before the end.",
+    "received_nfse_not_found": "This received NFS-e was not found in this company.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
     "purchase_note_awareness_rejected": "The SEFAZ refused to register the Ciência da Operação for this note.",
@@ -4862,6 +4864,64 @@
     "billetPdf": "Download the PDF",
     "boletoPixHint": "Or pay by the boleto's Pix:",
     "paidBoletoInfo": "The customer paid the boleto on {date}."
+  },
+  "ReceivedNfse": {
+    "title": "Received NFS-e",
+    "subtitle": "The NFS-e other providers issued to the company (as taker or intermediary), as the national portal delivered them to its certificate. Opening this page does not query the portal.",
+    "back": "Back to issued NFS-e",
+    "company": "Company",
+    "loadFailed": "Could not load the received NFS-e.",
+    "loading": "Loading the received NFS-e…",
+    "noPermission": "Your role cannot see service notes.",
+    "xml": "XML",
+    "xmlFor": "Download the XML of the NFS-e {key}",
+    "eventXmlFor": "Download the XML of the event {event}",
+    "xmlFailed": "Could not download the XML.",
+    "number": "no. {number}",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "empty": {
+      "title": "No received NFS-e",
+      "description": "Notes in which the company is the taker show here once the national portal read brings them. The read uses the company's A1 certificate."
+    },
+    "columns": {
+      "issued": "Issued",
+      "provider": "Provider",
+      "service": "Service",
+      "amount": "Net amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "cancelled": "Cancelled"
+    },
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "search": "Search",
+      "searchHint": "Provider CNPJ, name or service",
+      "clear": "Clear filters"
+    },
+    "events": {
+      "CANCELAMENTO": "Cancellation",
+      "CANCELAMENTO_POR_SUBSTITUICAO": "Cancelled by replacement",
+      "CANCELAMENTO_DEFERIDO_ANALISE_FISCAL": "Cancellation granted",
+      "CANCELAMENTO_INDEFERIDO_ANALISE_FISCAL": "Cancellation refused",
+      "SOLICITACAO_CANCELAMENTO_ANALISE_FISCAL": "Cancellation request",
+      "CANCELAMENTO_POR_OFICIO": "Cancelled by the city",
+      "CONFIRMACAO_TOMADOR": "Confirmed by the taker",
+      "REJEICAO_TOMADOR": "Rejected by the taker",
+      "CONFIRMACAO_PRESTADOR": "Confirmed by the provider",
+      "REJEICAO_PRESTADOR": "Rejected by the provider",
+      "CONFIRMACAO_INTERMEDIARIO": "Confirmed by the intermediary",
+      "REJEICAO_INTERMEDIARIO": "Rejected by the intermediary",
+      "CONFIRMACAO_TACITA": "Tacit confirmation",
+      "ANULACAO_REJEICAO": "Rejection withdrawn",
+      "BLOQUEIO_POR_OFICIO": "Blocked by the city",
+      "DESBLOQUEIO_POR_OFICIO": "Unblocked by the city"
+    }
   },
   "FiscalEvents": {
     "title": "Note events",

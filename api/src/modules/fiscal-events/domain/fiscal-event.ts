@@ -9,7 +9,9 @@ export type FiscalEventSource =
   /** Cancellation or correction letter of an NF-e or NFC-e the company issued. */
   | 'issued_nfe'
   /** What the national portal reported for an NFS-e the company issued. */
-  | 'issued_nfse';
+  | 'issued_nfse'
+  /** What the national portal distributed for an NFS-e another provider issued to the company. */
+  | 'received_nfse';
 
 export type FiscalEventDirection = 'received' | 'issued';
 export type FiscalEventModel = 'nfe' | 'nfce' | 'nfse';
