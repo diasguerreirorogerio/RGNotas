@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { CustomerImportModal } from "@/components/customers/customer-import-modal";
+import { CustomerPortalModal } from "@/components/customers/customer-portal-modal";
 import { collectAll, customers as customersApi } from "@/lib/api";
 import { customerListXlsx } from "@/lib/customer-sheet";
 import { saveBlob } from "@/lib/download";
@@ -57,6 +58,7 @@ export default function CustomersPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedCustomer | null>(null);
+  const [sharing, setSharing] = useState<SavedCustomer | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -160,6 +162,7 @@ export default function CustomersPage() {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (c: SavedCustomer) => (
         <span className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setSharing(c)} aria-label={t("portal.open", { name: c.name })}>{t("portal.action")}</Button>
           <Button variant="ghost" onClick={() => openEdit(c)} aria-label={t("edit.open", { name: c.name })}>{t("edit.action")}</Button>
           <Button variant="ghost" onClick={() => setRemoving(c)} aria-label={t("remove.open", { name: c.name })}>{tc("delete")}</Button>
         </span>
@@ -246,6 +249,8 @@ export default function CustomersPage() {
       </Modal>
 
       <CustomerImportModal open={importing} onClose={() => setImporting(false)} onSaved={imported} />
+
+      <CustomerPortalModal customer={sharing} onClose={() => setSharing(null)} />
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">

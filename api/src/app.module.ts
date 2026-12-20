@@ -50,6 +50,7 @@ import { FiscalCoreModule } from '@/modules/fiscal-core/fiscal-core.module';
 import { NfceModule } from '@/modules/nfce/nfce.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
 import { DownloadPageModule } from '@/modules/download-links/download-page.module';
+import { CustomerPortalModule } from '@/modules/customer-portal/customer-portal.module';
 import { NfseExternalModule } from '@/infra/external/nfse/nfse-external.module';
 import { DomainExceptionFilter } from '@/shared/http/domain-exception.filter';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
@@ -71,6 +72,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CreditsAlertsModule,
     LifecycleEmailsModule,
     DownloadPageModule,
+    CustomerPortalModule,
     WebhooksConfigModule,
     SecurityModule,
     PlansModule,
