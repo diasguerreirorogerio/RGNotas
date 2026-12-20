@@ -15,13 +15,14 @@ import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scann
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi } from "@/lib/api";
+import { collectAll, companies as companiesApi, storeCredit } from "@/lib/api";
 import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
 import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
 import { printPdf, readAutoPrint, saveAutoPrint, subscribeAutoPrint } from "@/lib/print";
 import { useProducts } from "@/lib/nfe-products";
+import { creditState, STORE_CREDIT, type StoreCreditAccount } from "@/lib/store-credit";
 import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
 import { formatQuantity, isLowStock } from "@/lib/stock";
 import type { Company, ProductFavorite } from "@/lib/types";
@@ -61,6 +62,8 @@ export default function PosPage() {
   const [taxId, setTaxId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
+  /** Fiado: the customer's credit (undefined while it loads, null when the customer was never saved). */
+  const [credit, setCredit] = useState<{ taxId: string; account: StoreCreditAccount | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<NfeDocument | null>(null);
@@ -103,9 +106,23 @@ export default function PosPage() {
     return () => { clearInterval(timer); controller.abort(); };
   }, [issued]);
 
+  // Fiado needs the customer's limit: read it again whenever the customer changes.
+  const creditKey = means === STORE_CREDIT ? taxId.replace(/\D/g, "") : "";
+  useEffect(() => {
+    if (creditKey.length !== 11 && creditKey.length !== 14) return;
+    const controller = new AbortController();
+    storeCredit.account(creditKey, controller.signal)
+      .then((account) => { if (!controller.signal.aborted) setCredit({ taxId: creditKey, account }); })
+      .catch(() => { if (!controller.signal.aborted) setCredit({ taxId: creditKey, account: null }); });
+    return () => controller.abort();
+  }, [creditKey]);
+
   const total = cartTotal(cart);
   const receivedValue = received.trim() ? parseCurrency(received) : 0;
   const shortCash = means === CASH && received.trim() !== "" && receivedValue < total;
+  const creditFor = creditKey.length === 11 || creditKey.length === 14 ? creditKey : "";
+  const credits = means === STORE_CREDIT ? creditState(creditFor, credit && credit.taxId === creditFor ? credit.account : undefined, Math.round(total * 100)) : null;
+  const creditBlocked = credits !== null && credits.kind !== "ok";
   const results = searchProducts(products, parseEntry(entry).term);
   const company = companies?.find((c) => c.id === companyId);
 
@@ -141,7 +158,7 @@ export default function PosPage() {
   }
 
   async function issue() {
-    if (inFlight.current || cart.length === 0 || shortCash || productionLocked) return;
+    if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
       const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName });
@@ -153,7 +170,7 @@ export default function PosPage() {
       setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
-      setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); key.current = null;
+      setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); setCredit(null); key.current = null;
       search.current?.focus();
     } catch (cause) { setError(apiError(cause, t("issueFailed"))); }
     finally { inFlight.current = false; setBusy(false); }
@@ -332,7 +349,17 @@ export default function PosPage() {
             <Field label={t("email")} hint={t("emailHint")} optionalLabel={t("optional")}>
               {(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}
             </Field>
-            <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || productionLocked}>{t("issue", { total: money(total) })}</Button>
+            {credits && (
+              <p role={credits.kind === "ok" ? undefined : "alert"} data-testid="pos-credit" className={`text-[13px] ${credits.kind === "ok" ? "text-text-2" : "text-warn"}`}>
+                {credits.kind === "pick" ? t("credit.pick")
+                  : credits.kind === "loading" ? t("credit.loading")
+                  : credits.kind === "unknown" ? t("credit.unknown")
+                  : credits.kind === "off" ? t("credit.off")
+                  : credits.kind === "over" ? t("credit.over", { excess: money(credits.excessCents / 100), open: money(credits.account.openCents / 100) })
+                  : t("credit.ok", { available: money((credits.account.availableCents ?? 0) / 100), open: money(credits.account.openCents / 100) })}
+              </p>
+            )}
+            <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || creditBlocked || productionLocked}>{t("issue", { total: money(total) })}</Button>
             <p className="text-center text-[12px] text-text-3">{t("shortcut")}</p>
             <label className="flex items-center justify-center gap-2 text-[12.5px] text-text-2">
               <input type="checkbox" checked={autoPrint} onChange={(event) => saveAutoPrint(event.target.checked)} />

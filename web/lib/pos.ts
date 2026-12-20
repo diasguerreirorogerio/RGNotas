@@ -7,7 +7,7 @@ import { sameGtin } from "./barcode";
 export interface CartLine { productId: string; code: string; gtin: string | null; description: string; ncm: string; cest: string | null; cfop: string; unit: string; unitPrice: number; quantity: number; csosn: NfeCsosn | null }
 
 /** The ways to pay on the counter, in the order of the buttons (SEFAZ `tPag`). */
-export const POS_MEANS = ["01", "17", "04", "03"] as const;
+export const POS_MEANS = ["01", "17", "04", "03", "05"] as const;
 export type PosMeans = (typeof POS_MEANS)[number];
 export const CASH: PosMeans = "01";
 
