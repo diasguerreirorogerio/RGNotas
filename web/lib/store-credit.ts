@@ -24,7 +24,7 @@ export interface StoreCreditDebt {
 export type StoreCreditDetail = StoreCreditAccount & { debts: StoreCreditDebt[] };
 
 /** Payment means "crédito loja" (`tPag` 05). */
-export const STORE_CREDIT: "05" = "05";
+export const STORE_CREDIT = "05" as const;
 export const DEFAULT_CREDIT_DAYS = 30;
 
 /**
