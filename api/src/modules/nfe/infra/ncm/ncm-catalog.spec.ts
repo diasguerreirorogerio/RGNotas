@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import type { NcmEntry } from '../../domain/fiscal/ncm-catalog.port';
 import { FileNcmCatalog } from './ncm-catalog';
 
 /** `scripts/update-ncm.mjs` on a local file only: no network, a tiny fake of the Siscomex JSON. */
@@ -68,7 +69,10 @@ describe('NCM catalog', () => {
     const catalog = new FileNcmCatalog(build(), '/nonexistent');
     const byCode = await catalog.search('6109', 10);
     expect(byCode).toMatchObject({ status: 'ok', source: 'siscomex' });
-    expect(byCode.items.map((i) => i.code)).toEqual(['61091000', '61099000']);
+    expect(byCode.items.map((i: NcmEntry) => i.code)).toEqual([
+      '61091000',
+      '61099000',
+    ]);
     const byWords = await catalog.search('camiseta algodao', 10);
     expect(byWords.items).toEqual([
       {

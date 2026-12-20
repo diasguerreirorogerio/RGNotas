@@ -7,12 +7,16 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import type { TenantPermission } from '@/modules/auth/domain/permission';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { data } from '@/shared/http/response';
 import { NcmCatalog } from '../domain/fiscal/ncm-catalog.port';
 
-const PERMISSIONS = ['nfse.invoices.view', 'nfe.documents.view'];
+const PERMISSIONS: TenantPermission[] = [
+  'nfse.invoices.view',
+  'nfe.documents.view',
+];
 
 /**
  * Search of the NCM table, to fill a product or an item: by code ("6109", "6109.10.00") or by words
