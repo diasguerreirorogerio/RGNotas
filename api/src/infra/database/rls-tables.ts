@@ -36,6 +36,7 @@ export const TENANT_RLS_TABLES = [
   'lifecycle_email_sends',
   'invoice_download_links',
   'product_stock_movements',
+  'product_kit_items',
   'tenant_pix_accounts',
   'invoice_receivables',
   'purchase_notes',

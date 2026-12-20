@@ -4,6 +4,7 @@ import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovem
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
+import type { KitComponent, ProductStructure, ProductVariant } from "./product-structure";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -618,6 +619,15 @@ export const productFavorites = {
     body.append("dryRun", dryRun ? "true" : "false");
     return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import-xml`, { method: "POST", body }));
   },
+};
+
+export const productStructure = {
+  /** Which products came from a size/colour grid and what each kit is made of. */
+  get: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductStructure>>(`/companies/${idPath(companyId)}/product-structure`, { signal })),
+  /** Makes one product per size and colour, copying the product's fiscal data and price. */
+  createVariants: async (companyId: string, productId: string, input: { sizes: string[]; colors: string[] }) => unwrap(await request<Envelope<ProductVariant[]>>(`/companies/${idPath(companyId)}/product-structure/${idPath(productId)}/variants`, json(input))),
+  /** Replaces what the kit is made of; an empty list stops it being a kit. */
+  setKit: async (companyId: string, productId: string, items: Array<{ productId: string; quantity: number }>) => unwrap(await request<Envelope<KitComponent[]>>(`/companies/${idPath(companyId)}/product-structure/${idPath(productId)}/kit`, json({ items }, "PUT"))),
 };
 
 export const customers = {
