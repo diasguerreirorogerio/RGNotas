@@ -116,14 +116,10 @@ class NfeSettingsGetInput extends CompanyInput {
 class NfeIssueInput extends CompanyInput {
   @IsObject() nfe!: Record<string, unknown>;
   @IsOptional() @IsIn(['IMMEDIATE', 'SCHEDULE', 'RECURRING']) emission_type?:
-    | 'IMMEDIATE'
-    | 'SCHEDULE'
-    | 'RECURRING';
+    'IMMEDIATE' | 'SCHEDULE' | 'RECURRING';
   @IsOptional() @IsDateString() competence_date?: string;
   @IsOptional() @IsIn(['WEEKLY', 'BIWEEKLY', 'MONTHLY']) recurrence_frequency?:
-    | 'WEEKLY'
-    | 'BIWEEKLY'
-    | 'MONTHLY';
+    'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
   @IsOptional() @IsDateString() recurrence_ends_on?: string;
   @IsString() @MinLength(1) @MaxLength(255) idempotency_key!: string;
   @IsOptional() @IsString() @MaxLength(255) external_id?: string;
