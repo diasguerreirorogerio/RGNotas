@@ -22,7 +22,8 @@ export type SystemPurpose =
   | 'account-deletion'
   | 'pix-charge-webhook'
   | 'nfe-live-release'
-  | 'invoice-schedule-charges';
+  | 'invoice-schedule-charges'
+  | 'customer-portal';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;
