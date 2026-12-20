@@ -174,16 +174,16 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
       }),
     ).toEqual([]);
     const built = builderOf(input).build();
-    expect(built.xml).toContain(
-      '<cobr><fat><nFat>10</nFat>',
-    );
+    expect(built.xml).toContain('<cobr><fat><nFat>10</nFat>');
     expect(built.xml).toMatch(
       /<dup><nDup>001<\/nDup><dVenc>2099-02-01<\/dVenc>.*<dup><nDup>002<\/nDup><dVenc>2099-03-01<\/dVenc>/,
     );
     expect(built.xml.indexOf('<cobr>')).toBeGreaterThan(
       built.xml.indexOf('</transp>'),
     );
-    expect(built.xml.indexOf('<cobr>')).toBeLessThan(built.xml.indexOf('<pag>'));
+    expect(built.xml.indexOf('<cobr>')).toBeLessThan(
+      built.xml.indexOf('<pag>'),
+    );
     expect(
       await schema.validate(
         withStructuralSignature(built.xml, built.referenceTag),

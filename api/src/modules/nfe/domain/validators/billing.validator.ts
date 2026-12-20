@@ -10,7 +10,9 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function isRealDate(value: string): boolean {
   if (!ISO_DATE.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 /**
@@ -65,8 +67,7 @@ export const billingValidator: PreSendValidator<NfeDraft> = {
       issues.push({
         field: 'billing.installments',
         code: 'NFE_INSTALLMENTS_ABOVE_TOTAL',
-        message:
-          'The installments add up to more than the total of the note',
+        message: 'The installments add up to more than the total of the note',
       });
     if (
       billing.invoiceNumber &&
