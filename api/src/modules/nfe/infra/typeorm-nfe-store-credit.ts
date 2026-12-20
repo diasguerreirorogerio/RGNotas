@@ -55,8 +55,7 @@ export class TypeormNfeStoreCredit extends NfeStoreCreditPort {
   }
 
   private receivables(manager: EntityManager): string {
-    return manager.connection.getMetadata(InvoiceReceivableOrmEntity)
-      .tablePath;
+    return manager.connection.getMetadata(InvoiceReceivableOrmEntity).tablePath;
   }
 
   private customers(manager: EntityManager): string {

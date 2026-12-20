@@ -34,10 +34,14 @@ describePostgres('Store credit (RLS integration)', () => {
 
   it('opens a receivable when the fiado sale is authorized and cancels it with the note', async () => {
     await expect(repo.setTerms(scope, taxId, 50000, 15)).resolves.toBe(true);
-    await expect(repo.setTerms(scope, '11222333000181', 100, null)).resolves.toBe(false);
+    await expect(
+      repo.setTerms(scope, '11222333000181', 100, null),
+    ).resolves.toBe(false);
 
     let current: EntityManager = h.runtime.manager;
-    const credit = new TypeormNfeStoreCredit({ manager: () => current } as never);
+    const credit = new TypeormNfeStoreCredit({
+      manager: () => current,
+    } as never);
     credit.now = () => new Date('2026-12-20T15:00:00Z');
     const note = {
       id: randomUUID(),
@@ -75,16 +79,25 @@ describePostgres('Store credit (RLS integration)', () => {
       availableCents: 38000,
     });
     const debts = await repo.debts(scope, taxId);
-    expect(debts.map((d) => [d.documentType, d.documentNumber, d.amountCents, d.dueDate])).toEqual([
-      ['nfce', '31', 12000, '2027-01-04'],
-    ]);
-    await expect(repo.account(scope, taxId, '2027-01-05')).resolves.toMatchObject({
+    expect(
+      debts.map((d) => [
+        d.documentType,
+        d.documentNumber,
+        d.amountCents,
+        d.dueDate,
+      ]),
+    ).toEqual([['nfce', '31', 12000, '2027-01-04']]);
+    await expect(
+      repo.account(scope, taxId, '2027-01-05'),
+    ).resolves.toMatchObject({
       overdueCents: 12000,
     });
     await expect(repo.accounts(scope, '2026-12-20')).resolves.toHaveLength(1);
 
     await settle('cancelled');
-    await expect(repo.account(scope, taxId, '2026-12-20')).resolves.toMatchObject({
+    await expect(
+      repo.account(scope, taxId, '2026-12-20'),
+    ).resolves.toMatchObject({
       openCents: 0,
       availableCents: 50000,
     });
@@ -94,7 +107,11 @@ describePostgres('Store credit (RLS integration)', () => {
 
   it('keeps another workspace out', async () => {
     await expect(
-      repo.account({ tenantId: randomUUID(), environment: 'test' }, taxId, '2026-12-20'),
+      repo.account(
+        { tenantId: randomUUID(), environment: 'test' },
+        taxId,
+        '2026-12-20',
+      ),
     ).resolves.toBeNull();
   });
 });

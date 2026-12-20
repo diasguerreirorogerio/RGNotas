@@ -19,7 +19,9 @@ describe('store credit', () => {
     } as Pick<NfeDocumentProps, 'payment'>;
     expect(storeCreditCents(note)).toBe(8000);
     expect(
-      storeCreditCents({ payment: { payments: [{ tPag: '17', amount: '5' }], change: '0' } }),
+      storeCreditCents({
+        payment: { payments: [{ tPag: '17', amount: '5' }], change: '0' },
+      }),
     ).toBe(0);
   });
 
@@ -32,8 +34,12 @@ describe('store credit', () => {
     expect(availableCents(50000, 12000)).toBe(38000);
     expect(availableCents(10000, 12000)).toBe(0);
     expect(availableCents(null, 0)).toBeNull();
-    expect(fitsCredit({ limitCents: 50000, openCents: 12000 }, 38000)).toBe(true);
-    expect(fitsCredit({ limitCents: 50000, openCents: 12000 }, 38001)).toBe(false);
+    expect(fitsCredit({ limitCents: 50000, openCents: 12000 }, 38000)).toBe(
+      true,
+    );
+    expect(fitsCredit({ limitCents: 50000, openCents: 12000 }, 38001)).toBe(
+      false,
+    );
     expect(fitsCredit({ limitCents: null, openCents: 0 }, 1)).toBe(false);
   });
 });

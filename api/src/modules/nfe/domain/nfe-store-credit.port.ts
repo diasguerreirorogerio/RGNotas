@@ -7,10 +7,15 @@ export const STORE_CREDIT_TPAG = '05';
 export const DEFAULT_CREDIT_DAYS = 30;
 
 /** What the note sold on store credit, in cents (0 when nothing). */
-export function storeCreditCents(document: Pick<NfeDocumentProps, 'payment'>): number {
+export function storeCreditCents(
+  document: Pick<NfeDocumentProps, 'payment'>,
+): number {
   return document.payment.payments
     .filter((payment) => payment.tPag === STORE_CREDIT_TPAG)
-    .reduce((sum, payment) => sum + Math.round(Number(payment.amount) * 100), 0);
+    .reduce(
+      (sum, payment) => sum + Math.round(Number(payment.amount) * 100),
+      0,
+    );
 }
 
 /** YYYY-MM-DD plus whole days (calendar days, no time zone involved). */
