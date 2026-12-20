@@ -22,7 +22,9 @@ describePostgres('Product orders (RLS integration)', () => {
   };
   const noteId = randomUUID();
 
-  const fields = (over: Partial<ProductOrderFields> = {}): ProductOrderFields => ({
+  const fields = (
+    over: Partial<ProductOrderFields> = {},
+  ): ProductOrderFields => ({
     companyId: h.companyId,
     customer: {
       name: 'Mercado Boa Vista',
@@ -114,8 +116,12 @@ describePostgres('Product orders (RLS integration)', () => {
     const at = new Date('2026-12-20T12:00:00Z');
     const linked = await repo.markInvoiced(a, order.id, noteId, at);
     expect(linked).toMatchObject({ status: 'invoiced', nfeDocumentId: noteId });
-    await expect(repo.markInvoiced(a, order.id, noteId, at)).resolves.toBeNull();
-    await expect(repo.delete(a, order.id, ['open', 'accepted', 'declined'])).resolves.toBe(false);
+    await expect(
+      repo.markInvoiced(a, order.id, noteId, at),
+    ).resolves.toBeNull();
+    await expect(
+      repo.delete(a, order.id, ['open', 'accepted', 'declined']),
+    ).resolves.toBe(false);
   });
 
   it('keeps another workspace out', async () => {

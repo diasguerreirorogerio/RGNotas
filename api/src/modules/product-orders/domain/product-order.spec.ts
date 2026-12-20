@@ -25,9 +25,9 @@ describe('product order totals', () => {
     expect(itemTotalCents(item())).toBe(14970);
     expect(itemTotalCents(item({ discount: 9.7 }))).toBe(14000);
     expect(itemTotalCents(item({ quantity: 0.5, unitPrice: 10.01 }))).toBe(501);
-    expect(orderTotalCents([item(), item({ quantity: 1, unitPrice: 30 })])).toBe(
-      17970,
-    );
+    expect(
+      orderTotalCents([item(), item({ quantity: 1, unitPrice: 30 })]),
+    ).toBe(17970);
   });
 });
 

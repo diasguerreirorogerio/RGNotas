@@ -10,7 +10,9 @@ import { ProductOrdersService } from './product-orders.service';
 
 const scope: ProductOrderScope = { tenantId: 't1', environment: 'test' };
 
-const fields = (over: Partial<ProductOrderFields> = {}): ProductOrderFields => ({
+const fields = (
+  over: Partial<ProductOrderFields> = {},
+): ProductOrderFields => ({
   companyId: 'c1',
   customer: {
     name: 'Mercado',
@@ -73,7 +75,10 @@ class FakeRepository extends ProductOrdersRepository {
     return Promise.resolve(this.orders.get(id) ?? null);
   }
   list() {
-    return Promise.resolve({ items: [...this.orders.values()], total: this.orders.size });
+    return Promise.resolve({
+      items: [...this.orders.values()],
+      total: this.orders.size,
+    });
   }
   update(
     _scope: ProductOrderScope,
@@ -99,7 +104,12 @@ class FakeRepository extends ProductOrdersRepository {
     this.orders.set(id, next);
     return Promise.resolve(next);
   }
-  markInvoiced(_scope: ProductOrderScope, id: string, documentId: string, at: Date) {
+  markInvoiced(
+    _scope: ProductOrderScope,
+    id: string,
+    documentId: string,
+    at: Date,
+  ) {
     const order = this.orders.get(id);
     if (!order || order.status === 'invoiced') return Promise.resolve(null);
     const next: ProductOrder = {
@@ -111,7 +121,11 @@ class FakeRepository extends ProductOrdersRepository {
     this.orders.set(id, next);
     return Promise.resolve(next);
   }
-  delete(_scope: ProductOrderScope, id: string, from: readonly ProductOrderStatus[]) {
+  delete(
+    _scope: ProductOrderScope,
+    id: string,
+    from: readonly ProductOrderStatus[],
+  ) {
     const order = this.orders.get(id);
     if (!order || !from.includes(order.status)) return Promise.resolve(false);
     this.orders.delete(id);
@@ -126,8 +140,9 @@ async function codeOf(work: Promise<unknown>): Promise<string | undefined> {
   try {
     await work;
   } catch (error) {
-    const response = (error as { getResponse?: () => { code?: string } })
-      .getResponse?.();
+    const response = (
+      error as { getResponse?: () => { code?: string } }
+    ).getResponse?.();
     return response?.code;
   }
   return undefined;
@@ -146,9 +161,9 @@ describe('ProductOrdersService', () => {
   it('creates an order of a company of the workspace, in reais', async () => {
     const order = await service.create(scope, fields());
     expect(order).toMatchObject({ number: 1, total: 20, status: 'open' });
-    expect(await codeOf(service.create(scope, fields({ companyId: 'nope' })))).toBe(
-      'COMPANY_NOT_FOUND',
-    );
+    expect(
+      await codeOf(service.create(scope, fields({ companyId: 'nope' }))),
+    ).toBe('COMPANY_NOT_FOUND');
   });
 
   it('refuses a discount above the line', async () => {
@@ -188,7 +203,9 @@ describe('ProductOrdersService', () => {
       nfeDocumentId: 'n1',
       invoicedAt: '2026-12-20T15:00:00.000Z',
     });
-    await expect(service.linkNote(scope, order.id, 'n1')).resolves.toMatchObject({
+    await expect(
+      service.linkNote(scope, order.id, 'n1'),
+    ).resolves.toMatchObject({
       nfeDocumentId: 'n1',
     });
     expect(await codeOf(service.linkNote(scope, order.id, 'n4'))).toBe(
