@@ -9,8 +9,22 @@ import {
 } from './online-order';
 
 const catalog: CatalogProduct[] = [
-  { id: 'p1', code: 'CAM-P', description: 'Camiseta P', ncm: '61091000', cfop: '5102', unit: 'UN' },
-  { id: 'p2', code: '', description: 'Caneca Branca', ncm: '69120000', cfop: '5102', unit: 'UN' },
+  {
+    id: 'p1',
+    code: 'CAM-P',
+    description: 'Camiseta P',
+    ncm: '61091000',
+    cfop: '5102',
+    unit: 'UN',
+  },
+  {
+    id: 'p2',
+    code: '',
+    description: 'Caneca Branca',
+    ncm: '69120000',
+    cfop: '5102',
+    unit: 'UN',
+  },
 ];
 
 const order = {
@@ -60,19 +74,45 @@ describe('mapNuvemshopOrder', () => {
       },
     });
     expect(mapped.items).toEqual([
-      { productId: 'p1', sku: 'CAM-P', description: 'Camiseta P', ncm: '61091000', cfop: '5102', unit: 'UN', quantity: 2, unitPrice: 59.9 },
-      { productId: 'p2', sku: null, description: 'Caneca Branca', ncm: '69120000', cfop: '5102', unit: 'UN', quantity: 1, unitPrice: 35 },
+      {
+        productId: 'p1',
+        sku: 'CAM-P',
+        description: 'Camiseta P',
+        ncm: '61091000',
+        cfop: '5102',
+        unit: 'UN',
+        quantity: 2,
+        unitPrice: 59.9,
+      },
+      {
+        productId: 'p2',
+        sku: null,
+        description: 'Caneca Branca',
+        ncm: '69120000',
+        cfop: '5102',
+        unit: 'UN',
+        quantity: 1,
+        unitPrice: 35,
+      },
     ]);
     expect(mapped.paidAt?.toISOString()).toBe('2026-12-20T14:00:00.000Z');
   });
 
   it('keeps an unknown product without NCM and drops a masked document', () => {
     const mapped = mapNuvemshopOrder(
-      { ...order, contact_identification: '***.***.247-25', products: [{ name: 'Novo', price: '10', quantity: 1 }] },
+      {
+        ...order,
+        contact_identification: '***.***.247-25',
+        products: [{ name: 'Novo', price: '10', quantity: 1 }],
+      },
       catalog,
     );
     expect(mapped.customer.taxId).toBeNull();
-    expect(mapped.items[0]).toMatchObject({ productId: null, ncm: '', description: 'Novo' });
+    expect(mapped.items[0]).toMatchObject({
+      productId: null,
+      ncm: '',
+      description: 'Novo',
+    });
   });
 
   it('reads the state by name or by its letters', () => {
@@ -90,19 +130,35 @@ describe('mapNuvemshopOrder', () => {
 });
 
 describe('Nuvemshop webhook', () => {
-  const body = Buffer.from(JSON.stringify({ store_id: 123, event: 'order/paid', id: 456 }));
+  const body = Buffer.from(
+    JSON.stringify({ store_id: 123, event: 'order/paid', id: 456 }),
+  );
 
   it('checks the signature of the raw body', () => {
-    const hex = createHmac('sha256', 'app-secret-123').update(body).digest('hex');
+    const hex = createHmac('sha256', 'app-secret-123')
+      .update(body)
+      .digest('hex');
     expect(validNuvemshopSignature(body, 'app-secret-123', hex)).toBe(true);
     expect(validNuvemshopSignature(body, 'other-secret', hex)).toBe(false);
-    expect(validNuvemshopSignature(body, 'app-secret-123', undefined)).toBe(false);
-    expect(validNuvemshopSignature(Buffer.from('{}'), 'app-secret-123', hex)).toBe(false);
+    expect(validNuvemshopSignature(body, 'app-secret-123', undefined)).toBe(
+      false,
+    );
+    expect(
+      validNuvemshopSignature(Buffer.from('{}'), 'app-secret-123', hex),
+    ).toBe(false);
   });
 
   it('reads the event and refuses anything else', () => {
-    expect(parseNuvemshopEvent(body)).toEqual({ storeId: '123', event: 'order/paid', orderId: '456' });
+    expect(parseNuvemshopEvent(body)).toEqual({
+      storeId: '123',
+      event: 'order/paid',
+      orderId: '456',
+    });
     expect(parseNuvemshopEvent(Buffer.from('not json'))).toBeNull();
-    expect(parseNuvemshopEvent(Buffer.from(JSON.stringify({ store_id: '1/../2', event: 'x', id: 1 })))).toBeNull();
+    expect(
+      parseNuvemshopEvent(
+        Buffer.from(JSON.stringify({ store_id: '1/../2', event: 'x', id: 1 })),
+      ),
+    ).toBeNull();
   });
 });

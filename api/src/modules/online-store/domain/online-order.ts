@@ -82,16 +82,41 @@ export interface CatalogProduct {
 }
 
 const UF_BY_NAME: Record<string, string> = {
-  acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE',
-  'distrito federal': 'DF', 'espirito santo': 'ES', goias: 'GO', maranhao: 'MA',
-  'mato grosso': 'MT', 'mato grosso do sul': 'MS', 'minas gerais': 'MG', para: 'PA',
-  paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ',
-  'rio grande do norte': 'RN', 'rio grande do sul': 'RS', rondonia: 'RO', roraima: 'RR',
-  'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO',
+  acre: 'AC',
+  alagoas: 'AL',
+  amapa: 'AP',
+  amazonas: 'AM',
+  bahia: 'BA',
+  ceara: 'CE',
+  'distrito federal': 'DF',
+  'espirito santo': 'ES',
+  goias: 'GO',
+  maranhao: 'MA',
+  'mato grosso': 'MT',
+  'mato grosso do sul': 'MS',
+  'minas gerais': 'MG',
+  para: 'PA',
+  paraiba: 'PB',
+  parana: 'PR',
+  pernambuco: 'PE',
+  piaui: 'PI',
+  'rio de janeiro': 'RJ',
+  'rio grande do norte': 'RN',
+  'rio grande do sul': 'RS',
+  rondonia: 'RO',
+  roraima: 'RR',
+  'santa catarina': 'SC',
+  'sao paulo': 'SP',
+  sergipe: 'SE',
+  tocantins: 'TO',
 };
 
 const plain = (text: string) =>
-  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
 /** "Goiás", "GO" or "go" as "GO"; null when it is not a state of Brazil. */
 export function ufOf(value: unknown): string | null {
@@ -123,7 +148,9 @@ export function matchProduct(
   name: string,
 ): CatalogProduct | undefined {
   if (sku) {
-    const bySku = catalog.find((product) => product.code && product.code === sku);
+    const bySku = catalog.find(
+      (product) => product.code && product.code === sku,
+    );
     if (bySku) return bySku;
   }
   const key = plain(name);
@@ -169,7 +196,9 @@ export function mapNuvemshopOrder(
     externalId: str(o.id, 40) ?? '',
     externalNumber: str(o.number, 40),
     customer: {
-      name: str(o.contact_name ?? customer.name ?? address.name, 60) ?? 'Consumidor',
+      name:
+        str(o.contact_name ?? customer.name ?? address.name, 60) ??
+        'Consumidor',
       taxId: taxId.length === 11 || taxId.length === 14 ? taxId : null,
       email: str(o.contact_email ?? customer.email, 254)?.toLowerCase() ?? null,
       street: str(address.address, 60),
@@ -199,7 +228,10 @@ export function validNuvemshopSignature(
 ): boolean {
   if (!header || !secret) return false;
   const expected = createHmac('sha256', secret).update(rawBody).digest();
-  const given = Buffer.from(header.trim(), /^[0-9a-f]+$/i.test(header.trim()) ? 'hex' : 'base64');
+  const given = Buffer.from(
+    header.trim(),
+    /^[0-9a-f]+$/i.test(header.trim()) ? 'hex' : 'base64',
+  );
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
@@ -221,8 +253,13 @@ export function parseNuvemshopEvent(
 }
 
 export abstract class OnlineStoreRepository {
-  abstract connections(scope: OnlineStoreScope): Promise<OnlineStoreConnection[]>;
-  abstract companyBelongs(scope: OnlineStoreScope, companyId: string): Promise<boolean>;
+  abstract connections(
+    scope: OnlineStoreScope,
+  ): Promise<OnlineStoreConnection[]>;
+  abstract companyBelongs(
+    scope: OnlineStoreScope,
+    companyId: string,
+  ): Promise<boolean>;
   abstract saveConnection(
     scope: OnlineStoreScope,
     input: {
@@ -233,19 +270,33 @@ export abstract class OnlineStoreRepository {
       appSecretEnc: string;
     },
   ): Promise<OnlineStoreConnection>;
-  abstract deleteConnection(scope: OnlineStoreScope, id: string): Promise<boolean>;
+  abstract deleteConnection(
+    scope: OnlineStoreScope,
+    id: string,
+  ): Promise<boolean>;
   /** Webhook only (no tenant yet): the connection by its public id, with its encrypted secrets. */
   abstract byPublicId(
     publicId: string,
-  ): Promise<(OnlineStoreConnection & { accessTokenEnc: string; appSecretEnc: string }) | null>;
-  abstract catalog(connection: OnlineStoreConnection): Promise<CatalogProduct[]>;
+  ): Promise<
+    | (OnlineStoreConnection & { accessTokenEnc: string; appSecretEnc: string })
+    | null
+  >;
+  abstract catalog(
+    connection: OnlineStoreConnection,
+  ): Promise<CatalogProduct[]>;
   /** Saves the order once; false when it was already there. */
-  abstract saveOrder(connection: OnlineStoreConnection, order: MappedOrder): Promise<boolean>;
+  abstract saveOrder(
+    connection: OnlineStoreConnection,
+    order: MappedOrder,
+  ): Promise<boolean>;
   abstract orders(
     scope: OnlineStoreScope,
     status: OnlineOrderStatus | undefined,
   ): Promise<OnlineOrder[]>;
-  abstract order(scope: OnlineStoreScope, id: string): Promise<OnlineOrder | null>;
+  abstract order(
+    scope: OnlineStoreScope,
+    id: string,
+  ): Promise<OnlineOrder | null>;
   abstract setStatus(
     scope: OnlineStoreScope,
     id: string,
@@ -265,5 +316,9 @@ export abstract class OnlineStoreRepository {
 
 /** Reads an order from the platform's API. */
 export abstract class OnlineStoreClient {
-  abstract order(storeId: string, accessToken: string, orderId: string): Promise<unknown>;
+  abstract order(
+    storeId: string,
+    accessToken: string,
+    orderId: string,
+  ): Promise<unknown>;
 }

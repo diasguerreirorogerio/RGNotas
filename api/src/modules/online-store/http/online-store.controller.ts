@@ -128,9 +128,7 @@ export class OnlineStoreController {
     @Body() dto: LinkOnlineOrderNoteDto,
     @Req() req: RequestWithAuthContext,
   ) {
-    return data(
-      await this.store.linkNote(this.scope(req), id, dto.documentId),
-    );
+    return data(await this.store.linkNote(this.scope(req), id, dto.documentId));
   }
 }
 

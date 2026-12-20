@@ -119,8 +119,7 @@ export class OnlineStoreService {
     const secret = this.cipher.decrypt(connection.appSecretEnc);
     if (!validNuvemshopSignature(rawBody, secret, signature)) throw refuse();
     const event = parseNuvemshopEvent(rawBody);
-    if (!event || event.storeId !== connection.storeId)
-      return { saved: false };
+    if (!event || event.storeId !== connection.storeId) return { saved: false };
     if (!PAID_EVENTS.has(event.event)) return { saved: false };
     let order: unknown;
     try {
