@@ -41,9 +41,10 @@ export default function MeiReportPage() {
   const [month, setMonth] = useState(currentMonth);
   const [report, setReport] = useState<MeiReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<MeiActivity, string>>({ commerce: "", industry: "", services: "" });
+  /** What the person typed, for the month it was typed for; another month starts from the saved values. */
+  const [typed, setTyped] = useState<{ key: string; values: Record<MeiActivity, string> } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
   const canEdit = can("nfse.companies.manage");
 
   useEffect(() => {
@@ -66,19 +67,19 @@ export default function MeiReportPage() {
   }, [companyId, year]);
 
   const selected: MeiReportMonth | undefined = report?.months.find((m) => m.month === month);
-  useEffect(() => {
-    if (!selected) return;
-    setDraft({ commerce: centsToField(selected.withoutNote.commerce), industry: centsToField(selected.withoutNote.industry), services: centsToField(selected.withoutNote.services) });
-    setSaved(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report?.company.id, report?.year, month]);
+  const draftKey = `${report?.company.id ?? ""}-${report?.year ?? ""}-${month}`;
+  const draft: Record<MeiActivity, string> = typed && typed.key === draftKey ? typed.values
+    : selected ? { commerce: centsToField(selected.withoutNote.commerce), industry: centsToField(selected.withoutNote.industry), services: centsToField(selected.withoutNote.services) }
+    : { commerce: "", industry: "", services: "" };
+  const saved = savedKey === draftKey;
+  const setDraft = (values: Record<MeiActivity, string>) => { setSavedKey(null); setTyped({ key: draftKey, values }); };
 
   async function save() {
     if (!companyId) return;
     const reais = { commerce: reaisOf(draft.commerce), industry: reaisOf(draft.industry), services: reaisOf(draft.services) };
     if (Object.values(reais).some((value) => Number.isNaN(value))) { setError(t("invalidAmount")); return; }
     setSaving(true); setError(null);
-    try { setReport(await companiesApi.setMeiWithoutNote(companyId, year, month, reais)); setSaved(true); }
+    try { setReport(await companiesApi.setMeiWithoutNote(companyId, year, month, reais)); setTyped(null); setSavedKey(draftKey); }
     catch (cause: unknown) { setError(apiError(cause, t("saveFailed"))); }
     finally { setSaving(false); }
   }
@@ -137,7 +138,7 @@ export default function MeiReportPage() {
             <p className="text-[12.5px] text-text-3">{t("withoutNoteHint")}</p>
             <div className="grid gap-3 sm:grid-cols-3">
               {MEI_ACTIVITIES.map((activity) => (
-                <Field key={activity} label={t(`activity.${activity}`)}>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" disabled={!canEdit} value={draft[activity]} onChange={(event) => { setSaved(false); setDraft({ ...draft, [activity]: maskCurrency(event.target.value) }); }} />}</Field>
+                <Field key={activity} label={t(`activity.${activity}`)}>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" disabled={!canEdit} value={draft[activity]} onChange={(event) => setDraft({ ...draft, [activity]: maskCurrency(event.target.value) })} />}</Field>
               ))}
             </div>
             <div className="flex items-center gap-3">
