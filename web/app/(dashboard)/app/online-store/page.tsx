@@ -33,7 +33,8 @@ export default function OnlineStorePage() {
   const canManage = can("integrations.manage");
 
   const [tab, setTab] = useState<OnlineOrderStatus>("pending");
-  const [orders, setOrders] = useState<OnlineOrder[] | null>(null);
+  /** The orders of one tab; another tab shows the loading state until its own list comes. */
+  const [loaded, setLoaded] = useState<{ key: string; list: OnlineOrder[] } | null>(null);
   const [connections, setConnections] = useState<OnlineStoreConnection[] | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -45,10 +46,10 @@ export default function OnlineStorePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setOrders(null);
+    const key = `${tab}-${fiscalEnvironment}`;
     api.orders(tab, controller.signal)
-      .then((list) => { if (!controller.signal.aborted) { setOrders(list); setError(null); } })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) { setOrders([]); setError(apiError(cause, t("loadFailed"))); } });
+      .then((list) => { if (!controller.signal.aborted) { setLoaded({ key, list }); setError(null); } })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) { setLoaded({ key, list: [] }); setError(apiError(cause, t("loadFailed"))); } });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on tab, environment or a change
   }, [tab, fiscalEnvironment, revision]);
@@ -64,6 +65,7 @@ export default function OnlineStorePage() {
     return () => controller.abort();
   }, [fiscalEnvironment, revision]);
 
+  const orders = loaded && loaded.key === `${tab}-${fiscalEnvironment}` ? loaded.list : null;
   const companyName = (id: string) => { const c = companies.find((item) => item.id === id); return c ? c.tradeName || c.legalName : ""; };
 
   async function connect() {
