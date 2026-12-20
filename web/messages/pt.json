@@ -7277,6 +7277,7 @@
     "loadFailed": "Não foi possível carregar o relatório. Tente de novo.",
     "downloadCsv": "Baixar CSV",
     "downloadXlsx": "Baixar Excel",
+    "meiLink": "Relatório mensal do MEI",
     "filter": {
       "period": "Período",
       "company": "Empresa",
@@ -7390,7 +7391,46 @@
       "none": "Sem notas no período anterior",
       "period": "Comparado com {from} a {to}."
     },
-    "chart": "Faturamento por mês"
+    "chart": "Faturamento por mês",
+    "mei": {
+      "back": "Voltar aos relatórios",
+      "title": "Relatório mensal do MEI",
+      "subtitle": "O relatório de receitas brutas que o MEI guarda todo mês, com as notas do mês. Os doze meses somados dão a declaração anual (DASN-SIMEI).",
+      "print": "Imprimir ou salvar PDF",
+      "company": "Empresa",
+      "year": "Ano",
+      "month": "Mês",
+      "loadFailed": "Não foi possível carregar o relatório.",
+      "saveFailed": "Não foi possível salvar as vendas sem nota.",
+      "invalidAmount": "Confira os valores: use só números, como 1.234,56.",
+      "testCompany": "Esta empresa é do ambiente de teste. Só notas emitidas em produção contam no relatório, então ele aparece zerado.",
+      "notMei": "O perfil fiscal desta empresa não é MEI. O relatório mensal é obrigação do MEI.",
+      "sheetTitle": "Relatório mensal das receitas brutas",
+      "sheetCompany": "{name} – CNPJ {taxId}",
+      "sheetPeriod": "Período de apuração: {month} de {year}",
+      "activity": {
+        "commerce": "Revenda de mercadorias (comércio)",
+        "industry": "Venda de produtos industrializados (indústria)",
+        "services": "Prestação de serviços"
+      },
+      "withNoteLine": "Com documento fiscal emitido",
+      "withoutNoteLine": "Sem documento fiscal emitido",
+      "activityTotal": "Total",
+      "grandTotal": "IV – Total geral das receitas brutas no mês (I + II + III)",
+      "sheetNote": "As notas vêm do RGNotas (só as autorizadas em produção; canceladas e devoluções de clientes ficam de fora) e das NFS-e do portal nacional. A separação entre comércio e indústria segue o CFOP de cada item. Confira com o seu contador.",
+      "placeDate": "Local e data",
+      "signature": "Assinatura do empresário",
+      "withoutNoteTitle": "Vendas sem nota em {month}",
+      "withoutNoteHint": "Só você sabe o que vendeu sem nota. O que informar aqui entra no relatório deste mês. Deixe em branco o que não houve.",
+      "save": "Salvar vendas sem nota",
+      "saved": "Salvo.",
+      "yearTitle": "Ano de {year}",
+      "withNote": "Com nota",
+      "withoutNote": "Sem nota",
+      "total": "Total",
+      "yearTotal": "Total do ano",
+      "dasnHint": "Para a DASN-SIMEI: comércio e indústria somam {commerce}; serviços somam {services}."
+    }
   },
   "Quotes": {
     "title": "Orçamentos",

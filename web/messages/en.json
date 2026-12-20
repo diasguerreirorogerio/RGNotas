@@ -7277,6 +7277,7 @@
     "loadFailed": "Could not load the report. Try again.",
     "downloadCsv": "Download CSV",
     "downloadXlsx": "Download Excel",
+    "meiLink": "MEI monthly report",
     "filter": {
       "period": "Period",
       "company": "Company",
@@ -7390,7 +7391,46 @@
       "none": "No notes in the previous period",
       "period": "Compared with {from} to {to}."
     },
-    "chart": "Revenue by month"
+    "chart": "Revenue by month",
+    "mei": {
+      "back": "Back to reports",
+      "title": "MEI monthly report",
+      "subtitle": "The report of gross revenue a MEI keeps every month, with the notes of the month. The twelve months add up to the yearly declaration (DASN-SIMEI).",
+      "print": "Print or save PDF",
+      "company": "Company",
+      "year": "Year",
+      "month": "Month",
+      "loadFailed": "Could not load the report.",
+      "saveFailed": "Could not save the sales without a note.",
+      "invalidAmount": "Check the amounts: use numbers only, like 1.234,56.",
+      "testCompany": "This company is in the test environment. Only notes issued in production count, so the report shows zero.",
+      "notMei": "The fiscal profile of this company is not MEI. The monthly report is an obligation of the MEI.",
+      "sheetTitle": "Monthly report of gross revenue",
+      "sheetCompany": "{name} – CNPJ {taxId}",
+      "sheetPeriod": "Period: {month} {year}",
+      "activity": {
+        "commerce": "Resale of goods (commerce)",
+        "industry": "Sale of manufactured goods (industry)",
+        "services": "Services"
+      },
+      "withNoteLine": "With a fiscal note issued",
+      "withoutNoteLine": "Without a fiscal note",
+      "activityTotal": "Total",
+      "grandTotal": "IV – Total gross revenue of the month (I + II + III)",
+      "sheetNote": "Notes come from RGNotas (only authorized in production; cancelled notes and customer returns are left out) and from the NFS-e of the national portal. Commerce and industry are split by the CFOP of each item. Check with your accountant.",
+      "placeDate": "Place and date",
+      "signature": "Signature of the owner",
+      "withoutNoteTitle": "Sales without a note in {month}",
+      "withoutNoteHint": "Only you know what you sold without a note. What you type here goes in this month's report. Leave blank what did not happen.",
+      "save": "Save sales without a note",
+      "saved": "Saved.",
+      "yearTitle": "Year {year}",
+      "withNote": "With note",
+      "withoutNote": "Without note",
+      "total": "Total",
+      "yearTotal": "Year total",
+      "dasnHint": "For the DASN-SIMEI: commerce and industry add up to {commerce}; services add up to {services}."
+    }
   },
   "Quotes": {
     "title": "Quotes",
