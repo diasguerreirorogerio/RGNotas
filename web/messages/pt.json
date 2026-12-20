@@ -2515,6 +2515,7 @@
     "cash_session_closed": "Este caixa já foi fechado.",
     "cash_session_already_open": "Você já tem um caixa aberto nesta empresa.",
     "nfce_not_found": "NFC-e não encontrada nesta empresa.",
+    "mei_report_period_invalid": "Escolha um mês e um ano válidos para o relatório.",
     "cash_session_needs_person": "O caixa é aberto por uma pessoa conectada ao painel.",
     "cash_amount_zero": "Informe um valor maior que zero.",
     "quote_invoice_mismatch": "A nota não é da mesma empresa do orçamento.",
