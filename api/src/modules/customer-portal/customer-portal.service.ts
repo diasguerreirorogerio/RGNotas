@@ -75,9 +75,14 @@ export class CustomerPortalService {
   }
 
   /** What the page shows, or null for an unknown, malformed or revoked token. */
-  async page(token: string, now: Date = new Date()): Promise<PortalPage | null> {
+  async page(
+    token: string,
+    now: Date = new Date(),
+  ): Promise<PortalPage | null> {
     if (!isDownloadTokenShape(token)) return null;
-    const link = await this.links.findActiveByTokenHash(hashDownloadToken(token));
+    const link = await this.links.findActiveByTokenHash(
+      hashDownloadToken(token),
+    );
     if (!link) return null;
     const since = new Date(now);
     since.setUTCMonth(since.getUTCMonth() - MONTHS_BACK);

@@ -19,7 +19,10 @@ import { TypeOrmCustomerPortalRepository } from './infra/customer-portal.reposit
   ],
   controllers: [CustomerPortalController, CustomerPortalPageController],
   providers: [
-    { provide: CustomerPortalRepository, useClass: TypeOrmCustomerPortalRepository },
+    {
+      provide: CustomerPortalRepository,
+      useClass: TypeOrmCustomerPortalRepository,
+    },
     CustomerPortalService,
     SecretsCipherService,
   ],

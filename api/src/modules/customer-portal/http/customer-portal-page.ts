@@ -14,7 +14,8 @@ const safeUrl = (value: string | null): string | null => {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' ||
-      (url.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(url.hostname))
+      (url.protocol === 'http:' &&
+        /^(localhost|127\.0\.0\.1)$/.test(url.hostname))
       ? url.toString()
       : null;
   } catch {
@@ -71,7 +72,9 @@ export function renderCustomerPage(page: PortalPage): string {
           ? `<span class="muted">Pix copia e cola:</span><span class="code">${escape(r.pixBrCode)}</span>`
           : ''
       }${r.billetBarcode ? `<span class="muted">Linha digitável do boleto:</span><span class="code">${escape(r.billetBarcode)}</span>` : ''}</td><td class="r">${money(r.amountCents)}${
-        pix ? `<br><a href="${escape(pix)}" rel="noreferrer">Pagar com Pix</a>` : ''
+        pix
+          ? `<br><a href="${escape(pix)}" rel="noreferrer">Pagar com Pix</a>`
+          : ''
       }${billet ? `<br><a href="${escape(billet)}" rel="noreferrer">Ver boleto</a>` : ''}</td></tr>`;
     })
     .join('');

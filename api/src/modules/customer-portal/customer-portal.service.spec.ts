@@ -53,18 +53,27 @@ class MemoryRepository extends CustomerPortalRepository {
   }
   async revokeActive(tenantId: string, companyId: string, taxId: string) {
     for (const l of this.links)
-      if (l.tenantId === tenantId && l.companyId === companyId && l.taxId === taxId)
+      if (
+        l.tenantId === tenantId &&
+        l.companyId === companyId &&
+        l.taxId === taxId
+      )
         l.revoked = true;
   }
   async findActiveByTokenHash(tokenHash: string) {
-    return this.links.find((l) => !l.revoked && l.tokenHash === tokenHash) ?? null;
+    return (
+      this.links.find((l) => !l.revoked && l.tokenHash === tokenHash) ?? null
+    );
   }
   customerData = jest.fn(async () => this.data);
 }
 
 function setup() {
   const repository = new MemoryRepository();
-  const cipher = { encrypt: (v: string) => `enc:${v}`, decrypt: (v: string) => v.slice(4) };
+  const cipher = {
+    encrypt: (v: string) => `enc:${v}`,
+    decrypt: (v: string) => v.slice(4),
+  };
   const config = { get: () => 'https://api.rgnotas.test/v1' };
   const companies = { findById: jest.fn(async () => ({ id: 'c1' })) };
   const downloads = {
@@ -97,9 +106,19 @@ describe('CustomerPortalService', () => {
   it('gives the same link again and a new one on renew, which closes the old', async () => {
     const { service, companies } = setup();
     const first = await service.linkFor('t1', 'live', 'c1', '52998224725');
-    expect(first.url).toMatch(/^https:\/\/api\.rgnotas\.test\/c\/[A-Za-z0-9_-]{43}$/);
-    expect(await service.linkFor('t1', 'live', 'c1', '52998224725')).toEqual(first);
-    const renewed = await service.linkFor('t1', 'live', 'c1', '52998224725', true);
+    expect(first.url).toMatch(
+      /^https:\/\/api\.rgnotas\.test\/c\/[A-Za-z0-9_-]{43}$/,
+    );
+    expect(await service.linkFor('t1', 'live', 'c1', '52998224725')).toEqual(
+      first,
+    );
+    const renewed = await service.linkFor(
+      't1',
+      'live',
+      'c1',
+      '52998224725',
+      true,
+    );
     expect(renewed.url).not.toBe(first.url);
     expect(await service.page(tokenOf(first.url))).toBeNull();
     expect(await service.page(tokenOf(renewed.url))).not.toBeNull();
@@ -109,8 +128,14 @@ describe('CustomerPortalService', () => {
   it('shows the notes with their download links and refuses a malformed token', async () => {
     const { service, repository } = setup();
     const { url } = await service.linkFor('t1', 'test', 'c1', '52998224725');
-    const page = await service.page(tokenOf(url), new Date('2026-12-20T12:00:00Z'));
-    expect(page?.documents[0]).toMatchObject({ id: 'n1', pdf: 'https://api.rgnotas.test/d/n1/pdf' });
+    const page = await service.page(
+      tokenOf(url),
+      new Date('2026-12-20T12:00:00Z'),
+    );
+    expect(page?.documents[0]).toMatchObject({
+      id: 'n1',
+      pdf: 'https://api.rgnotas.test/d/n1/pdf',
+    });
     expect(page?.environment).toBe('test');
     expect(repository.customerData).toHaveBeenCalledWith(
       expect.objectContaining({ taxId: '52998224725' }),

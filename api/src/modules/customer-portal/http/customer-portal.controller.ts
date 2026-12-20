@@ -8,7 +8,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiExcludeController, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiExcludeController,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import {
@@ -23,7 +27,10 @@ import { CustomerPortalService } from '../customer-portal.service';
 import { cleanTaxId } from '../domain/customer-portal';
 
 export class CustomerPortalLinkDto {
-  @ApiProperty({ example: '52998224725', description: 'CPF or CNPJ of the customer.' })
+  @ApiProperty({
+    example: '52998224725',
+    description: 'CPF or CNPJ of the customer.',
+  })
   @IsString()
   @MaxLength(18)
   taxId!: string;

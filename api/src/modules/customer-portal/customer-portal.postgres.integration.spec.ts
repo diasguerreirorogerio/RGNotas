@@ -52,10 +52,14 @@ describePostgres('Customer page on PostgreSQL', () => {
     const first = link();
     expect(await repo.insert(first)).toBe(true);
     expect(await repo.insert({ ...link() })).toBe(false);
-    expect((await repo.findActiveByTokenHash(first.tokenHash))?.taxId).toBe(TAX_ID);
+    expect((await repo.findActiveByTokenHash(first.tokenHash))?.taxId).toBe(
+      TAX_ID,
+    );
     await repo.revokeActive(h.tenantId, h.liveCompanyId, TAX_ID);
     expect(await repo.findActiveByTokenHash(first.tokenHash)).toBeNull();
-    expect(await repo.findActive(h.tenantId, h.liveCompanyId, TAX_ID)).toBeNull();
+    expect(
+      await repo.findActive(h.tenantId, h.liveCompanyId, TAX_ID),
+    ).toBeNull();
   });
 
   it('lists the authorized and cancelled notes of the customer only, newest first, within the period', async () => {
@@ -70,7 +74,9 @@ describePostgres('Customer page on PostgreSQL', () => {
       60,
     );
     expect(data?.customerName).toBe('Maria');
-    expect(data?.documents.map((d) => [d.kind, d.status, d.amountCents])).toEqual([
+    expect(
+      data?.documents.map((d) => [d.kind, d.status, d.amountCents]),
+    ).toEqual([
       ['nfse', 'cancelled', 15000],
       ['nfse', 'authorized', 15000],
     ]);

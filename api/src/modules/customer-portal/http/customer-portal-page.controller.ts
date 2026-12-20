@@ -42,7 +42,10 @@ export class CustomerPortalPageController {
         res.status(404).type('text/plain; charset=utf-8').send(NOT_FOUND);
         return;
       }
-      res.status(200).type('text/html; charset=utf-8').send(renderCustomerPage(page));
+      res
+        .status(200)
+        .type('text/html; charset=utf-8')
+        .send(renderCustomerPage(page));
     } catch (error: unknown) {
       this.logger.warn({ err: error }, 'Customer page could not be built');
       res.status(503).type('text/plain; charset=utf-8').send(UNAVAILABLE);
