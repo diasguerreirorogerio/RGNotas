@@ -2515,6 +2515,7 @@
     "cash_session_closed": "This register is already closed.",
     "cash_session_already_open": "You already have an open register in this company.",
     "nfce_not_found": "NFC-e not found in this company.",
+    "customer_not_found": "Customer not found in this company.",
     "cash_session_needs_person": "A register is opened by a person signed in to the dashboard.",
     "cash_amount_zero": "Enter an amount greater than zero.",
     "quote_invoice_mismatch": "The invoice is not from the same company as the quote.",
