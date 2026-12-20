@@ -26,12 +26,14 @@ export function NcmSearch({ code, description, onPick }: NcmSearchProps) {
   const [results, setResults] = useState<NcmEntry[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [check, setCheck] = useState<NcmCheck | null>(null);
+  /** The last answer, for the code it was asked for: a code that changed shows nothing until its own answer comes. */
+  const [checked, setChecked] = useState<{ code: string; result: NcmCheck | null } | null>(null);
+  const check = /^\d{8}$/.test(code) && checked?.code === code ? checked.result : null;
 
   useEffect(() => {
-    if (!/^\d{8}$/.test(code)) { setCheck(null); return; }
+    if (!/^\d{8}$/.test(code)) return;
     const controller = new AbortController();
-    ncm.check(code, controller.signal).then((result) => { if (!controller.signal.aborted) setCheck(result); }).catch(() => { if (!controller.signal.aborted) setCheck(null); });
+    ncm.check(code, controller.signal).then((result) => { if (!controller.signal.aborted) setChecked({ code, result }); }).catch(() => { if (!controller.signal.aborted) setChecked({ code, result: null }); });
     return () => controller.abort();
   }, [code]);
 
