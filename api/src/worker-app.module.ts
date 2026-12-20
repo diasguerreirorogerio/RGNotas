@@ -8,6 +8,7 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
 import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module';
+import { FreightNotesModule } from '@/modules/freight-notes/freight-notes.module';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
 import { NfseReconciliationProcessor } from '@/modules/invoice/jobs/nfse-reconciliation.processor';
 import { NfseCancellationProcessor } from '@/modules/invoice/jobs/nfse-cancellation.processor';
@@ -116,6 +117,8 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     PurchaseNotesModule,
     // Daily summary of the events of the notes (Painel de eventos).
     FiscalEventsModule,
+    // Hourly CT-e search of the companies that turned it on.
+    FreightNotesModule,
     TypeOrmModule.forFeature([InvoiceFiscalReconciliationOrmEntity]),
     BullModule.registerQueue({ name: 'email' }),
     BullModule.registerQueue({ name: 'nfse-doc-prep' }),

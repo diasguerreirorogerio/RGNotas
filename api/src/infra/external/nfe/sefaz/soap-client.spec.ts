@@ -193,6 +193,17 @@ describe('buildEnvelope', () => {
     );
     expect(envelope.match(/<\?xml/g)).toHaveLength(1);
   });
+  it('wraps a CT-e message in cteDadosMsg inside its method', () => {
+    const envelope = buildEnvelope(
+      'http://www.portalfiscal.inf.br/cte/wsdl/CTeDistribuicaoDFe',
+      '<distDFeInt/>',
+      'cteDistDFeInteresse',
+      'cteDadosMsg',
+    );
+    expect(envelope).toContain(
+      '<cteDistDFeInteresse xmlns="http://www.portalfiscal.inf.br/cte/wsdl/CTeDistribuicaoDFe"><cteDadosMsg><distDFeInt/></cteDadosMsg></cteDistDFeInteresse>',
+    );
+  });
 });
 
 describe('source guard', () => {

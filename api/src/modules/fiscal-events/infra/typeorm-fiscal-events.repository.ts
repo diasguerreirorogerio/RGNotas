@@ -11,6 +11,10 @@ import { PurchaseNoteOrmEntity } from '@/modules/purchase-notes/infra/purchase-n
 import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
 import { PortalDocumentOrmEntity } from '@/modules/portal-sync/infra/portal-document.orm-entity';
+import {
+  FreightNoteEventOrmEntity,
+  FreightNoteOrmEntity,
+} from '@/modules/freight-notes/infra/freight-note.orm-entity';
 import { receivedCondition } from '@/modules/received-nfse/infra/typeorm-received-nfse.repository';
 import {
   ANSWER_DAYS,
@@ -85,6 +89,19 @@ export class TypeormFiscalEventsRepository extends FiscalEventsRepository {
         LEFT JOIN ${notes} n ON n.tenant_id = e.tenant_id AND n.company_id = e.company_id
           AND n.environment = e.environment AND n.access_key = e.access_key
         WHERE e.tenant_id = $1 AND e.company_id = $2 AND e.environment = $3`);
+      // Events of the CT-e of freight the Ambiente Nacional distributed to the company.
+      const freightEvents = this.table(FreightNoteEventOrmEntity);
+      const freight = this.table(FreightNoteOrmEntity);
+      parts.push(`SELECT 'cte:' || fe.id AS id, 'received_cte' AS source, 'received' AS direction,
+          'cte' AS model, fe.occurred_at, fe.event_type, fe.description, 'registered' AS status,
+          f.id::text AS document_id, COALESCE(f.number, NULLIF(ltrim(substr(fe.access_key, 26, 9), '0'), '')) AS document_number,
+          fe.access_key::text AS access_key, f.issuer_name AS counterpart_name,
+          COALESCE(f.issuer_tax_id, substr(fe.access_key, 7, 14)) AS counterpart_tax_id, NULL::text AS detail,
+          fe.id::text AS event_xml_id
+        FROM ${freightEvents} fe
+        LEFT JOIN ${freight} f ON f.tenant_id = fe.tenant_id AND f.company_id = fe.company_id
+          AND f.environment = fe.environment AND f.access_key = fe.access_key
+        WHERE fe.tenant_id = $1 AND fe.company_id = $2 AND fe.environment = $3`);
       // What the company itself registered, unless the SEFAZ already distributed the same event.
       const notDistributed = (
         type: string,

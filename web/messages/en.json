@@ -2401,6 +2401,8 @@
     "purchase_notes_key_limit": "The SEFAZ allows 20 key queries per hour and they are used up. Try again later.",
     "purchase_notes_queue_invalid": "Mark 1 to 100 notes.",
     "fiscal_events_period_invalid": "Choose a valid period, with the start before the end.",
+    "freight_note_not_found": "This CT-e was not found in this company.",
+    "freight_notes_company_not_supported": "The CT-e search needs a company with a CNPJ and a state.",
     "received_nfse_not_found": "This received NFS-e was not found in this company.",
     "purchase_notes_company_not_supported": "Purchase notes need a company with a CNPJ and a state (UF).",
     "purchase_note_not_authorized": "This note is not authorized (cancelled or denied): its full XML cannot be requested.",
@@ -4470,6 +4472,7 @@
         "failed": "Could not load the events of the note.",
         "close": "Close"
       },
+      "freight": "Freight CT-e",
       "open": "Purchase notes",
       "title": "Purchase notes",
       "subtitle": "The NF-e that suppliers issued to the company's CNPJ, read from the SEFAZ. Nothing goes into the products or the stock until you check and confirm.",
@@ -4923,6 +4926,67 @@
       "DESBLOQUEIO_POR_OFICIO": "Unblocked by the city"
     }
   },
+  "Freight": {
+    "title": "Freight CT-e",
+    "subtitle": "The CT-e in which the company appears (taker, sender, recipient, shipper or receiver), as the Ambiente Nacional distributes them to its certificate. The list shows only what was already fetched; “Fetch now” asks the SEFAZ.",
+    "back": "Back to purchase notes",
+    "company": "Company",
+    "loadFailed": "Could not load the CT-e.",
+    "loading": "Loading the CT-e…",
+    "noPermission": "Your role cannot see product notes.",
+    "xml": "XML",
+    "xmlFor": "Download the XML of the CT-e {number}",
+    "eventXmlFor": "Download the XML of the event {event}",
+    "xmlFailed": "Could not download the XML.",
+    "number": "CT-e {number}, series {series}",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "empty": {
+      "title": "No CT-e here",
+      "description": "Use “Fetch now” to read the company's CT-e. The Ambiente Nacional keeps documents for about 3 months."
+    },
+    "columns": {
+      "issued": "Issued",
+      "carrier": "Carrier",
+      "route": "Route",
+      "taker": "Who pays",
+      "amount": "Freight",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "taker": {
+      "company": "This company",
+      "sender": "Sender",
+      "shipper": "Shipper",
+      "receiver": "Receiver",
+      "recipient": "Recipient",
+      "other": "Someone else"
+    },
+    "status": {
+      "authorized": "Authorized",
+      "cancelled": "Cancelled"
+    },
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "takerOnly": "Only freight this company pays"
+    },
+    "sync": {
+      "button": "Fetch now",
+      "done": "{count, plural, =0 {No new CT-e at the SEFAZ.} one {One new CT-e arrived from the SEFAZ.} other {# new CT-e arrived from the SEFAZ.}}",
+      "waiting": "The SEFAZ asks for one hour between searches. You can search again from {time}.",
+      "unavailable": "The SEFAZ did not answer now. Try again in a few minutes.",
+      "stopped": "The SEFAZ refused the search: {reason}. The next try is in one hour.",
+      "failed": "Could not fetch the CT-e from the SEFAZ.",
+      "last": "Last search: {time}."
+    },
+    "auto": {
+      "label": "Fetch new CT-e by itself, every hour",
+      "hint": "It only reads the SEFAZ and keeps the one-hour pause it asks for.",
+      "failed": "Could not change the automatic search."
+    }
+  },
   "FiscalEvents": {
     "title": "Note events",
     "subtitle": "Everything that happened to the company's notes, issued or received: cancellations, correction letters, answers to purchase notes and what the national portal said about the NFS-e. Opening this page sends nothing to the SEFAZ.",
@@ -4980,7 +5044,8 @@
     "model": {
       "nfe": "NF-e",
       "nfce": "NFC-e",
-      "nfse": "NFS-e"
+      "nfse": "NFS-e",
+      "cte": "CT-e"
     },
     "status": {
       "registered": "Registered",

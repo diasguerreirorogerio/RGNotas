@@ -22,6 +22,7 @@ import { brtMonthWindow } from '@/modules/lifecycle-emails/brt-time';
 import { ImportOrmEntity } from '@/modules/import/infra/import.orm-entity';
 import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
 import { InvoiceReceivableOrmEntity } from '@/modules/receivables/infra/invoice-receivable.orm-entity';
+import { FreightNoteSyncStateOrmEntity } from '@/modules/freight-notes/infra/freight-note.orm-entity';
 import { PurchaseNoteSyncStateOrmEntity } from '@/modules/purchase-notes/infra/purchase-note-sync-state.orm-entity';
 import { PurchaseNoteOrmEntity } from '@/modules/purchase-notes/infra/purchase-note.orm-entity';
 
@@ -45,6 +46,7 @@ export type TenantWork =
   | 'purchase-notes-sync'
   | 'purchase-notes-xml-queue'
   | 'fiscal-events-digest'
+  | 'freight-notes-sync'
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
@@ -143,6 +145,15 @@ export class TenantWorkDiscovery {
           .getRepository(PurchaseNoteOrmEntity)
           .createQueryBuilder('work')
           .where('work.xml_requested_at IS NOT NULL');
+      } else if (kind === 'freight-notes-sync') {
+        // Companies that turned the automatic CT-e search on and whose one-hour wait is over.
+        query = this.database
+          .getRepository(FreightNoteSyncStateOrmEntity)
+          .createQueryBuilder('work')
+          .where(
+            'work.auto_sync = true AND (work.next_allowed_at IS NULL OR work.next_allowed_at <= :now)',
+            { now },
+          );
       } else if (kind === 'fiscal-events-digest') {
         // Live companies that turned on the daily summary of the events of their notes.
         query = this.database
