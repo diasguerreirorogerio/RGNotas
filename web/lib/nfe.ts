@@ -24,7 +24,13 @@ export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
 /** Purpose of the NF-e (finNFe): 1 normal, 2 complementar, 4 devolução. */
 export type NfeFinality = 1 | 2 | 4;
-export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
+/** Freight of the NF-e (`transp`): who pays (modFrete), the carrier, the vehicle and the volumes. */
+export type NfeFreightMode = 0 | 1 | 2 | 3 | 4 | 9;
+export interface NfeCarrier { taxId?: string | null; name?: string | null; stateRegistration?: string | null; address?: string | null; city?: string | null; state?: string | null }
+export interface NfeVehicle { plate: string; state?: string | null; rntc?: string | null }
+export interface NfeVolume { quantity?: number | null; species?: string | null; brand?: string | null; numbering?: string | null; netWeight?: number | string | null; grossWeight?: number | string | null }
+export interface NfeTransport { modFrete: NfeFreightMode; carrier?: NfeCarrier | null; vehicle?: NfeVehicle | null; volumes?: NfeVolume[] }
+export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; /** Left out: no transport (modFrete 9). */ transport?: NfeTransport; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
 export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
@@ -44,7 +50,7 @@ export interface NfeDocument {
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
   natOp: string; /** NF-e only: 1 normal, 2 complementar, 4 devolução; 0 entrada / 1 saída; the keys it refers to. */ finNfe?: number; tpNf?: number; references?: string[];
   /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
-  payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
+  payment: { payments: { tPag: string; amount: string }[]; change: string }; /** Absent on older answers; always modFrete 9 on a NFC-e. */ transport?: NfeTransport; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;
   /** NFC-e issued off-line (`tpEmis` 9): when, why, and the 24 h limit to transmit it. Null when it was issued online. */

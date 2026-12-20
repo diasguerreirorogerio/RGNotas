@@ -1,4 +1,5 @@
 import type { NfceCard } from './nfe-document';
+import type { NfeTransportInput } from './transport';
 
 /**
  * What the customer sends to `POST /v1/invoices` (`type: "nfe"`) and `POST /v1/invoices/validate`, already parsed by the
@@ -89,6 +90,8 @@ export interface NfeInput {
   items: NfeItemInput[];
   payments: NfePaymentInput[];
   change?: number;
+  /** Freight mode, carrier, vehicle and volumes (`transp`); left out, no transport (`modFrete` 9). */
+  transport?: NfeTransportInput;
   additionalInfo?: string;
   externalId?: string;
   /** Send the NF-e to the recipient's e-mail once it is authorized (default true). */

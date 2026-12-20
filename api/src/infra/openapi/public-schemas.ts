@@ -685,6 +685,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         additionalProperties: true,
         description: 'The payments (`tPag`, `amount`) and the change.',
       },
+      transport: {
+        type: 'object',
+        additionalProperties: true,
+        description:
+          'The freight (`transp`): `modFrete` and, when informed, `carrier`, `vehicle` and `volumes`. Always `{ "modFrete": 9 }` on a NFC-e.',
+      },
       additionalInfo: nullable(str()),
       externalId: nullable(str()),
       cancelReason: nullable(
