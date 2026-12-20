@@ -3,8 +3,12 @@ import type { ValidationIssue } from '@/modules/fiscal-core/domain/ports/tax-val
 import type { NfeDraft } from '@/modules/nfe/domain/nfe-draft';
 import { isValidCnpj } from '@/shared/fiscal/cnpj';
 import { CARD_BRANDS, CARD_PAYMENT_TYPES } from '../card';
+import { isAcceptedText } from './text-charset.validator';
 
-/** The `card` group (rejections 391, 392, 437, 443) and where it may appear, plus the no-payment `tPag` 90. */
+/**
+ * The `card` group (rejections 391, 392, 437, 443) and where it may appear, plus the no-payment `tPag` 90,
+ * and the receiver CNPJ and terminal of the integrated payment.
+ */
 export const cardValidator: PreSendValidator<NfeDraft> = {
   name: 'card',
   validate(draft) {
@@ -37,6 +41,22 @@ export const cardValidator: PreSendValidator<NfeDraft> = {
           field: `${field}.cnpj`,
           code: 'TAX_ID_INVALID',
           message: 'The acquirer CNPJ is not valid',
+        });
+      if (card.cnpjReceb && !isValidCnpj(card.cnpjReceb))
+        issues.push({
+          field: `${field}.cnpjReceb`,
+          code: 'TAX_ID_INVALID',
+          message: 'The CNPJ of who receives the payment is not valid',
+        });
+      if (
+        card.idTermPag &&
+        (card.idTermPag.length > 40 || !isAcceptedText(card.idTermPag))
+      )
+        issues.push({
+          field: `${field}.idTermPag`,
+          code: 'NFCE_CARD_TERMINAL_INVALID',
+          message:
+            'The payment terminal id has up to 40 letters, digits or common punctuation',
         });
       if (card.tBand && !CARD_BRANDS.includes(card.tBand))
         issues.push({

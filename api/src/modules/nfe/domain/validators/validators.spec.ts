@@ -43,6 +43,23 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
     it('card with cash is refused', async () => {
       expect(codes(await pay('01', {}))).toEqual(['NFCE_CARD_NOT_ALLOWED']);
     });
+
+    it('a wrong receiver CNPJ and a too long terminal id are refused', async () => {
+      expect(
+        codes(
+          await pay('04', {
+            cnpjReceb: '11222333000100',
+            idTermPag: 'T'.repeat(41),
+          }),
+        ),
+      ).toEqual(['TAX_ID_INVALID', 'NFCE_CARD_TERMINAL_INVALID']);
+    });
+
+    it('a valid receiver CNPJ and terminal pass', async () => {
+      expect(
+        await pay('17', { cnpjReceb: '11222333000181', idTermPag: 'CAIXA 1' }),
+      ).toEqual([]);
+    });
   });
 
   describe('tax id', () => {

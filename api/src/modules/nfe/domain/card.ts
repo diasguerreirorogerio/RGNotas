@@ -56,6 +56,19 @@ export function cardOf(card: Partial<NfceCard>): NfceCard {
     cnpj: orNull(taxIdOf(card.cnpj ?? '')),
     tBand: orNull(card.tBand),
     cAut: orNull(card.cAut),
+    ...receiverOf(card),
+  };
+}
+
+/** `CNPJReceb` and `idTermPag` only when informed, so a card without them stays as it always was. */
+function receiverOf(
+  card: Partial<NfceCard>,
+): Pick<NfceCard, 'cnpjReceb' | 'idTermPag'> {
+  const cnpjReceb = orNull(taxIdOf(card.cnpjReceb ?? ''));
+  const idTermPag = orNull(card.idTermPag);
+  return {
+    ...(cnpjReceb ? { cnpjReceb } : {}),
+    ...(idTermPag ? { idTermPag } : {}),
   };
 }
 

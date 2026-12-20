@@ -155,6 +155,41 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
     });
   });
 
+  it('the integrated payment with the receiver CNPJ and the terminal passes the XSD in the order of the layout', async () => {
+    const input: NfeInput = {
+      ...ALL_FIXTURES['simples-102'],
+      payments: [
+        {
+          tPag: '03',
+          amount: ALL_FIXTURES['simples-102'].payments[0].amount,
+          card: {
+            tpIntegra: 1,
+            cnpj: '11222333000181',
+            tBand: '02',
+            cAut: '123456',
+            cnpjReceb: '11.222.333/0001-81',
+            idTermPag: 'POS-01',
+          },
+        },
+      ],
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain(
+      '<card><tpIntegra>1</tpIntegra><CNPJ>11222333000181</CNPJ><tBand>02</tBand><cAut>123456</cAut><CNPJReceb>11222333000181</CNPJReceb><idTermPag>POS-01</idTermPag></card>',
+    );
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
   it('is refused by the XSD when the NCM is wrong, so the XSD is really being applied', async () => {
     const input = ALL_FIXTURES['simples-102'];
     const bad = { ...input, items: [{ ...input.items[0], ncm: '1' }] };
