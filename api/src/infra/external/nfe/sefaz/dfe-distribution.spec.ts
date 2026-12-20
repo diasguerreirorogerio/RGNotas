@@ -16,6 +16,7 @@ import { makeTestA1 } from '../../../../../test/fixtures/nfe/test-a1';
 import { loadCertificate } from './certificate-loader';
 import {
   consChNFeXml,
+  consNsuXml,
   decodeDocZip,
   DISTRIBUTION_ENDPOINTS,
   distNsuXml,
@@ -44,6 +45,12 @@ describe('distDFeInt messages', () => {
   it('asks one note by its key', () => {
     expect(consChNFeXml(query, KEY_A)).toContain(
       `<consChNFe><chNFe>${KEY_A}</chNFe></consChNFe>`,
+    );
+  });
+
+  it('asks one NSU again (consNSU)', () => {
+    expect(consNsuXml(query, '42')).toContain(
+      '<consNSU><NSU>000000000000042</NSU></consNSU></distDFeInt>',
     );
   });
 

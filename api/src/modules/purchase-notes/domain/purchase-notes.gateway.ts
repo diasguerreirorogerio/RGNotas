@@ -29,6 +29,11 @@ export abstract class PurchaseNotesGateway {
     company: RecipientCompany,
     accessKey: string,
   ): Promise<DistributionAnswer>;
+  /** One document by its NSU (`consNSU`), counted in the same 20 per hour as the query by key. */
+  abstract consultNsu(
+    company: RecipientCompany,
+    nsu: string,
+  ): Promise<DistributionAnswer>;
   abstract sendAwareness(
     company: RecipientCompany,
     accessKey: string,

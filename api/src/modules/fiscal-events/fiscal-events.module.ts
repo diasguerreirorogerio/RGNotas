@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { FiscalEventsService } from './application/fiscal-events.service';
 import { FiscalEventsRepository } from './domain/fiscal-event';
@@ -11,7 +12,7 @@ import { FiscalEventsDigestScheduler } from './jobs/fiscal-events-digest.schedul
  * daily summary by e-mail (the scheduler runs only in the worker, where the schedule module is).
  */
 @Module({
-  imports: [CompanyModule],
+  imports: [CompanyModule, CertificateModule],
   controllers: [FiscalEventsController],
   providers: [
     FiscalEventsService,

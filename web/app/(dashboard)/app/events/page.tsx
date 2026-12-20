@@ -18,6 +18,7 @@ import { saveBlob } from "@/lib/download";
 import type { Company, FiscalEvent, FiscalEventFilter, FiscalEventPage, FiscalEventSummary } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { documentHref } from "@/lib/fiscal-events";
+import { SearchHealth } from "@/components/events/search-health";
 
 /** The event types people look for most, offered in the filter; the list shows any other too. */
 const COMMON_TYPES = ["110111", "110110", "210210", "210200", "210220", "210240", "110130", "110192"] as const;
@@ -176,6 +177,8 @@ export default function FiscalEventsPage() {
           {counter("rejectedIssued", () => change({ direction: "issued", status: "rejected", types: undefined, actionable: undefined }), "warn")}
         </div>
       )}
+
+      {companyId && <SearchHealth key={companyId} companyId={companyId} canChange={canChange && can("nfe.documents.issue")} />}
 
       {companyId && summary && canChange && (
         <label className="flex items-start gap-2 text-[13px] text-text">

@@ -1,4 +1,5 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import {
   FiscalEventsRepository,
   type FiscalEventFilter,
@@ -32,7 +33,10 @@ export interface FiscalEventsQuery extends Omit<
 /** Painel de eventos: what happened to the notes of the company, issued or received. Read only. */
 @Injectable()
 export class FiscalEventsService {
-  constructor(private readonly repository: FiscalEventsRepository) {}
+  constructor(
+    private readonly repository: FiscalEventsRepository,
+    private readonly certificates: ICertificateRepository,
+  ) {}
 
   /** Replaced in tests. */
   clock: () => Date = () => new Date();
@@ -57,6 +61,33 @@ export class FiscalEventsService {
       this.repository.digestEnabled(scope),
     ]);
     return { ...counters, digest };
+  }
+
+  /**
+   * Saúde da busca: where each reading stands (NF-e and CT-e distribution, NFS-e portal), the NSUs
+   * kept with gaps, and how many days the certificate that reads them has left.
+   */
+  async health(scope: FiscalEventScope) {
+    const [readings, certificate] = await Promise.all([
+      this.repository.health(scope),
+      this.certificates.findActiveByCompanyId(
+        scope.companyId,
+        scope.tenantId,
+        scope.environment,
+      ),
+    ]);
+    const now = this.clock();
+    return {
+      ...readings,
+      certificate: certificate
+        ? {
+            validUntil: certificate.validUntil,
+            daysLeft: Math.floor(
+              (certificate.validUntil.getTime() - now.getTime()) / DAY_MS,
+            ),
+          }
+        : null,
+    };
   }
 
   /** "Resumo diário por e-mail": on or off for the company. Only live companies get it sent. */

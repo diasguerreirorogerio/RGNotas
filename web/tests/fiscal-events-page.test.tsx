@@ -7,13 +7,13 @@ import { documentHref } from "@/lib/fiscal-events";
 import type { FiscalEvent } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), summary: vi.fn(), setDigest: vi.fn(), search: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn(), can: vi.fn() }));
+const mocks = vi.hoisted(() => ({ companies: vi.fn(), list: vi.fn(), summary: vi.fn(), setDigest: vi.fn(), search: vi.fn(), health: vi.fn(), eventXml: vi.fn(), saveBlob: vi.fn(), can: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => ({ get: mocks.search }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: mocks.can, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, collectAll: async () => mocks.companies(), fiscalEvents: { list: mocks.list, summary: mocks.summary, setDigest: mocks.setDigest }, purchaseNotes: { eventXml: mocks.eventXml } };
+  return { ...api, collectAll: async () => mocks.companies(), fiscalEvents: { list: mocks.list, summary: mocks.summary, setDigest: mocks.setDigest, health: mocks.health }, purchaseNotes: { eventXml: mocks.eventXml } };
 });
 
 const t = messages.FiscalEvents;
@@ -29,6 +29,7 @@ beforeEach(() => {
   mocks.can.mockReturnValue(true);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.summary.mockResolvedValue({ unanswered: 4, deadlineSoon: 1, receivedCancellations: 2, rejectedIssued: 3 });
+  mocks.health.mockResolvedValue({ purchaseNotes: null, freight: null, portal: null, certificate: null });
 });
 afterEach(cleanup);
 

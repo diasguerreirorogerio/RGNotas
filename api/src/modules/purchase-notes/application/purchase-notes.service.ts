@@ -75,6 +75,16 @@ export interface SyncOutcome {
   waited: boolean;
 }
 
+export interface RecoverNsuOutcome {
+  nsu: string;
+  result: 'documents' | 'empty' | 'throttled' | 'rejected';
+  /** Documents read and kept (notes and events). */
+  kept: number;
+  /** Documents of a kind RGNotas does not read (a CT-e event, for example). */
+  ignored: number;
+  message?: string;
+}
+
 export interface RequestXmlOutcome {
   note: PurchaseNote;
   /** The ciência is registered but the SEFAZ did not hand the full XML yet: try again later. */
@@ -424,6 +434,53 @@ export class PurchaseNotesService {
       ids: unique,
     });
     return { queued: queued.length, skipped: unique.length - queued.length };
+  }
+
+  /**
+   * "Recuperar NSU": reads one NSU again (`consNSU`), for a document the reading passed without
+   * keeping it. Only NSUs the SEFAZ already handed out; counts in the 20 queries per hour.
+   */
+  async recoverNsu(scope: NoteScope, nsu: string): Promise<RecoverNsuOutcome> {
+    const wanted = padNsu(nsu);
+    const state = await this.repository.syncState(scope);
+    if (
+      !/^\d{1,15}$/.test(nsu) ||
+      wanted === padNsu('0') ||
+      wanted > padNsu(state.maxNsu)
+    )
+      throw new UnprocessableEntityException({
+        code: 'PURCHASE_NOTES_NSU_INVALID',
+        message: 'Esse NSU ainda não foi entregue pela SEFAZ para esta empresa',
+      });
+    await this.assertEnvironment(scope);
+    const company = await this.recipient(scope);
+    const slot = await this.repository.takeKeyQuery(
+      scope,
+      this.clock(),
+      KEY_QUERIES_PER_HOUR,
+    );
+    if (!slot.allowed) throw keyLimit(slot.retryAt);
+    const answer = await this.call(() =>
+      this.gateway.consultNsu(company, wanted),
+    );
+    if (answer.kind === 'documents') {
+      await this.store(scope, answer, state.autoRequestXml);
+      const kept = answer.documents.filter((d) => d.kind !== 'ignored').length;
+      return {
+        nsu: wanted,
+        result: 'documents',
+        kept,
+        ignored: answer.documents.length - kept,
+      };
+    }
+    if (answer.kind === 'unavailable') throw unavailable();
+    return {
+      nsu: wanted,
+      result: answer.kind,
+      kept: 0,
+      ignored: 0,
+      message: answer.kind === 'empty' ? undefined : answer.reason,
+    };
   }
 
   /** One run of the queue of one company (the worker calls it every ten minutes). */

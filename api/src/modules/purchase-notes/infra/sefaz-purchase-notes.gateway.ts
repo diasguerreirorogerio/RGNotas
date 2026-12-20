@@ -89,6 +89,19 @@ export class SefazPurchaseNotesGateway extends PurchaseNotesGateway {
     );
   }
 
+  async consultNsu(
+    company: RecipientCompany,
+    nsu: string,
+  ): Promise<DistributionAnswer> {
+    if (this.access.isSimulated(company.environment))
+      return { kind: 'empty', ultNsu: '0', maxNsu: '0' };
+    return this.client.consultNsu(
+      this.query(company),
+      nsu,
+      await this.certificate(company),
+    );
+  }
+
   async sendAwareness(
     company: RecipientCompany,
     accessKey: string,
