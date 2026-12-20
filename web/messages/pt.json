@@ -5792,6 +5792,13 @@
         "descriptionPlaceholder": "Ex.: Camiseta algodão tam. M",
         "ncmPlaceholder": "ex.: 6109.10.00",
         "ncmLookup": "Não sabe o NCM? Pesquise no portal do governo",
+        "ncmSearch": {
+          "byDescription": "Buscar o NCM pela descrição",
+          "results": "NCMs encontrados",
+          "none": "Nenhum NCM com essas palavras. Tente outra descrição ou pesquise no portal.",
+          "expired": "Este NCM deixou de valer em {date}. Escolha o NCM atual do produto.",
+          "notFound": "Este NCM não está na tabela NCM. Confira os 8 dígitos."
+        },
         "csosnDefaultWith": "Padrão da empresa ({csosn})",
         "lineTotal": "Total do item",
         "extras": "Desconto, frete e outros",
