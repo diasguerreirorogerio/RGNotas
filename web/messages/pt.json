@@ -94,6 +94,7 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e/NFC-e)",
+      "onlineStore": "Loja virtual",
       "events": "Eventos das notas",
       "pos": "Venda rápida",
       "receivables": "Contas a receber",
@@ -5403,6 +5404,9 @@
       "open": "Nova NF-e",
       "openNfce": "Nova NFC-e",
       "title": "Nova NF-e",
+      "fromOnline": "Preenchida com o pedido {number} da loja virtual, de {name}. Confira o código IBGE da cidade do cliente.",
+      "onlineUnmatched": "{count, plural, one {1 item não achou produto salvo: preencha o NCM dele.} other {# itens não acharam produto salvo: preencha o NCM deles.}}",
+      "onlineDone": "O pedido {number} da loja virtual já virou nota ou foi ignorado.",
       "subtitle": "Preencha os dados, confira com “Validar” e emita. Nada é enviado ao validar.",
       "resubmitTitle": "Corrigir e reenviar",
       "resubmitSubtitle": "Corrija o que a SEFAZ recusou e envie de novo. A nota mantém o mesmo número.",
@@ -7496,5 +7500,62 @@
       "printHint": "Para enviar ao cliente, use Imprimir e escolha salvar em PDF."
     },
     "howTo": "Emitir nota abre a nova nota já preenchida com o orçamento. Você confere e emite; depois o orçamento fica como faturado, com o link da nota."
+  },
+  "OnlineStore": {
+    "title": "Loja virtual",
+    "subtitle": "Os pedidos pagos da sua loja Nuvemshop chegam aqui com o cliente e os itens prontos. Com um toque o pedido vira NF-e, que você confere antes de emitir.",
+    "loadFailed": "Não foi possível carregar os pedidos da loja.",
+    "failed": "Não foi possível mudar o pedido.",
+    "connected": "Loja conectada. Cadastre o endereço abaixo no aplicativo da Nuvemshop para o evento de pedido pago.",
+    "connectFailed": "Não foi possível conectar a loja.",
+    "disconnected": "Loja desconectada.",
+    "ignored": "Pedido ignorado.",
+    "restored": "Pedido de volta aos pendentes.",
+    "tabs": "Situação dos pedidos da loja",
+    "tab": {
+      "pending": "Pendentes",
+      "invoiced": "Com nota",
+      "ignored": "Ignorados"
+    },
+    "columns": {
+      "order": "Pedido",
+      "total": "Total",
+      "paid": "Pago em",
+      "actions": "Ações"
+    },
+    "number": "Pedido {number}",
+    "unmatched": "{count, plural, one {1 item sem produto salvo} other {# itens sem produto salvo}}",
+    "issue": "Emitir NF-e",
+    "issueFor": "Emitir NF-e do pedido {number}",
+    "viewNote": "Ver nota",
+    "ignore": "Ignorar",
+    "ignoreFor": "Ignorar o pedido {number}",
+    "restore": "Voltar",
+    "restoreFor": "Voltar o pedido {number} aos pendentes",
+    "empty": {
+      "pending": "Nenhum pedido esperando nota",
+      "invoiced": "Nenhum pedido com nota ainda",
+      "ignored": "Nenhum pedido ignorado",
+      "body": "Os pedidos pagos da loja aparecem aqui assim que a Nuvemshop avisa."
+    },
+    "footnote": "A NF-e não sai sozinha: confira os itens, o NCM e o endereço e emita. Os itens são ligados aos produtos salvos pelo SKU (igual ao código) ou pelo nome.",
+    "pendingCount": "{count, plural, one {1 pedido esperando nota} other {# pedidos esperando nota}}",
+    "store": {
+      "title": "Sua loja Nuvemshop",
+      "none": "Nenhuma loja conectada.",
+      "line": "Loja {store} · {company}",
+      "lastEvent": "Último aviso da loja em {date}",
+      "noEvent": "A loja ainda não mandou nenhum aviso.",
+      "copy": "Copiar o endereço do aviso",
+      "noUrl": "Falta o endereço público do servidor (PUBLIC_API_URL) para montar o endereço do aviso.",
+      "disconnect": "Desconectar",
+      "connect": "Conectar uma loja",
+      "howTo": "Crie um aplicativo no Portal de Parceiros da Nuvemshop, instale na sua loja e copie o número da loja, o token de acesso e o segredo do aplicativo. Depois de salvar, cadastre o endereço que aparece aqui no aviso de pedido pago (order/paid) do aplicativo.",
+      "company": "Empresa que emite",
+      "storeId": "Número da loja",
+      "accessToken": "Token de acesso",
+      "appSecret": "Segredo do aplicativo",
+      "save": "Conectar loja"
+    }
   }
 }

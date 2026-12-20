@@ -4,6 +4,7 @@ import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovem
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
+import type { OnlineOrder, OnlineOrderStatus, OnlineStoreConnection } from "./online-store";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -442,6 +443,16 @@ export const quotes = {
   setStatus: async (id: string, status: Exclude<QuoteStatus, "invoiced">) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/status`, json({ status }))),
   linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
   remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
+};
+/** Loja virtual: the connected Nuvemshop store and its paid orders. */
+export const onlineStore = {
+  connections: async (signal?: AbortSignal) => unwrap(await request<Envelope<OnlineStoreConnection[]>>("/online-stores", { signal })),
+  connect: async (input: { companyId: string; storeId: string; accessToken: string; appSecret: string }) => unwrap(await request<Envelope<OnlineStoreConnection>>("/online-stores", json(input))),
+  disconnect: async (id: string) => { await request<Envelope<null>>(`/online-stores/${idPath(id)}`, { method: "DELETE" }); },
+  orders: async (status?: OnlineOrderStatus, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder[]>>(`/online-orders${query({ status })}`, { signal })),
+  order: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}`, { signal })),
+  setStatus: async (id: string, status: "pending" | "ignored") => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/status`, json({ status }))),
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/note`, json({ documentId }))),
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";
