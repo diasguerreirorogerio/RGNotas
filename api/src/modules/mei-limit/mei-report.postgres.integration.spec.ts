@@ -20,7 +20,11 @@ describePostgres('MEI monthly report on PostgreSQL', () => {
     await h.close();
   });
 
-  const addInvoice = async (amount: number, at: string, status = 'authorized') => {
+  const addInvoice = async (
+    amount: number,
+    at: string,
+    status = 'authorized',
+  ) => {
     await h.admin.query(
       `INSERT INTO "${h.schema}".nfse_invoices (id, tenant_id, company_id, environment, status, idempotency_key, request_hash, customer_snapshot, service_snapshot, tax_snapshot, amount, competence_date, dps_number, issued_at, authorized_at)
        VALUES ($1,$2,$3,'live',$4,$5,repeat('a',64),'{}','{}','{}',$6,'2026-01-01',$7,$8,$8)`,

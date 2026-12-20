@@ -9,8 +9,7 @@ class FakeRepository extends MeiReportRepository {
   unbilled = new Map<number, MeiActivityCents>();
   companyIsLive = jest.fn(async () => true);
   withNote = jest.fn(
-    async () =>
-      new Map([[2, { commerce: 1000, industry: 0, services: 250 }]]),
+    async () => new Map([[2, { commerce: 1000, industry: 0, services: 250 }]]),
   );
   withoutNote = jest.fn(async () => this.unbilled);
   setWithoutNote = jest.fn(
@@ -27,7 +26,11 @@ class FakeRepository extends MeiReportRepository {
   );
 }
 
-const company = { id: 'c1', legalName: 'Loja da Ana MEI', taxId: '11222333000181' };
+const company = {
+  id: 'c1',
+  legalName: 'Loja da Ana MEI',
+  taxId: '11222333000181',
+};
 
 function service(regime = 'MEI') {
   const repository = new FakeRepository();

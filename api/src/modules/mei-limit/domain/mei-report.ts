@@ -25,7 +25,11 @@ export interface MeiReportMonth {
 export interface MeiReport {
   year: number;
   months: MeiReportMonth[];
-  totals: { withNote: MeiActivityCents; withoutNote: MeiActivityCents; total: number };
+  totals: {
+    withNote: MeiActivityCents;
+    withoutNote: MeiActivityCents;
+    total: number;
+  };
 }
 
 /**

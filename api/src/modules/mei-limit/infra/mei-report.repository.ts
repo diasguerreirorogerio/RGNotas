@@ -39,13 +39,11 @@ export class TypeOrmMeiReportRepository extends MeiReportRepository {
 
   companyIsLive(tenantId: string, companyId: string): Promise<boolean> {
     return runWithTenant(tenantId, async () => {
-      const rows = await this.db
-        .manager()
-        .query<Array<{ live: boolean }>>(
-          `SELECT c.environment = 'live' AS live FROM ${this.table(CompanyOrmEntity)} c
+      const rows = await this.db.manager().query<Array<{ live: boolean }>>(
+        `SELECT c.environment = 'live' AS live FROM ${this.table(CompanyOrmEntity)} c
            WHERE c.id = $2 AND c.tenant_id = $1`,
-          [tenantId, companyId],
-        );
+        [tenantId, companyId],
+      );
       return rows[0]?.live === true;
     });
   }
