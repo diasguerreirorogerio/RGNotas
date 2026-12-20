@@ -5829,6 +5829,19 @@
         "99": "Outros",
         "90": "Sem pagamento"
       },
+      "installments": {
+        "title": "Parcelas (venda a prazo)",
+        "hint": "Opcional. As parcelas vão na fatura da NF-e e aparecem no DANFE. A soma não pode passar do total da nota.",
+        "count": "Dividir em",
+        "countOption": "{count} parcelas",
+        "first": "Primeiro vencimento",
+        "split": "Gerar parcelas a cada 30 dias",
+        "dueDate": "Vencimento da parcela {number}",
+        "amount": "Valor",
+        "remove": "Remover a parcela {number}",
+        "add": "Adicionar parcela",
+        "sum": "Parcelas: {sum} de {total}"
+      },
       "additionalInfo": "Informações adicionais",
       "sendEmail": "Enviar o XML e o DANFE ao destinatário por e-mail quando a nota for autorizada",
       "optional": "opcional",

@@ -5829,6 +5829,19 @@
         "99": "Other",
         "90": "No payment"
       },
+      "installments": {
+        "title": "Installments (sale on credit)",
+        "hint": "Optional. The installments go in the invoice of the NF-e and on the DANFE. Their sum cannot pass the total of the note.",
+        "count": "Split into",
+        "countOption": "{count} installments",
+        "first": "First due date",
+        "split": "Create installments every 30 days",
+        "dueDate": "Due date of installment {number}",
+        "amount": "Amount",
+        "remove": "Remove installment {number}",
+        "add": "Add installment",
+        "sum": "Installments: {sum} of {total}"
+      },
       "additionalInfo": "Additional information",
       "sendEmail": "Send the XML and the DANFE to the recipient by e-mail when the note is authorized",
       "optional": "optional",

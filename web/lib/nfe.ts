@@ -24,7 +24,9 @@ export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
 /** Purpose of the NF-e (finNFe): 1 normal, 2 complementar, 4 devolução. */
 export type NfeFinality = 1 | 2 | 4;
-export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
+/** A sale in installments (`cobr`): the invoice and its installments. */
+export interface NfeBillingInput { invoiceNumber?: string; discount?: number; installments: { dueDate: string; amount: number }[] }
+export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; /** Installments of the invoice; left out, none. */ billing?: NfeBillingInput; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
 export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
@@ -44,7 +46,7 @@ export interface NfeDocument {
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
   natOp: string; /** NF-e only: 1 normal, 2 complementar, 4 devolução; 0 entrada / 1 saída; the keys it refers to. */ finNfe?: number; tpNf?: number; references?: string[];
   /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
-  payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
+  payment: { payments: { tPag: string; amount: string }[]; change: string; billing?: { invoiceNumber: string | null; original: string; discount: string; net: string; installments: { number: string; dueDate: string; amount: string }[] } }; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;
   /** NFC-e issued off-line (`tpEmis` 9): when, why, and the 24 h limit to transmit it. Null when it was issued online. */

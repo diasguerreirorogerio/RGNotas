@@ -1,3 +1,4 @@
+import type { NfeBillingInput } from './billing';
 import type { NfceCard } from './nfe-document';
 
 /**
@@ -89,6 +90,8 @@ export interface NfeInput {
   items: NfeItemInput[];
   payments: NfePaymentInput[];
   change?: number;
+  /** Invoice and installments (`cobr`) of a sale paid in installments; left out, none. NF-e only. */
+  billing?: NfeBillingInput;
   additionalInfo?: string;
   externalId?: string;
   /** Send the NF-e to the recipient's e-mail once it is authorized (default true). */

@@ -5,6 +5,8 @@ import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type 
 /** What the person types: everything is text until it is sent. */
 export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
+/** One installment as typed: the due date (YYYY-MM-DD, from a date input) and the value (BRL). */
+export interface NfeInstallmentForm { dueDate: string; amount: string }
 export interface NfeFormState {
   companyId: string;
   natOp: string;
@@ -18,6 +20,8 @@ export interface NfeFormState {
   items: NfeItemForm[];
   payments: NfePaymentForm[];
   change: string;
+  /** Installments of a sale paid in parts; empty (or absent in older drafts): none. */
+  installments?: NfeInstallmentForm[];
   additionalInfo: string;
   sendEmail: boolean;
 }
@@ -108,6 +112,33 @@ function purposeInput(form: NfeFormState): Pick<NfeCreateInput, "finNfe" | "tpNf
   };
 }
 
+/** YYYY-MM-DD `days` after `from` (a YYYY-MM-DD date), counted on the calendar. */
+export function addDays(from: string, days: number): string {
+  const date = new Date(`${from}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Splits the total in `count` installments every `interval` days from `first` (YYYY-MM-DD). The cents
+ * that do not divide evenly go to the first installment, so the sum is always the total.
+ */
+export function splitInstallments(total: number, count: number, first: string, interval = 30): NfeInstallmentForm[] {
+  if (!(count > 0) || !(total > 0)) return [];
+  const cents = Math.round(total * 100);
+  const each = Math.floor(cents / count);
+  return Array.from({ length: count }, (_, index) => ({
+    dueDate: addDays(first, index * interval),
+    amount: toMoneyText((index === 0 ? cents - each * (count - 1) : each) / 100),
+  }));
+}
+
+/** The installments the API takes; rows with no date and no value are left out. */
+function billingInput(installments: NfeInstallmentForm[] | undefined): Pick<NfeCreateInput, "billing"> {
+  const rows = (installments ?? []).filter((row) => row.dueDate.trim() !== "" || row.amount.trim() !== "");
+  return rows.length ? { billing: { installments: rows.map((row) => ({ dueDate: row.dueDate.trim(), amount: toNumber(row.amount) })) } } : {};
+}
+
 export function toCreateInput(form: NfeFormState): NfeCreateInput {
   const r = form.recipient;
   const items: NfeItemInput[] = form.items.map((item, index) => ({
@@ -131,6 +162,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     payments: form.payments.map((payment) => ({ tPag: payment.tPag, amount: toNumber(payment.amount) })),
     // Change only exists for cash: a leftover value of another means is never sent.
     ...(optional(form.change) && form.payments.some((payment) => payment.tPag === "01") ? { change: toNumber(form.change) } : {}),
+    ...(form.finNfe === "1" ? billingInput(form.installments) : {}),
     ...(optional(form.additionalInfo) ? { additionalInfo: text(form.additionalInfo) } : {}),
     sendEmail: form.sendEmail,
   };
@@ -168,6 +200,7 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
     items,
     payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
+    installments: (doc.payment.billing?.installments ?? []).map((row) => ({ dueDate: row.dueDate, amount: toMoneyText(row.amount) })),
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,
   };
 }

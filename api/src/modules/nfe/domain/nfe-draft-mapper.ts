@@ -1,5 +1,6 @@
 import type { NfeContent, NfeDocumentSnapshot } from './nfe-document';
 import type { NfeDraft, NfeDraftItem, NfeIssuer } from './nfe-draft';
+import { billingFromStore, storeBilling } from './billing';
 import { centsToString, toCents, type NfeTotals } from './totals';
 
 /** What a validated draft stores: the document body, with money as 2-place strings. */
@@ -49,6 +50,9 @@ export function contentFromDraft(draft: NfeDraft): NfeContent {
         ...(p.card ? { card: p.card } : {}),
       })),
       change: centsToString(draft.changeCents),
+      ...(draft.billing && draft.model === 55
+        ? { billing: storeBilling(draft.billing) }
+        : {}),
     },
     additionalInfo: draft.additionalInfo,
     externalId: draft.externalId,
@@ -115,6 +119,9 @@ export function draftFromDocument(
       ...(p.card ? { card: p.card } : {}),
     })),
     changeCents: toCents(doc.payment.change),
+    ...(billingFromStore(doc.payment.billing)
+      ? { billing: billingFromStore(doc.payment.billing) }
+      : {}),
     additionalInfo: doc.additionalInfo,
     externalId: doc.externalId,
   };

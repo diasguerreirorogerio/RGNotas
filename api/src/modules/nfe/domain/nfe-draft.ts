@@ -8,6 +8,7 @@ import { paymentCard } from './card';
 import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
 import type { NfeInput } from './nfe-input';
+import { billingOf, type NfeBilling } from './billing';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
 import {
   computeTotals,
@@ -89,6 +90,8 @@ export interface NfeDraft {
   totals: NfeTotals;
   payments: NfeDraftPayment[];
   changeCents: number;
+  /** `cobr` of the NF-e: invoice and installments. Left out, none (and never on the NFC-e). */
+  billing?: NfeBilling;
   additionalInfo: string | null;
   externalId: string | null;
   /** Whether the customer gets the documents by e-mail (default true). */
@@ -193,6 +196,7 @@ export function buildDraft(
       key.replace(/\s/g, '').toUpperCase(),
     ),
     tpImp: input.tpImp ?? 1,
+    ...(billingOf(input.billing) ? { billing: billingOf(input.billing) } : {}),
     indPres: 1,
     // A contributor buys for resale or use (0); anyone else is a final consumer (1).
     indFinal: indIeDest === 1 ? 0 : 1,

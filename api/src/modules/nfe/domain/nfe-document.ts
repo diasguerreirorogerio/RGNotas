@@ -4,6 +4,7 @@ import {
   InvalidNfeTransitionError,
   NfeNumberAlreadyAssignedError,
 } from './errors';
+import type { StoredNfeBilling } from './billing';
 import type { NfeItem } from './nfe-item';
 import { NFE_VALID_TRANSITIONS, type NfeStatus } from './nfe-status';
 
@@ -64,6 +65,8 @@ export interface NfePaymentSnapshot {
   payments: NfePayment[];
   /** `vTroco`. */
   change: string;
+  /** Invoice and installments (`cobr`) of the NF-e; absent when the sale has none. */
+  billing?: StoredNfeBilling;
 }
 
 export type NfeErrorType = 'communication' | 'validation' | 'configuration';
