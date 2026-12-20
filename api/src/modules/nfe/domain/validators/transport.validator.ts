@@ -37,9 +37,7 @@ export const transportValidator: PreSendValidator<NfeDraft> = {
         'The freight mode must be 0, 1, 2, 3, 4 or 9',
       );
     const hasData =
-      !!transport.carrier ||
-      !!transport.vehicle ||
-      !!transport.volumes?.length;
+      !!transport.carrier || !!transport.vehicle || !!transport.volumes?.length;
     if (draft.model === 65 && (transport.modFrete !== 9 || hasData))
       push(
         '',
@@ -159,7 +157,11 @@ export const transportValidator: PreSendValidator<NfeDraft> = {
         ['numbering', volume.numbering],
       ] as const) {
         if (tooLong(value, 60))
-          push(`${at}.${key}`, 'NFE_TRANSPORT_TEXT_TOO_LONG', 'Up to 60 characters');
+          push(
+            `${at}.${key}`,
+            'NFE_TRANSPORT_TEXT_TOO_LONG',
+            'Up to 60 characters',
+          );
         if (value && !isAcceptedText(value))
           push(
             `${at}.${key}`,

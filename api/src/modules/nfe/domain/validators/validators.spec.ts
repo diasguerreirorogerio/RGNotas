@@ -54,7 +54,11 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
         await run({
           transport: {
             modFrete: 0,
-            carrier: { taxId: '11222333000181', name: 'Transportes', state: 'SP' },
+            carrier: {
+              taxId: '11222333000181',
+              name: 'Transportes',
+              state: 'SP',
+            },
             vehicle: { plate: 'ABC1D23', state: 'SP' },
             volumes: [{ quantity: 1, netWeight: 1, grossWeight: 2 }],
           },

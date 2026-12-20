@@ -490,7 +490,8 @@ export class NfeVehicleDto {
 
   @ApiPropertyOptional({
     maxLength: 20,
-    description: 'RNTC (Registro Nacional de Transportadores Rodoviários de Carga).',
+    description:
+      'RNTC (Registro Nacional de Transportadores Rodoviários de Carga).',
   })
   @IsOptional()
   @IsString()

@@ -51,7 +51,8 @@ export function contentFromDraft(draft: NfeDraft): NfeContent {
       })),
       change: centsToString(draft.changeCents),
     },
-    transport: draft.model === 65 ? NO_TRANSPORT : (draft.transport ?? NO_TRANSPORT),
+    transport:
+      draft.model === 65 ? NO_TRANSPORT : (draft.transport ?? NO_TRANSPORT),
     additionalInfo: draft.additionalInfo,
     externalId: draft.externalId,
     sendEmail: draft.sendEmail !== false,
