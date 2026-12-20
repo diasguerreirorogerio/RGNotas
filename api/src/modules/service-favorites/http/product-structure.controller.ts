@@ -33,7 +33,6 @@ import type {
 } from '../domain/product-structure';
 import { CreateVariantsDto, SetKitDto } from './product-structure.dto';
 
-
 /** The domain's errors as the API's 400 and 404 answers. */
 async function answer<T>(work: () => Promise<T>): Promise<T> {
   try {

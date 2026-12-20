@@ -97,9 +97,7 @@ export class TypeormNfeStock extends NfeStockPort {
     const table = this.products(manager);
     const kits = this.kitItems(manager);
     const entering = document.tpNf === 0;
-    const matches = await manager.query<
-      Array<{ id: string; kit: boolean }>
-    >(
+    const matches = await manager.query<Array<{ id: string; kit: boolean }>>(
       `SELECT p.id, EXISTS (SELECT 1 FROM ${kits} k WHERE k.kit_id = p.id) AS kit
        FROM ${table} p
        WHERE p.tenant_id = $1 AND p.company_id = $2 AND p.kind = 'product'
@@ -124,9 +122,7 @@ export class TypeormNfeStock extends NfeStockPort {
         )
       : [{ component_id: match.id, quantity: '1' }];
     for (const part of parts) {
-      const amount = (Number(item.quantity) * Number(part.quantity)).toFixed(
-        4,
-      );
+      const amount = (Number(item.quantity) * Number(part.quantity)).toFixed(4);
       if (!Number.isFinite(Number(amount)))
         throw new Error(`Invalid quantity on item ${item.nItem}`);
       const signed = entering ? amount : `-${amount}`;

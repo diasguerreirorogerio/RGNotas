@@ -99,7 +99,8 @@ export class ServiceFavoriteOrmEntity {
   variantOf!: string | null;
   /** Label of the variation ("M Azul"). */
   @Column({ type: 'varchar', length: 60, nullable: true }) variant!:
-    string | null;
+    | string
+    | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

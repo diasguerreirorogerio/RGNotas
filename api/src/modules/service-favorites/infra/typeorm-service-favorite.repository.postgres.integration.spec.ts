@@ -698,16 +698,21 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
     await settle('cancelled');
     expect(await level(variants[0].id)).toBe(10);
     expect(await level(mug.id)).toBe(6);
-    const moves = await repository.stockMovements(mug.id, companyA, tenantA, 10);
+    const moves = await repository.stockMovements(
+      mug.id,
+      companyA,
+      tenantA,
+      10,
+    );
     expect(moves?.map((m) => [m.kind, m.quantity, m.note])).toEqual([
       ['sale_reversal', 4, 'NFC-e 90 cancelada ou recusada'],
       ['sale', -4, 'NFC-e 90'],
       ['adjustment', 6, null],
     ]);
     await structures.setKit(kit.id, companyA, tenantA, []);
-    await expect(structures.structure(companyA, tenantA)).resolves.toMatchObject(
-      { kits: [] },
-    );
+    await expect(
+      structures.structure(companyA, tenantA),
+    ).resolves.toMatchObject({ kits: [] });
   });
 
   it('rejects raw SQL that reads or writes across tenants through the runtime role', async () => {

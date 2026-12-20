@@ -126,14 +126,16 @@ describe('ProductStructureService', () => {
 
   it('refuses a grid on a missing product, on a variation and on a kit', async () => {
     const grid = { sizes: ['P'], colors: [] };
-    expect(await codeOf(service.createVariants('nope', company, tenant, grid))).toBe(
-      'PRODUCT_NOT_FOUND',
-    );
+    expect(
+      await codeOf(service.createVariants('nope', company, tenant, grid)),
+    ).toBe('PRODUCT_NOT_FOUND');
     repository.products.set('v1', product('v1', { variantOf: 'shirt' }));
-    expect(await codeOf(service.createVariants('v1', company, tenant, grid))).toBe(
-      'PRODUCT_IS_VARIANT',
-    );
-    repository.shape.kits = [{ kitId: 'shirt', componentId: 'cap', quantity: 1 }];
+    expect(
+      await codeOf(service.createVariants('v1', company, tenant, grid)),
+    ).toBe('PRODUCT_IS_VARIANT');
+    repository.shape.kits = [
+      { kitId: 'shirt', componentId: 'cap', quantity: 1 },
+    ];
     expect(
       await codeOf(service.createVariants('shirt', company, tenant, grid)),
     ).toBe('PRODUCT_KIT_VARIANTS');
@@ -160,7 +162,9 @@ describe('ProductStructureService', () => {
         ]),
       ),
     ).toBe('PRODUCT_KIT_COMPONENT_NOT_FOUND');
-    repository.shape.kits = [{ kitId: 'other', componentId: 'kit', quantity: 1 }];
+    repository.shape.kits = [
+      { kitId: 'other', componentId: 'kit', quantity: 1 },
+    ];
     expect(
       await codeOf(
         service.setKit('kit', company, tenant, [
@@ -182,7 +186,9 @@ describe('ProductStructureService', () => {
   });
 
   it('lets any product stop being a kit', async () => {
-    repository.shape.kits = [{ kitId: 'other', componentId: 'shirt', quantity: 1 }];
+    repository.shape.kits = [
+      { kitId: 'other', componentId: 'shirt', quantity: 1 },
+    ];
     await service.setKit('shirt', company, tenant, []);
     expect(repository.savedKit).toEqual([]);
   });

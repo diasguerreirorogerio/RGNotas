@@ -24,9 +24,9 @@ describe('variantLabels', () => {
   });
 
   it('takes sizes alone or colours alone, dropping blanks and repeats', () => {
-    expect(variantLabels({ sizes: ['38', '', '39', '38'], colors: [] })).toEqual(
-      ['38', '39'],
-    );
+    expect(
+      variantLabels({ sizes: ['38', '', '39', '38'], colors: [] }),
+    ).toEqual(['38', '39']);
     expect(variantLabels({ sizes: [], colors: ['azul', 'Azul'] })).toEqual([
       'azul',
     ]);
@@ -86,7 +86,9 @@ describe('checkKit', () => {
 
   it('refuses itself, another kit and a quantity of zero', () => {
     expect(
-      codeOf(() => checkKit('kit', [{ componentId: 'kit', quantity: 1 }], none)),
+      codeOf(() =>
+        checkKit('kit', [{ componentId: 'kit', quantity: 1 }], none),
+      ),
     ).toBe('PRODUCT_KIT_SELF');
     expect(
       codeOf(() =>
