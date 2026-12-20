@@ -31,8 +31,8 @@ export function CustomerPortalModal({ customer, onClose }: CustomerPortalModalPr
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    // Mounted once per customer (keyed by the page), so the link and the messages start empty.
     if (!customer) return;
-    setUrl(null); setError(null); setCopied(false);
     const controller = new AbortController();
     collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
       .then((list) => { setCompanies(list); setCompanyId((current) => current || list[0]?.id || ""); })

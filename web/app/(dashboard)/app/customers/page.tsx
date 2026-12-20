@@ -250,7 +250,7 @@ export default function CustomersPage() {
 
       <CustomerImportModal open={importing} onClose={() => setImporting(false)} onSaved={imported} />
 
-      <CustomerPortalModal customer={sharing} onClose={() => setSharing(null)} />
+      {sharing && <CustomerPortalModal key={sharing.taxId} customer={sharing} onClose={() => setSharing(null)} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">
