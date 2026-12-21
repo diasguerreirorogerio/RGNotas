@@ -19,6 +19,7 @@ import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { NfeInstallmentsFields } from "@/components/nfe/nfe-installments-fields";
 import { todayInSaoPaulo } from "@/lib/cash-closing";
+import { NfeTransportFields } from "@/components/nfe/nfe-transport-fields";
 import { ISSUE_NOW, NfeScheduleOptions, type NfeWhen } from "@/components/nfe/nfe-schedule-options";
 import { pixChargeOf } from "@/components/schedules/schedule-pix-charge-fields";
 import { customerToRecipient, useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
@@ -36,7 +37,7 @@ interface NfeFormProps {
 
 const TOP_LEVEL = ["companyId", "natOp", "finNfe", "tpNf", "references", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
-const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^billing\.installments(\[\d+\]\.(dueDate|amount))?$/.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || /^references\[\d+\]$/.test(field) || TOP_LEVEL.includes(field);
+const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^billing\.installments(\[\d+\]\.(dueDate|amount))?$/.test(field) || /^transport(\.(modFrete|carrier\.(taxId|name|stateRegistration|address|city|state)|vehicle\.(plate|state|rntc)|volumes\[0\]\.(quantity|species|brand|numbering|netWeight|grossWeight)))?$/.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || /^references\[\d+\]$/.test(field) || TOP_LEVEL.includes(field);
 
 const FORM_ID = "new-nfe-form";
 
@@ -270,6 +271,8 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
           ? <p className="text-right text-sm text-text-2">{t("payments.balanceOk", { total: money(total) })}</p>
           : <p role="alert" className="text-right text-sm text-warn">{t("payments.balanceDiffers", { paid: money(paid), total: money(total) })}</p>}
       </Card>
+
+      <NfeTransportFields value={form.transport} onChange={(transport) => setForm({ ...form, transport })} error={err} />
 
       <Card className="grid gap-4 p-5">
         <Field label={t("additionalInfo")} error={err("additionalInfo")}>{(c) => <textarea {...c} className="field resize-y" rows={3} placeholder={t("additionalInfoPlaceholder")} maxLength={5000} value={form.additionalInfo} onChange={(e) => setForm({ ...form, additionalInfo: e.target.value })} />}</Field>

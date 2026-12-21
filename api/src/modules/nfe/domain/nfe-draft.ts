@@ -9,6 +9,7 @@ import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
 import type { NfeInput } from './nfe-input';
 import { billingOf, type NfeBilling } from './billing';
+import { transportOf, type NfeTransport } from './transport';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
 import {
   computeTotals,
@@ -92,6 +93,8 @@ export interface NfeDraft {
   changeCents: number;
   /** `cobr` of the NF-e: invoice and installments. Left out, none (and never on the NFC-e). */
   billing?: NfeBilling;
+  /** `transp` of the NF-e; left out (older stored drafts, the NFC-e), no transport (`modFrete` 9). */
+  transport?: NfeTransport;
   additionalInfo: string | null;
   externalId: string | null;
   /** Whether the customer gets the documents by e-mail (default true). */
@@ -197,6 +200,7 @@ export function buildDraft(
     ),
     tpImp: input.tpImp ?? 1,
     ...(billingOf(input.billing) ? { billing: billingOf(input.billing) } : {}),
+    transport: transportOf(input.transport),
     indPres: 1,
     // A contributor buys for resale or use (0); anyone else is a final consumer (1).
     indFinal: indIeDest === 1 ? 0 : 1,

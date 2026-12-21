@@ -7,6 +7,7 @@ import {
 import type { StoredNfeBilling } from './billing';
 import type { NfeItem } from './nfe-item';
 import { NFE_VALID_TRANSITIONS, type NfeStatus } from './nfe-status';
+import { NO_TRANSPORT, type NfeTransport } from './transport';
 
 export interface NfeAddress {
   street: string;
@@ -53,6 +54,12 @@ export interface NfceCard {
   tBand: string | null;
   /** Authorization number. */
   cAut: string | null;
+  /**
+   * CNPJ of who receives the payment (`CNPJReceb`) and the id of the payment terminal (`idTermPag`),
+   * the data of the integrated payment some states ask for (Goiás, IN 1.608/2025). Absent on older notes.
+   */
+  cnpjReceb?: string | null;
+  idTermPag?: string | null;
 }
 
 export interface NfePayment {
@@ -104,7 +111,7 @@ export interface NfeDocumentProps {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
-  transport: { modFrete: 9 };
+  transport: NfeTransport;
   additionalInfo: string | null;
   externalId: string | null;
   idempotencyKey: string;
@@ -163,6 +170,8 @@ export interface CreateNfeDocumentParams {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
+  /** Default no transport (`modFrete` 9). */
+  transport?: NfeTransport;
   additionalInfo?: string | null;
   externalId?: string | null;
   sendEmail?: boolean;
@@ -210,6 +219,8 @@ export interface NfeContent {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
+  /** `transp`; the NFC-e is always `modFrete` 9. Left out, no transport. */
+  transport?: NfeTransport;
   additionalInfo: string | null;
   externalId: string | null;
   /** Whether the customer gets the documents by e-mail once they are ready. */
@@ -267,7 +278,7 @@ export class NfeDocument {
       items: params.items,
       totals: params.totals,
       payment: params.payment,
-      transport: { modFrete: 9 },
+      transport: params.transport ?? NO_TRANSPORT,
       additionalInfo: params.additionalInfo ?? null,
       externalId: params.externalId ?? null,
       idempotencyKey: params.idempotencyKey,
@@ -536,7 +547,11 @@ export class NfeDocument {
   ): void {
     if (this.props.status !== 'rejected')
       throw new InvalidNfeTransitionError(this.props.status, 'queued');
-    Object.assign(this.props, content, { requestHash, updatedAt: now });
+    Object.assign(this.props, content, {
+      transport: content.transport ?? NO_TRANSPORT,
+      requestHash,
+      updatedAt: now,
+    });
     this.props.reconcileAttempts = 0;
     this.props.nextCheckAt = null;
   }

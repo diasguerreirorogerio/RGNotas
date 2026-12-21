@@ -155,6 +155,41 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
     });
   });
 
+  it('the integrated payment with the receiver CNPJ and the terminal passes the XSD in the order of the layout', async () => {
+    const input: NfeInput = {
+      ...ALL_FIXTURES['simples-102'],
+      payments: [
+        {
+          tPag: '03',
+          amount: ALL_FIXTURES['simples-102'].payments[0].amount,
+          card: {
+            tpIntegra: 1,
+            cnpj: '11222333000181',
+            tBand: '02',
+            cAut: '123456',
+            cnpjReceb: '11.222.333/0001-81',
+            idTermPag: 'POS-01',
+          },
+        },
+      ],
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain(
+      '<card><tpIntegra>1</tpIntegra><CNPJ>11222333000181</CNPJ><tBand>02</tBand><cAut>123456</cAut><CNPJReceb>11222333000181</CNPJReceb><idTermPag>POS-01</idTermPag></card>',
+    );
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
   it('installments go in cobr (fat and dup numbered by due date) and pass the XSD', async () => {
     const base = ALL_FIXTURES['simples-102'];
     const total = base.payments[0].amount;
@@ -184,6 +219,50 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
     expect(built.xml.indexOf('<cobr>')).toBeLessThan(
       built.xml.indexOf('<pag>'),
     );
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it('freight with carrier, vehicle and volumes passes the validators and the XSD', async () => {
+    const input: NfeInput = {
+      ...ALL_FIXTURES['simples-102'],
+      transport: {
+        modFrete: 1,
+        carrier: {
+          taxId: '11222333000181',
+          name: 'Transportes Rapidos Ltda',
+          stateRegistration: 'ISENTO',
+          address: 'Rua A, 10, Centro',
+          city: 'Sao Paulo',
+          state: 'SP',
+        },
+        vehicle: { plate: 'ABC1234', state: 'SP', rntc: '12345678' },
+        volumes: [
+          {
+            quantity: 3,
+            species: 'CAIXA',
+            brand: 'RG',
+            numbering: '1-3',
+            netWeight: 30,
+            grossWeight: 31.25,
+          },
+        ],
+      },
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain(
+      '<transp><modFrete>1</modFrete><transporta><CNPJ>11222333000181</CNPJ>',
+    );
+    expect(built.xml).toContain('<pesoB>31.250</pesoB>');
     expect(
       await schema.validate(
         withStructuralSignature(built.xml, built.referenceTag),

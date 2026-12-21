@@ -1,12 +1,19 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency } from "./masks";
-import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeItemInput } from "./nfe";
+import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeFreightMode, type NfeItemInput, type NfeTransport } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
 export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
 /** One installment as typed: the due date (YYYY-MM-DD, from a date input) and the value (BRL). */
 export interface NfeInstallmentForm { dueDate: string; amount: string }
+/** Freight as typed: "9" (no transport) hides the rest. One line of volumes covers almost every note. */
+export interface NfeTransportForm {
+  modFrete: "0" | "1" | "2" | "3" | "4" | "9";
+  carrierTaxId: string; carrierName: string; carrierIe: string; carrierAddress: string; carrierCity: string; carrierState: string;
+  plate: string; plateState: string; rntc: string;
+  quantity: string; species: string; brand: string; numbering: string; netWeight: string; grossWeight: string;
+}
 export interface NfeFormState {
   companyId: string;
   natOp: string;
@@ -22,6 +29,8 @@ export interface NfeFormState {
   change: string;
   /** Installments of a sale paid in parts; empty (or absent in older drafts): none. */
   installments?: NfeInstallmentForm[];
+  /** Left out (older drafts): no transport. */
+  transport?: NfeTransportForm;
   additionalInfo: string;
   sendEmail: boolean;
 }
@@ -31,10 +40,15 @@ export const PAYMENT_MEANS = ["17", "01", "03", "04", "15", "99", "90"] as const
 
 export const emptyItem = (): NfeItemForm => ({ code: "", description: "", ncm: "", cfop: "5102", unit: "UN", quantity: "1", unitPrice: "", csosn: "" });
 export const emptyPayment = (): NfePaymentForm => ({ tPag: "17", amount: "" });
+export const FREIGHT_MODES = ["9", "0", "1", "2", "3", "4"] as const;
+export const emptyTransport = (): NfeTransportForm => ({
+  modFrete: "9", carrierTaxId: "", carrierName: "", carrierIe: "", carrierAddress: "", carrierCity: "", carrierState: "",
+  plate: "", plateState: "", rntc: "", quantity: "", species: "", brand: "", numbering: "", netWeight: "", grossWeight: "",
+});
 export const emptyForm = (companyId = ""): NfeFormState => ({
   companyId, natOp: "", finNfe: "1", tpNf: "1", references: "",
   recipient: { taxId: "", name: "", indIeDest: "9", stateRegistration: "", email: "", street: "", number: "", complement: "", district: "", zip: "", cityCode: "", city: "", state: "" },
-  items: [emptyItem()], payments: [emptyPayment()], change: "", additionalInfo: "", sendEmail: true,
+  items: [emptyItem()], payments: [emptyPayment()], change: "", transport: emptyTransport(), additionalInfo: "", sendEmail: true,
 });
 
 const text = (value: string) => value.trim();
@@ -139,6 +153,52 @@ function billingInput(installments: NfeInstallmentForm[] | undefined): Pick<NfeC
   return rows.length ? { billing: { installments: rows.map((row) => ({ dueDate: row.dueDate.trim(), amount: toNumber(row.amount) })) } } : {};
 }
 
+/** Weight in kg as typed ("12,5" or "1.234,567"); empty is left out. */
+const weightOf = (value: string): number | undefined => (value.trim() === "" ? undefined : toNumber(value));
+
+/** The `transport` the API takes; "9" (no transport) or no freight form sends nothing. */
+export function toTransportInput(transport: NfeTransportForm | undefined): NfeTransport | undefined {
+  if (!transport || transport.modFrete === "9") return undefined;
+  const t = transport;
+  const carrier = {
+    ...(optional(t.carrierTaxId) ? { taxId: text(t.carrierTaxId) } : {}),
+    ...(optional(t.carrierName) ? { name: text(t.carrierName) } : {}),
+    ...(optional(t.carrierIe) ? { stateRegistration: text(t.carrierIe) } : {}),
+    ...(optional(t.carrierAddress) ? { address: text(t.carrierAddress) } : {}),
+    ...(optional(t.carrierCity) ? { city: text(t.carrierCity) } : {}),
+    ...(optional(t.carrierState) ? { state: text(t.carrierState).toUpperCase() } : {}),
+  };
+  const volume = {
+    ...(optional(t.quantity) ? { quantity: Math.trunc(toNumber(t.quantity)) } : {}),
+    ...(optional(t.species) ? { species: text(t.species) } : {}),
+    ...(optional(t.brand) ? { brand: text(t.brand) } : {}),
+    ...(optional(t.numbering) ? { numbering: text(t.numbering) } : {}),
+    ...(weightOf(t.netWeight) !== undefined ? { netWeight: weightOf(t.netWeight) } : {}),
+    ...(weightOf(t.grossWeight) !== undefined ? { grossWeight: weightOf(t.grossWeight) } : {}),
+  };
+  return {
+    modFrete: Number(t.modFrete) as NfeFreightMode,
+    ...(Object.keys(carrier).length ? { carrier } : {}),
+    ...(optional(t.plate) ? { vehicle: { plate: text(t.plate).toUpperCase(), ...(optional(t.plateState) ? { state: text(t.plateState).toUpperCase() } : {}), ...(optional(t.rntc) ? { rntc: text(t.rntc) } : {}) } } : {}),
+    ...(Object.keys(volume).length ? { volumes: [volume] } : {}),
+  };
+}
+
+/** The freight of a note as form fields (only the first volume line is shown). */
+export function transportFromDocument(transport: NfeTransport | undefined): NfeTransportForm {
+  if (!transport || transport.modFrete === 9) return emptyTransport();
+  const c = transport.carrier ?? {};
+  const v = transport.vehicle;
+  const vol = transport.volumes?.[0] ?? {};
+  const kg = (value: number | string | null | undefined) => (value === null || value === undefined ? "" : String(Number(value)).replace(".", ","));
+  return {
+    modFrete: String(transport.modFrete) as NfeTransportForm["modFrete"],
+    carrierTaxId: c.taxId ?? "", carrierName: c.name ?? "", carrierIe: c.stateRegistration ?? "", carrierAddress: c.address ?? "", carrierCity: c.city ?? "", carrierState: c.state ?? "",
+    plate: v?.plate ?? "", plateState: v?.state ?? "", rntc: v?.rntc ?? "",
+    quantity: vol.quantity == null ? "" : String(vol.quantity), species: vol.species ?? "", brand: vol.brand ?? "", numbering: vol.numbering ?? "", netWeight: kg(vol.netWeight), grossWeight: kg(vol.grossWeight),
+  };
+}
+
 export function toCreateInput(form: NfeFormState): NfeCreateInput {
   const r = form.recipient;
   const items: NfeItemInput[] = form.items.map((item, index) => ({
@@ -163,6 +223,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     // Change only exists for cash: a leftover value of another means is never sent.
     ...(optional(form.change) && form.payments.some((payment) => payment.tPag === "01") ? { change: toNumber(form.change) } : {}),
     ...(form.finNfe === "1" ? billingInput(form.installments) : {}),
+    ...(toTransportInput(form.transport) ? { transport: toTransportInput(form.transport) } : {}),
     ...(optional(form.additionalInfo) ? { additionalInfo: text(form.additionalInfo) } : {}),
     sendEmail: form.sendEmail,
   };
@@ -201,6 +262,7 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
     payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     installments: (doc.payment.billing?.installments ?? []).map((row) => ({ dueDate: row.dueDate, amount: toMoneyText(row.amount) })),
+    transport: transportFromDocument(doc.transport),
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,
   };
 }
