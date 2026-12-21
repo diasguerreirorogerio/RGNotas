@@ -88,9 +88,9 @@ export class TypeormNfeStoreCredit extends NfeStoreCreditPort {
     await manager.query(
       `INSERT INTO ${table} (tenant_id, environment, company_id, document_type, document_id, document_number, amount_cents, due_date,
          customer_name, customer_email, customer_tax_id, store_credit)
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, true
+       SELECT $1::uuid, $2::varchar, $3::uuid, $4::varchar, $5::uuid, $6::varchar, $7::bigint, $8::date, $9::varchar, $10::varchar, $11::varchar, true
        WHERE NOT EXISTS (
-         SELECT 1 FROM ${table} WHERE tenant_id = $1 AND document_type = $4 AND document_id = $5 AND (store_credit OR status = 'open') AND status <> 'cancelled'
+         SELECT 1 FROM ${table} WHERE tenant_id = $1::uuid AND document_type = $4::varchar AND document_id = $5::uuid AND (store_credit OR status = 'open') AND status <> 'cancelled'
        )`,
       [
         document.tenantId,
