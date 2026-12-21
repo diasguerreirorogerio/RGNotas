@@ -18,6 +18,14 @@ import type { CustomerAddress } from '../domain/customer-directory';
 @Index('uq_customers_tax_id', ['tenantId', 'environment', 'taxId'], {
   unique: true,
 })
+@Check(
+  'ck_customers_credit_limit',
+  `credit_limit_cents IS NULL OR credit_limit_cents >= 0`,
+)
+@Check(
+  'ck_customers_credit_days',
+  `credit_days IS NULL OR credit_days BETWEEN 1 AND 365`,
+)
 @Index('idx_customers_recent', ['tenantId', 'environment', 'lastUsedAt'])
 export class CustomerOrmEntity {
   @PrimaryGeneratedColumn('uuid') declare id: string;
@@ -39,6 +47,12 @@ export class CustomerOrmEntity {
     nullable: true,
   })
   declare stateRegistration: string | null;
+  /** Fiado: most the customer may owe in store credit; null = no fiado. */
+  @Column({ name: 'credit_limit_cents', type: 'bigint', nullable: true })
+  declare creditLimitCents: string | null;
+  /** Fiado: days to pay a sale; null = 30. */
+  @Column({ name: 'credit_days', type: 'smallint', nullable: true })
+  declare creditDays: number | null;
   @Column({ name: 'last_used_at', type: 'timestamptz', default: () => 'now()' })
   declare lastUsedAt: Date;
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })

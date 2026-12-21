@@ -398,6 +398,27 @@ export class NfceCardDto {
   @MinLength(1)
   @MaxLength(128)
   cAut?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'CNPJ of who receives the payment (CNPJReceb), usually the issuer itself. Part of the integrated payment some states ask for, such as Goiás.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(18)
+  cnpjReceb?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 40,
+    example: 'POS-01',
+    description:
+      'Id of the payment terminal (idTermPag), as the card machine or the acquirer shows it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  idTermPag?: string;
 }
 
 export class NfePaymentDto {
@@ -424,6 +445,204 @@ export class NfePaymentDto {
   @ValidateNested()
   @Type(() => NfceCardDto)
   card?: NfceCardDto;
+}
+
+export class NfeInstallmentDto {
+  @ApiProperty({ example: '2027-01-30', description: 'Due date (YYYY-MM-DD).' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dueDate!: string;
+
+  @ApiProperty({ example: 100, description: 'Up to 2 decimals.' })
+  @IsNumber(money)
+  @Min(0)
+  amount!: number;
+}
+
+/** The `cobr` group of the NF-e: the invoice and its installments. */
+export class NfeBillingDto {
+  @ApiPropertyOptional({
+    maxLength: 60,
+    description: 'Invoice number (nFat). Left out, the NF-e number.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  invoiceNumber?: string;
+
+  @ApiPropertyOptional({
+    description: 'Discount of the invoice (vDesc), up to 2 decimals.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  discount?: number;
+
+  @ApiProperty({
+    type: [NfeInstallmentDto],
+    minItems: 1,
+    maxItems: 120,
+    description:
+      'Installments (dup), numbered 001, 002... in the order of their due dates.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(120)
+  @ValidateNested({ each: true })
+  @Type(() => NfeInstallmentDto)
+  installments!: NfeInstallmentDto[];
+}
+
+export class NfeCarrierDto {
+  @ApiPropertyOptional({
+    description: 'CPF or CNPJ of the carrier.',
+    example: '11222333000181',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(18)
+  taxId?: string;
+
+  @ApiPropertyOptional({ maxLength: 60, example: 'Transportes Rápidos Ltda' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  name?: string;
+
+  @ApiPropertyOptional({
+    description: 'State registration (digits) or ISENTO.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  stateRegistration?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 60,
+    description: 'Street, number and district in one line.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  address?: string;
+
+  @ApiPropertyOptional({ maxLength: 60, example: 'Goiânia' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  city?: string;
+
+  @ApiPropertyOptional({ example: 'GO', minLength: 2, maxLength: 2 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  state?: string;
+}
+
+export class NfeVehicleDto {
+  @ApiProperty({
+    example: 'ABC1D23',
+    description: 'Plate: 7 letters and digits (a hyphen is ignored).',
+  })
+  @IsString()
+  @MinLength(7)
+  @MaxLength(8)
+  plate!: string;
+
+  @ApiPropertyOptional({ example: 'GO', minLength: 2, maxLength: 2 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  state?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 20,
+    description:
+      'RNTC (Registro Nacional de Transportadores Rodoviários de Carga).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  rntc?: string;
+}
+
+export class NfeVolumeDto {
+  @ApiPropertyOptional({ example: 2, description: 'Number of volumes.' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 0, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  quantity?: number;
+
+  @ApiPropertyOptional({ maxLength: 60, example: 'CAIXA' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  species?: string;
+
+  @ApiPropertyOptional({ maxLength: 60 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  brand?: string;
+
+  @ApiPropertyOptional({ maxLength: 60 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  numbering?: string;
+
+  @ApiPropertyOptional({
+    example: 12.5,
+    description: 'Net weight in kilograms, up to 3 decimals.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  netWeight?: number;
+
+  @ApiPropertyOptional({
+    example: 13,
+    description: 'Gross weight in kilograms, up to 3 decimals.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  grossWeight?: number;
+}
+
+/** The `transp` group of the NF-e: freight mode, carrier, vehicle and volumes. */
+export class NfeTransportDto {
+  @ApiProperty({
+    enum: [0, 1, 2, 3, 4, 9],
+    example: 0,
+    description:
+      'Freight mode (modFrete): 0 by the sender (CIF), 1 by the recipient (FOB), 2 by a third party, 3 own transport of the sender, 4 own transport of the recipient, 9 no transport.',
+  })
+  @NumericOption('modFrete', [0, 1, 2, 3, 4, 9])
+  modFrete!: number;
+
+  @ApiPropertyOptional({ type: NfeCarrierDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeCarrierDto)
+  carrier?: NfeCarrierDto;
+
+  @ApiPropertyOptional({ type: NfeVehicleDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeVehicleDto)
+  vehicle?: NfeVehicleDto;
+
+  @ApiPropertyOptional({ type: [NfeVolumeDto], maxItems: 100 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => NfeVolumeDto)
+  volumes?: NfeVolumeDto[];
 }
 
 /** Body of `POST /v1/invoices/validate` (and, later, `POST /v1/invoices` (`type: "nfe"`)). */
@@ -512,6 +731,28 @@ export class NfeRequestDto {
   @IsNumber(money)
   @Min(0)
   change?: number;
+
+  @ApiPropertyOptional({
+    type: NfeBillingDto,
+    description:
+      'Sale paid in installments (cobr): the invoice and its installments. Their sum cannot pass the total of the note, and no due date can be before today.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeBillingDto)
+  billing?: NfeBillingDto;
+
+  @ApiPropertyOptional({
+    type: NfeTransportDto,
+    description:
+      'Freight (transp). Left out, the NF-e goes with modFrete 9 (no transport). Carrier, vehicle and volumes need a mode other than 9.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeTransportDto)
+  transport?: NfeTransportDto;
 
   @ApiPropertyOptional({ maxLength: 5000 })
   @IsOptional()

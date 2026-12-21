@@ -5,6 +5,8 @@ import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
 import type { MeiReport } from "./mei-report";
+import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
+import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -445,6 +447,29 @@ export const quotes = {
   setStatus: async (id: string, status: Exclude<QuoteStatus, "invoiced">) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/status`, json({ status }))),
   linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
   remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
+};
+/** Fiado no balcão: the credit of each saved customer. */
+export const storeCredit = {
+  accounts: async (signal?: AbortSignal) => unwrap(await request<Envelope<StoreCreditAccount[]>>("/store-credit/customers", { signal })),
+  /** Null when the customer was never saved (the API answers 404). */
+  account: async (taxId: string, signal?: AbortSignal): Promise<StoreCreditDetail | null> => {
+    try { return unwrap(await request<Envelope<StoreCreditDetail>>(`/store-credit/customers/${idPath(taxId)}`, { signal })); }
+    catch (cause) { if (cause instanceof ApiError && cause.status === 404) return null; throw cause; }
+  },
+  /** `limitCents: null` turns fiado off for the customer; `days: null` means 30. */
+  setTerms: async (taxId: string, input: { limitCents: number | null; days: number | null }) => unwrap(await request<Envelope<StoreCreditAccount>>(`/store-credit/customers/${idPath(taxId)}`, json(input, "PUT"))),
+};
+
+/** Pedidos de produtos that become an NF-e or a NFC-e. */
+export const productOrders = {
+  list: async (params: { status?: ProductOrderStatus; companyId?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => unwrap(await request<Envelope<{ items: ProductOrder[]; total: number }>>(`/product-orders${query(params)}`, { signal })),
+  get: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, { signal })),
+  create: async (input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>("/product-orders", json(input))),
+  update: async (id: string, input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, json(input, "PUT"))),
+  setStatus: async (id: string, status: Exclude<ProductOrderStatus, "invoiced">) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/status`, json({ status }))),
+  /** The NF-e or NFC-e issued from the order. */
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/note`, json({ documentId }))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/product-orders/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";

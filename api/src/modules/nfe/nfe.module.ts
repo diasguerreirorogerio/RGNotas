@@ -1,5 +1,7 @@
 import { NfeStockPort } from './domain/nfe-stock.port';
+import { NfeStoreCreditPort } from './domain/nfe-store-credit.port';
 import { TypeormNfeStock } from './infra/typeorm-nfe-stock';
+import { TypeormNfeStoreCredit } from './infra/typeorm-nfe-store-credit';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import {
   Module,
@@ -156,6 +158,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeIntakeService,
     NfeTransitionService,
     { provide: NfeStockPort, useClass: TypeormNfeStock },
+    { provide: NfeStoreCreditPort, useClass: TypeormNfeStoreCredit },
     NfeOutcomeService,
     NfeConsultService,
     NfeResubmitService,

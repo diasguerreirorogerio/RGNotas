@@ -45,6 +45,7 @@ export const TENANT_RLS_TABLES = [
   'freight_note_events',
   'freight_note_sync_states',
   'quotes',
+  'product_orders',
   'cash_sessions',
   'cash_session_movements',
   'cash_session_notes',
