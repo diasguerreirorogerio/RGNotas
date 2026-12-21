@@ -33,6 +33,8 @@ interface NfeFormProps {
   initial: NfeFormState;
   /** Set when a rejected note is being fixed: the form then sends `PUT` to the same note. */
   resubmitId?: string;
+  /** Runs once a new note is accepted, before the page moves to it (e.g. to link the order it came from). */
+  onAccepted?: (documentId: string) => Promise<void>;
 }
 
 const TOP_LEVEL = ["companyId", "natOp", "finNfe", "tpNf", "references", "change", "additionalInfo"];
@@ -48,7 +50,7 @@ function finalityChange(current: NfeFormState, finNfe: NfeFormState["finNfe"]): 
   return { ...current, finNfe, tpNf: "1", ...(current.finNfe === "4" ? { payments: [{ ...emptyPayment(), amount: total > 0 ? toMoneyText(total) : "" }] } : {}) };
 }
 
-export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
+export function NfeForm({ companies, initial, resubmitId, onAccepted }: NfeFormProps) {
   const t = useTranslations("Nfe.form");
   const tPay = useTranslations("Nfe.form.paymentMeans");
   const te = useTranslations("ApiErrors");
@@ -146,6 +148,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         return;
       }
       const accepted = resubmitId ? await resubmitNfe(resubmitId, input, key.current.value) : await createNfe(input, key.current.value);
+      if (!resubmitId && onAccepted) await onAccepted(accepted.id);
       router.push(`/app/nfe/${accepted.id}`);
     } catch (cause) { show(cause); }
     finally { inFlight.current = false; setBusy(null); }
