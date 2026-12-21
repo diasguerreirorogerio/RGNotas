@@ -27,7 +27,7 @@ export type NfeFinality = 1 | 2 | 4;
 export interface NfeCreateInput { companyId: string; natOp?: string; /** Left out: 1 (normal). */ finNfe?: NfeFinality; /** 0 entrada (goods a customer returns), 1 saída; left out: 1. */ tpNf?: 0 | 1; /** Access keys of the notes a complementar or devolução refers to. */ references?: string[]; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
-export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
+export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string; /** CNPJ of who receives the payment (CNPJReceb). */ cnpjReceb?: string; /** Id of the payment terminal (idTermPag). */ idTermPag?: string }
 export interface NfcePaymentInput extends NfePaymentInput { card?: NfceCardInput }
 /** 1 in person, 4 delivery (needs the consumer's CPF/CNPJ, name and address), 5 in person outside the establishment. */
 export type NfceIndPres = 1 | 4 | 5;
@@ -44,7 +44,7 @@ export interface NfeDocument {
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
   natOp: string; /** NF-e only: 1 normal, 2 complementar, 4 devolução; 0 entrada / 1 saída; the keys it refers to. */ finNfe?: number; tpNf?: number; references?: string[];
   /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
-  payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
+  payment: { payments: { tPag: string; amount: string; card?: { tpIntegra: 1 | 2; cnpj: string | null; tBand: string | null; cAut: string | null; cnpjReceb?: string | null; idTermPag?: string | null } }[]; change: string }; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;
   /** NFC-e issued off-line (`tpEmis` 9): when, why, and the 24 h limit to transmit it. Null when it was issued online. */

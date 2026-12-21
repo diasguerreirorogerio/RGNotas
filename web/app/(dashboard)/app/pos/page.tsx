@@ -21,6 +21,8 @@ import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
 import { createNfce, getNfe, nfeFile, type NfeDocument, type NfeStatus } from "@/lib/nfe";
 import { printPdf, readAutoPrint, saveAutoPrint, subscribeAutoPrint } from "@/lib/print";
+import { emptyPosTerminal, posCard, readPosTerminal, savePosTerminal, subscribePosTerminal } from "@/lib/pos-terminal";
+import { CARD_BRANDS } from "@/lib/nfce-form";
 import { useProducts } from "@/lib/nfe-products";
 import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
 import { formatQuantity, isLowStock } from "@/lib/stock";
@@ -39,9 +41,13 @@ function readCompany(): string {
 }
 
 /** The counter: find products (typed or scanned), add them to the sale, take the payment and issue the NFC-e. */
+const EMPTY_TERMINAL = emptyPosTerminal();
+const emptyTerminalSnapshot = () => EMPTY_TERMINAL;
+
 export default function PosPage() {
   const t = useTranslations("Pos");
   const tPay = useTranslations("Nfe.form.paymentMeans");
+  const tCard = useTranslations("Nfe.consumer");
   const tc = useTranslations("Common");
   const locale = useLocale();
   const apiError = useApiErrorText();
@@ -58,6 +64,9 @@ export default function PosPage() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [means, setMeans] = useState<PosMeans>(CASH);
   const [received, setReceived] = useState("");
+  const [cardAuth, setCardAuth] = useState("");
+  const [cardBrand, setCardBrand] = useState("");
+  const terminal = useSyncExternalStore(subscribePosTerminal, readPosTerminal, emptyTerminalSnapshot);
   const [taxId, setTaxId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
@@ -136,7 +145,7 @@ export default function PosPage() {
   }
 
   function newSale() {
-    setCart([]); setReceived(""); setTaxId(""); setCustomerName(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
+    setCart([]); setReceived(""); setCardAuth(""); setCardBrand(""); setTaxId(""); setCustomerName(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
     search.current?.focus();
   }
 
@@ -144,7 +153,7 @@ export default function PosPage() {
     if (inFlight.current || cart.length === 0 || shortCash || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
-      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName });
+      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
@@ -153,7 +162,7 @@ export default function PosPage() {
       setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
-      setCart([]); setReceived(""); setTaxId(""); setEmail(""); setMeans(CASH); key.current = null;
+      setCart([]); setReceived(""); setCardAuth(""); setCardBrand(""); setTaxId(""); setEmail(""); setMeans(CASH); key.current = null;
       search.current?.focus();
     } catch (cause) { setError(apiError(cause, t("issueFailed"))); }
     finally { inFlight.current = false; setBusy(false); }
@@ -321,6 +330,34 @@ export default function PosPage() {
                 </Field>
                 {receivedValue > total && <p className="text-[15px] text-text" data-testid="pos-change">{t("change", { amount: money(changeFor(total, receivedValue)) })}</p>}
               </>
+            )}
+            {means !== CASH && (
+              <div className="grid gap-3" data-testid="pos-card">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={tCard("cardAuth")} hint={t("cardAuthHint")} optionalLabel={t("optional")}>
+                    {(c) => <Input {...c} autoComplete="off" maxLength={128} placeholder={tCard("cardAuthPlaceholder")} value={cardAuth} onChange={(event) => setCardAuth(event.target.value)} />}
+                  </Field>
+                  {means !== "17" && (
+                    <Field label={tCard("cardBrand")} optionalLabel={t("optional")}>
+                      {(c) => (
+                        <Select {...c} value={cardBrand} onChange={(event) => setCardBrand(event.target.value)}>
+                          <option value="">{tCard("cardBrandNone")}</option>
+                          {CARD_BRANDS.map((brand) => <option key={brand} value={brand}>{tCard(`brands.${brand}`)}</option>)}
+                        </Select>
+                      )}
+                    </Field>
+                  )}
+                </div>
+                <details className="text-[13px] text-text-2">
+                  <summary className="cursor-pointer">{terminal.terminalId ? t("terminalSaved", { id: terminal.terminalId }) : t("terminalTitle")}</summary>
+                  <p className="mt-2 text-[12.5px] text-text-3">{t("terminalHint")}</p>
+                  <div className="mt-2 grid gap-3">
+                    <Field label={tCard("cardCnpj")} optionalLabel={t("optional")}>{(c) => <Input {...c} inputMode="numeric" placeholder="00.000.000/0000-00" value={terminal.acquirerCnpj} onChange={(event) => savePosTerminal({ ...terminal, acquirerCnpj: maskTaxId(event.target.value) })} />}</Field>
+                    <Field label={tCard("cardReceiver")} hint={tCard("cardReceiverHint")} optionalLabel={t("optional")}>{(c) => <Input {...c} inputMode="numeric" placeholder="00.000.000/0000-00" value={terminal.receiverCnpj} onChange={(event) => savePosTerminal({ ...terminal, receiverCnpj: maskTaxId(event.target.value) })} />}</Field>
+                    <Field label={tCard("cardTerminal")} optionalLabel={t("optional")}>{(c) => <Input {...c} maxLength={40} value={terminal.terminalId} onChange={(event) => savePosTerminal({ ...terminal, terminalId: event.target.value })} />}</Field>
+                  </div>
+                </details>
+              </div>
             )}
             <Field label={t("customer")} optionalLabel={t("optional")}>
               {(c) => <CustomerPicker id={c.id} onPick={(customer) => { setTaxId(maskTaxId(customer.taxId)); setCustomerName(customer.name); setEmail(customer.email ?? ""); }} />}

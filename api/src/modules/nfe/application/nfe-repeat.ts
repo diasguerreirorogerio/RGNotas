@@ -64,6 +64,8 @@ function payments(doc: NfeDocument) {
               cnpj: orUndefined(payment.card.cnpj),
               tBand: orUndefined(payment.card.tBand),
               cAut: orUndefined(payment.card.cAut),
+              cnpjReceb: orUndefined(payment.card.cnpjReceb),
+              idTermPag: orUndefined(payment.card.idTermPag),
             },
           }
         : {}),
