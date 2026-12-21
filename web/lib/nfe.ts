@@ -19,7 +19,9 @@ export interface NfeRecipient { taxId: string; name: string; indIeDest: 1 | 2 | 
 export type NfeCsosn = "101" | "102" | "400" | "500";
 export const NFE_CSOSNS: readonly NfeCsosn[] = ["101", "102", "400", "500"];
 export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples credit rate (%) of this item; left out, the company one is used. */ pCredSN?: number; pisCst?: string; cofinsCst?: string }
-export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
+/** One lot of the product (`rastro`): number, how much of the item, manufacture and expiry dates (YYYY-MM-DD). */
+export interface NfeItemBatch { number: string; quantity: number | string; manufacturedOn: string; expiresOn: string; aggregationCode?: string | null }
+export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput; batches?: NfeItemBatch[] }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
 /** Purpose of the NF-e (finNFe): 1 normal, 2 complementar, 4 devolução. */
@@ -37,7 +39,7 @@ export interface NfceRecipientInput { taxId?: string; name?: string; email?: str
 export interface NfceCreateInput { companyId: string; recipient?: NfceRecipientInput; indPres?: NfceIndPres; items: NfeItemInput[]; payments: NfcePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 export interface NfeLastError { type: "communication" | "validation" | "configuration"; code: string; message: string; hint?: string; issues?: ValidationIssue[] }
-export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; discount?: string; freight?: string; insurance?: string; other?: string; tax?: { origin?: number; csosn?: string; pCredSN?: number | string | null } }
+export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; discount?: string; freight?: string; insurance?: string; other?: string; tax?: { origin?: number; csosn?: string; pCredSN?: number | string | null }; batches?: NfeItemBatch[] }
 export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;

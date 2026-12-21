@@ -12931,6 +12931,14 @@
       },
       "CalculateItem": {
         "properties": {
+          "batches": {
+            "description": "Lot and expiry of the product (`rastro`): medicines, food and agricultural inputs often need them. Up to 500 per item; the expiry cannot be before the manufacture (`BATCH_INVALID`).",
+            "items": {
+              "$ref": "#/components/schemas/NfeItemBatch"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
           "cest": {
             "example": "2806400",
             "nullable": true,
@@ -18131,6 +18139,14 @@
       },
       "NfeItem": {
         "properties": {
+          "batches": {
+            "description": "Lot and expiry of the product (`rastro`): medicines, food and agricultural inputs often need them. Up to 500 per item; the expiry cannot be before the manufacture (`BATCH_INVALID`).",
+            "items": {
+              "$ref": "#/components/schemas/NfeItemBatch"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
           "cest": {
             "example": "2806400",
             "nullable": true,
@@ -18228,6 +18244,46 @@
           "unit",
           "quantity",
           "unitPrice"
+        ],
+        "type": "object"
+      },
+      "NfeItemBatch": {
+        "properties": {
+          "aggregationCode": {
+            "description": "Aggregation code (`cAgreg`), such as the GTIN of the package.",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "expiresOn": {
+            "description": "Expiry date.",
+            "example": "2027-05-02",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "manufacturedOn": {
+            "description": "Manufacture date.",
+            "example": "2026-11-02",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "number": {
+            "example": "L2026-118",
+            "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "description": "How much of the item came from this lot (up to 3 decimals).",
+            "example": 12,
+            "minimum": 0.001,
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "quantity",
+          "manufacturedOn",
+          "expiresOn"
         ],
         "type": "object"
       },

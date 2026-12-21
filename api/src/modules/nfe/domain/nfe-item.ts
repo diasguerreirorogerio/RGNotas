@@ -1,3 +1,4 @@
+import type { NfeItemBatch } from './item-batch';
 /**
  * Tax groups of one item: ICMSSN (CSOSN 102, 101, 400 or 500) and PISOutr/COFINSOutr (CST) in the
  * Simples Nacional; in the regime normal (CRT 3) the ICMS goes by `cst` and the CSOSN is not used.
@@ -103,4 +104,6 @@ export interface NfeItem {
   ibsCbs: Record<string, unknown> | null;
   /** Null on a note stored before the fiscal engine. */
   calc: NfeItemCalc | null;
+  /** Lot and expiry (`rastro`); left out on a note without them. */
+  batches?: NfeItemBatch[];
 }

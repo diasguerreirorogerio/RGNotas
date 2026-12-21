@@ -33,6 +33,7 @@ export function contentFromDraft(draft: NfeDraft): NfeContent {
       tax: item.tax,
       ibsCbs: null,
       calc: item.calc,
+      ...(item.batches?.length && { batches: item.batches }),
     })),
     totals: {
       vProd: centsToString(draft.totals.vProd),
@@ -84,6 +85,7 @@ export function draftFromDocument(
       vOutro: toCents(item.other),
     },
     calc: item.calc ?? null,
+    ...(item.batches?.length && { batches: item.batches }),
   }));
   const totals: NfeTotals = {
     vProd: toCents(doc.totals.vProd),

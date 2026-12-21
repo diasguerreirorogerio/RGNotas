@@ -2889,7 +2889,9 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "batches_too_many": "An item takes up to 500 lots.",
+    "batch_invalid": "Check the lot: a number of 1 to 20 characters, a quantity above zero and the manufacture and expiry dates (the expiry cannot be before the manufacture)."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5810,7 +5812,11 @@
         "savedAsProduct": "Product saved. It shows up when you search on the next notes.",
         "saveNeedsFields": "To save, fill in the description and the 8-digit NCM.",
         "saveFailed": "Could not save the product.",
-        "manageProducts": "See saved products"
+        "manageProducts": "See saved products",
+        "lotNumber": "Lot",
+        "lotNumberHint": "Medicines, food and agricultural inputs often need it. The whole quantity of the item comes from this lot.",
+        "lotManufacturedOn": "Lot manufacture date",
+        "lotExpiresOn": "Lot expiry date"
       },
       "payments": {
         "title": "Payment",

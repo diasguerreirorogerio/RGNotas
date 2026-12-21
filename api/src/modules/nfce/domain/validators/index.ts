@@ -1,5 +1,6 @@
 import type { PreSendValidator } from '@/modules/fiscal-core/application/emission-pipeline';
 import { cfopDestinationValidator } from '@/modules/nfe/domain/validators/cfop-destination.validator';
+import { batchesValidator } from '@/modules/nfe/domain/validators/batches.validator';
 import { csosnValidator } from '@/modules/nfe/domain/validators/csosn.validator';
 import { ncmValidator } from '@/modules/nfe/domain/validators/ncm.validator';
 import { paymentsTotalValidator } from '@/modules/nfe/domain/validators/payments-total.validator';
@@ -30,4 +31,5 @@ export const NFCE_PRE_SEND_VALIDATORS: PreSendValidator<NfeDraft>[] = [
   consumerIdValidator,
   cardValidator,
   nfceScopeValidator,
+  batchesValidator,
 ];

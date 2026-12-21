@@ -2889,7 +2889,9 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "batches_too_many": "Um item aceita até 500 lotes.",
+    "batch_invalid": "Confira o lote: número de 1 a 20 caracteres, quantidade acima de zero e datas de fabricação e validade (a validade não pode ser antes da fabricação)."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5810,7 +5812,11 @@
         "savedAsProduct": "Produto salvo. Ele aparece na busca das próximas notas.",
         "saveNeedsFields": "Para salvar, preencha a descrição e o NCM de 8 dígitos.",
         "saveFailed": "Não foi possível salvar o produto.",
-        "manageProducts": "Ver produtos salvos"
+        "manageProducts": "Ver produtos salvos",
+        "lotNumber": "Lote",
+        "lotNumberHint": "Remédios, alimentos e insumos agrícolas costumam pedir. A quantidade toda do item sai deste lote.",
+        "lotManufacturedOn": "Fabricação do lote",
+        "lotExpiresOn": "Validade do lote"
       },
       "payments": {
         "title": "Pagamento",

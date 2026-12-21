@@ -85,6 +85,7 @@ export function toNfeResponse(doc: NfeDocument) {
       other: item.other,
       tax: item.tax,
       fiscal: item.calc,
+      ...(item.batches?.length && { batches: item.batches }),
     })),
     totals: s.totals,
     payment: s.payment,

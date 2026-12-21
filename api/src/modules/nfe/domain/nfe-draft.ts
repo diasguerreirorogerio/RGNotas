@@ -7,7 +7,8 @@ import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
 import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
-import type { NfeInput } from './nfe-input';
+import type { NfeInput, NfeItemBatchInput } from './nfe-input';
+import type { NfeItemBatch } from './item-batch';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
 import {
   computeTotals,
@@ -58,6 +59,8 @@ export interface NfeDraftItem {
   amounts: NfeItemAmounts;
   /** Filled by the fiscal engine after the draft is built; null until then. */
   calc: NfeItemCalc | null;
+  /** Lot and expiry (`rastro`); left out, none. */
+  batches?: NfeItemBatch[];
 }
 
 export interface NfeDraftPayment {
@@ -128,6 +131,18 @@ export type NfeDraftSettings = Pick<
 > &
   Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst'>>;
 
+function batchOf(batch: NfeItemBatchInput): NfeItemBatch {
+  return {
+    number: clean(batch.number),
+    quantity: new Decimal(batch.quantity).toFixed(3),
+    manufacturedOn: batch.manufacturedOn,
+    expiresOn: batch.expiresOn,
+    ...(batch.aggregationCode?.trim() && {
+      aggregationCode: clean(batch.aggregationCode),
+    }),
+  };
+}
+
 export function buildDraftBody(
   input: Pick<
     NfeInput,
@@ -159,6 +174,7 @@ export function buildDraftBody(
       tax: taxes[index],
       amounts: totals.items[index],
       calc: null,
+      ...(item.batches?.length && { batches: item.batches.map(batchOf) }),
     })),
     totals,
     payments: input.payments.map((p) => ({
