@@ -53,6 +53,12 @@ export interface NfceCard {
   tBand: string | null;
   /** Authorization number. */
   cAut: string | null;
+  /**
+   * CNPJ of who receives the payment (`CNPJReceb`) and the id of the payment terminal (`idTermPag`),
+   * the data of the integrated payment some states ask for (Goiás, IN 1.608/2025). Absent on older notes.
+   */
+  cnpjReceb?: string | null;
+  idTermPag?: string | null;
 }
 
 export interface NfePayment {

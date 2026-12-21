@@ -398,6 +398,27 @@ export class NfceCardDto {
   @MinLength(1)
   @MaxLength(128)
   cAut?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'CNPJ of who receives the payment (CNPJReceb), usually the issuer itself. Part of the integrated payment some states ask for, such as Goiás.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(18)
+  cnpjReceb?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 40,
+    example: 'POS-01',
+    description:
+      'Id of the payment terminal (idTermPag), as the card machine or the acquirer shows it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  idTermPag?: string;
 }
 
 export class NfePaymentDto {
