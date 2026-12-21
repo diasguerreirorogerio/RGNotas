@@ -51,6 +51,7 @@ function context(
     contingency: null,
     cbsRatesByYear: {},
     simplesGIbsCbs: false,
+    netValue: false,
     ...overrides,
   };
 }
