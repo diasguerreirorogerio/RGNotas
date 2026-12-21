@@ -12989,7 +12989,10 @@ components:
           type: integer
         payment:
           additionalProperties: true
-          description: The payments (`tPag`, `amount`) and the change.
+          description: >-
+            The payments (`tPag`, `amount`) and the change; `billing` has the invoice and the
+            installments (`installments[]` with `number`, `dueDate`, `amount`) when the NF-e was
+            sold in installments.
           type: object
         protocol:
           nullable: true
@@ -13220,6 +13223,27 @@ components:
         - city
         - state
       type: object
+    NfeBilling:
+      properties:
+        discount:
+          description: Discount of the invoice (vDesc), up to 2 decimals.
+          minimum: 0
+          type: number
+        installments:
+          description: Installments (dup), numbered 001, 002... in the order of their due dates.
+          items:
+            $ref: '#/components/schemas/NfeInstallment'
+          maxItems: 120
+          minItems: 1
+          type: array
+        invoiceNumber:
+          description: Invoice number (nFat). Left out, the NF-e number.
+          maxLength: 60
+          minLength: 1
+          type: string
+      required:
+        - installments
+      type: object
     NfeError:
       properties:
         code:
@@ -13314,6 +13338,22 @@ components:
         - xMotivo
         - createdAt
         - updatedAt
+      type: object
+    NfeInstallment:
+      properties:
+        amount:
+          description: Up to 2 decimals.
+          example: 100
+          minimum: 0
+          type: number
+        dueDate:
+          description: Due date (YYYY-MM-DD).
+          example: '2027-01-30'
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          type: string
+      required:
+        - dueDate
+        - amount
       type: object
     NfeInutilization:
       properties:
@@ -13780,6 +13820,12 @@ components:
         additionalInfo:
           maxLength: 5000
           type: string
+        billing:
+          allOf:
+            - $ref: '#/components/schemas/NfeBilling'
+          description: >-
+            Sale paid in installments (cobr): the invoice and its installments. Their sum cannot
+            pass the total of the note, and no due date can be before today.
         change:
           description: Change (vTroco), up to 2 decimals.
           minimum: 0
