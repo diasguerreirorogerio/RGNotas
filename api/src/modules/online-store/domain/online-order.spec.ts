@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import {
   mapNuvemshopOrder,
   matchProduct,
@@ -130,22 +130,18 @@ describe('mapNuvemshopOrder', () => {
 });
 
 describe('Nuvemshop webhook', () => {
+  // A fresh key per run: a test value, never a real app secret.
+  const secret = randomBytes(16).toString('hex');
   const body = Buffer.from(
     JSON.stringify({ store_id: 123, event: 'order/paid', id: 456 }),
   );
 
   it('checks the signature of the raw body', () => {
-    const hex = createHmac('sha256', 'app-secret-123')
-      .update(body)
-      .digest('hex');
-    expect(validNuvemshopSignature(body, 'app-secret-123', hex)).toBe(true);
+    const hex = createHmac('sha256', secret).update(body).digest('hex');
+    expect(validNuvemshopSignature(body, secret, hex)).toBe(true);
     expect(validNuvemshopSignature(body, 'other-secret', hex)).toBe(false);
-    expect(validNuvemshopSignature(body, 'app-secret-123', undefined)).toBe(
-      false,
-    );
-    expect(
-      validNuvemshopSignature(Buffer.from('{}'), 'app-secret-123', hex),
-    ).toBe(false);
+    expect(validNuvemshopSignature(body, secret, undefined)).toBe(false);
+    expect(validNuvemshopSignature(Buffer.from('{}'), secret, hex)).toBe(false);
   });
 
   it('reads the event and refuses anything else', () => {
