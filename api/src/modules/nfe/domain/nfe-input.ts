@@ -47,6 +47,14 @@ export interface NfeItemTaxInput {
   pRedBC?: number;
   pPIS?: number;
   pCOFINS?: number;
+  /**
+   * ICMS-ST charged by the issuer (CSOSN 201/202, CST 10; NF-e only): the MVA (percent, already
+   * adjusted when interstate), the internal rate of the destination and an optional reduction of the
+   * ST base. The rate of the operation itself is `pICMS` (left out, the one of the company settings).
+   */
+  pMVAST?: number;
+  pICMSST?: number;
+  pRedBCST?: number;
 }
 
 export interface NfeItemInput {

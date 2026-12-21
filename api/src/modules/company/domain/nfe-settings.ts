@@ -38,6 +38,13 @@ export const NFE_ICMS_CST_VALUES: readonly NfeIcmsCst[] = [
   '90',
 ];
 
+/** CST of an item: the company defaults plus 10 (ICMS and ICMS-ST charged by the issuer, NF-e only). */
+export const NFE_ITEM_ICMS_CST_VALUES: readonly string[] = [
+  '00',
+  '10',
+  ...NFE_ICMS_CST_VALUES.filter((cst) => cst !== '00'),
+];
+
 export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
   '102',
   '101',

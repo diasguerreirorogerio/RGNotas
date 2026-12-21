@@ -2555,7 +2555,7 @@
     "icms_rate_required": "This ICMS CST needs the ICMS rate: set it in the company NF-e settings or in the item.",
     "icms_reduction_required": "ICMS CST 20 needs the base reduction percent (pRedBC) in the item.",
     "icms_60_incomplete": "For CST 60, send vBCSTRet, pST and vICMSSTRet together.",
-    "icms_cst_not_supported": "Only the ICMS CST 00, 20, 40, 41, 50, 51, 60 and 90 are accepted.",
+    "icms_cst_not_supported": "Only the ICMS CST 00, 10, 20, 40, 41, 50, 51, 60 and 90 are accepted.",
     "pis_rate_required": "This PIS CST needs the PIS rate: set it in the company NF-e settings or in the item.",
     "cofins_rate_required": "This COFINS CST needs the COFINS rate: set it in the company NF-e settings or in the item.",
     "pis_cst_not_supported": "This PIS CST is not accepted (CST 03, by quantity, is not done yet).",
@@ -2566,7 +2566,7 @@
     "cfop_invalid": "The CFOP must have 4 digits.",
     "ibpt_table_expired": "The IBPT table has expired; the rates of the last version were used.",
     "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but RGNotas does not calculate it for products yet.",
-    "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",
+    "csosn_not_supported": "This CSOSN is not accepted here. On the NF-e: 102, 101, 400, 500, 201 and 202; on the NFC-e and the calculation preview: 102, 101, 400 and 500.",
     "payments_total_mismatch": "The payments minus the change must equal the invoice total.",
     "text_charset_invalid": "Some characters are not accepted by the SEFAZ (emoji, line breaks or special symbols). Use only letters, digits and common punctuation.",
     "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal, complementary or return NF-e from Simples Nacional or MEI companies.",
@@ -2889,7 +2889,9 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "icms_st_not_in_nfce": "The NFC-e does not carry ICMS-ST charged by the issuer (CSOSN 201/202, CST 10): issue an NF-e.",
+    "icms_st_rates_required": "CSOSN 201/202 and CST 10 need the MVA (pMVAST), the internal rate of the destination (pICMSST) and the rate of the operation itself (pICMS, of the item or the company)."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5810,7 +5812,13 @@
         "savedAsProduct": "Product saved. It shows up when you search on the next notes.",
         "saveNeedsFields": "To save, fill in the description and the 8-digit NCM.",
         "saveFailed": "Could not save the product.",
-        "manageProducts": "See saved products"
+        "manageProducts": "See saved products",
+        "pMVAST": "ICMS-ST MVA (%)",
+        "pMVASTHint": "The margin of the protocol or convênio, already adjusted when the sale goes to another state.",
+        "pICMSST": "Internal rate of the destination (%)",
+        "pICMSSTHint": "The ICMS rate of the destination state for the product.",
+        "pICMS": "Rate of the operation itself (%)",
+        "pICMSHint": "The rate that would apply without the ST; its ICMS is taken out of the ICMS-ST."
       },
       "payments": {
         "title": "Payment",

@@ -183,7 +183,10 @@ export class ProductFiscalService {
         ...draft,
         items: draft.items.map((item, index) => ({
           ...item,
-          calc: result.calc[index],
+          // The ST is worked out with the draft (its vNF includes it); the calc is what is stored.
+          calc: item.icmsSt
+            ? { ...result.calc[index], icmsSt: item.icmsSt }
+            : result.calc[index],
         })),
       },
       warnings: [...result.warnings],
