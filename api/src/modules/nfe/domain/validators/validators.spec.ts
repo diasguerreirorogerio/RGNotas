@@ -62,6 +62,74 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
     });
   });
 
+  describe('transport', () => {
+    const codes = (issues: Array<{ code: string }>) =>
+      issues.map((i) => i.code);
+
+    it('a full freight passes', async () => {
+      expect(
+        await run({
+          transport: {
+            modFrete: 0,
+            carrier: {
+              taxId: '11222333000181',
+              name: 'Transportes',
+              state: 'SP',
+            },
+            vehicle: { plate: 'ABC1D23', state: 'SP' },
+            volumes: [{ quantity: 1, netWeight: 1, grossWeight: 2 }],
+          },
+        }),
+      ).toEqual([]);
+    });
+
+    it('a carrier with modFrete 9 is refused', async () => {
+      expect(
+        codes(
+          await run({
+            transport: { modFrete: 9, carrier: { name: 'Transportes' } },
+          }),
+        ),
+      ).toEqual(['NFE_TRANSPORT_WITHOUT_FREIGHT']);
+    });
+
+    it('a wrong plate, CNPJ, IE and weights are refused', async () => {
+      expect(
+        codes(
+          await run({
+            transport: {
+              modFrete: 0,
+              carrier: {
+                taxId: '11222333000100',
+                stateRegistration: 'X1',
+              },
+              vehicle: { plate: 'AB-12' },
+              volumes: [{ quantity: 1.5, netWeight: 5, grossWeight: 4 }],
+            },
+          }),
+        ),
+      ).toEqual([
+        'TAX_ID_INVALID',
+        'NFE_CARRIER_IE_INVALID',
+        'NFE_VEHICLE_PLATE_INVALID',
+        'NFE_VOLUME_QUANTITY_INVALID',
+        'NFE_VOLUME_WEIGHT_INVALID',
+      ]);
+    });
+
+    it('empty carrier and volumes are left out, not refused', async () => {
+      expect(
+        await run({
+          transport: {
+            modFrete: 1,
+            carrier: { name: '  ', taxId: '' },
+            volumes: [{}],
+          },
+        }),
+      ).toEqual([]);
+    });
+  });
+
   describe('tax id', () => {
     it('accepts a CNPJ and an alphanumeric CNPJ', async () => {
       expect(

@@ -13080,6 +13080,12 @@ components:
             - 0
             - 1
           type: integer
+        transport:
+          additionalProperties: true
+          description: >-
+            The freight (`transp`): `modFrete` and, when informed, `carrier`, `vehicle` and
+            `volumes`. Always `{ "modFrete": 9 }` on a NFC-e.
+          type: object
         type:
           description: >-
             `nfe` (model 55) or `nfce` (model 65). An NFS-e has no `type` field: a document without
@@ -13123,6 +13129,7 @@ components:
         - items
         - totals
         - payment
+        - transport
         - additionalInfo
         - externalId
         - cancelReason
@@ -13231,6 +13238,35 @@ components:
         - cityCode
         - city
         - state
+      type: object
+    NfeCarrier:
+      properties:
+        address:
+          description: Street, number and district in one line.
+          maxLength: 60
+          type: string
+        city:
+          example: Goiânia
+          maxLength: 60
+          type: string
+        name:
+          example: Transportes Rápidos Ltda
+          maxLength: 60
+          type: string
+        state:
+          example: GO
+          maxLength: 2
+          minLength: 2
+          type: string
+        stateRegistration:
+          description: State registration (digits) or ISENTO.
+          maxLength: 20
+          type: string
+        taxId:
+          description: CPF or CNPJ of the carrier.
+          example: '11222333000181'
+          maxLength: 18
+          type: string
       type: object
     NfeError:
       properties:
@@ -13865,6 +13901,12 @@ components:
             - 0
             - 1
           type: number
+        transport:
+          allOf:
+            - $ref: '#/components/schemas/NfeTransport'
+          description: >-
+            Freight (transp). Left out, the NF-e goes with modFrete 9 (no transport). Carrier,
+            vehicle and volumes need a mode other than 9.
       required:
         - companyId
         - recipient
@@ -14105,6 +14147,33 @@ components:
         - cStat
         - xMotivo
       type: object
+    NfeTransport:
+      properties:
+        carrier:
+          $ref: '#/components/schemas/NfeCarrier'
+        modFrete:
+          description: >-
+            Freight mode (modFrete): 0 by the sender (CIF), 1 by the recipient (FOB), 2 by a third
+            party, 3 own transport of the sender, 4 own transport of the recipient, 9 no transport.
+          enum:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 9
+          example: 0
+          type: number
+        vehicle:
+          $ref: '#/components/schemas/NfeVehicle'
+        volumes:
+          items:
+            $ref: '#/components/schemas/NfeVolume'
+          maxItems: 100
+          type: array
+      required:
+        - modFrete
+      type: object
     NfeValidation:
       properties:
         accessKeyPreview:
@@ -14129,6 +14198,54 @@ components:
       required:
         - valid
         - accessKeyPreview
+      type: object
+    NfeVehicle:
+      properties:
+        plate:
+          description: 'Plate: 7 letters and digits (a hyphen is ignored).'
+          example: ABC1D23
+          maxLength: 8
+          minLength: 7
+          type: string
+        rntc:
+          description: RNTC (Registro Nacional de Transportadores Rodoviários de Carga).
+          maxLength: 20
+          type: string
+        state:
+          example: GO
+          maxLength: 2
+          minLength: 2
+          type: string
+      required:
+        - plate
+      type: object
+    NfeVolume:
+      properties:
+        brand:
+          maxLength: 60
+          type: string
+        grossWeight:
+          description: Gross weight in kilograms, up to 3 decimals.
+          example: 13
+          minimum: 0
+          type: number
+        netWeight:
+          description: Net weight in kilograms, up to 3 decimals.
+          example: 12.5
+          minimum: 0
+          type: number
+        numbering:
+          maxLength: 60
+          type: string
+        quantity:
+          description: Number of volumes.
+          example: 2
+          minimum: 0
+          type: number
+        species:
+          example: CAIXA
+          maxLength: 60
+          type: string
       type: object
     NfseInvoiceRequest:
       allOf:
