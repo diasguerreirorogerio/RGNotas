@@ -5,6 +5,7 @@ import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
 import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
+import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -454,6 +455,18 @@ export const storeCredit = {
   },
   /** `limitCents: null` turns fiado off for the customer; `days: null` means 30. */
   setTerms: async (taxId: string, input: { limitCents: number | null; days: number | null }) => unwrap(await request<Envelope<StoreCreditAccount>>(`/store-credit/customers/${idPath(taxId)}`, json(input, "PUT"))),
+};
+
+/** Pedidos de produtos that become an NF-e or a NFC-e. */
+export const productOrders = {
+  list: async (params: { status?: ProductOrderStatus; companyId?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => unwrap(await request<Envelope<{ items: ProductOrder[]; total: number }>>(`/product-orders${query(params)}`, { signal })),
+  get: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, { signal })),
+  create: async (input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>("/product-orders", json(input))),
+  update: async (id: string, input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, json(input, "PUT"))),
+  setStatus: async (id: string, status: Exclude<ProductOrderStatus, "invoiced">) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/status`, json({ status }))),
+  /** The NF-e or NFC-e issued from the order. */
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/note`, json({ documentId }))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/product-orders/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";

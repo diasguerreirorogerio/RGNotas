@@ -1,5 +1,5 @@
 import { cleanTaxId } from "./masks";
-import type { NfceCreateInput, NfeCsosn, NfeItemInput } from "./nfe";
+import type { NfceCardInput, NfceCreateInput, NfeCsosn, NfeItemInput } from "./nfe";
 import type { ProductFavorite } from "./types";
 import { sameGtin } from "./barcode";
 
@@ -70,7 +70,7 @@ export function changeFor(total: number, received: number): number {
   return Math.max(0, cents(received) - cents(total)) / 100;
 }
 
-export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string; /** Goes on the note only with the CPF/CNPJ. */ name?: string }
+export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string; /** Goes on the note only with the CPF/CNPJ. */ name?: string; /** Card or Pix data of the payment; ignored for cash. */ card?: NfceCardInput }
 
 /** The NFC-e of the sale: one payment for the total; cash also says what was received and the change. */
 export function toSaleInput(sale: PosSale): NfceCreateInput {
@@ -90,7 +90,7 @@ export function toSaleInput(sale: PosSale): NfceCreateInput {
     ...(Object.keys(recipient).length > 0 ? { recipient } : {}),
     items,
     // The SEFAZ reads the cash payment as what was handed over, and the change as what went back.
-    payments: [{ tPag: sale.means, amount: cash ? sale.received : total }],
+    payments: [{ tPag: sale.means, amount: cash ? sale.received : total, ...(sale.means !== CASH && sale.card ? { card: sale.card } : {}) }],
     ...(cash ? { change: changeFor(total, sale.received) } : {}),
     sendEmail: email !== "",
   };

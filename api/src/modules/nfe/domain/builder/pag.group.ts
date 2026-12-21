@@ -2,13 +2,15 @@ import { centsToString } from '../totals';
 import type { NfeDraftPayment } from '../nfe-draft';
 import type { BuildContext, XmlNode } from './context';
 
-/** `card`, in the order of the layout: `tpIntegra`, `CNPJ`, `tBand`, `cAut`. */
+/** `card`, in the order of the layout: `tpIntegra`, `CNPJ`, `tBand`, `cAut`, `CNPJReceb`, `idTermPag`. */
 function cardNode(card: NonNullable<NfeDraftPayment['card']>): XmlNode {
   return {
     tpIntegra: card.tpIntegra,
     CNPJ: card.cnpj ?? undefined,
     tBand: card.tBand ?? undefined,
     cAut: card.cAut ?? undefined,
+    CNPJReceb: card.cnpjReceb ?? undefined,
+    idTermPag: card.idTermPag ?? undefined,
   };
 }
 
