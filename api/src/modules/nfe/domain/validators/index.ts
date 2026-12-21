@@ -1,5 +1,6 @@
 import type { PreSendValidator } from '@/modules/fiscal-core/application/emission-pipeline';
 import type { NfeDraft } from '../nfe-draft';
+import { billingValidator } from './billing.validator';
 import { cardValidator } from './card.validator';
 import { cfopDestinationValidator } from './cfop-destination.validator';
 import { csosnValidator } from './csosn.validator';
@@ -21,6 +22,7 @@ export const NFE_PRE_SEND_VALIDATORS: PreSendValidator<NfeDraft>[] = [
   csosnValidator,
   paymentsTotalValidator,
   cardValidator,
+  billingValidator,
   transportValidator,
   textCharsetValidator,
   phase1ScopeValidator,

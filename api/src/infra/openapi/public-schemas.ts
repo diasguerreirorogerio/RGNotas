@@ -683,7 +683,8 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       payment: {
         type: 'object',
         additionalProperties: true,
-        description: 'The payments (`tPag`, `amount`) and the change.',
+        description:
+          'The payments (`tPag`, `amount`) and the change; `billing` has the invoice and the installments (`installments[]` with `number`, `dueDate`, `amount`) when the NF-e was sold in installments.',
       },
       transport: {
         type: 'object',

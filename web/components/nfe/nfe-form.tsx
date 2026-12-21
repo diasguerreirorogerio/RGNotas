@@ -17,6 +17,8 @@ import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
 import { useTaxCalculation } from "@/components/nfe/tax-preview";
 import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
+import { NfeInstallmentsFields } from "@/components/nfe/nfe-installments-fields";
+import { todayInSaoPaulo } from "@/lib/cash-closing";
 import { NfeTransportFields } from "@/components/nfe/nfe-transport-fields";
 import { ISSUE_NOW, NfeScheduleOptions, type NfeWhen } from "@/components/nfe/nfe-schedule-options";
 import { pixChargeOf } from "@/components/schedules/schedule-pix-charge-fields";
@@ -35,7 +37,7 @@ interface NfeFormProps {
 
 const TOP_LEVEL = ["companyId", "natOp", "finNfe", "tpNf", "references", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
-const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^transport(\.(modFrete|carrier\.(taxId|name|stateRegistration|address|city|state)|vehicle\.(plate|state|rntc)|volumes\[0\]\.(quantity|species|brand|numbering|netWeight|grossWeight)))?$/.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || /^references\[\d+\]$/.test(field) || TOP_LEVEL.includes(field);
+const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^billing\.installments(\[\d+\]\.(dueDate|amount))?$/.test(field) || /^transport(\.(modFrete|carrier\.(taxId|name|stateRegistration|address|city|state)|vehicle\.(plate|state|rntc)|volumes\[0\]\.(quantity|species|brand|numbering|netWeight|grossWeight)))?$/.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || /^references\[\d+\]$/.test(field) || TOP_LEVEL.includes(field);
 
 const FORM_ID = "new-nfe-form";
 
@@ -262,6 +264,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         ))}
         <div><Button variant="secondary" onClick={() => { setPayTouched(true); setForm({ ...form, payments: [...form.payments, emptyPayment()] }); }}><Plus size={14} aria-hidden />{t("payments.add")}</Button></div>
         {form.payments.some((payment) => payment.tPag === "01") && <Field label={t("payments.change")} hint={t("payments.changeHint")} error={err("change")} optionalLabel={t("optional")}>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={form.change} onChange={(e) => setForm({ ...form, change: maskCurrency(e.target.value) })} />}</Field>}
+        {form.finNfe === "1" && <NfeInstallmentsFields installments={form.installments ?? []} onChange={(installments) => setForm({ ...form, installments })} total={total} today={todayInSaoPaulo()} error={err} />}
         {isReturn
           ? <p className="text-right text-sm text-text-2">{t("payments.noPayment")}</p>
           : balanced

@@ -1,3 +1,4 @@
+import type { NfeBillingInput } from './billing';
 import type { NfceCard } from './nfe-document';
 import type { NfeTransportInput } from './transport';
 
@@ -90,6 +91,8 @@ export interface NfeInput {
   items: NfeItemInput[];
   payments: NfePaymentInput[];
   change?: number;
+  /** Invoice and installments (`cobr`) of a sale paid in installments; left out, none. NF-e only. */
+  billing?: NfeBillingInput;
   /** Freight mode, carrier, vehicle and volumes (`transp`); left out, no transport (`modFrete` 9). */
   transport?: NfeTransportInput;
   additionalInfo?: string;

@@ -130,6 +130,53 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
     });
   });
 
+  describe('billing', () => {
+    const codes = (issues: Array<{ code: string }>) =>
+      issues.map((i) => i.code);
+    const total = inputFixture().payments[0].amount;
+
+    it('installments that add up to the total pass', async () => {
+      expect(
+        await run({
+          billing: {
+            installments: [
+              { dueDate: '2099-01-10', amount: total - 1 },
+              { dueDate: '2099-02-10', amount: 1 },
+            ],
+          },
+        }),
+      ).toEqual([]);
+    });
+
+    it('a past or impossible due date, a zero installment and a sum above the total are refused', async () => {
+      expect(
+        codes(
+          await run({
+            billing: {
+              installments: [
+                { dueDate: '2000-01-01', amount: total },
+                { dueDate: '2099-02-30', amount: 0 },
+              ],
+            },
+          }),
+        ),
+      ).toEqual([
+        'NFE_INSTALLMENT_DUE_DATE_PAST',
+        'NFE_INSTALLMENT_DUE_DATE_INVALID',
+        'NFE_INSTALLMENT_AMOUNT_INVALID',
+      ]);
+      expect(
+        codes(
+          await run({
+            billing: {
+              installments: [{ dueDate: '2099-01-01', amount: total + 1 }],
+            },
+          }),
+        ),
+      ).toEqual(['NFE_INSTALLMENTS_ABOVE_TOTAL']);
+    });
+  });
+
   describe('tax id', () => {
     it('accepts a CNPJ and an alphanumeric CNPJ', async () => {
       expect(

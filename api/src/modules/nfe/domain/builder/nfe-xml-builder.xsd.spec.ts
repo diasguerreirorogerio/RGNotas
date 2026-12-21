@@ -190,6 +190,43 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
     ).toEqual({ ok: true });
   });
 
+  it('installments go in cobr (fat and dup numbered by due date) and pass the XSD', async () => {
+    const base = ALL_FIXTURES['simples-102'];
+    const total = base.payments[0].amount;
+    const input: NfeInput = {
+      ...base,
+      payments: [{ tPag: '15', amount: total }],
+      billing: {
+        installments: [
+          { dueDate: '2099-03-01', amount: total / 2 },
+          { dueDate: '2099-02-01', amount: total / 2 },
+        ],
+      },
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain('<cobr><fat><nFat>10</nFat>');
+    expect(built.xml).toMatch(
+      /<dup><nDup>001<\/nDup><dVenc>2099-02-01<\/dVenc>.*<dup><nDup>002<\/nDup><dVenc>2099-03-01<\/dVenc>/,
+    );
+    expect(built.xml.indexOf('<cobr>')).toBeGreaterThan(
+      built.xml.indexOf('</transp>'),
+    );
+    expect(built.xml.indexOf('<cobr>')).toBeLessThan(
+      built.xml.indexOf('<pag>'),
+    );
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
   it('freight with carrier, vehicle and volumes passes the validators and the XSD', async () => {
     const input: NfeInput = {
       ...ALL_FIXTURES['simples-102'],

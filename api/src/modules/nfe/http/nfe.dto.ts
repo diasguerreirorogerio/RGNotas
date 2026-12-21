@@ -447,6 +447,53 @@ export class NfePaymentDto {
   card?: NfceCardDto;
 }
 
+export class NfeInstallmentDto {
+  @ApiProperty({ example: '2027-01-30', description: 'Due date (YYYY-MM-DD).' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dueDate!: string;
+
+  @ApiProperty({ example: 100, description: 'Up to 2 decimals.' })
+  @IsNumber(money)
+  @Min(0)
+  amount!: number;
+}
+
+/** The `cobr` group of the NF-e: the invoice and its installments. */
+export class NfeBillingDto {
+  @ApiPropertyOptional({
+    maxLength: 60,
+    description: 'Invoice number (nFat). Left out, the NF-e number.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  invoiceNumber?: string;
+
+  @ApiPropertyOptional({
+    description: 'Discount of the invoice (vDesc), up to 2 decimals.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  discount?: number;
+
+  @ApiProperty({
+    type: [NfeInstallmentDto],
+    minItems: 1,
+    maxItems: 120,
+    description:
+      'Installments (dup), numbered 001, 002... in the order of their due dates.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(120)
+  @ValidateNested({ each: true })
+  @Type(() => NfeInstallmentDto)
+  installments!: NfeInstallmentDto[];
+}
+
 export class NfeCarrierDto {
   @ApiPropertyOptional({
     description: 'CPF or CNPJ of the carrier.',
@@ -684,6 +731,17 @@ export class NfeRequestDto {
   @IsNumber(money)
   @Min(0)
   change?: number;
+
+  @ApiPropertyOptional({
+    type: NfeBillingDto,
+    description:
+      'Sale paid in installments (cobr): the invoice and its installments. Their sum cannot pass the total of the note, and no due date can be before today.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeBillingDto)
+  billing?: NfeBillingDto;
 
   @ApiPropertyOptional({
     type: NfeTransportDto,
