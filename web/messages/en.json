@@ -2516,6 +2516,7 @@
     "cash_session_closed": "This register is already closed.",
     "cash_session_already_open": "You already have an open register in this company.",
     "nfce_not_found": "NFC-e not found in this company.",
+    "customer_not_found": "Customer not found in this company.",
     "product_order_already_invoiced": "This order has already been invoiced.",
     "product_order_not_found": "Order not found in this company.",
     "product_order_not_open": "Only an open order can be changed or invoiced.",
@@ -4401,6 +4402,14 @@
       "offline": "NFC-e {number} issued offline (contingency). It will be sent to the SEFAZ within 24 hours.",
       "rejected": "The SEFAZ refused the NFC-e. Open the note to fix it and send it again.",
       "waiting": "NFC-e sent. Waiting for the SEFAZ answer..."
+    },
+    "credit": {
+      "pick": "To sell on credit, choose a saved customer or type their CPF or CNPJ.",
+      "loading": "Checking the customer's limit…",
+      "unknown": "This customer is not saved. Save them in Customers and allow store credit there.",
+      "off": "This customer has no store credit. Allow it in Customers → Store credit.",
+      "over": "Goes over the limit by {excess}. The customer already owes {open}.",
+      "ok": "Can buy on credit up to {available}. Already owes {open}."
     }
   },
   "Products": {
@@ -5367,6 +5376,32 @@
       "body": "{name} no longer shows up here and the name will not be filled in anymore. Invoices already issued do not change.",
       "confirm": "Delete customer",
       "failed": "Could not delete the customer."
+    },
+    "credit": {
+      "action": "Store credit",
+      "title": "Store credit of {name}",
+      "intro": "With a limit, the customer can buy on credit in the quick sale. Each sale becomes a receivable due as set below, and the quick sale does not let it pass the limit.",
+      "overdue": "Overdue",
+      "available": "Can still buy",
+      "noLimit": "No credit",
+      "limit": "Limit (R$)",
+      "limitHint": "Leave blank to sell nothing on credit to this customer.",
+      "days": "Days to pay",
+      "daysHint": "Blank: {days} days after the purchase.",
+      "daysInvalid": "Use 1 to 365 days.",
+      "invalid": "Invalid amount.",
+      "debts": "Open purchases",
+      "debtNfce": "NFC-e {number}",
+      "debtNfe": "NF-e {number}",
+      "due": "due {date}",
+      "receiveHint": "When the customer pays, mark it received in Receivables.",
+      "save": "Save",
+      "saved": "{name} can buy on credit up to {limit}.",
+      "turnedOff": "{name} no longer buys on credit.",
+      "saveFailed": "Could not save the store credit.",
+      "loadFailed": "Could not load this customer's store credit.",
+      "open": "Store credit of {name}",
+      "openBalance": "Open"
     }
   },
   "MunicipalityNotice": {
@@ -5847,7 +5882,8 @@
         "04": "Debit card",
         "15": "Bank slip",
         "99": "Other",
-        "90": "No payment"
+        "90": "No payment",
+        "05": "Store credit (on account)"
       },
       "installments": {
         "title": "Installments (sale on credit)",

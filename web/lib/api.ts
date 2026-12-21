@@ -4,6 +4,7 @@ import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovem
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
+import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
 import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
@@ -444,6 +445,18 @@ export const quotes = {
   linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
   remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
 };
+/** Fiado no balcão: the credit of each saved customer. */
+export const storeCredit = {
+  accounts: async (signal?: AbortSignal) => unwrap(await request<Envelope<StoreCreditAccount[]>>("/store-credit/customers", { signal })),
+  /** Null when the customer was never saved (the API answers 404). */
+  account: async (taxId: string, signal?: AbortSignal): Promise<StoreCreditDetail | null> => {
+    try { return unwrap(await request<Envelope<StoreCreditDetail>>(`/store-credit/customers/${idPath(taxId)}`, { signal })); }
+    catch (cause) { if (cause instanceof ApiError && cause.status === 404) return null; throw cause; }
+  },
+  /** `limitCents: null` turns fiado off for the customer; `days: null` means 30. */
+  setTerms: async (taxId: string, input: { limitCents: number | null; days: number | null }) => unwrap(await request<Envelope<StoreCreditAccount>>(`/store-credit/customers/${idPath(taxId)}`, json(input, "PUT"))),
+};
+
 /** Pedidos de produtos that become an NF-e or a NFC-e. */
 export const productOrders = {
   list: async (params: { status?: ProductOrderStatus; companyId?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => unwrap(await request<Envelope<{ items: ProductOrder[]; total: number }>>(`/product-orders${query(params)}`, { signal })),

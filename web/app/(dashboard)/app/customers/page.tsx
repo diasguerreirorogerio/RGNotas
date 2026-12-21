@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { CustomerImportModal } from "@/components/customers/customer-import-modal";
+import { StoreCreditModal } from "@/components/customers/store-credit-modal";
 import { collectAll, customers as customersApi } from "@/lib/api";
 import { customerListXlsx } from "@/lib/customer-sheet";
 import { saveBlob } from "@/lib/download";
@@ -48,6 +49,8 @@ export default function CustomersPage() {
   const apiError = useApiErrorText();
   const { can, fiscalEnvironment } = useAuth();
   const canEdit = can("nfse.invoices.issue");
+  /** Fiado belongs to the quick sale: whoever issues NFC-e sets the limits. */
+  const canCredit = can("nfe.documents.issue");
 
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
@@ -65,6 +68,7 @@ export default function CustomersPage() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [creditOf, setCreditOf] = useState<SavedCustomer | null>(null);
 
   // The search runs when the typing stops, not on every key.
   useEffect(() => {
@@ -156,12 +160,13 @@ export default function CustomersPage() {
     { id: "taxId", header: t("columns.taxId"), cell: (c) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskTaxId(c.taxId)}</span> },
     { id: "email", header: t("columns.email"), hideOnMobile: true, cell: (c) => <span className="text-[13px] text-text-3">{c.email ?? "—"}</span> },
     { id: "lastUsed", header: t("columns.lastUsed"), cell: (c) => <span className="text-[13px] text-text-4">{formatDate(c.lastUsedAt, locale)}</span> },
-    ...(canEdit ? [{
+    ...(canEdit || canCredit ? [{
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (c: SavedCustomer) => (
         <span className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => openEdit(c)} aria-label={t("edit.open", { name: c.name })}>{t("edit.action")}</Button>
-          <Button variant="ghost" onClick={() => setRemoving(c)} aria-label={t("remove.open", { name: c.name })}>{tc("delete")}</Button>
+          {canCredit && <Button variant="ghost" onClick={() => setCreditOf(c)} aria-label={t("credit.open", { name: c.name })}>{t("credit.action")}</Button>}
+          {canEdit && <Button variant="ghost" onClick={() => openEdit(c)} aria-label={t("edit.open", { name: c.name })}>{t("edit.action")}</Button>}
+          {canEdit && <Button variant="ghost" onClick={() => setRemoving(c)} aria-label={t("remove.open", { name: c.name })}>{tc("delete")}</Button>}
         </span>
       ),
     }] : []),
@@ -246,6 +251,8 @@ export default function CustomersPage() {
       </Modal>
 
       <CustomerImportModal open={importing} onClose={() => setImporting(false)} onSaved={imported} />
+
+      {creditOf && <StoreCreditModal customer={creditOf} canEdit={canCredit} onClose={() => setCreditOf(null)} onSaved={(message) => { setCreditOf(null); setNotice(message); }} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
         <div className="flex flex-col gap-4">
