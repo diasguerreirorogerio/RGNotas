@@ -13,7 +13,7 @@ import {
 } from '@/modules/invoice/application/fiscal-portal-breaker';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { INfeDocumentRepository } from '../domain/nfe-document.repository';
-import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
+import { isCancelTpEvento } from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { NfeEventContext, certificateProblemOf } from './nfe-event-context';
 import {
@@ -140,10 +140,7 @@ export class NfeEventReconcile {
         xMotivo: 'Evento registrado e vinculado a NF-e',
       });
     // Cancelled on the SEFAZ side with the event list left out of the answer: it is registered.
-    if (
-      event.tpEvento === CANCEL_TP_EVENTO &&
-      answer.value.status === 'cancelled'
-    )
+    if (isCancelTpEvento(event.tpEvento) && answer.value.status === 'cancelled')
       return this.outcomes.registered(event, doc, {
         protocol: null,
         procXml: null,

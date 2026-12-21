@@ -2889,7 +2889,8 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "nfce_substitution_invalid": "This NFC-e cannot be cancelled by substitution with the note given. Check that the other NFC-e was issued off-line, is authorized, belongs to the same company and has the same total and number of items, and that 168 hours have not passed since the authorization."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5638,7 +5639,10 @@
       "title": "Cancel the NF-e",
       "description": "The cancellation is sent to the SEFAZ and cannot be undone. It only works within the SEFAZ deadline.",
       "label": "Reason for the cancellation",
-      "submit": "Cancel the note"
+      "submit": "Cancel the note",
+      "substituteLabel": "Key of the off-line NFC-e that replaced this one (optional)",
+      "substituteHint": "Only when the same sale went out twice, once normally and once off-line. With the key, the note is cancelled by substitution, up to 168 hours after the authorization; both must have the same total and the same number of items.",
+      "substituteInvalid": "Enter the 44 digits of the key of a NFC-e issued off-line."
     },
     "correction": {
       "title": "Correction letter",

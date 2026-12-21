@@ -5865,7 +5865,12 @@ paths:
         **For a NFC-e:** Same as the NF-e, with `nfce.document.cancelled` and
         `nfce.document.cancellation_rejected`. The state allows a short window after the
         authorization (30 minutes in SP); past it the SEFAZ refuses, the NFC-e goes back to
-        `authorized` and `lastError` carries the refusal with a `hint`.
+        `authorized` and `lastError` carries the refusal with a `hint`. When the same sale went out
+        twice, once normally and once off-line (`tpEmis` 9), and both were authorized, send
+        `substituteAccessKey` with the key of the off-line NFC-e to cancel the normal one by
+        substitution (event 110112), up to 168 hours after its authorization; both notes must have
+        the same total and number of items, or the answer is `422 NFCE_SUBSTITUTION_INVALID` with
+        the reason in `details[0].code`.
 
 
         Permission: `nfse.invoices.issue` or `nfe.documents.manage`.
@@ -9537,6 +9542,15 @@ components:
           example: Pedido cancelado pelo cliente antes da entrega
           maxLength: 255
           minLength: 15
+          type: string
+        substituteAccessKey:
+          description: >-
+            NFC-e only: cancellation by substitution (event 110112). The 44-digit key of the
+            authorized off-line NFC-e (`tpEmis` 9) that replaced this one, issued normally: the same
+            sale went out twice. Accepted up to 168 hours after the authorization, when both notes
+            have the same total and number of items (`422 NFCE_SUBSTITUTION_INVALID` otherwise).
+          example: '35261211222333000181650010000000429123456780'
+          maxLength: 60
           type: string
       required:
         - justification

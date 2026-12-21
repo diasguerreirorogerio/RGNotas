@@ -1,11 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { dhEmiFor } from '@/infra/external/nfe/sefaz/uf';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import { buildCancelEvent } from '../domain/builder/env-evento.builder';
+import {
+  buildCancelEvent,
+  buildSubstitutionCancelEvent,
+} from '../domain/builder/env-evento.builder';
 import type { NfeDocument } from '../domain/nfe-document';
 import { INfeDocumentRepository } from '../domain/nfe-document.repository';
-import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
+import {
+  CANCEL_TP_EVENTO,
+  SUBSTITUTION_CANCEL_TP_EVENTO,
+} from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { isAcceptedText } from '../domain/validators/text-charset.validator';
 import {
@@ -13,8 +20,14 @@ import {
   nfeJustificationLength,
   nfeNotFound,
   nfeValidationFailed,
+  nfceSubstitutionInvalid,
 } from './nfe-errors';
 import { NfeEventContext } from './nfe-event-context';
+import { nfeVerProc } from './nfe-issuer';
+import {
+  substitutionKeyProblem,
+  substitutionProblem,
+} from './nfce-substitution';
 import { eventSendMessage } from './nfe-messages';
 import { keyOf } from './nfe-outcome.service';
 import { NfeSefazAccess } from './nfe-sefaz-access';
@@ -55,6 +68,7 @@ export class NfeCancelService {
     private readonly access: NfeSefazAccess,
     private readonly transitions: NfeTransitionService,
     private readonly events: TypeormNfeEvents,
+    private readonly config: ConfigService,
   ) {}
 
   async cancel(
@@ -62,6 +76,7 @@ export class NfeCancelService {
     tenantId: string,
     environment: ExecutionEnvironment,
     justificationText: string,
+    substituteKey?: string,
   ): Promise<NfeDocument> {
     const justification = checkedJustification(justificationText);
     this.context.assertEnvironment(environment);
@@ -71,6 +86,25 @@ export class NfeCancelService {
       throw nfeInvalidState(current.status, 'cancelled');
 
     const snapshot = current.toSnapshot();
+    const substitution = substituteKey?.trim() || null;
+    if (substitution) {
+      const keyProblem = substitutionKeyProblem(snapshot, substitution);
+      if (keyProblem) throw nfceSubstitutionInvalid(keyProblem);
+      const substitute = await this.documents.findByAccessKey(
+        substitution,
+        tenantId,
+        environment,
+      );
+      const problem = substitutionProblem(
+        snapshot,
+        substitute?.toSnapshot() ?? null,
+        new Date(),
+      );
+      if (problem) throw nfceSubstitutionInvalid(problem);
+    }
+    const tpEvento = substitution
+      ? SUBSTITUTION_CANCEL_TP_EVENTO
+      : CANCEL_TP_EVENTO;
     const issuer = await this.context.issuer(
       current.companyId,
       tenantId,
@@ -81,16 +115,23 @@ export class NfeCancelService {
       tenantId,
       environment,
     );
-    const built = buildCancelEvent({
+    const base = {
       accessKey: snapshot.accessKey as string,
       cnpj: issuer.cnpj,
       cOrgao: issuer.cUF,
       tpAmb: this.access.tpAmb(environment),
       dhEvento: dhEmiFor(issuer.uf, new Date()),
-      nSeq: 1,
+      nSeq: 1 as const,
       protocol: snapshot.protocol as string,
       justification,
-    });
+    };
+    const built = substitution
+      ? buildSubstitutionCancelEvent({
+          ...base,
+          verAplic: nfeVerProc(this.config),
+          substituteKey: substitution,
+        })
+      : buildCancelEvent(base);
     const requestXml = this.access.sign(
       built.xml,
       certificate,
@@ -102,7 +143,7 @@ export class NfeCancelService {
     const previous = await this.events.findBySequence(
       id,
       tenantId,
-      CANCEL_TP_EVENTO,
+      tpEvento,
       1,
     );
     const retry = previous?.status === 'rejected' ? previous : null;
@@ -124,7 +165,7 @@ export class NfeCancelService {
             id: eventId,
             tenantId,
             documentId: locked.id,
-            tpEvento: CANCEL_TP_EVENTO,
+            tpEvento,
             nSeq: 1,
             text: justification,
             requestXml,
@@ -133,7 +174,7 @@ export class NfeCancelService {
       messages: [
         eventSendMessage(
           current,
-          { id: eventId, tpEvento: CANCEL_TP_EVENTO },
+          { id: eventId, tpEvento },
           retry ? `again-${Date.now()}` : 'first',
         ),
       ],
