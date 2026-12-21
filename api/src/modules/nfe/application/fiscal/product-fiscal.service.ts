@@ -20,9 +20,20 @@ import { nfeValidationFailed } from '../nfe-errors';
 import { CompanySimplesProfileStep } from './steps/company-simples-profile.step';
 import { IbptApproximateTaxesStep } from './steps/ibpt-approximate-taxes.step';
 import { IbsCbsStep } from './steps/ibs-cbs.step';
+import { DifalStep } from './steps/difal.step';
 import { IcmsNormalStep } from './steps/icms-normal.step';
 import { IcmsSnStep } from './steps/icms-sn.step';
 import { ProductTotalsStep } from './steps/product-totals.step';
+
+/** CRT 3 NF-e to another state, for a final consumer who is not an ICMS contributor (`indIEDest` 9). */
+export function difalRequiredFor(draft: NfeDraft): boolean {
+  return (
+    draft.model === 55 &&
+    draft.idDest === 2 &&
+    draft.indFinal === 1 &&
+    draft.recipient?.indIeDest === 9
+  );
+}
 
 /** What the customer sent over one item and the engine must respect. */
 export function overridesOf(
@@ -45,7 +56,15 @@ export function overridesOf(
     ...(tax?.vICMSSTRet !== undefined && { vICMSSTRet: money(tax.vICMSSTRet) }),
   };
   if (Object.keys(icms500).length > 0) overrides.icms500 = icms500;
-  for (const key of ['pICMS', 'pRedBC', 'pPIS', 'pCOFINS'] as const) {
+  if (tax?.difalBase !== undefined) overrides.difalBase = tax.difalBase;
+  for (const key of [
+    'pICMS',
+    'pRedBC',
+    'pPIS',
+    'pCOFINS',
+    'pICMSUFDest',
+    'pFCPUFDest',
+  ] as const) {
     const value = tax?.[key];
     if (value !== undefined) overrides[key] = new Decimal(value).toFixed(4);
   }
@@ -73,6 +92,8 @@ export interface ProductFiscalParams {
   companyPCredSN: string | null;
   /** Regime normal (CRT 3): the rates of the company. */
   companyNormal?: CompanyNormalRates | null;
+  /** The DIFAL is due (CRT 3 NF-e, interstate, final consumer who is not a contributor). */
+  difalRequired?: boolean;
   items: ProductFiscalItem[];
   now?: Date;
 }
@@ -108,6 +129,7 @@ export class ProductFiscalService {
     this.normalPipeline = new ProductFiscalPipeline([
       new IbptApproximateTaxesStep(table),
       new IcmsNormalStep(),
+      new DifalStep(),
       new IbsCbsStep(),
       new ProductTotalsStep(),
     ]);
@@ -136,6 +158,7 @@ export class ProductFiscalService {
         ibsCbsRequired: ibsCbsRequired(dhEmi),
         companyPCredSN: params.companyPCredSN,
         companyNormal: params.companyNormal ?? null,
+        difalRequired: params.difalRequired ?? false,
         items: params.items,
       }),
     );
@@ -162,6 +185,7 @@ export class ProductFiscalService {
             pCOFINS: settings.pCOFINS ?? null,
           }
         : null,
+      difalRequired: normal && difalRequiredFor(draft),
       items: draft.items.map((item, index) => ({
         nItem: item.nItem,
         ncm: item.ncm,

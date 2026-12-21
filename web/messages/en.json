@@ -2889,7 +2889,9 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "difal_rate_required": "In a sale to a final consumer in another state who is not a contributor, send the internal ICMS rate of the destination (pICMSUFDest) for the DIFAL.",
+    "difal_inter_rate_invalid": "In a sale to a final consumer in another state, the ICMS rate of the item must be the interstate one: 4%, 7% or 12%."
   },
   "Legal": {
     "eyebrow": "LEGAL",

@@ -263,6 +263,39 @@ export class NfeItemTaxDto {
   @Min(0)
   @Max(100)
   pCOFINS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'DIFAL (CRT 3, NF-e to another state for a final consumer who is not an ICMS contributor): internal ICMS rate of the destination for the product, in percent, without the FCP. Required in that sale for the items with ICMS (CST 00, 10, 20, 90); the interstate rate is `pICMS` (4, 7 or 12).',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pICMSUFDest?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'DIFAL: FCP (Fundo de Combate à Pobreza) rate of the destination, in percent. Left out, no FCP.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pFCPUFDest?: number;
+
+  @ApiPropertyOptional({
+    enum: ['single', 'double'],
+    description:
+      'DIFAL: the base the destination uses, `single` (base única, the default) or `double` (base dupla, in the states that adopted it).',
+  })
+  @IsOptional()
+  @IsIn(['single', 'double'])
+  difalBase?: 'single' | 'double';
 }
 
 export class NfeItemDto {

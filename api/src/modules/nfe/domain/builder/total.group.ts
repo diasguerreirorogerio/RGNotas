@@ -20,6 +20,21 @@ function sumOf(values: (string | undefined)[]): string {
   );
 }
 
+/** DIFAL totals (W04c to W04g), only when an item carries `ICMSUFDest`. */
+function difalTotals(
+  ctx: BuildContext,
+): Record<'vFCPUFDest' | 'vICMSUFDest' | 'vICMSUFRemet', string> | null {
+  const difal = ctx.draft.items.flatMap((item) =>
+    item.calc?.difal ? [item.calc.difal] : [],
+  );
+  if (difal.length === 0) return null;
+  return {
+    vFCPUFDest: sumOf(difal.map((d) => d.vFCPUFDest)),
+    vICMSUFDest: sumOf(difal.map((d) => d.vICMSUFDest)),
+    vICMSUFRemet: sumOf(difal.map((d) => d.vICMSUFRemet)),
+  };
+}
+
 /** ICMS, PIS and COFINS totals: the sums of the items in the regime normal (CRT 3), zero in the Simples. */
 function normalTotals(
   ctx: BuildContext,
@@ -44,11 +59,15 @@ export function totalGroup(ctx: BuildContext): XmlNode {
   const { totals } = ctx.draft;
   const simples = ibsCbsSimplesOf(ctx);
   const normal = normalTotals(ctx);
+  const difal = difalTotals(ctx);
   return {
     ICMSTot: {
       vBC: normal.vBC,
       vICMS: normal.vICMS,
       vICMSDeson: ZERO,
+      vFCPUFDest: difal?.vFCPUFDest,
+      vICMSUFDest: difal?.vICMSUFDest,
+      vICMSUFRemet: difal?.vICMSUFRemet,
       vFCP: ZERO,
       vBCST: ZERO,
       vST: ZERO,

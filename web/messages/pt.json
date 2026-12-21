@@ -2889,7 +2889,9 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "difal_rate_required": "Na venda para consumidor final de outro estado que não é contribuinte, informe a alíquota interna do destino (pICMSUFDest) para o DIFAL.",
+    "difal_inter_rate_invalid": "Na venda para consumidor final de outro estado, a alíquota de ICMS do item precisa ser a interestadual: 4%, 7% ou 12%."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
