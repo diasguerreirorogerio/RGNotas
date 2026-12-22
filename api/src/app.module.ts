@@ -29,6 +29,7 @@ import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module
 import { ReceivedNfseModule } from '@/modules/received-nfse/received-nfse.module';
 import { FreightNotesModule } from '@/modules/freight-notes/freight-notes.module';
 import { QuotesModule } from '@/modules/quotes/quotes.module';
+import { OnlineStoreModule } from '@/modules/online-store/online-store.module';
 import { StoreCreditModule } from '@/modules/store-credit/store-credit.module';
 import { ProductOrdersModule } from '@/modules/product-orders/product-orders.module';
 import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
@@ -53,6 +54,7 @@ import { FiscalCoreModule } from '@/modules/fiscal-core/fiscal-core.module';
 import { NfceModule } from '@/modules/nfce/nfce.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
 import { DownloadPageModule } from '@/modules/download-links/download-page.module';
+import { CustomerPortalModule } from '@/modules/customer-portal/customer-portal.module';
 import { NfseExternalModule } from '@/infra/external/nfse/nfse-external.module';
 import { DomainExceptionFilter } from '@/shared/http/domain-exception.filter';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
@@ -74,6 +76,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CreditsAlertsModule,
     LifecycleEmailsModule,
     DownloadPageModule,
+    CustomerPortalModule,
     WebhooksConfigModule,
     SecurityModule,
     PlansModule,
@@ -89,6 +92,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     ReceivedNfseModule,
     FreightNotesModule,
     QuotesModule,
+    OnlineStoreModule,
     StoreCreditModule,
     ProductOrdersModule,
     CashSessionsModule,

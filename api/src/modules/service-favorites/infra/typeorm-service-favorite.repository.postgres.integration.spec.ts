@@ -10,6 +10,7 @@ import type { EntityManager } from 'typeorm';
 import { TypeormNfeStock } from '@/modules/nfe/infra/typeorm-nfe-stock';
 import type { NfeDocumentProps } from '@/modules/nfe/domain/nfe-document';
 import type { NfeStatus } from '@/modules/nfe/domain/nfe-status';
+import { TypeOrmProductStructureRepository } from './typeorm-product-structure.repository';
 import { TypeOrmServiceFavoriteRepository } from './typeorm-service-favorite.repository';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -591,6 +592,127 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
       ['sale_reversal', 2, 'NF-e de devolução 7'],
       ['adjustment', 4, null],
     ]);
+  });
+
+  it('links the variations of a grid and takes the products of a kit out of the stock', async () => {
+    const structures = new TypeOrmProductStructureRepository(runtime);
+    const shirt = await repository.create(companyA, tenantA, {
+      ...product,
+      code: 'GRD',
+      description: 'Camiseta grade',
+    });
+    const variants = await structures.createVariants(shirt, [
+      { label: 'P', description: 'Camiseta grade P', code: 'GRD-01' },
+      { label: 'M', description: 'Camiseta grade M', code: 'GRD-02' },
+    ]);
+    // A grid made again links the same products instead of repeating them.
+    const again = await structures.createVariants(shirt, [
+      { label: 'P', description: 'camiseta grade p', code: 'X' },
+    ]);
+    expect(again[0].id).toBe(variants[0].id);
+    const listed = await repository.list(companyA, tenantA, 'product');
+    expect(
+      listed
+        .filter((p) => p.description.startsWith('Camiseta grade '))
+        .map((p) => [p.description, p.code, p.ncm, p.unitPrice]),
+    ).toEqual([
+      ['Camiseta grade M', 'GRD-02', '61091000', 49.9],
+      ['Camiseta grade P', 'GRD-01', '61091000', 49.9],
+    ]);
+
+    const mug = await repository.create(companyA, tenantA, {
+      ...product,
+      code: 'CAN',
+      description: 'Caneca',
+    });
+    const kit = await repository.create(companyA, tenantA, {
+      ...product,
+      code: 'KIT-1',
+      description: 'Kit presente',
+    });
+    for (const [id, quantity] of [
+      [variants[0].id, 10],
+      [mug.id, 6],
+    ] as const)
+      await repository.adjustStock(id, companyA, tenantA, {
+        quantity,
+        min: null,
+        note: null,
+      });
+    await structures.setKit(kit.id, companyA, tenantA, [
+      { componentId: variants[0].id, quantity: 1 },
+      { componentId: mug.id, quantity: 2 },
+    ]);
+    const shape = await structures.structure(companyA, tenantA);
+    expect(shape.variants.map((v) => [v.variantOf, v.variant])).toEqual([
+      [shirt.id, 'P'],
+      [shirt.id, 'M'],
+    ]);
+    expect(shape.kits.map((k) => [k.componentId, k.quantity])).toEqual([
+      [variants[0].id, 1],
+      [mug.id, 2],
+    ]);
+    // Another tenant sees none of it.
+    await expect(structures.structure(companyB, tenantB)).resolves.toEqual({
+      variants: [],
+      kits: [],
+    });
+
+    let current: EntityManager = runtime.manager;
+    const stock = new TypeormNfeStock({ manager: () => current } as never);
+    const note = {
+      id: randomUUID(),
+      tenantId: tenantA,
+      companyId: companyA,
+      model: 65,
+      number: 90,
+      tpNf: 1,
+      finNfe: 1,
+      items: [
+        {
+          nItem: 1,
+          code: 'KIT-1',
+          gtin: null,
+          description: 'Kit presente',
+          quantity: '2',
+        },
+      ],
+    } as unknown as NfeDocumentProps;
+    const settle = (to: NfeStatus) =>
+      runWithTenant(tenantA, () =>
+        runtime.transaction(async (manager) => {
+          current = manager;
+          await stock.settle(note, to);
+        }),
+      );
+    const level = async (id: string) =>
+      (await repository.list(companyA, tenantA, 'product')).find(
+        (p) => p.id === id,
+      )?.stockQuantity;
+
+    await settle('authorized');
+    await settle('authorized');
+    expect(await level(variants[0].id)).toBe(8);
+    expect(await level(mug.id)).toBe(2);
+    expect(await level(kit.id)).toBeNull();
+    await settle('cancelled');
+    expect(await level(variants[0].id)).toBe(10);
+    expect(await level(mug.id)).toBe(6);
+    const moves = await repository.stockMovements(
+      mug.id,
+      companyA,
+      tenantA,
+      10,
+    );
+    expect(moves?.map((m) => [m.kind, m.quantity, m.note])).toEqual([
+      ['sale_reversal', 4, 'NFC-e 90 cancelada ou recusada'],
+      ['sale', -4, 'NFC-e 90'],
+      ['adjustment', 6, null],
+    ]);
+    await structures.setKit(kit.id, companyA, tenantA, []);
+    await expect(
+      structures.structure(companyA, tenantA),
+    ).resolves.toMatchObject({ kits: [] });
   });
 
   it('rejects raw SQL that reads or writes across tenants through the runtime role', async () => {
