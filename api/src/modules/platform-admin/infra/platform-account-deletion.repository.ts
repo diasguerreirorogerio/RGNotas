@@ -194,6 +194,11 @@ export class PlatformAccountDeletionRepository {
         `DELETE FROM ${t('product_orders')} WHERE tenant_id = $1`,
         id,
       );
+      // The orders go with their store (ON DELETE CASCADE), with the store's token and secret.
+      await count(
+        `DELETE FROM ${t('online_store_connections')} WHERE tenant_id = $1`,
+        id,
+      );
       await count(`DELETE FROM ${t('cash_sessions')} WHERE tenant_id = $1`, id);
       await count(
         `DELETE FROM ${t('webhook_deliveries')} WHERE tenant_id = $1`,
