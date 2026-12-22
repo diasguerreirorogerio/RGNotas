@@ -29,6 +29,8 @@ interface NfceFormProps {
   initial: NfceFormState;
   /** Set when a rejected NFC-e is being fixed: the form then sends `PUT` to the same note. */
   resubmitId?: string;
+  /** Runs once a new note is accepted, before the page moves to it (e.g. to link the order it came from). */
+  onAccepted?: (documentId: string) => Promise<void>;
 }
 
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
@@ -37,7 +39,7 @@ const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || 
 /** The quick sale to the consumer (NFC-e): items, how it was paid and, if the consumer wants, the CPF. */
 const FORM_ID = "new-nfce-form";
 
-export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
+export function NfceForm({ companies, initial, resubmitId, onAccepted }: NfceFormProps) {
   const t = useTranslations("Nfe.consumer");
   const tf = useTranslations("Nfe.form");
   const tPay = useTranslations("Nfe.form.paymentMeans");
@@ -121,6 +123,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = resubmitId ? await resubmitNfe(resubmitId, input, key.current.value) : await createNfce(input, key.current.value);
+      if (!resubmitId && onAccepted) await onAccepted(accepted.id);
       router.push(`/app/nfe/${accepted.id}`);
     } catch (cause) { show(cause); }
     finally { inFlight.current = false; setBusy(null); }
@@ -200,6 +203,8 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
                 </Field>
                 <Field label={t("cardAuth")} error={err(`payments[${index}].card.cAut`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} maxLength={128} placeholder={t("cardAuthPlaceholder")} value={payment.cardAuth} onChange={(e) => setPayment(index, { cardAuth: e.target.value })} />}</Field>
                 <Field label={t("cardCnpj")} hint={t("cardCnpjHint")} error={err(`payments[${index}].card.cnpj`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} inputMode="numeric" placeholder="00.000.000/0000-00" value={payment.cardCnpj} onChange={(e) => setPayment(index, { cardCnpj: maskTaxId(e.target.value) })} />}</Field>
+                <Field label={t("cardReceiver")} hint={t("cardReceiverHint")} error={err(`payments[${index}].card.cnpjReceb`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} inputMode="numeric" placeholder="00.000.000/0000-00" value={payment.cardReceiver ?? ""} onChange={(e) => setPayment(index, { cardReceiver: maskTaxId(e.target.value) })} />}</Field>
+                <Field label={t("cardTerminal")} hint={t("cardTerminalHint")} error={err(`payments[${index}].card.idTermPag`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} maxLength={40} value={payment.cardTerminal ?? ""} onChange={(e) => setPayment(index, { cardTerminal: e.target.value })} />}</Field>
               </div>
             )}
           </div>

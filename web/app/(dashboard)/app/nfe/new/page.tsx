@@ -3,10 +3,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { collectAll, companies as companiesApi } from "@/lib/api";
+import { collectAll, companies as companiesApi, onlineStore, productOrders } from "@/lib/api";
 import { getNfe, type NfeDocument, type NfeKind } from "@/lib/nfe";
 import { complementFromDocument, emptyForm, fromDocument, returnFromDocument, type NfeFormState } from "@/lib/nfe-form";
 import { emptyNfceForm, fromNfceDocument } from "@/lib/nfce-form";
+import { onlineOrderToNfeForm, unmatchedItems, type OnlineOrder } from "@/lib/online-store";
+import { orderToNfceForm, orderToNfeForm, type ProductOrder } from "@/lib/product-orders";
 import type { Company } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { NfceForm } from "@/components/nfe/nfce-form";
@@ -23,6 +25,8 @@ export default function NewNfePage() {
  * fixed and sent again, or (with `?from=<id>`) a copy of a note, filled in to be reviewed and issued as
  * a new one. With `&purpose=return` or `&purpose=complement` the copy becomes the devolução or the
  * complementar of that authorized NF-e. The chooser lets the person pick one; `?type=nfce` opens on the sale.
+ * With `?order=<id>` the note is filled with a product order, which is linked to the note once it is accepted.
+ * With `?online=<id>` the NF-e is filled with a paid order of the online store, linked to the note once it is accepted.
  */
 function NewNfe() {
   const t = useTranslations("Nfe.new");
@@ -34,6 +38,10 @@ function NewNfe() {
   const sourceId = resubmitId ?? copyId;
   const purposeParam = copyId ? params.get("purpose") : null;
   const purpose = purposeParam === "return" || purposeParam === "complement" ? purposeParam : null;
+  const orderId = sourceId ? undefined : (params.get("order") ?? undefined);
+  const onlineId = sourceId || orderId ? undefined : (params.get("online") ?? undefined);
+  const [order, setOrder] = useState<ProductOrder | null>(null);
+  const [online, setOnline] = useState<OnlineOrder | null>(null);
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [doc, setDoc] = useState<NfeDocument | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -45,24 +53,36 @@ function NewNfe() {
     Promise.all([
       collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, abort.signal)),
       sourceId ? getNfe(sourceId, abort.signal) : Promise.resolve(null),
+      orderId ? productOrders.get(orderId, abort.signal) : Promise.resolve(null),
+      onlineId ? onlineStore.order(onlineId, abort.signal) : Promise.resolve(null),
     ])
-      .then(([rows, found]) => {
+      .then(([rows, found, fromOrder, fromStore]) => {
         if (abort.signal.aborted) return;
         setCompanies(rows);
         setDoc(found);
+        setOrder(fromOrder);
+        setOnline(fromStore);
         setLoaded(true);
       })
       .catch((cause) => { if (!abort.signal.aborted) setError(apiError(cause, t("failed"))); });
     return () => abort.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the texts change with the language, not with the data
-  }, [sourceId]);
+  }, [sourceId, orderId, onlineId]);
 
   // The kind is a fact of the note being fixed; otherwise the person chooses.
   // A devolução of a NFC-e is an NF-e de entrada.
   const kind: NfeKind = doc ? (purpose === "return" ? "nfe" : doc.type) : chosen;
   const chooser = !sourceId;
   const only = companies && companies.length === 1 ? companies[0].id : "";
-  const nfeInitial: NfeFormState | null = loaded ? (doc && purpose === "return" ? returnFromDocument(doc) : doc && doc.type === "nfe" ? (purpose === "complement" ? complementFromDocument(doc) : fromDocument(doc)) : emptyForm(only)) : null;
+  // An order that already became a note is not issued twice from here.
+  const usableOrder = order && order.status !== "invoiced" ? order : null;
+  // The same for an order of the online store.
+  const usableOnline = online && online.status === "pending" ? online : null;
+  const nfeInitial: NfeFormState | null = loaded ? (doc && purpose === "return" ? returnFromDocument(doc) : doc && doc.type === "nfe" ? (purpose === "complement" ? complementFromDocument(doc) : fromDocument(doc)) : usableOrder ? orderToNfeForm(usableOrder) : usableOnline ? onlineOrderToNfeForm(usableOnline) : emptyForm(only)) : null;
+  /** Links the order to the note just accepted; the note stands even when the link fails. */
+  const linkOrder = usableOrder ? async (documentId: string) => { try { await productOrders.linkNote(usableOrder.id, documentId); } catch { /* the note stands; the order stays open */ } } : undefined;
+  /** Links the store's order to the note just accepted; the note stands even when the link fails. */
+  const linkOnline = usableOnline ? async (documentId: string) => { try { await onlineStore.linkNote(usableOnline.id, documentId); } catch { /* the note stands; the order stays pending */ } } : undefined;
   const title = kind === "nfce"
     ? (resubmitId ? tc("resubmitTitle") : copyId ? tc("copyTitle") : tc("title"))
     : resubmitId ? t("resubmitTitle") : purpose === "return" ? t("returnTitle") : purpose === "complement" ? t("complementTitle") : copyId ? t("copyTitle") : t("title");
@@ -83,11 +103,15 @@ function NewNfe() {
           ))}
         </div>
       )}
+      {usableOrder && <p className="banner banner-info">{t("fromOrder", { number: usableOrder.number, name: usableOrder.customer.name })}</p>}
+      {order && order.status === "invoiced" && <p role="alert" className="banner banner-warn">{t("orderInvoiced", { number: order.number })}</p>}
+      {usableOnline && <p className="banner banner-info">{t("fromOnline", { number: usableOnline.externalNumber ?? usableOnline.externalId, name: usableOnline.customer.name })}{unmatchedItems(usableOnline).length > 0 ? ` ${t("onlineUnmatched", { count: unmatchedItems(usableOnline).length })}` : ""}</p>}
+      {online && online.status !== "pending" && <p role="alert" className="banner banner-warn">{t("onlineDone", { number: online.externalNumber ?? online.externalId })}</p>}
       {error ? <p role="alert" className="banner banner-danger">{error}</p>
         : !companies || !loaded ? <DetailSkeleton label={t("loading")} />
         : kind === "nfce"
-          ? <NfceForm key="nfce" companies={companies} initial={doc && doc.type === "nfce" ? fromNfceDocument(doc) : emptyNfceForm(only)} resubmitId={resubmitId} />
-          : <NfeForm key={`nfe-${purpose ?? "plain"}`} companies={companies} initial={nfeInitial!} resubmitId={resubmitId} />}
+          ? <NfceForm key="nfce" companies={companies} initial={doc && doc.type === "nfce" ? fromNfceDocument(doc) : usableOrder ? orderToNfceForm(usableOrder) : emptyNfceForm(only)} resubmitId={resubmitId} onAccepted={linkOrder} />
+          : <NfeForm key={`nfe-${purpose ?? "plain"}`} companies={companies} initial={nfeInitial!} resubmitId={resubmitId} onAccepted={linkOrder ?? linkOnline} />}
     </div>
   );
 }

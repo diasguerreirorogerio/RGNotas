@@ -12550,6 +12550,18 @@ components:
           description: CNPJ of the payment institution.
           maxLength: 18
           type: string
+        cnpjReceb:
+          description: >-
+            CNPJ of who receives the payment (CNPJReceb), usually the issuer itself. Part of the
+            integrated payment some states ask for, such as Goiás.
+          maxLength: 18
+          type: string
+        idTermPag:
+          description: Id of the payment terminal (idTermPag), as the card machine or the acquirer shows it.
+          example: POS-01
+          maxLength: 40
+          minLength: 1
+          type: string
         tBand:
           description: Card brand, 2 digits (table of the NT).
           example: '01'
@@ -12989,7 +13001,10 @@ components:
           type: integer
         payment:
           additionalProperties: true
-          description: The payments (`tPag`, `amount`) and the change.
+          description: >-
+            The payments (`tPag`, `amount`) and the change; `billing` has the invoice and the
+            installments (`installments[]` with `number`, `dueDate`, `amount`) when the NF-e was
+            sold in installments.
           type: object
         protocol:
           nullable: true
@@ -13068,6 +13083,12 @@ components:
             - 0
             - 1
           type: integer
+        transport:
+          additionalProperties: true
+          description: >-
+            The freight (`transp`): `modFrete` and, when informed, `carrier`, `vehicle` and
+            `volumes`. Always `{ "modFrete": 9 }` on a NFC-e.
+          type: object
         type:
           description: >-
             `nfe` (model 55) or `nfce` (model 65). An NFS-e has no `type` field: a document without
@@ -13111,6 +13132,7 @@ components:
         - items
         - totals
         - payment
+        - transport
         - additionalInfo
         - externalId
         - cancelReason
@@ -13220,6 +13242,56 @@ components:
         - city
         - state
       type: object
+    NfeBilling:
+      properties:
+        discount:
+          description: Discount of the invoice (vDesc), up to 2 decimals.
+          minimum: 0
+          type: number
+        installments:
+          description: Installments (dup), numbered 001, 002... in the order of their due dates.
+          items:
+            $ref: '#/components/schemas/NfeInstallment'
+          maxItems: 120
+          minItems: 1
+          type: array
+        invoiceNumber:
+          description: Invoice number (nFat). Left out, the NF-e number.
+          maxLength: 60
+          minLength: 1
+          type: string
+      required:
+        - installments
+      type: object
+    NfeCarrier:
+      properties:
+        address:
+          description: Street, number and district in one line.
+          maxLength: 60
+          type: string
+        city:
+          example: Goiânia
+          maxLength: 60
+          type: string
+        name:
+          example: Transportes Rápidos Ltda
+          maxLength: 60
+          type: string
+        state:
+          example: GO
+          maxLength: 2
+          minLength: 2
+          type: string
+        stateRegistration:
+          description: State registration (digits) or ISENTO.
+          maxLength: 20
+          type: string
+        taxId:
+          description: CPF or CNPJ of the carrier.
+          example: '11222333000181'
+          maxLength: 18
+          type: string
+      type: object
     NfeError:
       properties:
         code:
@@ -13314,6 +13386,22 @@ components:
         - xMotivo
         - createdAt
         - updatedAt
+      type: object
+    NfeInstallment:
+      properties:
+        amount:
+          description: Up to 2 decimals.
+          example: 100
+          minimum: 0
+          type: number
+        dueDate:
+          description: Due date (YYYY-MM-DD).
+          example: '2027-01-30'
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          type: string
+      required:
+        - dueDate
+        - amount
       type: object
     NfeInutilization:
       properties:
@@ -13780,6 +13868,12 @@ components:
         additionalInfo:
           maxLength: 5000
           type: string
+        billing:
+          allOf:
+            - $ref: '#/components/schemas/NfeBilling'
+          description: >-
+            Sale paid in installments (cobr): the invoice and its installments. Their sum cannot
+            pass the total of the note, and no due date can be before today.
         change:
           description: Change (vTroco), up to 2 decimals.
           minimum: 0
@@ -13853,6 +13947,12 @@ components:
             - 0
             - 1
           type: number
+        transport:
+          allOf:
+            - $ref: '#/components/schemas/NfeTransport'
+          description: >-
+            Freight (transp). Left out, the NF-e goes with modFrete 9 (no transport). Carrier,
+            vehicle and volumes need a mode other than 9.
       required:
         - companyId
         - recipient
@@ -14093,6 +14193,33 @@ components:
         - cStat
         - xMotivo
       type: object
+    NfeTransport:
+      properties:
+        carrier:
+          $ref: '#/components/schemas/NfeCarrier'
+        modFrete:
+          description: >-
+            Freight mode (modFrete): 0 by the sender (CIF), 1 by the recipient (FOB), 2 by a third
+            party, 3 own transport of the sender, 4 own transport of the recipient, 9 no transport.
+          enum:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 9
+          example: 0
+          type: number
+        vehicle:
+          $ref: '#/components/schemas/NfeVehicle'
+        volumes:
+          items:
+            $ref: '#/components/schemas/NfeVolume'
+          maxItems: 100
+          type: array
+      required:
+        - modFrete
+      type: object
     NfeValidation:
       properties:
         accessKeyPreview:
@@ -14117,6 +14244,54 @@ components:
       required:
         - valid
         - accessKeyPreview
+      type: object
+    NfeVehicle:
+      properties:
+        plate:
+          description: 'Plate: 7 letters and digits (a hyphen is ignored).'
+          example: ABC1D23
+          maxLength: 8
+          minLength: 7
+          type: string
+        rntc:
+          description: RNTC (Registro Nacional de Transportadores Rodoviários de Carga).
+          maxLength: 20
+          type: string
+        state:
+          example: GO
+          maxLength: 2
+          minLength: 2
+          type: string
+      required:
+        - plate
+      type: object
+    NfeVolume:
+      properties:
+        brand:
+          maxLength: 60
+          type: string
+        grossWeight:
+          description: Gross weight in kilograms, up to 3 decimals.
+          example: 13
+          minimum: 0
+          type: number
+        netWeight:
+          description: Net weight in kilograms, up to 3 decimals.
+          example: 12.5
+          minimum: 0
+          type: number
+        numbering:
+          maxLength: 60
+          type: string
+        quantity:
+          description: Number of volumes.
+          example: 2
+          minimum: 0
+          type: number
+        species:
+          example: CAIXA
+          maxLength: 60
+          type: string
       type: object
     NfseInvoiceRequest:
       allOf:

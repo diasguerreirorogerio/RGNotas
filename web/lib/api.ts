@@ -5,6 +5,10 @@ import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
 import type { KitComponent, ProductStructure, ProductVariant } from "./product-structure";
+import type { OnlineOrder, OnlineOrderStatus, OnlineStoreConnection } from "./online-store";
+import type { MeiReport } from "./mei-report";
+import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
+import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -270,6 +274,8 @@ export const companies = {
   /** The MEI annual limit; `applicable: false` for a company that is not MEI. */
   meiLimit: async (id: string, year?: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit${query(year ? { year } : {})}`, { signal })),
   setMeiManualRevenue: async (id: string, year: number, amount: number) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit/manual-revenue`, json({ year, amount }, "PUT"))),
+  meiReport: async (id: string, year: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report${query({ year })}`, { signal })),
+  setMeiWithoutNote: async (id: string, year: number, month: number, reais: { commerce: number; industry: number; services: number }) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report/${year}/${month}/without-note`, json(reais, "PUT"))),
   dpsSequence: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, { signal })),
   checkDpsNumbering: async (id: string) => unwrap(await request<Envelope<DpsNumberingCheck>>(`/companies/${idPath(id)}/dps-sequence/check`, json({}))),
   confirmDpsNumbering: async (id: string, lastNumber?: number) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence/confirm`, json(lastNumber === undefined ? {} : { lastNumber }))),
@@ -443,6 +449,40 @@ export const quotes = {
   setStatus: async (id: string, status: Exclude<QuoteStatus, "invoiced">) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/status`, json({ status }))),
   linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
   remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
+};
+/** Loja virtual: the connected Nuvemshop store and its paid orders. */
+export const onlineStore = {
+  connections: async (signal?: AbortSignal) => unwrap(await request<Envelope<OnlineStoreConnection[]>>("/online-stores", { signal })),
+  connect: async (input: { companyId: string; storeId: string; accessToken: string; appSecret: string }) => unwrap(await request<Envelope<OnlineStoreConnection>>("/online-stores", json(input))),
+  disconnect: async (id: string) => { await request<Envelope<null>>(`/online-stores/${idPath(id)}`, { method: "DELETE" }); },
+  orders: async (status?: OnlineOrderStatus, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder[]>>(`/online-orders${query({ status })}`, { signal })),
+  order: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}`, { signal })),
+  setStatus: async (id: string, status: "pending" | "ignored") => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/status`, json({ status }))),
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/note`, json({ documentId }))),
+};
+
+/** Fiado no balcão: the credit of each saved customer. */
+export const storeCredit = {
+  accounts: async (signal?: AbortSignal) => unwrap(await request<Envelope<StoreCreditAccount[]>>("/store-credit/customers", { signal })),
+  /** Null when the customer was never saved (the API answers 404). */
+  account: async (taxId: string, signal?: AbortSignal): Promise<StoreCreditDetail | null> => {
+    try { return unwrap(await request<Envelope<StoreCreditDetail>>(`/store-credit/customers/${idPath(taxId)}`, { signal })); }
+    catch (cause) { if (cause instanceof ApiError && cause.status === 404) return null; throw cause; }
+  },
+  /** `limitCents: null` turns fiado off for the customer; `days: null` means 30. */
+  setTerms: async (taxId: string, input: { limitCents: number | null; days: number | null }) => unwrap(await request<Envelope<StoreCreditAccount>>(`/store-credit/customers/${idPath(taxId)}`, json(input, "PUT"))),
+};
+
+/** Pedidos de produtos that become an NF-e or a NFC-e. */
+export const productOrders = {
+  list: async (params: { status?: ProductOrderStatus; companyId?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) => unwrap(await request<Envelope<{ items: ProductOrder[]; total: number }>>(`/product-orders${query(params)}`, { signal })),
+  get: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, { signal })),
+  create: async (input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>("/product-orders", json(input))),
+  update: async (id: string, input: ProductOrderInput) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}`, json(input, "PUT"))),
+  setStatus: async (id: string, status: Exclude<ProductOrderStatus, "invoiced">) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/status`, json({ status }))),
+  /** The NF-e or NFC-e issued from the order. */
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<ProductOrder>>(`/product-orders/${idPath(id)}/note`, json({ documentId }))),
+  remove: async (id: string) => { await request<Envelope<null>>(`/product-orders/${idPath(id)}`, { method: "DELETE" }); },
 };
 /** Settings → Recebimento por Pix: the company's Woovi account. */
 export type PixProvider = "woovi" | "efi";

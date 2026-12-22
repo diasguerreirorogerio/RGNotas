@@ -10,6 +10,7 @@ import {
 } from '../domain/nfe-document';
 import type { NfeItem } from '../domain/nfe-item';
 import type { NfeStatus } from '../domain/nfe-status';
+import { storedTransport } from '../domain/transport';
 import { NfeDocumentHistoryOrmEntity } from './nfe-document-history.orm-entity';
 import { NfeDocumentItemOrmEntity } from './nfe-document-item.orm-entity';
 import { NfeDocumentOrmEntity } from './nfe-document.orm-entity';
@@ -47,7 +48,7 @@ export class NfeDocumentMapper {
         .map((item) => this.itemToDomain(item)),
       totals: row.totals as unknown as NfeTotalsSnapshot,
       payment: row.payment as unknown as NfePaymentSnapshot,
-      transport: { modFrete: 9 },
+      transport: storedTransport(row.transport),
       additionalInfo: row.additionalInfo,
       externalId: row.externalId,
       idempotencyKey: row.idempotencyKey,

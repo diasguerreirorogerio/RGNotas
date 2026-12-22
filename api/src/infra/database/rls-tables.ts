@@ -37,6 +37,8 @@ export const TENANT_RLS_TABLES = [
   'invoice_download_links',
   'product_stock_movements',
   'product_kit_items',
+  'online_store_connections',
+  'online_orders',
   'tenant_pix_accounts',
   'invoice_receivables',
   'purchase_notes',
@@ -46,7 +48,9 @@ export const TENANT_RLS_TABLES = [
   'freight_note_events',
   'freight_note_sync_states',
   'quotes',
+  'product_orders',
   'cash_sessions',
   'cash_session_movements',
   'cash_session_notes',
+  'mei_monthly_unbilled',
 ] as const;

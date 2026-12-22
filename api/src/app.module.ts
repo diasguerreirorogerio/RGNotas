@@ -29,6 +29,9 @@ import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module
 import { ReceivedNfseModule } from '@/modules/received-nfse/received-nfse.module';
 import { FreightNotesModule } from '@/modules/freight-notes/freight-notes.module';
 import { QuotesModule } from '@/modules/quotes/quotes.module';
+import { OnlineStoreModule } from '@/modules/online-store/online-store.module';
+import { StoreCreditModule } from '@/modules/store-credit/store-credit.module';
+import { ProductOrdersModule } from '@/modules/product-orders/product-orders.module';
 import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
@@ -86,6 +89,9 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     ReceivedNfseModule,
     FreightNotesModule,
     QuotesModule,
+    OnlineStoreModule,
+    StoreCreditModule,
+    ProductOrdersModule,
     CashSessionsModule,
     CertificateModule,
     InvoiceModule,
