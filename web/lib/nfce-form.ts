@@ -7,7 +7,7 @@ export const CARD_MEANS = ["03", "04", "17"] as const;
 /** Card brands of the SEFAZ table (`tBand`). */
 export const CARD_BRANDS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "99"] as const;
 
-export interface NfcePaymentForm extends NfePaymentForm { cardBrand: string; cardAuth: string; cardCnpj: string }
+export interface NfcePaymentForm extends NfePaymentForm { cardBrand: string; cardAuth: string; cardCnpj: string; /** CNPJ of who receives the payment (usually the company itself). */ cardReceiver?: string; /** Id of the card machine or Pix terminal. */ cardTerminal?: string }
 export interface NfceFormState {
   companyId: string;
   /** Everything about the consumer is optional on a sale in person. */
@@ -22,7 +22,7 @@ export interface NfceFormState {
   sendEmail: boolean;
 }
 
-const emptyNfcePayment = (): NfcePaymentForm => ({ ...emptyPayment(), cardBrand: "", cardAuth: "", cardCnpj: "" });
+const emptyNfcePayment = (): NfcePaymentForm => ({ ...emptyPayment(), cardBrand: "", cardAuth: "", cardCnpj: "", cardReceiver: "", cardTerminal: "" });
 export const emptyNfceForm = (companyId = ""): NfceFormState => {
   const { recipient } = emptyForm(companyId);
   return {
@@ -40,9 +40,11 @@ function cardOf(payment: NfcePaymentForm): NfceCardInput | undefined {
   const brand = optional(payment.cardBrand);
   const auth = optional(payment.cardAuth);
   const cnpj = cleanTaxId(payment.cardCnpj);
-  if (!brand && !auth && !cnpj) return undefined;
+  const receiver = cleanTaxId(payment.cardReceiver ?? "");
+  const terminal = optional(payment.cardTerminal ?? "");
+  if (!brand && !auth && !cnpj && !receiver && !terminal) return undefined;
   // Integrated payment (the card machine talks to the sales system) needs the CNPJ and the authorization.
-  return { tpIntegra: cnpj && auth ? 1 : 2, ...(cnpj ? { cnpj } : {}), ...(brand ? { tBand: brand } : {}), ...(auth ? { cAut: auth } : {}) };
+  return { tpIntegra: cnpj && auth ? 1 : 2, ...(cnpj ? { cnpj } : {}), ...(brand ? { tBand: brand } : {}), ...(auth ? { cAut: auth } : {}), ...(receiver ? { cnpjReceb: receiver } : {}), ...(terminal ? { idTermPag: terminal } : {}) };
 }
 
 export function toNfceInput(form: NfceFormState): NfceCreateInput {
@@ -97,7 +99,11 @@ export function fromNfceDocument(doc: NfeDocument): NfceFormState {
     address: delivery ? { street: r.address.street, number: r.address.number, complement: r.address.complement ?? "", district: r.address.district, zip: r.address.zip, cityCode: r.address.cityCode, city: r.address.city, state: r.address.state } : base.address,
     indPres: delivery ? "4" : "1",
     items,
-    payments: paymentsFor(items, doc.payment.payments.map((payment) => ({ ...emptyNfcePayment(), tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
+    payments: paymentsFor(items, doc.payment.payments.map((payment) => ({
+      ...emptyNfcePayment(), tPag: payment.tPag, amount: toMoneyText(payment.amount),
+      cardBrand: payment.card?.tBand ?? "", cardAuth: payment.card?.cAut ?? "", cardCnpj: payment.card?.cnpj ?? "",
+      cardReceiver: payment.card?.cnpjReceb ?? "", cardTerminal: payment.card?.idTermPag ?? "",
+    }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "",
   };
