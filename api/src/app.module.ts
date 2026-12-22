@@ -25,6 +25,7 @@ import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
 import { ReceivablesModule } from '@/modules/receivables/receivables.module';
 import { PurchaseNotesModule } from '@/modules/purchase-notes/purchase-notes.module';
+import { PayablesModule } from '@/modules/payables/payables.module';
 import { FiscalEventsModule } from '@/modules/fiscal-events/fiscal-events.module';
 import { ReceivedNfseModule } from '@/modules/received-nfse/received-nfse.module';
 import { FreightNotesModule } from '@/modules/freight-notes/freight-notes.module';
@@ -82,6 +83,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     ServiceFavoritesModule,
     ReceivablesModule,
     PurchaseNotesModule,
+    PayablesModule,
     FiscalEventsModule,
     ReceivedNfseModule,
     FreightNotesModule,

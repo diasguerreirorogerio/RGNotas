@@ -410,6 +410,48 @@ export interface ReceivableList {
   /** YYYY-MM-DD in São Paulo. */
   today: string;
 }
+/** Contas a pagar: one installment the company owes a supplier. */
+export type PayableStatus = "open" | "paid" | "cancelled";
+export interface Payable {
+  id: string;
+  companyId: string;
+  /** The purchase note it came from; null when typed by hand. */
+  purchaseNoteId: string | null;
+  installment: string | null;
+  supplierTaxId: string | null;
+  supplierName: string;
+  description: string | null;
+  /** `YYYY-MM-DD`. */
+  dueDate: string;
+  /** Decimal text with two places, as `"123.45"`. */
+  amount: string;
+  status: PayableStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+export interface PayableTotal { count: number; total: string }
+export interface PayableList {
+  items: Payable[];
+  summary: { overdue: PayableTotal; nextSevenDays: PayableTotal; open: PayableTotal };
+}
+export interface NewPayableInput {
+  supplierName: string;
+  supplierTaxId?: string;
+  description?: string;
+  installment?: string;
+  dueDate: string;
+  amount: number;
+}
+export const payables = {
+  list: async (companyId: string, status?: PayableStatus, signal?: AbortSignal) => unwrap(await request<Envelope<PayableList>>(`/companies/${idPath(companyId)}/payables${query({ status })}`, { signal })),
+  create: async (companyId: string, body: NewPayableInput) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables`, json(body))),
+  /** Reads the installments of the purchase notes that have the full XML; nothing goes to the SEFAZ. */
+  importFromPurchaseNotes: async (companyId: string) => unwrap(await request<Envelope<{ notesRead: number; created: number }>>(`/companies/${idPath(companyId)}/payables/import`, { method: "POST" })),
+  markPaid: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/paid`, { method: "POST" })),
+  reopen: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/reopen`, { method: "POST" })),
+  cancel: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/cancel`, { method: "POST" })),
+};
+
 export const receivables = {
   list: async (params: { filter?: ReceivableFilter; search?: string; limit?: number; offset?: number } = {}) => unwrap(await request<Envelope<ReceivableList>>(`/receivables${query(params)}`)),
   /** "Registrar a receber": no Pix, the customer pays some other way. */

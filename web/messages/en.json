@@ -99,7 +99,8 @@
       "receivables": "Receivables",
       "admin": "Admin",
       "reports": "Reports",
-      "quotes": "Quotes"
+      "quotes": "Quotes",
+      "payables": "Payables"
     },
     "selfHosted": "Self-hosted",
     "account": "ACCOUNT",
@@ -2889,7 +2890,8 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "payable_not_found": "Payable not found."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -7505,5 +7507,72 @@
       "printHint": "To send it to the customer, use Print and choose save as PDF."
     },
     "howTo": "Issue invoice opens a new invoice already filled in from the quote. You review and issue it; then the quote shows as invoiced, with a link to the invoice."
+  },
+  "Payables": {
+    "title": "Payables",
+    "subtitle": "What the company owes its suppliers: the installments of the purchase notes and bills added by hand.",
+    "company": "Company",
+    "loading": "Loading payables",
+    "loadFailed": "Could not load the payables.",
+    "actionFailed": "Could not finish. Try again.",
+    "noPermission": "You are not allowed to see the payables.",
+    "noCompany": "Add a company to record payables.",
+    "tabs": "Payable status",
+    "tab": {
+      "open": "Open",
+      "paid": "Paid",
+      "all": "All"
+    },
+    "summary": {
+      "overdue": "Overdue",
+      "nextSevenDays": "Due in 7 days",
+      "open": "Total open",
+      "count": "{count, plural, =0 {no bills} one {# bill} other {# bills}}"
+    },
+    "columns": {
+      "due": "Due",
+      "supplier": "Supplier",
+      "amount": "Amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "installment": "installment {number}",
+    "markPaid": "Paid",
+    "markPaidFor": "Mark the bill from {supplier} as paid",
+    "paidDone": "Bill marked as paid.",
+    "cancel": "Cancel",
+    "cancelFor": "Cancel the bill from {supplier}",
+    "cancelDone": "Bill cancelled.",
+    "reopen": "Reopen",
+    "reopenFor": "Reopen the bill from {supplier}",
+    "reopenDone": "Bill reopened.",
+    "import": {
+      "action": "Import from purchase notes",
+      "done": "{created, plural, =0 {No new installments} one {# new installment} other {# new installments}} from {notes, plural, one {# note read} other {# notes read}}."
+    },
+    "form": {
+      "open": "Add bill",
+      "title": "New payable",
+      "supplier": "Supplier",
+      "description": "Description (optional)",
+      "dueDate": "Due date",
+      "amount": "Amount (R$)",
+      "save": "Save",
+      "close": "Close",
+      "saved": "Bill added.",
+      "invalid": "Enter the supplier, the due date and an amount above zero."
+    },
+    "empty": {
+      "open": "No open bills",
+      "paid": "No paid bills",
+      "all": "No bills yet",
+      "body": "Import the installments of the purchase notes that have the full XML, or add a bill by hand."
+    }
   }
 }
