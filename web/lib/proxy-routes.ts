@@ -193,7 +193,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^mcp\/consent$/, ["GET", "POST"]],
   [/^mcp\/connections$/, ["GET"]],
   [/^mcp\/connections\/[^/]+$/, ["DELETE"]],
-  [/^platform\/(overview|overview\/business|users|attention|audit|billing-health|nonpayment)$/, ["GET"]],
+  [/^platform\/(overview|overview\/business|users|attention|audit|billing-health|nonpayment|system)$/, ["GET"]],
   [/^platform\/sales(\/payments)?$/, ["GET"]],
   [/^platform\/users\/[^/]+$/, ["GET"]],
   [/^platform\/users\/[^/]+\/(impersonate|delete)$/, ["POST"]],

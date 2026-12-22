@@ -6170,6 +6170,7 @@
       "communication": "Communication",
       "nonpayment": "Nonpayment",
       "emails": "E-mails",
+      "system": "System",
       "sales": "Sales"
     },
     "common": {
@@ -6383,6 +6384,58 @@
       "sourceSubscription": "Subscription",
       "validUntil": "Expires on {date}",
       "since": "Since {date}"
+    },
+    "system": {
+      "title": "System",
+      "description": "Whether the API and the worker run the same version, whether migrations were applied, and whether the queue, the calculator and the fiscal portals answer. Refreshes every minute.",
+      "refresh": "Refresh",
+      "checkedAt": "Checked at {when}",
+      "overall": {
+        "ok": "All working",
+        "warning": "Working, with warnings",
+        "error": "There are problems"
+      },
+      "level": {
+        "ok": "OK",
+        "warning": "Warning",
+        "error": "Problem"
+      },
+      "checks": {
+        "api": "API",
+        "worker": "Worker (processes notes, e-mails and schedules)",
+        "same_build": "API and worker on the same version",
+        "migrations": "Database migrations",
+        "outbox_stuck": "Task queue",
+        "outbox_dead": "Failed tasks (24 h)",
+        "rtc": "IBS/CBS calculator",
+        "fiscal_portal": "Fiscal portals",
+        "backup": "Automatic backup"
+      },
+      "hint": {
+        "api": "The API has sent no signal for more than 3 minutes.",
+        "worker": "The worker has sent no signal for more than 3 minutes: notes, e-mails and schedules are stalled. Last signal: {detail}.",
+        "workerNever": "The worker never sent a signal. Check that the worker container is running.",
+        "same_build": "Restart the API and the worker after updating so both run the same version.",
+        "migrations": "The code has a migration not applied to the database ({detail}). Run the migrations step of the update.",
+        "migrationsDb": "Could not read the database.",
+        "outbox_stuck": "{detail} task(s) waiting for more than 15 minutes.",
+        "outbox_dead": "{detail} task(s) failed for good in the last 24 hours.",
+        "rtc": "The calculator did not answer.",
+        "fiscal_portal": "Down for more than 30 minutes: {detail}.",
+        "backup": "The last backup is more than 36 hours old ({detail}). Check journalctl -u rgnotas-backup.",
+        "backupNever": "No backup reported yet. Set up the automatic backup (deploy/BACKUP.md).",
+        "lastBackup": "Last backup: {when}."
+      },
+      "versions": "Versions",
+      "process": "Process",
+      "commit": "Commit",
+      "migration": "Newest migration in the code",
+      "host": "Container",
+      "startedAt": "Started",
+      "lastBeat": "Last signal",
+      "applied": "Newest migration applied to the database",
+      "unknown": "—",
+      "alerts": "Problems are also e-mailed to the admins (or to SYSTEM_ALERT_EMAILS), once per problem every 6 hours and when it clears. To turn off: SYSTEM_ALERTS=off in .env."
     },
     "emails": {
       "title": "Sent e-mails",

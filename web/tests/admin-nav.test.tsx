@@ -20,8 +20,8 @@ describe("AdminNav", () => {
   it("shows the sections as links", () => {
     setup("/app/admin");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/audit", "/app/admin/plans", "/app/admin/coupons", "/app/admin/communication", "/app/admin/billing", "/app/admin/sales", "/app/admin/nonpayment", "/app/admin/emails"]);
-    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.audit, en.Admin.nav.plans, en.Admin.nav.coupons, en.Admin.nav.communication, en.Admin.nav.billing, en.Admin.nav.sales, en.Admin.nav.nonpayment, en.Admin.nav.emails]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/audit", "/app/admin/plans", "/app/admin/coupons", "/app/admin/communication", "/app/admin/billing", "/app/admin/sales", "/app/admin/nonpayment", "/app/admin/emails", "/app/admin/system"]);
+    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.audit, en.Admin.nav.plans, en.Admin.nav.coupons, en.Admin.nav.communication, en.Admin.nav.billing, en.Admin.nav.sales, en.Admin.nav.nonpayment, en.Admin.nav.emails, en.Admin.nav.system]);
   });
 
   it.each([

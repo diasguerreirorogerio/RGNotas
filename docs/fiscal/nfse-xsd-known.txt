@@ -1,0 +1,4 @@
+/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/esquemas-xsd-v1.01-20260209.zip
+/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/esquemas-xsd-v1.02-20261208.zip
+/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/nfse-esquemas_xsd-rtc-v1-00-20251210.zip
+/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/pl_nfse_nt04_rtcv101-esquemas.zip

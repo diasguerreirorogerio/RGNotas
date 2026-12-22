@@ -88,6 +88,7 @@ import { PortalSyncScheduler } from '@/modules/portal-sync/jobs/portal-sync.sche
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
 
+import { SystemStatusModule } from '@/modules/system-status/system-status.module';
 @Module({
   imports: [
     BillingCoreModule,
@@ -99,6 +100,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     AccountAuditModule.forRoot('worker'),
     AppRedisModule,
     HealthModule,
+    SystemStatusModule.forRole('worker'),
     ScheduleModule.forRoot(),
     WebhooksConfigModule,
     InvoiceModule,

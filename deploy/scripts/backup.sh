@@ -17,6 +17,7 @@
 #   ENV_FILE                 deploy .env                              (default: $RGNOTAS_DIR/deploy/.env)
 #   COMPOSE                  command that reaches the stack           (default: docker compose --env-file $ENV_FILE -f $RGNOTAS_DIR/deploy/docker-compose.yml)
 #   PG_SERVICE               compose service of Postgres              (default: postgres)
+#   REDIS_SERVICE            compose service of Redis (panel notice)  (default: redis)
 #   PG_USER / PG_DATABASE    database user and name                   (default: rgnotas / rgnotas_dev)
 #   BACKUP_DIR               local folder, mode 700                   (default: /var/backups/rgnotas)
 #   BACKUP_KEEP_DAYS         days of local copies                     (default: 14)
@@ -38,6 +39,7 @@ RGNOTAS_DIR="${RGNOTAS_DIR:-/opt/rgnotas}"
 ENV_FILE="${ENV_FILE:-$RGNOTAS_DIR/deploy/.env}"
 COMPOSE="${COMPOSE:-docker compose --env-file $ENV_FILE -f $RGNOTAS_DIR/deploy/docker-compose.yml}"
 PG_SERVICE="${PG_SERVICE:-postgres}"
+REDIS_SERVICE="${REDIS_SERVICE:-redis}"
 PG_USER="${PG_USER:-rgnotas}"
 PG_DATABASE="${PG_DATABASE:-rgnotas_dev}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/rgnotas}"
@@ -136,6 +138,9 @@ fi
 
 log "6/6 registrando"
 date -u +%Y-%m-%dT%H:%M:%SZ >"$BACKUP_DIR/last-success"
+# Admin → Sistema shows how old the last backup is (and alerts after 36 h): tell it through Redis.
+$COMPOSE exec -T "$REDIS_SERVICE" redis-cli SET rgnotas:system:backup-last "$(cat "$BACKUP_DIR/last-success")" >/dev/null 2>&1 \
+  || log "AVISO: não foi possível avisar o painel (Redis); o backup está feito"
 if [[ -n "$BACKUP_HEALTHCHECK_URL" ]]; then
   curl -fsS -m 15 --retry 3 "$BACKUP_HEALTHCHECK_URL" >/dev/null || log "AVISO: ping do healthcheck falhou"
 fi

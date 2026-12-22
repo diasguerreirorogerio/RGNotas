@@ -6170,6 +6170,7 @@
       "communication": "Comunicação",
       "nonpayment": "Inadimplência",
       "emails": "E-mails",
+      "system": "Sistema",
       "sales": "Vendas"
     },
     "common": {
@@ -6383,6 +6384,58 @@
       "sourceSubscription": "Assinatura",
       "validUntil": "Vence em {date}",
       "since": "Desde {date}"
+    },
+    "system": {
+      "title": "Sistema",
+      "description": "Se a API e o worker estão rodando na mesma versão, se as migrações foram aplicadas e se a fila, a calculadora e os portais fiscais respondem. Atualiza sozinho a cada minuto.",
+      "refresh": "Atualizar",
+      "checkedAt": "Verificado em {when}",
+      "overall": {
+        "ok": "Tudo funcionando",
+        "warning": "Funcionando, com avisos",
+        "error": "Há problemas"
+      },
+      "level": {
+        "ok": "OK",
+        "warning": "Aviso",
+        "error": "Problema"
+      },
+      "checks": {
+        "api": "API",
+        "worker": "Worker (processa notas, e-mails e agendamentos)",
+        "same_build": "API e worker na mesma versão",
+        "migrations": "Migrações do banco",
+        "outbox_stuck": "Fila de tarefas",
+        "outbox_dead": "Tarefas com falha (24 h)",
+        "rtc": "Calculadora de IBS/CBS",
+        "fiscal_portal": "Portais fiscais",
+        "backup": "Backup automático"
+      },
+      "hint": {
+        "api": "A API não envia sinal há mais de 3 minutos.",
+        "worker": "O worker não envia sinal há mais de 3 minutos: notas, e-mails e agendamentos ficam parados. Último sinal: {detail}.",
+        "workerNever": "O worker nunca enviou sinal. Confira se o contêiner worker está rodando.",
+        "same_build": "Reinicie a API e o worker depois de atualizar, para os dois rodarem a mesma versão.",
+        "migrations": "Há migração no código que não foi aplicada ao banco ({detail}). Rode o passo migrations da atualização.",
+        "migrationsDb": "Não foi possível ler o banco.",
+        "outbox_stuck": "{detail} tarefa(s) esperando há mais de 15 minutos.",
+        "outbox_dead": "{detail} tarefa(s) falharam de vez nas últimas 24 horas.",
+        "rtc": "A calculadora não respondeu.",
+        "fiscal_portal": "Fora do ar há mais de 30 minutos: {detail}.",
+        "backup": "O último backup tem mais de 36 horas ({detail}). Confira com journalctl -u rgnotas-backup.",
+        "backupNever": "Nenhum backup informado ainda. Configure o backup automático (deploy/BACKUP.md).",
+        "lastBackup": "Último backup: {when}."
+      },
+      "versions": "Versões",
+      "process": "Processo",
+      "commit": "Commit",
+      "migration": "Última migração do código",
+      "host": "Contêiner",
+      "startedAt": "Iniciado",
+      "lastBeat": "Último sinal",
+      "applied": "Última migração aplicada no banco",
+      "unknown": "—",
+      "alerts": "Os problemas também chegam por e-mail para os admins (ou para SYSTEM_ALERT_EMAILS), uma vez por problema a cada 6 horas e quando normaliza. Para desligar: SYSTEM_ALERTS=off no .env."
     },
     "emails": {
       "title": "E-mails enviados",
