@@ -5,6 +5,7 @@ import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovem
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
+import type { MeiReport } from "./mei-report";
 import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
 import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
@@ -272,6 +273,8 @@ export const companies = {
   /** The MEI annual limit; `applicable: false` for a company that is not MEI. */
   meiLimit: async (id: string, year?: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit${query(year ? { year } : {})}`, { signal })),
   setMeiManualRevenue: async (id: string, year: number, amount: number) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit/manual-revenue`, json({ year, amount }, "PUT"))),
+  meiReport: async (id: string, year: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report${query({ year })}`, { signal })),
+  setMeiWithoutNote: async (id: string, year: number, month: number, reais: { commerce: number; industry: number; services: number }) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report/${year}/${month}/without-note`, json(reais, "PUT"))),
   dpsSequence: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, { signal })),
   checkDpsNumbering: async (id: string) => unwrap(await request<Envelope<DpsNumberingCheck>>(`/companies/${idPath(id)}/dps-sequence/check`, json({}))),
   confirmDpsNumbering: async (id: string, lastNumber?: number) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence/confirm`, json(lastNumber === undefined ? {} : { lastNumber }))),
