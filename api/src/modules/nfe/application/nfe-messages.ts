@@ -19,7 +19,7 @@ import {
   type NfeResendEmailPayload,
 } from '../domain/nfe-message-types';
 import type { NfeInutilization } from '../domain/nfe-event';
-import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
+import { isCancelTpEvento } from '../domain/nfe-event';
 
 /**
  * What helps the customer after the SEFAZ refused a cancellation. A NFC-e can only be cancelled in
@@ -198,7 +198,7 @@ export function eventSendMessage(
   availableAt?: Date,
   attempt = 0,
 ): NewOutboxMessage {
-  const type = event.tpEvento === CANCEL_TP_EVENTO ? NFE_CANCEL : NFE_CORRECT;
+  const type = isCancelTpEvento(event.tpEvento) ? NFE_CANCEL : NFE_CORRECT;
   const payload: NfeEventMessagePayload = {
     documentId: doc.id,
     tenantId: doc.tenantId,

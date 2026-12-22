@@ -239,6 +239,33 @@ describe("NF-e detail", () => {
       expect(button("Resend e-mail")).toBeTruthy();
     });
 
+    it("a NFC-e issued normally can be cancelled by substitution with the key of the off-line one", async () => {
+      const normalKey = "35261211222333000181650010000000011123456781";
+      const offlineKey = "35261211222333000181650010000000029123456782";
+      mocks.get.mockResolvedValue(nfce({ accessKey: normalKey }));
+      mocks.cancel.mockResolvedValue(nfce({ status: "cancelling" }));
+      await renderPage();
+      fireEvent.click(button("Cancel note")!);
+      const dialog = await screen.findByRole("dialog");
+      const submit = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Cancel the note")!;
+      fireEvent.change(screen.getByLabelText(/Reason for the cancellation/), { target: { value: "Venda emitida em duplicidade" } });
+      fireEvent.change(screen.getByLabelText(/off-line NFC-e that replaced this one/), { target: { value: normalKey } });
+      fireEvent.click(submit);
+      await screen.findByText(/44 digits of the key of a NFC-e issued off-line/);
+      expect(mocks.cancel).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText(/off-line NFC-e that replaced this one/), { target: { value: offlineKey } });
+      fireEvent.click(submit);
+      await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("n1", "Venda emitida em duplicidade", offlineKey));
+    });
+
+    it("an off-line NFC-e has no cancellation by substitution", async () => {
+      mocks.get.mockResolvedValue(nfce({ accessKey: "35261211222333000181650010000000029123456782" }));
+      await renderPage();
+      fireEvent.click(button("Cancel note")!);
+      await screen.findByRole("dialog");
+      expect(screen.queryByLabelText(/off-line NFC-e that replaced this one/)).toBeNull();
+    });
+
     it("says that the cancellation is easy only in the first 30 minutes", async () => {
       mocks.get.mockResolvedValue(nfce());
       await renderPage();

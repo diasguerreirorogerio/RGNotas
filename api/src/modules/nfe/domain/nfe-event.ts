@@ -3,7 +3,10 @@ import type {
   NfeInutilizationStatus,
 } from './nfe-event-status';
 
-/** A fiscal event of an NF-e: cancellation (110111) or correction letter (110110). */
+/**
+ * A fiscal event of an NF-e: cancellation (110111), cancellation by substitution of a NFC-e (110112)
+ * or correction letter (110110).
+ */
 export interface NfeFiscalEvent {
   id: string;
   tenantId: string;
@@ -52,4 +55,10 @@ export interface NfeInutilization {
 }
 
 export const CANCEL_TP_EVENTO = '110111';
+/** NFC-e only (NT 2018.004): cancels a note that an off-line NFC-e already replaced. */
+export const SUBSTITUTION_CANCEL_TP_EVENTO = '110112';
+
+/** Both cancellations end the note `cancelled`; they differ only in the request. */
+export const isCancelTpEvento = (tpEvento: string): boolean =>
+  tpEvento === CANCEL_TP_EVENTO || tpEvento === SUBSTITUTION_CANCEL_TP_EVENTO;
 export const CORRECTION_TP_EVENTO = '110110';

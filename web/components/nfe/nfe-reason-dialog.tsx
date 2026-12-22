@@ -17,12 +17,14 @@ export interface ReasonDialogProps {
   min: number;
   max: number;
   danger?: boolean;
-  /** Sends the text; throws when the API refuses (the dialog shows the translated reason and stays open). */
-  onSubmit: (text: string) => Promise<void>;
+  /** An optional second field (one line), checked by `validExtra` when it is filled. */
+  extra?: { label: string; hint: string; invalid: string; validExtra: (value: string) => boolean };
+  /** Sends the text (and the second field, trimmed, when there is one); throws when the API refuses (the dialog shows the translated reason and stays open). */
+  onSubmit: (text: string, extra: string) => Promise<void>;
 }
 
 /** A dialog that asks for a written reason (justification, correction text) and checks its length before sending. */
-export function NfeReasonDialog({ open, onClose, title, description, label, submitLabel, min, max, danger, onSubmit }: ReasonDialogProps) {
+export function NfeReasonDialog({ open, onClose, title, description, label, submitLabel, min, max, danger, extra, onSubmit }: ReasonDialogProps) {
   const t = useTranslations("Nfe.reason");
   const apiError = useApiErrorText();
   const [text, setText] = useState("");
@@ -30,15 +32,17 @@ export function NfeReasonDialog({ open, onClose, title, description, label, subm
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const [extraValue, setExtraValue] = useState("");
   const length = text.trim().length;
-  const valid = length >= min && length <= max;
+  const extraValid = !extra || extraValue.trim() === "" || extra.validExtra(extraValue.trim());
+  const valid = length >= min && length <= max && extraValid;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setTouched(true);
     if (!valid || inFlight.current) return;
     inFlight.current = true; setBusy(true); setError(null);
-    try { await onSubmit(text.trim()); }
+    try { await onSubmit(text.trim(), extraValue.trim()); }
     catch (cause) { setError(apiError(cause, t("failed"))); }
     finally { inFlight.current = false; setBusy(false); }
   }
@@ -47,10 +51,15 @@ export function NfeReasonDialog({ open, onClose, title, description, label, subm
     <Modal open={open} onClose={() => { if (!busy) onClose(); }} title={title}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         {description && <p className="text-sm text-text-3">{description}</p>}
-        <Field label={label} hint={t("hint", { min, max })} error={touched && !valid ? t("length", { min, max }) : undefined} required>
+        <Field label={label} hint={t("hint", { min, max })} error={touched && !(length >= min && length <= max) ? t("length", { min, max }) : undefined} required>
           {(control) => <textarea {...control} className="field resize-y" rows={4} maxLength={max * 2} value={text} onChange={(event) => setText(event.target.value)} />}
         </Field>
         <p className="text-right font-mono text-[11.5px] text-text-4" aria-live="off">{length}/{max}</p>
+        {extra && (
+          <Field label={extra.label} hint={extra.hint} error={touched && !extraValid ? extra.invalid : undefined}>
+            {(control) => <input {...control} className="field font-mono" inputMode="numeric" maxLength={60} value={extraValue} onChange={(event) => setExtraValue(event.target.value)} />}
+          </Field>
+        )}
         {error && <p role="alert" className="banner banner-danger">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={onClose} disabled={busy}>{t("back")}</Button>

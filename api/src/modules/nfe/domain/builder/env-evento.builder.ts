@@ -1,6 +1,8 @@
 import { NFE_NAMESPACE } from './context';
 
 export const CANCEL_EVENT = '110111';
+/** NFC-e only: cancellation by substitution (NT 2018.004). */
+export const SUBSTITUTION_CANCEL_EVENT = '110112';
 export const CORRECTION_EVENT = '110110';
 /** Manifestação do destinatário, "Ciência da Operação": lets the recipient download the full XML. */
 export const AWARENESS_EVENT = '210210';
@@ -40,6 +42,13 @@ export interface CancelEventInput extends EventBase {
   nSeq: 1;
   protocol: string;
   justification: string;
+}
+
+export interface SubstitutionCancelEventInput extends CancelEventInput {
+  /** `verAplic`: the version of the issuing application, up to 20 characters. */
+  verAplic: string;
+  /** `chNFeRef`: the key of the off-line NFC-e (`tpEmis` 9) that replaced this one. */
+  substituteKey: string;
 }
 
 export interface CorrectionEventInput extends EventBase {
@@ -85,6 +94,26 @@ export function buildCancelEvent(input: CancelEventInput): BuiltEvent {
     CANCEL_EVENT,
     `<descEvento>Cancelamento</descEvento><nProt>${input.protocol}</nProt>` +
       `<xJust>${escapeXmlText(input.justification)}</xJust>`,
+  );
+}
+
+/**
+ * Cancellation by substitution (110112) of a NFC-e issued normally (`tpEmis` 1) that an off-line
+ * NFC-e (`tpEmis` 9, already authorized) replaced: the sale went out twice. `nSeqEvento` 1, the
+ * author is the issuer (`tpAutor` 1) in the UF of the key (`cOrgaoAutor`).
+ */
+export function buildSubstitutionCancelEvent(
+  input: SubstitutionCancelEventInput,
+): BuiltEvent {
+  return eventXml(
+    input,
+    SUBSTITUTION_CANCEL_EVENT,
+    '<descEvento>Cancelamento por substituicao</descEvento>' +
+      `<cOrgaoAutor>${input.cOrgao}</cOrgaoAutor><tpAutor>1</tpAutor>` +
+      `<verAplic>${escapeXmlText(input.verAplic.slice(0, 20))}</verAplic>` +
+      `<nProt>${input.protocol}</nProt>` +
+      `<xJust>${escapeXmlText(input.justification)}</xJust>` +
+      `<chNFeRef>${input.substituteKey}</chNFeRef>`,
   );
 }
 
