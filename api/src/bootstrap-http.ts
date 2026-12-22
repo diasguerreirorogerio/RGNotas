@@ -45,6 +45,8 @@ export const GLOBAL_PREFIX_EXCLUDES = [
   '/d/:token',
   '/d/:token/pdf',
   '/d/:token/xml',
+  // The page of a customer with the notes issued to them.
+  '/c/:token',
 ];
 
 export function configureHttpGlobalPrefix(
