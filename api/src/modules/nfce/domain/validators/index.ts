@@ -2,6 +2,7 @@ import type { PreSendValidator } from '@/modules/fiscal-core/application/emissio
 import { cfopDestinationValidator } from '@/modules/nfe/domain/validators/cfop-destination.validator';
 import { batchesValidator } from '@/modules/nfe/domain/validators/batches.validator';
 import { csosnValidator } from '@/modules/nfe/domain/validators/csosn.validator';
+import { icmsStValidator } from '@/modules/nfe/domain/validators/icms-st.validator';
 import { ncmValidator } from '@/modules/nfe/domain/validators/ncm.validator';
 import { paymentsTotalValidator } from '@/modules/nfe/domain/validators/payments-total.validator';
 import { phase1ScopeValidator } from '@/modules/nfe/domain/validators/phase1-scope.validator';
@@ -23,6 +24,7 @@ export const NFCE_PRE_SEND_VALIDATORS: PreSendValidator<NfeDraft>[] = [
   ncmValidator,
   cfopDestinationValidator,
   csosnValidator,
+  icmsStValidator,
   paymentsTotalValidator,
   textCharsetValidator,
   phase1ScopeValidator,

@@ -7,8 +7,9 @@ import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
 import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
-import type { NfeInput, NfeItemBatchInput } from './nfe-input';
+import type { NfeInput, NfeItemBatchInput, NfeItemTaxInput } from './nfe-input';
 import type { NfeItemBatch } from './item-batch';
+import { chargesIcmsSt, computeIcmsSt, type IcmsSt } from './icms-st';
 import { billingOf, type NfeBilling } from './billing';
 import { transportOf, type NfeTransport } from './transport';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
@@ -63,6 +64,11 @@ export interface NfeDraftItem {
   calc: NfeItemCalc | null;
   /** Lot and expiry (`rastro`); left out, none. */
   batches?: NfeItemBatch[];
+  /**
+   * ICMS-ST charged by the issuer (CSOSN 201/202, CST 10), worked out with the draft so `vNF` already
+   * includes it; the fiscal engine moves it into `calc`, which is what is stored.
+   */
+  icmsSt?: IcmsSt | null;
 }
 
 export interface NfeDraftPayment {
@@ -135,7 +141,31 @@ export type NfeDraftSettings = Pick<
   | 'defaultPisCst'
   | 'defaultCofinsCst'
 > &
-  Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst'>>;
+  Partial<Pick<NfeSettings, 'crt' | 'defaultIcmsCst' | 'pICMS'>>;
+
+/** The ST of an item that charges it and has its rates; null otherwise (the validator says what is missing). */
+function icmsStOf(
+  input: NfeItemTaxInput | undefined,
+  tax: NfeItemTax,
+  amounts: NfeItemAmounts,
+  companyPICMS: string | number | null | undefined,
+): IcmsSt | null {
+  if (!chargesIcmsSt(tax)) return null;
+  const pICMS = input?.pICMS ?? companyPICMS ?? undefined;
+  if (
+    input?.pMVAST === undefined ||
+    input.pICMSST === undefined ||
+    pICMS === undefined ||
+    pICMS === null
+  )
+    return null;
+  return computeIcmsSt(amounts, {
+    pMVAST: input.pMVAST,
+    pICMSST: input.pICMSST,
+    pICMS,
+    ...(input.pRedBCST !== undefined && { pRedBCST: input.pRedBCST }),
+  });
+}
 
 function batchOf(batch: NfeItemBatchInput): NfeItemBatch {
   return {
@@ -163,7 +193,16 @@ export function buildDraftBody(
   settings: NfeDraftSettings,
 ): NfeDraftBody {
   const taxes = applyTaxDefaults(input.items, settings);
-  const totals = computeTotals(input.items);
+  const goods = computeTotals(input.items);
+  const icmsSt = input.items.map((item, index) =>
+    icmsStOf(item.tax, taxes[index], goods.items[index], settings.pICMS),
+  );
+  const vST = icmsSt.reduce(
+    (sum, st) => sum + (st ? toCents(st.vICMSST) : 0),
+    0,
+  );
+  // vNF = goods - discount + freight + insurance + other + ICMS-ST (W16).
+  const totals = { ...goods, vNF: goods.vNF + vST };
   return {
     natOp: clean(input.natOp ?? settings.defaultNatOp),
     items: input.items.map((item, index) => ({
@@ -181,6 +220,7 @@ export function buildDraftBody(
       amounts: totals.items[index],
       calc: null,
       ...(item.batches?.length && { batches: item.batches.map(batchOf) }),
+      ...(icmsSt[index] && { icmsSt: icmsSt[index] }),
     })),
     totals,
     payments: input.payments.map((p) => ({

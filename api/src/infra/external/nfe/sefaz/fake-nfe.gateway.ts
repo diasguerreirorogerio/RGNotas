@@ -138,7 +138,9 @@ export class FakeNfeGateway implements FiscalDocumentGateway<SignedNfe> {
     if (stored?.state === 'authorized') {
       const { authorization } = stored;
       const events = this.events.get(key) ?? [];
-      const cancelled = events.some((e) => e.tpEvento === '110111');
+      const cancelled = events.some(
+        (e) => e.tpEvento === '110111' || e.tpEvento === '110112',
+      );
       return {
         kind: 'ok',
         value: {

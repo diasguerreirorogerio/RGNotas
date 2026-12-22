@@ -8,6 +8,7 @@ import type { SchemaValidator } from '@/modules/fiscal-core/domain/ports/xml.por
 import { nfeValidationFailed } from '@/modules/nfe/application/nfe-errors';
 import {
   nfeCbsRatesByYear,
+  nfeNetValue,
   nfeSimplesGIbsCbs,
   nfeRespTec,
   nfeVerProc,
@@ -66,6 +67,7 @@ export class NfceValidateService {
       .withRespTec(nfeRespTec(this.config))
       .withCbsRates(nfeCbsRatesByYear(this.config))
       .withSimplesGIbsCbs(nfeSimplesGIbsCbs(this.config))
+      .withNetValue(nfeNetValue(this.config))
       .withSupplement({ qrCodeBase: urls.qrCode, urlChave: urls.urlChave })
       .build();
 

@@ -1,3 +1,4 @@
+import type { DifalBase } from '../difal';
 import type { Icms500Info, NfeItemCalc } from '../nfe-item';
 
 /**
@@ -20,6 +21,10 @@ export interface ItemOverrides {
   pRedBC?: string;
   pPIS?: string;
   pCOFINS?: string;
+  /** DIFAL (CRT 3, interstate sale to a non-contributor): internal rate and FCP of the destination. */
+  pICMSUFDest?: string;
+  pFCPUFDest?: string;
+  difalBase?: DifalBase;
 }
 
 /** Regime normal (CRT 3): the rates of the company settings (percent as text), null while not informed. */
@@ -84,6 +89,8 @@ export interface ProductFiscalContext {
   readonly companyPCredSN: string | null;
   /** Regime normal (CRT 3): the rates of the company; absent in the Simples. */
   readonly companyNormal?: CompanyNormalRates | null;
+  /** CRT 3 NF-e to another state for a final consumer who is not a contributor: the DIFAL is due. */
+  readonly difalRequired?: boolean;
   readonly items: readonly ProductFiscalItem[];
   /** One entry per item, filled by the steps (same order as `items`). */
   readonly calc: readonly NfeItemCalc[];
@@ -107,7 +114,7 @@ export function initialProductContext(
     ProductFiscalContext,
     'uf' | 'crt' | 'issueDate' | 'ibsCbsRequired' | 'companyPCredSN' | 'items'
   > &
-    Pick<ProductFiscalContext, 'companyNormal'>,
+    Pick<ProductFiscalContext, 'companyNormal' | 'difalRequired'>,
 ): ProductFiscalContext {
   return {
     ...input,

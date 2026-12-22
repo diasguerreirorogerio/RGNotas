@@ -11,7 +11,11 @@ import {
   Min,
 } from 'class-validator';
 import { CursorQuery } from '@/shared/http/pagination';
-import type { NfeFiscalEvent, NfeInutilization } from '../domain/nfe-event';
+import {
+  isCancelTpEvento,
+  type NfeFiscalEvent,
+  type NfeInutilization,
+} from '../domain/nfe-event';
 import type { NfeNumberGap } from '../infra/typeorm-nfe-number-gaps.query';
 
 /** The length rules (15 to 255, 15 to 1000) are checked by the service: they answer their own code. */
@@ -26,6 +30,16 @@ export class CancelNfeDto {
   @IsString()
   @MaxLength(2000)
   justification!: string;
+
+  @ApiPropertyOptional({
+    example: '35261211222333000181650010000000429123456780',
+    description:
+      'NFC-e only: cancellation by substitution (event 110112). The 44-digit key of the authorized off-line NFC-e (`tpEmis` 9) that replaced this one, issued normally: the same sale went out twice. Accepted up to 168 hours after the authorization, when both notes have the same total and number of items (`422 NFCE_SUBSTITUTION_INVALID` otherwise).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  substituteAccessKey?: string;
 }
 
 export class CorrectNfeDto {
@@ -113,7 +127,7 @@ export function toNfeEventResponse(event: NfeFiscalEvent) {
   return {
     id: event.id,
     documentId: event.documentId,
-    type: event.tpEvento === '110111' ? 'cancellation' : 'correction',
+    type: isCancelTpEvento(event.tpEvento) ? 'cancellation' : 'correction',
     tpEvento: event.tpEvento,
     sequence: event.nSeq,
     status: event.status,
