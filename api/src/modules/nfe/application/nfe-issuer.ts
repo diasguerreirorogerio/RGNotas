@@ -69,6 +69,11 @@ export function nfeSimplesGIbsCbs(config: ConfigService): boolean {
   return config.get<string>('NFE_SIMPLES_GIBSCBS') === 'send';
 }
 
+/** Whether the valor líquido of the NT 2026.008 goes in the XML (`NFE_NET_VALUE`, `omit` by default). */
+export function nfeNetValue(config: ConfigService): boolean {
+  return config.get<string>('NFE_NET_VALUE') === 'send';
+}
+
 /** The four NFE_RESP_TEC_* settings, or nothing when any is empty. */
 export function nfeRespTec(config: ConfigService): NfeRespTec | null {
   const get = (key: string) => config.get<string>(key)?.trim() ?? '';

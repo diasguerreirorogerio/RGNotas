@@ -24,6 +24,7 @@ import {
 import {
   nfeIssuerOf,
   nfeCbsRatesByYear,
+  nfeNetValue,
   nfeSimplesGIbsCbs,
   nfeRespTec,
   nfeVerProc,
@@ -319,6 +320,7 @@ export class NfceOfflineService {
       .withRespTec(nfeRespTec(this.config))
       .withCbsRates(nfeCbsRatesByYear(this.config))
       .withSimplesGIbsCbs(nfeSimplesGIbsCbs(this.config))
+      .withNetValue(nfeNetValue(this.config))
       .withContingency({
         tpEmis: 9,
         dhCont: p.dhContText ?? p.issuedAtText,
