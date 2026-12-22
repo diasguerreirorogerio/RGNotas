@@ -256,6 +256,101 @@ paths:
         - Certificates
       x-required-permissions:
         - nfse.certificates.view
+  /certificates/inspect:
+    post:
+      description: >-
+        Reads an A1 certificate before the company exists, to fill the company form: multipart
+        `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. Returns the CNPJ, the legal name and
+        the validity. Nothing is stored, and the file and password are never returned. The state
+        registration and the tax regime are not in the certificate. `expired` is true for a
+        certificate past its date (it still identifies the company, but cannot be uploaded). A
+        certificate without a CNPJ (e-CPF) answers 422 `ERROR_CERTIFICATE_WITHOUT_CNPJ`.
+
+
+        Permission: `nfse.companies.manage`.
+      operationId: certificates_inspect
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.
+                  format: binary
+                  type: string
+                password:
+                  description: Password of the certificate.
+                  format: password
+                  type: string
+              required:
+                - file
+                - password
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    properties:
+                      expired:
+                        type: boolean
+                      legalName:
+                        description: Legal name read from the certificate; null when it carries none.
+                        nullable: true
+                        type: string
+                      taxId:
+                        description: CNPJ, without punctuation.
+                        type: string
+                      validFrom:
+                        format: date-time
+                        type: string
+                      validUntil:
+                        format: date-time
+                        type: string
+                    required:
+                      - taxId
+                      - legalName
+                      - validFrom
+                      - validUntil
+                      - expired
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Read the CNPJ, legal name and validity of a PKCS#12 certificate without saving it
+      tags:
+        - Certificates
+      x-required-permissions:
+        - nfse.companies.manage
   /cnpj/{cnpj}:
     get:
       description: >-
