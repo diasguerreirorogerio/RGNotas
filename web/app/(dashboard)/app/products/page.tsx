@@ -14,9 +14,11 @@ import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
 import { PricingModal } from "@/components/products/pricing-modal";
+import { PriceRulesModal } from "@/components/products/price-rules-modal";
 import { StockModal } from "@/components/products/stock-modal";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
+import { collectAll, companies as companiesApi, priceRules, productFavorites } from "@/lib/api";
+import type { PriceRule } from "@/lib/price-rules";
 import { useAuth } from "@/lib/auth";
 import { saveBlob } from "@/lib/download";
 import { productCatalogXlsx } from "@/lib/product-catalog";
@@ -51,6 +53,8 @@ export default function ProductsPage() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [pricingOf, setPricingOf] = useState<ProductFavorite | null>(null);
+  const [rulesOf, setRulesOf] = useState<ProductFavorite | null>(null);
+  const [rules, setRules] = useState<Map<string, PriceRule>>(new Map());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,6 +97,23 @@ export default function ProductsPage() {
     setRows((current) => (current ?? []).map((row) => (row.id === product.id ? product : row)));
     setStockOf(null);
     setNotice(t("stock.saved", { name: product.description }));
+  }
+
+  // The atacado and promotion rules of the company's products; a failure only hides the marks.
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    priceRules.list(companyId, controller.signal)
+      .then((list) => { if (!controller.signal.aborted) setRules(new Map(list.map((rule) => [rule.productId, rule]))); })
+      .catch(() => { if (!controller.signal.aborted) setRules(new Map()); });
+    return () => controller.abort();
+  }, [companyId]);
+
+  function rulesSaved(productId: string, rule: PriceRule | null) {
+    setRules((current) => { const next = new Map(current); if (rule) next.set(productId, rule); else next.delete(productId); return next; });
+    const name = rulesOf?.description ?? "";
+    setRulesOf(null);
+    setNotice(rule ? t("priceRules.saved", { name }) : t("priceRules.removed", { name }));
   }
 
   function pricingSaved(product: ProductFavorite) {
@@ -140,6 +161,7 @@ export default function ProductsPage() {
       cell: (p: ProductFavorite) => (
         <span className="inline-flex gap-1">
           {canEdit && <Button variant="ghost" onClick={() => setPricingOf(p)} aria-label={t("pricing.open", { name: p.description })}>{t("pricing.button")}</Button>}
+          {canEdit && <Button variant="ghost" onClick={() => setRulesOf(p)} aria-label={t("priceRules.open", { name: p.description })}>{rules.has(p.id) ? t("priceRules.buttonSet") : t("priceRules.button")}</Button>}
           <Button variant="ghost" onClick={() => setStockOf(p)} aria-label={t("stock.open", { name: p.description })}>{t("stock.button")}</Button>
           {canEdit && <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>}
         </span>
@@ -210,6 +232,7 @@ export default function ProductsPage() {
       {canEdit && companyId && <ProductImportModal key={importing ?? "closed"} open={importing !== null} mode={importing ?? "sheet"} companyId={companyId} onClose={() => setImporting(null)} onSaved={(result) => void imported(result)} />}
 
       <BarcodeScanner open={scanning} onCode={(code) => { setOnlyLow(false); setSearch(code); }} onClose={() => setScanning(false)} />
+      {rulesOf && <PriceRulesModal companyId={companyId} product={rulesOf} rule={rules.get(rulesOf.id)} onClose={() => setRulesOf(null)} onSaved={rulesSaved} />}
       {pricingOf && <PricingModal companyId={companyId} product={pricingOf} onClose={() => setPricingOf(null)} onSaved={pricingSaved} />}
 
       {stockOf && <StockModal companyId={companyId} product={stockOf} canEdit={canEdit} onClose={() => setStockOf(null)} onSaved={stockSaved} />}

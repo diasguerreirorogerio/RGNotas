@@ -2903,7 +2903,11 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "price_rule_product_not_found": "Product not found.",
+    "price_rule_wholesale_incomplete": "Enter the wholesale price and the minimum quantity.",
+    "price_rule_promo_incomplete": "Enter the promotion price, start and end.",
+    "price_rule_promo_dates": "The promotion cannot end before it starts."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4410,7 +4414,8 @@
       "off": "This customer has no store credit. Allow it in Customers → Store credit.",
       "over": "Goes over the limit by {excess}. The customer already owes {open}.",
       "ok": "Can buy on credit up to {available}. Already owes {open}."
-    }
+    },
+    "priceKind": {"wholesale": "Wholesale", "promo": "Promotion"}
   },
   "Products": {
     "title": "Products",
@@ -4772,7 +4777,8 @@
         "invalid": "invalid {field}",
         "too_long": "{field} is too long"
       }
-    }
+    },
+    "priceRules": {"button": "Wholesale and promotion", "buttonSet": "Wholesale and promotion (on)", "open": "Wholesale and promotion price of {name}", "title": "Wholesale and promotion: {name}", "intro": "The regular price is {price}. At the counter the lowest price that applies is used: the promotion while it runs, or the wholesale price from the minimum quantity in the same sale.", "wholesale": "Wholesale", "wholesalePrice": "Wholesale price", "wholesaleMin": "From (quantity)", "wholesaleMinHint": "Quantity of the product in the same sale.", "wholesaleHalf": "Enter the wholesale price and the minimum quantity, or leave both blank.", "promo": "Promotion", "promoPrice": "Promotion price", "promoStart": "Starts on", "promoEnd": "Ends on", "promoHalf": "Enter the price, the start and the end of the promotion, or leave all three blank.", "promoDates": "The promotion cannot end before it starts.", "where": "Applies at the counter, by today in São Paulo time. On the NF-e and NFC-e forms the typed price still applies.", "invalid": "Invalid value", "save": "Save", "remove": "Remove wholesale and promotion", "saveFailed": "Could not save.", "saved": "Wholesale and promotion of {name} saved.", "removed": "Wholesale and promotion of {name} removed."}
   },
   "ShareWhatsApp": {
     "pixLine": "Pay by Pix: {link}",

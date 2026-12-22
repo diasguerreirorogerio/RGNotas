@@ -2903,7 +2903,11 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "price_rule_product_not_found": "Produto não encontrado.",
+    "price_rule_wholesale_incomplete": "Informe o preço de atacado e a quantidade mínima.",
+    "price_rule_promo_incomplete": "Informe o preço da promoção, o início e o fim.",
+    "price_rule_promo_dates": "A promoção não pode acabar antes de começar."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4410,7 +4414,8 @@
       "off": "Este cliente não tem fiado liberado. Libere em Clientes → Fiado.",
       "over": "Passa do limite em {excess}. O cliente já deve {open}.",
       "ok": "Pode comprar fiado até {available}. Já deve {open}."
-    }
+    },
+    "priceKind": {"wholesale": "Atacado", "promo": "Promoção"}
   },
   "Products": {
     "title": "Produtos",
@@ -4772,7 +4777,8 @@
         "invalid": "{field} inválido",
         "too_long": "{field} longo demais"
       }
-    }
+    },
+    "priceRules": {"button": "Atacado e promoção", "buttonSet": "Atacado e promoção (ligado)", "open": "Preço de atacado e promoção de {name}", "title": "Atacado e promoção: {name}", "intro": "O preço normal é {price}. Na Venda rápida vale o menor preço que se aplica: o da promoção, enquanto ela dura, ou o de atacado, a partir da quantidade mínima na mesma venda.", "wholesale": "Atacado", "wholesalePrice": "Preço de atacado", "wholesaleMin": "A partir de (quantidade)", "wholesaleMinHint": "Quantidade do produto na mesma venda.", "wholesaleHalf": "Informe o preço de atacado e a quantidade mínima, ou deixe os dois em branco.", "promo": "Promoção", "promoPrice": "Preço da promoção", "promoStart": "Começa em", "promoEnd": "Termina em", "promoHalf": "Informe o preço, o início e o fim da promoção, ou deixe os três em branco.", "promoDates": "A promoção não pode terminar antes de começar.", "where": "Vale na Venda rápida, pela data de hoje no horário de São Paulo. Nos formulários de NF-e e NFC-e o preço digitado continua valendo.", "invalid": "Valor inválido", "save": "Salvar", "remove": "Remover atacado e promoção", "saveFailed": "Não foi possível salvar.", "saved": "Atacado e promoção de {name} salvos.", "removed": "Atacado e promoção de {name} removidos."}
   },
   "ShareWhatsApp": {
     "pixLine": "Pague com Pix: {link}",

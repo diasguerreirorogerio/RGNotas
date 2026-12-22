@@ -79,6 +79,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^companies\/[^/]+\/freight-notes\/auto-sync$/, ["PUT"]],
   [/^companies\/[^/]+\/freight-notes\/events\/[^/]+\/xml$/, ["GET"]],
   [/^companies\/[^/]+\/freight-notes\/[^/]+\/xml$/, ["GET"]],
+  [/^companies\/[^/]+\/price-rules$/, ["GET"]],
+  [/^companies\/[^/]+\/price-rules\/[^/]+$/, ["PUT"]],
   [/^companies\/[^/]+\/purchase-notes$/, ["GET"]],
   [/^companies\/[^/]+\/purchase-notes\/sync$/, ["POST"]],
   [/^companies\/[^/]+\/purchase-notes\/recover-nsu$/, ["POST"]],

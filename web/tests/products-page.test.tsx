@@ -6,7 +6,7 @@ import ProductsPage from "@/app/(dashboard)/app/products/page";
 import type { ProductFavorite, ProductImportResult } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn(), adjustStock: vi.fn(), stockMovements: vi.fn(), setPricing: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn(), companies: vi.fn(), importSheet: vi.fn(), importXml: vi.fn(), saveBlob: vi.fn(), adjustStock: vi.fn(), stockMovements: vi.fn(), setPricing: vi.fn(), rules: vi.fn(), saveRule: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveBlob: mocks.saveBlob }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "test" }) }));
 vi.mock("@/lib/api", async (original) => {
@@ -15,6 +15,7 @@ vi.mock("@/lib/api", async (original) => {
     ...api,
     collectAll: async () => mocks.companies(),
     productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml, adjustStock: mocks.adjustStock, stockMovements: mocks.stockMovements, setPricing: mocks.setPricing },
+    priceRules: { list: mocks.rules, save: mocks.saveRule },
   };
 });
 
@@ -24,7 +25,7 @@ const renderPage = () => render(<NextIntlClientProvider locale="en" messages={me
 
 beforeEach(() => {
   localStorage.clear();
-  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset(); mocks.adjustStock.mockReset(); mocks.stockMovements.mockReset(); mocks.setPricing.mockReset();
+  mocks.list.mockReset(); mocks.remove.mockReset(); mocks.importSheet.mockReset(); mocks.importXml.mockReset(); mocks.saveBlob.mockReset(); mocks.adjustStock.mockReset(); mocks.stockMovements.mockReset(); mocks.setPricing.mockReset(); mocks.rules.mockReset(); mocks.rules.mockResolvedValue([]); mocks.saveRule.mockReset();
   mocks.stockMovements.mockResolvedValue([]);
   mocks.companies.mockResolvedValue([{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }]);
   mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1"), product("p2", "Calça", "CAL-2")]);
@@ -235,5 +236,26 @@ describe("Products page", () => {
     await waitFor(() => expect(mocks.setPricing).toHaveBeenCalledWith("c1", "p1", { costPrice: 60, unitPrice: 80 }));
     expect(await screen.findByText("Cost and price of Camiseta saved.")).toBeTruthy();
     expect(within(screen.getByRole("table")).getByText("25%")).toBeTruthy();
+  });
+
+  it("saves an atacado price and a promotion, and refuses half a promotion", async () => {
+    mocks.list.mockResolvedValue([product("p1", "Camiseta", "CAM-1")]);
+    mocks.saveRule.mockImplementation(async (_c: string, id: string, input: Record<string, unknown>) => ({ productId: id, ...input, wholesalePrice: "40", wholesaleMinQuantity: "3", promoPrice: "35", promoStartsOn: "2026-12-20", promoEndsOn: "2026-12-24" }));
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    fireEvent.click(table.getByRole("button", { name: "Wholesale and promotion price of Camiseta" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const tr = t.priceRules;
+    fireEvent.change(dialog.getByLabelText(tr.wholesalePrice), { target: { value: "40" } });
+    fireEvent.change(dialog.getByLabelText(tr.wholesaleMin), { target: { value: "3" } });
+    fireEvent.change(dialog.getByLabelText(tr.promoPrice), { target: { value: "35" } });
+    expect(dialog.getByText(tr.promoHalf)).toBeTruthy();
+    expect((dialog.getByRole("button", { name: tr.save }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText(tr.promoStart), { target: { value: "2026-12-20" } });
+    fireEvent.change(dialog.getByLabelText(tr.promoEnd), { target: { value: "2026-12-24" } });
+    fireEvent.click(dialog.getByRole("button", { name: tr.save }));
+    await waitFor(() => expect(mocks.saveRule).toHaveBeenCalledWith("c1", "p1", { wholesalePrice: 40, wholesaleMinQuantity: 3, promoPrice: 35, promoStartsOn: "2026-12-20", promoEndsOn: "2026-12-24" }));
+    expect(await screen.findByText("Wholesale and promotion of Camiseta saved.")).toBeTruthy();
+    expect(within(screen.getByRole("table")).getByRole("button", { name: "Wholesale and promotion price of Camiseta" }).textContent).toBe(tr.buttonSet);
   });
 });
