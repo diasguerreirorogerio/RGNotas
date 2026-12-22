@@ -14,6 +14,7 @@ vi.mock("@/lib/api", async (original) => {
   return {
     ...api,
     collectAll: async () => mocks.companies(),
+    productStructure: { get: async () => ({ variants: [], kits: [] }), createVariants: vi.fn(), setKit: vi.fn() },
     productFavorites: { list: mocks.list, save: vi.fn(), remove: mocks.remove, importSheet: mocks.importSheet, importXml: mocks.importXml, adjustStock: mocks.adjustStock, stockMovements: mocks.stockMovements, setPricing: mocks.setPricing },
     priceRules: { list: mocks.rules, save: mocks.saveRule },
   };
