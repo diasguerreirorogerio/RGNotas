@@ -17,6 +17,7 @@ import {
   type BuildContext,
   type XmlNode,
 } from './context';
+import { itemNetValue } from './net-value';
 
 const NO_GTIN = 'SEM GTIN';
 
@@ -33,9 +34,12 @@ function prod(
   item: NfeDraftItem,
   description: string,
   simples: NfeIbsCbsSimples | null,
+  netValue: boolean,
 ): XmlNode {
   const price = unitPriceText(item.unitPrice);
   const gtin = item.gtin ?? NO_GTIN;
+  // I11b/I11c (NT 2026.008): right after vProd, only with NFE_NET_VALUE=send.
+  const net = netValue ? itemNetValue(item) : null;
   return {
     cProd: item.code,
     cEAN: gtin,
@@ -49,6 +53,8 @@ function prod(
     qCom: item.quantity,
     vUnCom: price,
     vProd: centsToString(item.amounts.vProd),
+    vUnComLiq: net?.vUnComLiq,
+    vProdLiq: net?.vProdLiq,
     cEANTrib: gtin,
     uTrib: item.unit,
     qTrib: item.quantity,
@@ -228,6 +234,7 @@ export function detGroup(ctx: BuildContext): XmlNode[] {
         ? NFCE_HOMOLOGATION_ITEM_DESCRIPTION
         : item.description,
       simples,
+      ctx.netValue,
     ),
     imposto: item.calc?.normal
       ? impostoNormal(item, item.calc.normal)
