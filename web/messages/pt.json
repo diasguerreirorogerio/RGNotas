@@ -100,6 +100,8 @@
       "admin": "Admin",
       "reports": "Relatórios",
       "quotes": "Orçamentos",
+      "payables": "Contas a pagar",
+      "orders": "Pedidos",
       "orders": "Pedidos",
       "onlineStore": "Loja virtual"
     },
@@ -2914,6 +2916,7 @@
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
     "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "payable_not_found": "Conta a pagar não encontrada.",
     "batches_too_many": "Um item aceita até 500 lotes.",
     "batch_invalid": "Confira o lote: número de 1 a 20 caracteres, quantidade acima de zero e datas de fabricação e validade (a validade não pode ser antes da fabricação).",
     "difal_rate_required": "Na venda para consumidor final de outro estado que não é contribuinte, informe a alíquota interna do destino (pICMSUFDest) para o DIFAL.",
@@ -7734,6 +7737,73 @@
       "printHint": "Para enviar ao cliente, use Imprimir e escolha salvar em PDF."
     },
     "howTo": "Emitir nota abre a nova nota já preenchida com o orçamento. Você confere e emite; depois o orçamento fica como faturado, com o link da nota."
+  },
+  "Payables": {
+    "title": "Contas a pagar",
+    "subtitle": "O que a empresa deve aos fornecedores: as parcelas das notas de compra e as contas lançadas à mão.",
+    "company": "Empresa",
+    "loading": "Carregando contas a pagar",
+    "loadFailed": "Não foi possível carregar as contas a pagar.",
+    "actionFailed": "Não foi possível concluir. Tente de novo.",
+    "noPermission": "Você não tem permissão para ver as contas a pagar.",
+    "noCompany": "Cadastre uma empresa para lançar contas a pagar.",
+    "tabs": "Situação das contas",
+    "tab": {
+      "open": "Em aberto",
+      "paid": "Pagas",
+      "all": "Todas"
+    },
+    "summary": {
+      "overdue": "Vencidas",
+      "nextSevenDays": "Vencem em 7 dias",
+      "open": "Total em aberto",
+      "count": "{count, plural, =0 {nenhuma conta} one {# conta} other {# contas}}"
+    },
+    "columns": {
+      "due": "Vencimento",
+      "supplier": "Fornecedor",
+      "amount": "Valor",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "status": {
+      "open": "Em aberto",
+      "overdue": "Vencida",
+      "paid": "Paga",
+      "cancelled": "Cancelada"
+    },
+    "installment": "parcela {number}",
+    "markPaid": "Paguei",
+    "markPaidFor": "Marcar como paga a conta de {supplier}",
+    "paidDone": "Conta marcada como paga.",
+    "cancel": "Cancelar",
+    "cancelFor": "Cancelar a conta de {supplier}",
+    "cancelDone": "Conta cancelada.",
+    "reopen": "Reabrir",
+    "reopenFor": "Reabrir a conta de {supplier}",
+    "reopenDone": "Conta reaberta.",
+    "import": {
+      "action": "Importar das notas de compra",
+      "done": "{created, plural, =0 {Nenhuma parcela nova} one {# parcela nova} other {# parcelas novas}} de {notes, plural, one {# nota lida} other {# notas lidas}}."
+    },
+    "form": {
+      "open": "Lançar conta",
+      "title": "Nova conta a pagar",
+      "supplier": "Fornecedor",
+      "description": "Descrição (opcional)",
+      "dueDate": "Vencimento",
+      "amount": "Valor (R$)",
+      "save": "Salvar",
+      "close": "Fechar",
+      "saved": "Conta lançada.",
+      "invalid": "Informe o fornecedor, o vencimento e um valor maior que zero."
+    },
+    "empty": {
+      "open": "Nenhuma conta em aberto",
+      "paid": "Nenhuma conta paga",
+      "all": "Nenhuma conta lançada",
+      "body": "Importe as parcelas das notas de compra que têm o XML completo, ou lance uma conta à mão."
+    }
   },
   "Orders": {
     "title": "Pedidos",
