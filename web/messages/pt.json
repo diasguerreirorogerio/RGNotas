@@ -2913,7 +2913,8 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "nfce_substitution_invalid": "Esta NFC-e não pode ser cancelada por substituição com a nota informada. Confira se a outra NFC-e foi emitida off-line, está autorizada, é da mesma empresa e tem o mesmo total e o mesmo número de itens, e se não passaram 168 horas da autorização."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5754,7 +5755,10 @@
       "title": "Cancelar a NF-e",
       "description": "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só vale dentro do prazo da SEFAZ.",
       "label": "Motivo do cancelamento",
-      "submit": "Cancelar a nota"
+      "submit": "Cancelar a nota",
+      "substituteLabel": "Chave da NFC-e off-line que substituiu esta (opcional)",
+      "substituteHint": "Só quando a mesma venda saiu duas vezes, uma normal e outra em contingência off-line. Com a chave, a nota é cancelada por substituição, até 168 horas depois da autorização; as duas precisam ter o mesmo total e o mesmo número de itens.",
+      "substituteInvalid": "Informe os 44 dígitos da chave de uma NFC-e emitida off-line."
     },
     "correction": {
       "title": "Carta de correção",
