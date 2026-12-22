@@ -47,6 +47,8 @@ export interface DanfeView {
   issuedAt: string;
   totalValue: string;
   payments: Array<{ method: string; value: string }>;
+  /** The installments of the invoice (`cobr/dup`): "001", "30/01/2027", "100,00". Empty without them. */
+  installments: Array<{ number: string; dueDate: string; value: string }>;
   /** The totals, in the blocks of the NT 2026.010 model (DANFE of the tax reform). */
   totals: DanfeTotals;
   transport: Array<{ label: string; value: string }>;
@@ -514,6 +516,13 @@ export function toDanfeView(nfeProcXml: string): DanfeView {
     payments: list(node(inf.pag).detPag).map((payment) => ({
       method: PAYMENT_METHODS[text(payment.tPag)] ?? dash(text(payment.tPag)),
       value: formatDecimal(text(payment.vPag)),
+    })),
+    installments: list(node(inf.cobr).dup).map((dup) => ({
+      number: text(dup.nDup) || DASH,
+      dueDate: text(dup.dVenc)
+        ? text(dup.dVenc).split('-').reverse().join('/')
+        : DASH,
+      value: formatDecimal(text(dup.vDup)),
     })),
     totals: totalsOf(totalGroup),
     transport: transportOf(node(inf.transp)),
