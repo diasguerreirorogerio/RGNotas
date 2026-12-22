@@ -60,6 +60,17 @@ Contributions to this repository are provided under the project's AGPL-3.0 licen
 
 Report community conduct incidents through the private contact listed in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Follow [SECURITY.md](SECURITY.md) for vulnerability reports.
 
+## Work in parallel (several branches or agent sessions)
+
+Several branches open at the same time collide on the same few files. To keep merges clean:
+
+- **One area per branch.** Fiscal (NF-e/NFC-e/NFS-e), billing, admin and the storefront are separate areas; a branch that needs two of them is two pull requests.
+- **New migration: take the next free timestamp from `main` right before you push**, not when you start. Two migrations with the same timestamp, or one older than what `main` already has, run in the wrong order on deploy.
+- **Never count migrations in tests.** Undo by name with `undoMigrationsThrough(db, schema, '<ClassName><timestamp>')` (`api/src/infra/database/testing/undo-migrations.ts`), so a migration added later does not break the test.
+- **Merge `main` into your branch before asking for review** and again if `main` moved while CI ran. GitHub shows "conflict" (`dirty`) and skips CI until you do.
+- **Merge one pull request at a time** and wait for `main` to go green before the next one.
+- `web/messages/*.json` is the usual conflict: add your keys inside your own namespace, never by reordering the file.
+
 ## Sign your commits
 
 RGNotas NFS-e is licensed under the AGPL-3.0. By contributing you confirm you have the right to submit your work under that license, following the [Developer Certificate of Origin](https://developercertificate.org/). Please sign off your commits:

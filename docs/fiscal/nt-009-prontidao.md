@@ -153,3 +153,8 @@ Roteiro (feito pelo dono, na VPS e no painel):
 6. Se a nota for autorizada, o dono decide quando a produção troca de layout, ajustando `FISCAL_NT009_CUTOVER_AT` (por exemplo, para o dia seguinte à virada da Sefin). Se for rejeitada, voltar para `FISCAL_DPS_LAYOUT=rtc-v1.01`, recriar `api` e `worker` e trazer o código e a mensagem da rejeição.
 
 Se o teste não for feito até 07/12, manter `rtc-v1.01`. O portal não diz até quando a produção aceita o layout da NT 004 depois da virada, então isso tem que ser acompanhado.
+
+
+## Atualização de 22/12/2026: release 4
+
+O XSD da release 4 (Simples Nacional, item 2.4) não foi publicado até 22/12/2026, nem no portal da NFS-e nem no fork `open-nfse`; o mais novo continua sendo o da Produção Restrita de 24/11/2026. A produção da RGNotas segue no layout `rtc-v1.01`, que não tem os grupos da release 4, então a data de 24/12 não quebra a emissão. Os grupos entram no montador quando o XSD sair. Lista completa da virada: [`virada-2027.md`](virada-2027.md).

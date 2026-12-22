@@ -10,10 +10,10 @@ ARG MAVEN_VERSION=3.9
 
 FROM maven:${MAVEN_VERSION}-eclipse-temurin-${JAVA_VERSION} AS build
 ARG RTC_REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-ARG RTC_TAG=1.7.2
-# A Receita moveu a tag 1.7.2 em 2026-11-25 (de 32df719 para 39363aa): o novo commit só apaga duas classes sem uso
-# (core/util/ArredondamentoUtils, cópia velha da que fica em shared/util, e CaptchaException). O código que roda é o mesmo.
-ARG RTC_COMMIT=39363aa84103c6d58f7e8e76acb2f592691ec382
+ARG RTC_TAG=1.7.3
+# A 1.7.3 só traz a migração V0074 (datas de vigência do indicador de operação: 07/12/2026 em vez de 01/12/2026).
+# Nenhuma regra de cálculo nem arredondamento mudou.
+ARG RTC_COMMIT=354241487cc78173aa4836084b4a29c4da29d353
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*

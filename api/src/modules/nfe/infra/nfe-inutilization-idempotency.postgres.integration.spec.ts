@@ -4,6 +4,7 @@ import {
   describePostgres,
   type PostgresHarness,
 } from '../testing/postgres-harness';
+import { undoMigrationsThrough } from '@/infra/database/testing/undo-migrations';
 
 describePostgres('AddNfeInutilizationIdempotency (up and down)', () => {
   let h: PostgresHarness;
@@ -46,12 +47,13 @@ describePostgres('AddNfeInutilizationIdempotency (up and down)', () => {
   });
 
   it('down removes them and up puts them back', async () => {
-    // Newer migrations (send_email, NFC-e) sit on top of this one: undo until the columns are gone,
-    // so a new migration never breaks the count.
-    for (let undone = 0; undone < 200; undone += 1) {
-      if (!(await columns()).includes('idempotency_key')) break;
-      await h.admin.undoLastMigration({ transaction: 'each' });
-    }
+    // Newer migrations sit on top of this one: undo by name, so a new migration never breaks the test.
+    await undoMigrationsThrough(
+      h.admin,
+      h.schema,
+      'AddNfeInutilizationIdempotency1793300000000',
+      { transaction: 'each' },
+    );
     expect(await columns()).not.toContain('idempotency_key');
     expect(await columns()).not.toContain('request_hash');
     await h.admin.runMigrations();
