@@ -18,6 +18,10 @@
         "outDir": "dist"
       },
       {
+        "include": "modules/nfe/infra/ncm/data/*.json.gz",
+        "outDir": "dist"
+      },
+      {
         "include": "infra/external/nfe/sefaz/certs/*",
         "outDir": "dist"
       },
