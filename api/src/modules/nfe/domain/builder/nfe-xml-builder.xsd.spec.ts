@@ -190,6 +190,87 @@ describe('NfeXmlBuilder against the NF-e 4.00 XSD', () => {
     ).toEqual({ ok: true });
   });
 
+  it('installments go in cobr (fat and dup numbered by due date) and pass the XSD', async () => {
+    const base = ALL_FIXTURES['simples-102'];
+    const total = base.payments[0].amount;
+    const input: NfeInput = {
+      ...base,
+      payments: [{ tPag: '15', amount: total }],
+      billing: {
+        installments: [
+          { dueDate: '2099-03-01', amount: total / 2 },
+          { dueDate: '2099-02-01', amount: total / 2 },
+        ],
+      },
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain('<cobr><fat><nFat>10</nFat>');
+    expect(built.xml).toMatch(
+      /<dup><nDup>001<\/nDup><dVenc>2099-02-01<\/dVenc>.*<dup><nDup>002<\/nDup><dVenc>2099-03-01<\/dVenc>/,
+    );
+    expect(built.xml.indexOf('<cobr>')).toBeGreaterThan(
+      built.xml.indexOf('</transp>'),
+    );
+    expect(built.xml.indexOf('<cobr>')).toBeLessThan(
+      built.xml.indexOf('<pag>'),
+    );
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it('freight with carrier, vehicle and volumes passes the validators and the XSD', async () => {
+    const input: NfeInput = {
+      ...ALL_FIXTURES['simples-102'],
+      transport: {
+        modFrete: 1,
+        carrier: {
+          taxId: '11222333000181',
+          name: 'Transportes Rapidos Ltda',
+          stateRegistration: 'ISENTO',
+          address: 'Rua A, 10, Centro',
+          city: 'Sao Paulo',
+          state: 'SP',
+        },
+        vehicle: { plate: 'ABC1234', state: 'SP', rntc: '12345678' },
+        volumes: [
+          {
+            quantity: 3,
+            species: 'CAIXA',
+            brand: 'RG',
+            numbering: '1-3',
+            netWeight: 30,
+            grossWeight: 31.25,
+          },
+        ],
+      },
+    };
+    expect(
+      await runValidators(NFE_PRE_SEND_VALIDATORS, draftOf(input), {
+        environment: 'test',
+      }),
+    ).toEqual([]);
+    const built = builderOf(input).build();
+    expect(built.xml).toContain(
+      '<transp><modFrete>1</modFrete><transporta><CNPJ>11222333000181</CNPJ>',
+    );
+    expect(built.xml).toContain('<pesoB>31.250</pesoB>');
+    expect(
+      await schema.validate(
+        withStructuralSignature(built.xml, built.referenceTag),
+        'nfe',
+      ),
+    ).toEqual({ ok: true });
+  });
+
   it('is refused by the XSD when the NCM is wrong, so the XSD is really being applied', async () => {
     const input = ALL_FIXTURES['simples-102'];
     const bad = { ...input, items: [{ ...input.items[0], ncm: '1' }] };

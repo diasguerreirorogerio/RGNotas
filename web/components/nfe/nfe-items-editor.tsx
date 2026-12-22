@@ -11,6 +11,7 @@ import Link from "next/link";
 import { toItemFields, useProducts, type SavedProduct } from "@/lib/nfe-products";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { ProductPicker } from "@/components/nfe/product-picker";
+import { NcmSearch } from "@/components/nfe/ncm-search";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 
@@ -31,7 +32,6 @@ interface NfeItemsEditorProps {
   allExtras?: boolean;
 }
 
-const NCM_LOOKUP = "https://portalunico.siscomex.gov.br/classif/#/sumario?perfil=publico";
 
 /** The products of the note: add, remove and edit. The totals shown are only a preview. */
 export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop, allExtras = false }: NfeItemsEditorProps) {
@@ -86,7 +86,7 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
                 {(c) => <Input {...c} inputMode="decimal" autoComplete="off" placeholder={defaultPCredSN ? String(defaultPCredSN).replace(".", ",") : "2,50"} value={item.pCredSN ?? ""} onChange={(e) => set(index, { pCredSN: e.target.value.replace(/[^\d.,]/g, "").slice(0, 6) })} />}
               </Field>
             )}
-            <p className="-mt-1 text-[12.5px] text-text-3 sm:col-span-6"><a href={NCM_LOOKUP} target="_blank" rel="noreferrer" className="underline">{t("ncmLookup")}</a></p>
+            <NcmSearch code={item.ncm} description={item.description} onPick={(code) => set(index, { ncm: code })} />
             <Field className="sm:col-span-2" label={t("unit")} error={error("unit")}>{(c) => <Input {...c} maxLength={6} placeholder="UN" value={item.unit} onChange={(e) => set(index, { unit: e.target.value.toUpperCase() })} />}</Field>
             <Field className="sm:col-span-2" label={t("quantity")} error={error("quantity")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="1" value={item.quantity} onChange={(e) => set(index, { quantity: e.target.value.replace(/[^\d.,]/g, "") })} />}</Field>
             <Field className="sm:col-span-2" label={t("unitPrice")} error={error("unitPrice")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={item.unitPrice} onChange={(e) => set(index, { unitPrice: maskCurrency(e.target.value) })} />}</Field>
