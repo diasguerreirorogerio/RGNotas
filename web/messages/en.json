@@ -100,7 +100,8 @@
       "admin": "Admin",
       "reports": "Reports",
       "quotes": "Quotes",
-      "orders": "Orders"
+      "orders": "Orders",
+      "onlineStore": "Online store"
     },
     "selfHosted": "Self-hosted",
     "account": "ACCOUNT",
@@ -2516,6 +2517,14 @@
     "cash_session_closed": "This register is already closed.",
     "cash_session_already_open": "You already have an open register in this company.",
     "nfce_not_found": "NFC-e not found in this company.",
+    "online_order_already_invoiced": "This online store order has already been invoiced.",
+    "online_order_not_found": "Online store order not found.",
+    "online_order_note_mismatch": "The note given does not belong to this company.",
+    "online_order_note_not_issued": "The note was rejected or cancelled, so the order stays pending.",
+    "online_store_invalid": "The online store notice came in an invalid format and was refused.",
+    "online_store_not_found": "Online store not found.",
+    "online_store_signature_invalid": "The online store notice has no valid signature and was refused.",
+    "online_store_unavailable": "Nuvemshop did not answer. Try again in a few minutes.",
     "mei_report_period_invalid": "Choose a valid month and year for the report.",
     "customer_not_found": "Customer not found in this company.",
     "product_order_already_invoiced": "This order has already been invoiced.",
@@ -5459,6 +5468,9 @@
       "title": "New NF-e",
       "fromOrder": "Filled with order {number} for {name}. Once issued, the order is linked to the note.",
       "orderInvoiced": "Order {number} already became a note. Open the note from the order list.",
+      "fromOnline": "Filled with online store order {number} for {name}. Check the customer's city IBGE code.",
+      "onlineUnmatched": "{count, plural, one {1 item matched no saved product: fill in its NCM.} other {# items matched no saved product: fill in their NCM.}}",
+      "onlineDone": "Online store order {number} already became a note or was ignored.",
       "subtitle": "Fill in the data, check it with “Validate” and issue. Nothing is sent when you validate.",
       "resubmitTitle": "Fix and send again",
       "resubmitSubtitle": "Fix what the SEFAZ refused and send it again. The note keeps the same number.",
@@ -7752,6 +7764,63 @@
       "notesHint": "Goes to the note's additional information.",
       "save": "Save order",
       "saveFailed": "Could not save the order."
+    }
+  },
+  "OnlineStore": {
+    "title": "Online store",
+    "subtitle": "Paid orders of your Nuvemshop store arrive here with the customer and items ready. With one tap an order becomes an NF-e, which you check before issuing.",
+    "loadFailed": "Could not load the store orders.",
+    "failed": "Could not change the order.",
+    "connected": "Store connected. Register the address below in the Nuvemshop app for the order paid event.",
+    "connectFailed": "Could not connect the store.",
+    "disconnected": "Store disconnected.",
+    "ignored": "Order ignored.",
+    "restored": "Order back to pending.",
+    "tabs": "Store order status",
+    "tab": {
+      "pending": "Pending",
+      "invoiced": "With note",
+      "ignored": "Ignored"
+    },
+    "columns": {
+      "order": "Order",
+      "total": "Total",
+      "paid": "Paid on",
+      "actions": "Actions"
+    },
+    "number": "Order {number}",
+    "unmatched": "{count, plural, one {1 item without a saved product} other {# items without a saved product}}",
+    "issue": "Issue NF-e",
+    "issueFor": "Issue an NF-e for order {number}",
+    "viewNote": "View note",
+    "ignore": "Ignore",
+    "ignoreFor": "Ignore order {number}",
+    "restore": "Restore",
+    "restoreFor": "Move order {number} back to pending",
+    "empty": {
+      "pending": "No orders waiting for a note",
+      "invoiced": "No orders with a note yet",
+      "ignored": "No ignored orders",
+      "body": "Paid orders of the store show here as soon as Nuvemshop sends them."
+    },
+    "footnote": "The NF-e is not issued on its own: check the items, the NCM and the address, then issue. Items are matched to saved products by SKU (same as the code) or by name.",
+    "pendingCount": "{count, plural, one {1 order waiting for a note} other {# orders waiting for a note}}",
+    "store": {
+      "title": "Your Nuvemshop store",
+      "none": "No store connected.",
+      "line": "Store {store} · {company}",
+      "lastEvent": "Last notice from the store on {date}",
+      "noEvent": "The store has not sent any notice yet.",
+      "copy": "Copy the notice address",
+      "noUrl": "The server's public address (PUBLIC_API_URL) is missing, so the notice address cannot be built.",
+      "disconnect": "Disconnect",
+      "connect": "Connect a store",
+      "howTo": "Create an app in the Nuvemshop Partner Portal, install it in your store and copy the store number, the access token and the app secret. After saving, register the address shown here as the app's order paid (order/paid) notice.",
+      "company": "Issuing company",
+      "storeId": "Store number",
+      "accessToken": "Access token",
+      "appSecret": "App secret",
+      "save": "Connect store"
     }
   }
 }
