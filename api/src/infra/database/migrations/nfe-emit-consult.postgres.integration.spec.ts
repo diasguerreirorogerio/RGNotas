@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '../typeorm.options';
+import { undoMigrationsThrough } from '../testing/undo-migrations';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 if (
@@ -76,17 +77,13 @@ describePostgres('NF-e emit/consult migrations', () => {
   });
 
   it('down then up again: both changes undo and redo without leftovers', async () => {
-    // Newer migrations (inutilization idempotency, send_email, NFC-e) sit on top of the two of this PR:
-    // undo until both are gone, so a new migration never breaks the count.
-    for (let undone = 0; undone < 200; undone += 1) {
-      if (
-        !(await columns('credit_transactions')).includes(
-          'reserved_nfe_document_id',
-        )
-      )
-        break;
-      await db.undoLastMigration();
-    }
+    // Newer migrations sit on top of the two of this PR: undo by name, so a new migration never
+    // breaks the test.
+    await undoMigrationsThrough(
+      db,
+      schema,
+      'AddReservedNfeDocumentId1793200000000',
+    );
     expect(await columns('webhook_deliveries')).not.toContain('document_id');
     expect(await indexes('webhook_deliveries')).not.toContain(
       'idx_webhook_deliveries_document',

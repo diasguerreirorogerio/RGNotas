@@ -10,6 +10,7 @@ export async function undoMigrationsThrough(
   db: DataSource,
   schema: string,
   name: string,
+  options?: { transaction?: 'all' | 'none' | 'each' },
 ): Promise<void> {
   const applied = async (): Promise<string[]> => {
     const rows: Array<{ name: string }> = await db.query(
@@ -21,7 +22,7 @@ export async function undoMigrationsThrough(
   if (!before.includes(name))
     throw new Error(`Migration ${name} is not applied in ${schema}`);
   for (let undone = 0; undone < before.length; undone++) {
-    await db.undoLastMigration();
+    await db.undoLastMigration(options);
     if (!(await applied()).includes(name)) return;
   }
 }
