@@ -89,6 +89,7 @@ export function toNfeResponse(doc: NfeDocument) {
     })),
     totals: s.totals,
     payment: s.payment,
+    transport: s.transport,
     additionalInfo: s.additionalInfo,
     externalId: s.externalId,
     documentsReady: s.documentsReadyAt !== null,

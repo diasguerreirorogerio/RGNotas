@@ -6,11 +6,11 @@ import PosPage from "@/app/(dashboard)/app/pos/page";
 import type { ProductFavorite } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), creditAccount: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers } };
+  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers }, storeCredit: { accounts: vi.fn(), account: mocks.creditAccount, setTerms: vi.fn() } };
 });
 vi.mock("@/lib/cash-sessions", async (original) => {
   const cash = await original<typeof import("@/lib/cash-sessions")>();
@@ -33,6 +33,7 @@ beforeEach(() => {
   localStorage.clear();
   mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
   mocks.customers.mockReset(); mocks.customers.mockResolvedValue({ items: [{ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" }], hasMore: false, nextCursor: null });
+  mocks.creditAccount.mockReset();
   mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset(); mocks.nfeFile.mockReset(); mocks.printPdf.mockReset();
   mocks.cashCurrent.mockReset(); mocks.cashCurrent.mockResolvedValue(null); mocks.cashAttach.mockReset(); mocks.cashAttach.mockResolvedValue(undefined);
   mocks.nfeFile.mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" })); mocks.printPdf.mockResolvedValue(undefined);
@@ -225,5 +226,35 @@ describe("Quick sale page", () => {
     fireEvent.click(box);
     expect(localStorage.getItem("rgnotas.pos.autoPrint")).toBe("1");
     expect(box.checked).toBe(true);
+  });
+  it("sells on store credit only within the customer's limit", async () => {
+    mocks.creditAccount.mockResolvedValue({ taxId: "52998224725", name: "Maria da Silva", limitCents: 6000, days: null, openCents: 2000, overdueCents: 0, availableCents: 4000, debts: [] });
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n5", status: "processing" });
+    mocks.getNfe.mockResolvedValue({ id: "n5", status: "processing", number: null, documentsReady: false, xMotivo: null });
+    renderPage();
+    await scan("CAM-1");
+    fireEvent.click(screen.getByRole("radio", { name: messages.Nfe.form.paymentMeans["05"] }));
+    expect(screen.getByTestId("pos-credit").textContent).toBe(t.credit.pick);
+    fireEvent.change(screen.getByLabelText(new RegExp(t.taxId)), { target: { value: "52998224725" } });
+    await waitFor(() => expect(mocks.creditAccount).toHaveBeenCalledWith("52998224725", expect.anything()));
+    expect((await screen.findByTestId("pos-credit")).textContent).toContain("Goes over the limit by");
+    expect((screen.getByRole("button", { name: /Issue NFC-e/ }) as HTMLButtonElement).disabled).toBe(true);
+    mocks.creditAccount.mockResolvedValue({ taxId: "52998224725", name: "Maria da Silva", limitCents: 10000, days: null, openCents: 2000, overdueCents: 0, availableCents: 8000, debts: [] });
+    fireEvent.change(screen.getByLabelText(new RegExp(t.taxId)), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(t.taxId)), { target: { value: "52998224725" } });
+    await waitFor(() => expect(screen.getByTestId("pos-credit").textContent).toContain("Can buy on credit up to"));
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    await waitFor(() => expect(mocks.createNfce).toHaveBeenCalledTimes(1));
+    expect(mocks.createNfce.mock.calls[0][0]).toMatchObject({ recipient: { taxId: "52998224725" }, payments: [{ tPag: "05", amount: 49.9 }] });
+  });
+
+  it("does not sell on credit to a customer without a limit", async () => {
+    mocks.creditAccount.mockResolvedValue(null);
+    renderPage();
+    await scan("CAM-1");
+    fireEvent.click(screen.getByRole("radio", { name: messages.Nfe.form.paymentMeans["05"] }));
+    fireEvent.change(screen.getByLabelText(new RegExp(t.taxId)), { target: { value: "52998224725" } });
+    expect((await screen.findByText(t.credit.unknown))).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Issue NFC-e/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
