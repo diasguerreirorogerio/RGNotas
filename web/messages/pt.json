@@ -2903,7 +2903,10 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "salesperson_not_found": "Vendedor não encontrado.",
+    "salesperson_sale_not_found": "Vendedor ativo ou nota desta empresa não encontrados.",
+    "salesperson_month_invalid": "Informe o mês como AAAA-MM."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4410,7 +4413,11 @@
       "off": "Este cliente não tem fiado liberado. Libere em Clientes → Fiado.",
       "over": "Passa do limite em {excess}. O cliente já deve {open}.",
       "ok": "Pode comprar fiado até {available}. Já deve {open}."
-    }
+    },
+    "salespeople": "Vendedores",
+    "seller": "Vendedor",
+    "sellerHint": "Fica escolhido neste computador; a venda conta na comissão dele.",
+    "noSeller": "Sem vendedor"
   },
   "Products": {
     "title": "Produtos",
@@ -7704,6 +7711,59 @@
       "notesHint": "Vai para as informações adicionais da nota.",
       "save": "Salvar pedido",
       "saveFailed": "Não foi possível salvar o pedido."
+    }
+  },
+  "Salespeople": {
+    "title": "Vendedores",
+    "subtitle": "Quem vende no balcão, a comissão de cada um e quanto cada um ganhou no mês.",
+    "company": "Empresa",
+    "loading": "Carregando vendedores",
+    "loadFailed": "Não foi possível carregar os vendedores.",
+    "actionFailed": "Não foi possível concluir. Tente de novo.",
+    "noPermission": "Você não tem permissão para ver os vendedores.",
+    "noCompany": "Cadastre uma empresa para cadastrar vendedores.",
+    "active": "Ativo",
+    "inactive": "inativo",
+    "activate": "Reativar",
+    "deactivate": "Desativar",
+    "activateFor": "Reativar {name}",
+    "deactivateFor": "Desativar {name}",
+    "activated": "Vendedor reativado.",
+    "deactivated": "Vendedor desativado. As vendas dele continuam no relatório.",
+    "columns": {
+      "name": "Vendedor",
+      "notes": "Notas",
+      "total": "Vendido",
+      "rate": "Comissão",
+      "commission": "A pagar",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "report": {
+      "title": "Comissão do mês",
+      "month": "Mês",
+      "total": "Total de comissões: {total}",
+      "empty": "Nenhum vendedor ativo e nenhuma venda ligada a vendedor neste mês.",
+      "hint": "Conta as NFC-e e NF-e autorizadas (e as emitidas off-line) ligadas ao vendedor na Venda rápida, pela data da autorização. Notas canceladas ficam de fora."
+    },
+    "people": {
+      "title": "Cadastro",
+      "empty": "Nenhum vendedor cadastrado",
+      "emptyBody": "Cadastre quem vende no balcão. Na Venda rápida, escolha o vendedor antes de emitir."
+    },
+    "form": {
+      "title": "Novo vendedor",
+      "name": "Nome",
+      "rate": "Comissão (%)",
+      "save": "Cadastrar",
+      "saved": "Vendedor cadastrado.",
+      "invalid": "Informe o nome e uma comissão de 0 a 100%."
+    },
+    "rate": {
+      "edit": "Comissão",
+      "editFor": "Mudar a comissão de {name}",
+      "prompt": "Nova comissão de {name} (%)",
+      "saved": "Comissão atualizada. Vale também para o relatório dos meses anteriores."
     }
   }
 }

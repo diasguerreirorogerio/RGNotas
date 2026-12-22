@@ -32,6 +32,7 @@ import { QuotesModule } from '@/modules/quotes/quotes.module';
 import { StoreCreditModule } from '@/modules/store-credit/store-credit.module';
 import { ProductOrdersModule } from '@/modules/product-orders/product-orders.module';
 import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
+import { SalespeopleModule } from '@/modules/salespeople/salespeople.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { InvoiceScheduleModule } from '@/modules/invoice-schedule/invoice-schedule.module';
@@ -91,6 +92,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     StoreCreditModule,
     ProductOrdersModule,
     CashSessionsModule,
+    SalespeopleModule,
     CertificateModule,
     InvoiceModule,
     InvoiceScheduleModule,

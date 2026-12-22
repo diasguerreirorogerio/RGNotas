@@ -2903,7 +2903,10 @@
     "boleto_customer_invalid": "For a boleto, the note needs the customer name and CPF or CNPJ.",
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
-    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix."
+    "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "salesperson_not_found": "Salesperson not found.",
+    "salesperson_sale_not_found": "Active salesperson or note of this company not found.",
+    "salesperson_month_invalid": "Enter the month as YYYY-MM."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4410,7 +4413,11 @@
       "off": "This customer has no store credit. Allow it in Customers → Store credit.",
       "over": "Goes over the limit by {excess}. The customer already owes {open}.",
       "ok": "Can buy on credit up to {available}. Already owes {open}."
-    }
+    },
+    "salespeople": "Salespeople",
+    "seller": "Salesperson",
+    "sellerHint": "Stays chosen on this computer; the sale counts for their commission.",
+    "noSeller": "No salesperson"
   },
   "Products": {
     "title": "Products",
@@ -7704,6 +7711,59 @@
       "notesHint": "Goes to the note's additional information.",
       "save": "Save order",
       "saveFailed": "Could not save the order."
+    }
+  },
+  "Salespeople": {
+    "title": "Salespeople",
+    "subtitle": "Who sells at the counter, the commission of each and what each earned in the month.",
+    "company": "Company",
+    "loading": "Loading salespeople",
+    "loadFailed": "Could not load the salespeople.",
+    "actionFailed": "Could not finish. Try again.",
+    "noPermission": "You are not allowed to see the salespeople.",
+    "noCompany": "Add a company to add salespeople.",
+    "active": "Active",
+    "inactive": "inactive",
+    "activate": "Reactivate",
+    "deactivate": "Deactivate",
+    "activateFor": "Reactivate {name}",
+    "deactivateFor": "Deactivate {name}",
+    "activated": "Salesperson reactivated.",
+    "deactivated": "Salesperson deactivated. Their sales stay in the report.",
+    "columns": {
+      "name": "Salesperson",
+      "notes": "Notes",
+      "total": "Sold",
+      "rate": "Commission",
+      "commission": "To pay",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "report": {
+      "title": "Commission for the month",
+      "month": "Month",
+      "total": "Total commission: {total}",
+      "empty": "No active salesperson and no sale linked to a salesperson this month.",
+      "hint": "Counts the authorized NFC-e and NF-e (and the ones issued offline) linked to the salesperson at the counter, by authorization date. Cancelled notes are left out."
+    },
+    "people": {
+      "title": "Salespeople",
+      "empty": "No salespeople yet",
+      "emptyBody": "Add who sells at the counter. At the counter, choose the salesperson before issuing."
+    },
+    "form": {
+      "title": "New salesperson",
+      "name": "Name",
+      "rate": "Commission (%)",
+      "save": "Add",
+      "saved": "Salesperson added.",
+      "invalid": "Enter the name and a commission from 0 to 100%."
+    },
+    "rate": {
+      "edit": "Commission",
+      "editFor": "Change the commission of {name}",
+      "prompt": "New commission of {name} (%)",
+      "saved": "Commission updated. It also applies to the report of past months."
     }
   }
 }
