@@ -4773,7 +4773,8 @@
         "invalid": "invalid {field}",
         "too_long": "{field} is too long"
       }
-    }
+    },
+    "labels": {"open": "Labels", "back": "Back to products", "title": "Shelf labels", "subtitle": "Choose the products and how many labels of each, and print them on an A4 sheet with the price and the barcode.", "company": "Company", "search": "Search product", "selectShown": "One of each ({count})", "clear": "Clear", "loading": "Loading products", "loadFailed": "Could not load the products.", "listLabel": "Products for the labels", "copies": "Labels", "copiesFor": "How many labels of {name}", "kind": {"ean13": "EAN-13 {code}", "ean8": "EAN-8 {code}", "code128": "Internal code {code} (no valid GTIN)", "none": "No barcode: add the GTIN or an internal code"}, "print": "Print {count, plural, one {# label} other {# labels}}", "sheetLabel": "Label sheet", "barcodeOf": "Barcode of {name}: {code}", "printHint": "Print at actual size (100%), without fitting to the page, so the scanner can read the code. There are 3 labels per row.", "empty": {"title": "No products yet", "body": "Add the products to print their labels."}}
   },
   "ShareWhatsApp": {
     "pixLine": "Pay by Pix: {link}",
