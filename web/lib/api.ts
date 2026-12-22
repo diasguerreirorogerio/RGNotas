@@ -460,6 +460,20 @@ export const payables = {
   cancel: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/cancel`, { method: "POST" })),
 };
 
+/** Vendedor e comissão: someone who sells at the counter. */
+export interface Salesperson { id: string; companyId: string; name: string; /** Percent, decimal text (`"2.50"`). */ commissionPercent: string; active: boolean; createdAt: string }
+export interface SalespersonInput { name: string; commissionPercent: number; active?: boolean }
+export interface CommissionLine { salespersonId: string; name: string; commissionPercent: string; active: boolean; notes: number; /** Decimal text, two places. */ total: string; commission: string }
+export const salespeople = {
+  list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<Salesperson[]>>(`/companies/${idPath(companyId)}/salespeople`, { signal })),
+  create: async (companyId: string, body: SalespersonInput) => unwrap(await request<Envelope<Salesperson>>(`/companies/${idPath(companyId)}/salespeople`, json(body))),
+  update: async (companyId: string, id: string, body: SalespersonInput) => unwrap(await request<Envelope<Salesperson>>(`/companies/${idPath(companyId)}/salespeople/${idPath(id)}`, json(body, "PUT"))),
+  /** Links a sale to the salesperson; the sale never depends on it. */
+  linkSale: (companyId: string, id: string, nfeDocumentId: string) => request<null>(`/companies/${idPath(companyId)}/salespeople/${idPath(id)}/sales`, json({ nfeDocumentId })),
+  /** One line per salesperson for the month (`YYYY-MM`). */
+  commissions: async (companyId: string, month: string, signal?: AbortSignal) => unwrap(await request<Envelope<{ month: string; lines: CommissionLine[] }>>(`/companies/${idPath(companyId)}/salespeople/commissions${query({ month })}`, { signal })),
+};
+
 export const receivables = {
   list: async (params: { filter?: ReceivableFilter; search?: string; limit?: number; offset?: number } = {}) => unwrap(await request<Envelope<ReceivableList>>(`/receivables${query(params)}`)),
   /** "Registrar a receber": no Pix, the customer pays some other way. */
