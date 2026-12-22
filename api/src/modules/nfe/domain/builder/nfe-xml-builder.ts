@@ -19,6 +19,7 @@ import { ibsCbsGroup } from './ibs-cbs.group';
 import { ideGroup } from './ide.group';
 import { infAdicGroup } from './inf-adic.group';
 import { infRespTecGroup } from './inf-resp-tec.group';
+import { cobrGroup } from './cobr.group';
 import { pagGroup } from './pag.group';
 import { totalGroup } from './total.group';
 import { transpGroup } from './transp.group';
@@ -192,6 +193,7 @@ export class NfeXmlBuilder {
       det: detGroup(ctx),
       total: totalGroup(ctx),
       transp: transpGroup(ctx),
+      cobr: cobrGroup(ctx),
       pag: pagGroup(ctx),
       infAdic: infAdicGroup(ctx),
       infRespTec: infRespTecGroup(ctx),

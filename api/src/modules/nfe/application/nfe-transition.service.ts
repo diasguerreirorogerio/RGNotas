@@ -3,6 +3,7 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import type { CachePort } from '@/infra/redis/cache.port';
 import { CACHE_PORT } from '@/infra/redis/redis.constants';
 import { NfeStockPort } from '../domain/nfe-stock.port';
+import { NfeStoreCreditPort } from '../domain/nfe-store-credit.port';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { creditsUsageChanged } from '@/modules/billing/application/credits-usage.events';
 import { BillingRepository } from '@/modules/billing/domain/billing.repository';
@@ -100,6 +101,7 @@ export class NfeTransitionService {
     @Inject(CACHE_PORT) private readonly cache: CachePort,
     @Optional() private readonly eventBus?: ApplicationEventBus,
     @Optional() private readonly stock?: NfeStockPort,
+    @Optional() private readonly storeCredit?: NfeStoreCreditPort,
   ) {}
 
   async apply(
@@ -177,6 +179,7 @@ export class NfeTransitionService {
       to,
     );
     await this.stock?.settle(document.toSnapshot(), to);
+    await this.storeCredit?.settle(document.toSnapshot(), to);
     return { applied: true, document };
   }
 
