@@ -223,6 +223,7 @@ export default function PurchaseNotesPage() {
             <>
               <Button variant="ghost" onClick={() => void downloadXml(n)} aria-label={t("xml.downloadFor", { issuer: n.issuerName })}>{t("xml.download")}</Button>
               {canAct && <Button variant="ghost" onClick={() => { setNotice(null); setImporting(n); }} aria-label={t("import.openFor", { issuer: n.issuerName })}>{t("import.open")}</Button>}
+              {canAct && <Link href={`/app/nfe/new?purchaseReturn=${encodeURIComponent(n.id)}&company=${encodeURIComponent(companyId)}`} className="btn btn-ghost" aria-label={t("returnToSupplier.openFor", { issuer: n.issuerName })}>{t("returnToSupplier.open")}</Link>}
             </>
           ) : canAct && !n.xmlRequestedAt ? (
             <Button variant="ghost" loading={busyNote === n.id} onClick={() => void fullXml(n)} aria-label={t("xml.requestFor", { issuer: n.issuerName })}>{t("xml.request")}</Button>

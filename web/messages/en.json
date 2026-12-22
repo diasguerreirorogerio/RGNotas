@@ -2916,6 +2916,8 @@
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
     "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "purchase_note_cancelled": "The supplier cancelled this note; there is nothing to return.",
+    "purchase_note_not_returnable": "This note cannot be returned from here: its XML is not a sale NF-e from the supplier.",
     "payable_not_found": "Payable not found.",
     "batches_too_many": "An item takes up to 500 lots.",
     "batch_invalid": "Check the lot: a number of 1 to 20 characters, a quantity above zero and the manufacture and expiry dates (the expiry cannot be before the manufacture).",
@@ -4643,7 +4645,8 @@
       },
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {page} of {pages}"
+      "page": "Page {page} of {pages}",
+      "returnToSupplier": {"open": "Return", "openFor": "Return the products of the note from {issuer} to the supplier"}
     },
     "importXml": {
       "checkSource": "Check the items of the note",
@@ -5545,7 +5548,10 @@
       "complementTitle": "Complementary note",
       "complementSubtitle": "Complements the original note by its key. Keep only the items and amounts that were missing in the original.",
       "loading": "Loading…",
-      "failed": "Could not load the data. Try again."
+      "failed": "Could not load the data. Try again.",
+      "purchaseReturnTitle": "Return to supplier",
+      "purchaseReturnSubtitle": "Outgoing NF-e that sends the products of the purchase note back to the supplier, tied to it by its key. Keep only the items and quantities that go back and check the CFOPs before issuing.",
+      "purchaseReturnWarning": {"ipi": "The purchase note has IPI. On a return, the IPI you paid usually goes in the item's \"Other expenses\" or as returned IPI: check with the accountant.", "icms_st": "The purchase note has ICMS-ST. Check with the accountant how to return the ICMS-ST (it does not go into this note by itself).", "cfop_unknown": "Some item came with a purchase CFOP without a known return, so its CFOP is blank. Choose the CFOP of those items before issuing."}
     },
     "production": {
       "title": "NF-e and NFC-e production",

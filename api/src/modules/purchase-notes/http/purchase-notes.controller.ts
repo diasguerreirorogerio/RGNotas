@@ -243,6 +243,19 @@ export class PurchaseNotesController {
     res.send(file.xml);
   }
 
+  /** "Devolver ao fornecedor": the devolução draft of the note (read only). */
+  @Get(':noteId/return-draft')
+  @RequirePermission([...ISSUE])
+  async returnDraft(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('noteId', new ParseUUIDPipe()) noteId: string,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.notes.returnDraft(await this.scope(companyId, req), noteId),
+    );
+  }
+
   /** The events the SEFAZ distributed for the note (cancelamento, carta de correção...). */
   @Get(':noteId/events')
   @RequirePermission('nfe.documents.view')

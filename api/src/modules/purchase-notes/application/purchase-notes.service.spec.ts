@@ -808,3 +808,32 @@ describe('PurchaseNotesService.recoverNsu', () => {
     expect(gateway.asked).toEqual([]);
   });
 });
+
+describe('PurchaseNotesService.returnDraft', () => {
+  it('reads the devolução draft from the full XML, with the stored key', async () => {
+    const { service, repository } = build();
+    await repository.upsert(
+      scope,
+      summaryOfProcNFe(procNFe())!,
+      nsu(1),
+      procNFe(),
+    );
+    const draft = await service.returnDraft(scope, repository.notes[0].id);
+    expect(draft.accessKey).toBe(repository.notes[0].accessKey);
+    expect(draft.supplier.taxId).toMatch(/^\d{14}$/);
+    expect(draft.items.length).toBeGreaterThan(0);
+  });
+
+  it('asks for the full XML first, and refuses an unknown note', async () => {
+    const { service, repository } = build();
+    await repository.upsert(scope, readResNFe(resNFe())!, nsu(1), null);
+    await expect(
+      service.returnDraft(scope, repository.notes[0].id),
+    ).rejects.toMatchObject({
+      response: { code: 'PURCHASE_NOTE_XML_MISSING' },
+    });
+    await expect(
+      service.returnDraft(scope, '00000000-0000-4000-8000-000000000000'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

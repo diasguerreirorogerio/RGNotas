@@ -1,5 +1,6 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency } from "./masks";
+import type { PurchaseReturnDraft } from "./types";
 import { NFE_ITEM_CSOSNS, type NfeItemCsosn, type NfeCreateInput, type NfeDocument, type NfeFreightMode, type NfeItemInput, type NfeTransport } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
@@ -308,6 +309,29 @@ export function returnFromDocument(doc: NfeDocument): NfeFormState {
     items: base.items.map((item) => ({ ...item, cfop: returnCfop(item.cfop) || item.cfop, cfopManual: true })),
     payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: counter ? Boolean(base.recipient.email) : base.sendEmail,
     additionalInfo: doc.accessKey ? `Devolução da ${counter ? "NFC-e" : "NF-e"} de chave ${doc.accessKey}` : "",
+  };
+}
+
+/**
+ * "Devolver ao fornecedor": an NF-e de saída (tpNF 1, finNFe 4) that refers to the purchase note and
+ * sends its items back to the supplier with the devolução CFOP (5202, 6411...), with no payment ("90").
+ * The CSOSN is left to the company's default; an item whose purchase CFOP has no known devolução keeps
+ * the CFOP empty for the person to choose.
+ */
+export function returnFromPurchase(draft: PurchaseReturnDraft, companyId: string): NfeFormState {
+  const money = (value: string | null) => (value && Number(value) > 0 ? toMoneyText(value) : "");
+  const base = emptyForm(companyId);
+  return {
+    ...base,
+    natOp: "Devolução de compra", finNfe: "4", tpNf: "1", references: draft.accessKey,
+    recipient: { ...draft.supplier, email: "" },
+    items: draft.items.map((item) => ({
+      code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit,
+      quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), csosn: "", cfopManual: true,
+      discount: money(item.discount), freight: money(item.freight), insurance: money(item.insurance), other: money(item.other),
+    })),
+    payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: false,
+    additionalInfo: `Devolução da NF-e ${draft.number} de chave ${draft.accessKey}`,
   };
 }
 
