@@ -5428,8 +5428,8 @@ paths:
               - processing
               - manual_review
               - retry_pending
-              - cancelling
               - reconciliation_required
+              - cancelling
             type: string
         - description: Only invoices with a competence date on or after this date (ISO 8601).
           in: query
@@ -5865,7 +5865,12 @@ paths:
         **For a NFC-e:** Same as the NF-e, with `nfce.document.cancelled` and
         `nfce.document.cancellation_rejected`. The state allows a short window after the
         authorization (30 minutes in SP); past it the SEFAZ refuses, the NFC-e goes back to
-        `authorized` and `lastError` carries the refusal with a `hint`.
+        `authorized` and `lastError` carries the refusal with a `hint`. When the same sale went out
+        twice, once normally and once off-line (`tpEmis` 9), and both were authorized, send
+        `substituteAccessKey` with the key of the off-line NFC-e to cancel the normal one by
+        substitution (event 110112), up to 168 hours after its authorization; both notes must have
+        the same total and number of items, or the answer is `422 NFCE_SUBSTITUTION_INVALID` with
+        the reason in `details[0].code`.
 
 
         Permission: `nfse.invoices.issue` or `nfe.documents.manage`.
@@ -9331,6 +9336,15 @@ components:
       type: object
     CalculateItem:
       properties:
+        batches:
+          description: >-
+            Lot and expiry of the product (`rastro`): medicines, food and agricultural inputs often
+            need them. Up to 500 per item; the expiry cannot be before the manufacture
+            (`BATCH_INVALID`).
+          items:
+            $ref: '#/components/schemas/NfeItemBatch'
+          maxItems: 500
+          type: array
         cest:
           example: '2806400'
           nullable: true
@@ -9537,6 +9551,15 @@ components:
           example: Pedido cancelado pelo cliente antes da entrega
           maxLength: 255
           minLength: 15
+          type: string
+        substituteAccessKey:
+          description: >-
+            NFC-e only: cancellation by substitution (event 110112). The 44-digit key of the
+            authorized off-line NFC-e (`tpEmis` 9) that replaced this one, issued normally: the same
+            sale went out twice. Accepted up to 168 hours after the authorization, when both notes
+            have the same total and number of items (`422 NFCE_SUBSTITUTION_INVALID` otherwise).
+          example: '35261211222333000181650010000000429123456780'
+          maxLength: 60
           type: string
       required:
         - justification
@@ -13522,6 +13545,15 @@ components:
           type: object
     NfeItem:
       properties:
+        batches:
+          description: >-
+            Lot and expiry of the product (`rastro`): medicines, food and agricultural inputs often
+            need them. Up to 500 per item; the expiry cannot be before the manufacture
+            (`BATCH_INVALID`).
+          items:
+            $ref: '#/components/schemas/NfeItemBatch'
+          maxItems: 500
+          type: array
         cest:
           example: '2806400'
           nullable: true
@@ -13604,6 +13636,38 @@ components:
         - quantity
         - unitPrice
       type: object
+    NfeItemBatch:
+      properties:
+        aggregationCode:
+          description: Aggregation code (`cAgreg`), such as the GTIN of the package.
+          maxLength: 20
+          type: string
+        expiresOn:
+          description: Expiry date.
+          example: '2027-05-02'
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          type: string
+        manufacturedOn:
+          description: Manufacture date.
+          example: '2026-11-02'
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          type: string
+        number:
+          example: L2026-118
+          maxLength: 20
+          minLength: 1
+          type: string
+        quantity:
+          description: How much of the item came from this lot (up to 3 decimals).
+          example: 12
+          minimum: 0.001
+          type: number
+      required:
+        - number
+        - quantity
+        - manufacturedOn
+        - expiresOn
+      type: object
     NfeItemTax:
       properties:
         cofinsCst:
@@ -13614,12 +13678,15 @@ components:
         csosn:
           description: >-
             Simples Nacional CSOSN. 101 gives the credit (needs the `pCredSN` of the company
-            settings or of this item); 500 is ICMS charged before by substitution.
+            settings or of this item); 500 is ICMS charged before by substitution. 201 (with credit)
+            and 202 (without) charge the ICMS-ST: send `pMVAST`, `pICMSST` and `pICMS` (NF-e only).
           enum:
             - '102'
             - '101'
             - '400'
             - '500'
+            - '201'
+            - '202'
           pattern: ^\d{3}$
           type: string
         cst:
@@ -13629,6 +13696,7 @@ components:
             one of the company settings. A Simples company sends `csosn` instead.
           enum:
             - '00'
+            - '10'
             - '20'
             - '40'
             - '41'
@@ -13636,6 +13704,14 @@ components:
             - '51'
             - '60'
             - '90'
+          type: string
+        difalBase:
+          description: >-
+            DIFAL: the base the destination uses, `single` (base única, the default) or `double`
+            (base dupla, in the states that adopted it).
+          enum:
+            - single
+            - double
           type: string
         origin:
           maximum: 8
@@ -13655,10 +13731,32 @@ components:
           maximum: 100
           minimum: 0
           type: number
+        pFCPUFDest:
+          description: >-
+            DIFAL: FCP (Fundo de Combate à Pobreza) rate of the destination, in percent. Left out,
+            no FCP.
+          maximum: 100
+          minimum: 0
+          type: number
         pICMS:
           description: >-
-            CRT 3: ICMS rate in percent (up to 4 decimals), for CST 00, 20 and 90. Left out, the one
-            of the company settings.
+            ICMS rate in percent (up to 4 decimals). CRT 3: for CST 00, 10, 20 and 90; CSOSN
+            201/202: the rate of the operation itself, discounted from the ICMS-ST. Left out, the
+            one of the company settings.
+          maximum: 100
+          minimum: 0
+          type: number
+        pICMSST:
+          description: 'ICMS-ST: internal ICMS rate of the destination, in percent. Required with `pMVAST`.'
+          maximum: 100
+          minimum: 0
+          type: number
+        pICMSUFDest:
+          description: >-
+            DIFAL (CRT 3, NF-e to another state for a final consumer who is not an ICMS
+            contributor): internal ICMS rate of the destination for the product, in percent, without
+            the FCP. Required in that sale for the items with ICMS (CST 00, 10, 20, 90); the
+            interstate rate is `pICMS` (4, 7 or 12).
           maximum: 100
           minimum: 0
           type: number
@@ -13670,6 +13768,13 @@ components:
           example: '49'
           pattern: ^\d{2}$
           type: string
+        pMVAST:
+          description: >-
+            ICMS-ST (CSOSN 201/202, CST 10; NF-e only): MVA in percent (up to 4 decimals), as the
+            protocol or convênio gives it, already adjusted when the sale is interstate.
+          maximum: 1000
+          minimum: 0
+          type: number
         pPIS:
           description: >-
             CRT 3: PIS rate in percent (up to 4 decimals). Left out, the one of the company
@@ -13679,6 +13784,11 @@ components:
           type: number
         pRedBC:
           description: 'CRT 3, CST 20 (and 90): reduction of the ICMS base in percent (up to 4 decimals).'
+          maximum: 100
+          minimum: 0
+          type: number
+        pRedBCST:
+          description: 'ICMS-ST: reduction of the ST base, in percent. Left out, no reduction.'
           maximum: 100
           minimum: 0
           type: number

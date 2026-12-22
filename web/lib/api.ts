@@ -1,6 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, FiscalEventsHealth, RecoverNsuOutcome, PurchaseNote, PurchaseNoteEvent, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
+import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, FiscalEventsHealth, RecoverNsuOutcome, PurchaseNote, PurchaseNoteEvent, PurchaseReturnDraft, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -418,6 +418,48 @@ export interface ReceivableList {
   /** YYYY-MM-DD in São Paulo. */
   today: string;
 }
+/** Contas a pagar: one installment the company owes a supplier. */
+export type PayableStatus = "open" | "paid" | "cancelled";
+export interface Payable {
+  id: string;
+  companyId: string;
+  /** The purchase note it came from; null when typed by hand. */
+  purchaseNoteId: string | null;
+  installment: string | null;
+  supplierTaxId: string | null;
+  supplierName: string;
+  description: string | null;
+  /** `YYYY-MM-DD`. */
+  dueDate: string;
+  /** Decimal text with two places, as `"123.45"`. */
+  amount: string;
+  status: PayableStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+export interface PayableTotal { count: number; total: string }
+export interface PayableList {
+  items: Payable[];
+  summary: { overdue: PayableTotal; nextSevenDays: PayableTotal; open: PayableTotal };
+}
+export interface NewPayableInput {
+  supplierName: string;
+  supplierTaxId?: string;
+  description?: string;
+  installment?: string;
+  dueDate: string;
+  amount: number;
+}
+export const payables = {
+  list: async (companyId: string, status?: PayableStatus, signal?: AbortSignal) => unwrap(await request<Envelope<PayableList>>(`/companies/${idPath(companyId)}/payables${query({ status })}`, { signal })),
+  create: async (companyId: string, body: NewPayableInput) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables`, json(body))),
+  /** Reads the installments of the purchase notes that have the full XML; nothing goes to the SEFAZ. */
+  importFromPurchaseNotes: async (companyId: string) => unwrap(await request<Envelope<{ notesRead: number; created: number }>>(`/companies/${idPath(companyId)}/payables/import`, { method: "POST" })),
+  markPaid: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/paid`, { method: "POST" })),
+  reopen: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/reopen`, { method: "POST" })),
+  cancel: async (companyId: string, id: string) => unwrap(await request<Envelope<Payable>>(`/companies/${idPath(companyId)}/payables/${idPath(id)}/cancel`, { method: "POST" })),
+};
+
 /** Vendedor e comissão: someone who sells at the counter. */
 export interface Salesperson { id: string; companyId: string; name: string; /** Percent, decimal text (`"2.50"`). */ commissionPercent: string; active: boolean; createdAt: string }
 export interface SalespersonInput { name: string; commissionPercent: number; active?: boolean }
@@ -639,6 +681,8 @@ export const purchaseNotes = {
   /** The conclusive answer to the SEFAZ, once per note: `reason` only for `not_done` (15 to 255 characters). */
   manifest: async (companyId: string, noteId: string, kind: PurchaseNoteManifestation, reason?: string) => unwrap(await request<Envelope<PurchaseNote>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/manifestation`, json(kind === "not_done" ? { kind, reason } : { kind }))),
   xml: (companyId: string, noteId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/xml`, {}, true),
+  /** "Devolver ao fornecedor": the devolução read from the full XML; nothing is saved or sent. */
+  returnDraft: async (companyId: string, noteId: string, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseReturnDraft>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/return-draft`, { signal })),
   events: async (companyId: string, noteId: string, signal?: AbortSignal) => unwrap(await request<Envelope<PurchaseNoteEvent[]>>(`/companies/${idPath(companyId)}/purchase-notes/${idPath(noteId)}/events`, { signal })),
   eventXml: (companyId: string, eventId: string) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/events/${idPath(eventId)}/xml`, {}, true),
   zip: (companyId: string, selection: { ids: string[] } | { from: string; to: string }) => request<Blob>(`/companies/${idPath(companyId)}/purchase-notes/zip${query("ids" in selection ? { ids: selection.ids.join(",") } : selection)}`, {}, true),

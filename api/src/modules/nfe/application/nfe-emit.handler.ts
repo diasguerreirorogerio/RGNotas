@@ -34,6 +34,7 @@ import { TypeormNfeNumbering } from '../infra/typeorm-nfe-numbering';
 import {
   nfeIssuerOf,
   nfeCbsRatesByYear,
+  nfeNetValue,
   nfeSimplesGIbsCbs,
   nfeRespTec,
   nfeVerProc,
@@ -205,6 +206,7 @@ export class NfeEmitHandler implements OutboxHandler, OnModuleInit {
           .withRespTec(nfeRespTec(this.config))
           .withCbsRates(nfeCbsRatesByYear(this.config))
           .withSimplesGIbsCbs(nfeSimplesGIbsCbs(this.config))
+          .withNetValue(nfeNetValue(this.config))
           .withContingency(
             emission
               ? {

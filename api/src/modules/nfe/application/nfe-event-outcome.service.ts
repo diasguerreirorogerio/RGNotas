@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { FiscalWebhookPublisher } from '@/modules/fiscal-core/application/fiscal-webhook.publisher';
 import type { NewOutboxMessage } from '@/modules/invoice/domain/outbox-message';
 import type { NfeDocument } from '../domain/nfe-document';
-import { CANCEL_TP_EVENTO, type NfeFiscalEvent } from '../domain/nfe-event';
+import { isCancelTpEvento, type NfeFiscalEvent } from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { cancellationHint, prepareDocumentsMessage } from './nfe-messages';
 import { keyOf } from './nfe-outcome.service';
@@ -20,7 +20,7 @@ export interface RegisteredEvent {
   xMotivo: string | null;
 }
 
-const isCancel = (event: NfeFiscalEvent) => event.tpEvento === CANCEL_TP_EVENTO;
+const isCancel = (event: NfeFiscalEvent) => isCancelTpEvento(event.tpEvento);
 
 /** 573 (duplicate event) and 218 (NF-e already cancelled): the SEFAZ has the cancellation; look by key. */
 export const DUPLICATE_EVENT_CSTATS = new Set(['573', '218']);

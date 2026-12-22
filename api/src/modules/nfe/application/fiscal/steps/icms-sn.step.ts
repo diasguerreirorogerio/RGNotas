@@ -12,7 +12,7 @@ const ICMS_500_REQUIRED = ['vBCSTRet', 'pST', 'vICMSSTRet'] as const;
 
 /**
  * ICMS of the Simples Nacional by CSOSN:
- * - 101 (with credit): `vCredICMSSN` is the value of the operation of the item times `pCredSN`, the
+ * - 101 and 201 (with credit; 201 also charges the ICMS-ST, worked out with the draft): `vCredICMSSN` is the value of the operation of the item times `pCredSN`, the
  *   rate of the item or else the one of the company; without any rate the note is refused.
  * - 500 (ICMS charged before by substitution): informational, only what the customer sent goes on;
  *   the layout wants `vBCSTRet`, `pST` and `vICMSSTRet` together.
@@ -28,14 +28,13 @@ export class IcmsSnStep implements ProductFiscalStep {
   private apply(initial: ProductFiscalContext): ProductFiscalContext {
     let context = initial;
     for (const [index, item] of initial.items.entries()) {
-      if (item.csosn === '101') {
+      if (item.csosn === '101' || item.csosn === '201') {
         const rate = item.overrides.pCredSN ?? context.companyPCredSN;
         if (rate === null || rate === undefined) {
           context = withIssue(context, {
             field: `items[${index}].tax.pCredSN`,
             code: 'PCRED_SN_REQUIRED',
-            message:
-              'CSOSN 101 needs the credit rate (pCredSN): set it in the NF-e settings of the company or send it in the item',
+            message: `CSOSN ${item.csosn} needs the credit rate (pCredSN): set it in the NF-e settings of the company or send it in the item`,
           });
           continue;
         }
