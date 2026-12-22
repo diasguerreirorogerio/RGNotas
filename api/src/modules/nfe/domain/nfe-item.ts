@@ -1,3 +1,4 @@
+import type { NfeItemBatch } from './item-batch';
 import type { Difal } from './difal';
 import type { IcmsSt } from './icms-st';
 /**
@@ -109,4 +110,6 @@ export interface NfeItem {
   ibsCbs: Record<string, unknown> | null;
   /** Null on a note stored before the fiscal engine. */
   calc: NfeItemCalc | null;
+  /** Lot and expiry (`rastro`); left out on a note without them. */
+  batches?: NfeItemBatch[];
 }

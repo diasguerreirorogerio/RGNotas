@@ -66,6 +66,16 @@ function prod(
     vOutro: positive(item.amounts.vOutro),
     indTot: 1,
     cAtivSN: simples?.cAtivSN,
+    // I80: lot and expiry of the product, after cAtivSN (up to 500).
+    rastro: item.batches?.length
+      ? item.batches.map((batch) => ({
+          nLote: batch.number,
+          qLote: batch.quantity,
+          dFab: batch.manufacturedOn,
+          dVal: batch.expiresOn,
+          cAgreg: batch.aggregationCode ?? undefined,
+        }))
+      : undefined,
   };
 }
 

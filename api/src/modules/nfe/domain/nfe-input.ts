@@ -83,6 +83,18 @@ export interface NfeItemInput {
   /** Approximate taxes of the item; left out, the IBPT table fills it. */
   vTotTrib?: number;
   tax?: NfeItemTaxInput;
+  /** Lot and expiry of the product (`rastro`); left out, none. */
+  batches?: NfeItemBatchInput[];
+}
+
+export interface NfeItemBatchInput {
+  number: string;
+  quantity: number;
+  /** `YYYY-MM-DD`. */
+  manufacturedOn: string;
+  /** `YYYY-MM-DD`. */
+  expiresOn: string;
+  aggregationCode?: string;
 }
 
 export interface NfePaymentInput {

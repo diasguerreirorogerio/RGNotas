@@ -7,7 +7,8 @@ import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
 import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
-import type { NfeInput, NfeItemTaxInput } from './nfe-input';
+import type { NfeInput, NfeItemBatchInput, NfeItemTaxInput } from './nfe-input';
+import type { NfeItemBatch } from './item-batch';
 import { chargesIcmsSt, computeIcmsSt, type IcmsSt } from './icms-st';
 import { billingOf, type NfeBilling } from './billing';
 import { transportOf, type NfeTransport } from './transport';
@@ -61,6 +62,8 @@ export interface NfeDraftItem {
   amounts: NfeItemAmounts;
   /** Filled by the fiscal engine after the draft is built; null until then. */
   calc: NfeItemCalc | null;
+  /** Lot and expiry (`rastro`); left out, none. */
+  batches?: NfeItemBatch[];
   /**
    * ICMS-ST charged by the issuer (CSOSN 201/202, CST 10), worked out with the draft so `vNF` already
    * includes it; the fiscal engine moves it into `calc`, which is what is stored.
@@ -164,6 +167,18 @@ function icmsStOf(
   });
 }
 
+function batchOf(batch: NfeItemBatchInput): NfeItemBatch {
+  return {
+    number: clean(batch.number),
+    quantity: new Decimal(batch.quantity).toFixed(3),
+    manufacturedOn: batch.manufacturedOn,
+    expiresOn: batch.expiresOn,
+    ...(batch.aggregationCode?.trim() && {
+      aggregationCode: clean(batch.aggregationCode),
+    }),
+  };
+}
+
 export function buildDraftBody(
   input: Pick<
     NfeInput,
@@ -204,6 +219,7 @@ export function buildDraftBody(
       tax: taxes[index],
       amounts: totals.items[index],
       calc: null,
+      ...(item.batches?.length && { batches: item.batches.map(batchOf) }),
       ...(icmsSt[index] && { icmsSt: icmsSt[index] }),
     })),
     totals,

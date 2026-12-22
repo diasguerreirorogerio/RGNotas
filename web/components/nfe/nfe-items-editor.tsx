@@ -45,7 +45,7 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
   // The item that was just saved as a product (or the one whose saving failed), shown under its button.
   const [note, setNote] = useState<{ index: number; text: string; ok: boolean } | null>(null);
   // Items that already carry discount, freight... (a copied note) start with the fields open.
-  const hasExtras = (item: NfeItemForm) => ITEM_EXTRAS.some((field) => (item[field] ?? "").trim() !== "");
+  const hasExtras = (item: NfeItemForm) => ITEM_EXTRAS.some((field) => (item[field] ?? "").trim() !== "") || Boolean(item.lotNumber?.trim());
   const [openExtras, setOpenExtras] = useState<Set<number>>(() => new Set(items.flatMap((item, index) => (hasExtras(item) ? [index] : []))));
   const toggleExtras = (index: number) => setOpenExtras((current) => { const next = new Set(current); if (!next.delete(index)) next.add(index); return next; });
   const extraFields: ItemExtra[] = allExtras ? [...ITEM_EXTRAS] : ["discount", "freight"];
@@ -105,6 +105,19 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
                 {(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={item[field] ?? ""} onChange={(e) => set(index, { [field]: maskCurrency(e.target.value) })} />}
               </Field>
             ))}
+            {openExtras.has(index) && (
+              <>
+                <Field className="sm:col-span-2" label={t("lotNumber")} hint={t("lotNumberHint")} error={error("batches[0].number")} optionalLabel={t("optional")}>
+                  {(c) => <Input {...c} maxLength={20} autoComplete="off" value={item.lotNumber ?? ""} onChange={(e) => set(index, { lotNumber: e.target.value })} />}
+                </Field>
+                <Field className="sm:col-span-2" label={t("lotManufacturedOn")} error={error("batches[0].manufacturedOn")} required={Boolean(item.lotNumber?.trim())}>
+                  {(c) => <Input {...c} type="date" value={item.lotManufacturedOn ?? ""} onChange={(e) => set(index, { lotManufacturedOn: e.target.value })} />}
+                </Field>
+                <Field className="sm:col-span-2" label={t("lotExpiresOn")} error={error("batches[0].expiresOn")} required={Boolean(item.lotNumber?.trim())}>
+                  {(c) => <Input {...c} type="date" value={item.lotExpiresOn ?? ""} onChange={(e) => set(index, { lotExpiresOn: e.target.value })} />}
+                </Field>
+              </>
+            )}
             <p className="text-right text-sm text-text-2 sm:col-span-6">{t("lineTotal")}: <strong className="font-mono">{money(itemTotal(item))}</strong></p>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
               <Button variant="ghost" onClick={() => void saveAsProduct(index)} disabled={!companyId}>{t("saveAsProduct")}</Button>

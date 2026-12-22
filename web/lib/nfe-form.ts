@@ -3,7 +3,7 @@ import { maskCurrency } from "./masks";
 import { NFE_ITEM_CSOSNS, type NfeItemCsosn, type NfeCreateInput, type NfeDocument, type NfeFreightMode, type NfeItemInput, type NfeTransport } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeItemCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101 and 201. Empty: the company rate is used. */ pCredSN?: string; /** ICMS-ST (CSOSN 201/202), as typed: MVA, internal rate of the destination and the rate of the operation itself (%). */ pMVAST?: string; pICMSST?: string; pICMS?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeItemCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101 and 201. Empty: the company rate is used. */ pCredSN?: string; /** ICMS-ST (CSOSN 201/202), as typed: MVA, internal rate of the destination and the rate of the operation itself (%). */ pMVAST?: string; pICMSST?: string; pICMS?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean; /** One lot of the product, as typed: number, manufacture and expiry (YYYY-MM-DD); the whole quantity of the item comes from it. */ lotNumber?: string; lotManufacturedOn?: string; lotExpiresOn?: string }
 export interface NfePaymentForm { tPag: string; amount: string }
 /** One installment as typed: the due date (YYYY-MM-DD, from a date input) and the value (BRL). */
 export interface NfeInstallmentForm { dueDate: string; amount: string }
@@ -98,6 +98,13 @@ export function itemTax(item: NfeItemForm): NfeItemInput["tax"] | undefined {
   const st = (text: string | undefined) => (text?.trim() ? toNumber(text) : undefined);
   const pMVAST = st(item.pMVAST), pICMSST = st(item.pICMSST), pICMS = st(item.pICMS);
   return { csosn: item.csosn, ...credit, ...(pMVAST !== undefined && { pMVAST }), ...(pICMSST !== undefined && { pICMSST }), ...(pICMS !== undefined && { pICMS }) };
+}
+
+/** The lot of the item (`rastro`), only when the person typed the lot number: the whole quantity comes from it. */
+export function itemBatches(item: NfeItemForm): Pick<NfeItemInput, "batches"> {
+  const number = item.lotNumber?.trim();
+  if (!number) return {};
+  return { batches: [{ number, quantity: toNumber(item.quantity), manufacturedOn: item.lotManufacturedOn ?? "", expiresOn: item.lotExpiresOn ?? "" }] };
 }
 
 export const ITEM_EXTRAS = ["discount", "freight", "insurance", "other"] as const;
@@ -211,6 +218,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
     ...itemExtras(item),
     ...(itemTax(item) ? { tax: itemTax(item) } : {}),
+    ...itemBatches(item),
   }));
   return {
     companyId: form.companyId,

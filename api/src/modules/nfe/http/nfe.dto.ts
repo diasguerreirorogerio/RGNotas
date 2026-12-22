@@ -334,6 +334,43 @@ export class NfeItemTaxDto {
   difalBase?: 'single' | 'double';
 }
 
+/** One lot of the product (`rastro`). */
+export class NfeItemBatchDto {
+  @ApiProperty({ minLength: 1, maxLength: 20, example: 'L2026-118' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20)
+  number!: string;
+
+  @ApiProperty({
+    example: 12,
+    description: 'How much of the item came from this lot (up to 3 decimals).',
+  })
+  @IsNumber({ maxDecimalPlaces: 3, allowNaN: false, allowInfinity: false })
+  @Min(0.001)
+  quantity!: number;
+
+  @ApiProperty({ example: '2026-11-02', description: 'Manufacture date.' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  manufacturedOn!: string;
+
+  @ApiProperty({ example: '2027-05-02', description: 'Expiry date.' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  expiresOn!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 20,
+    description:
+      'Aggregation code (`cAgreg`), such as the GTIN of the package.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  aggregationCode?: string;
+}
+
 export class NfeItemDto {
   @ApiProperty({ maxLength: 60, example: 'SKU1' })
   @IsString()
@@ -432,6 +469,19 @@ export class NfeItemDto {
   @ValidateNested()
   @Type(() => NfeItemTaxDto)
   tax?: NfeItemTaxDto;
+
+  @ApiPropertyOptional({
+    type: [NfeItemBatchDto],
+    maxItems: 500,
+    description:
+      'Lot and expiry of the product (`rastro`): medicines, food and agricultural inputs often need them. Up to 500 per item; the expiry cannot be before the manufacture (`BATCH_INVALID`).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => NfeItemBatchDto)
+  batches?: NfeItemBatchDto[];
 }
 
 /** The `card` group: cards, PIX and other electronic payments (NF-e and NFC-e). */
