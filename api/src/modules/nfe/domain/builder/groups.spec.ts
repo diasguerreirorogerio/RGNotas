@@ -203,8 +203,71 @@ describe('NF-e groups', () => {
     });
   });
 
-  it('transp is modFrete 9', () => {
+  it('transp is modFrete 9 when no freight is informed', () => {
     expect(transpGroup(context())).toEqual({ modFrete: 9 });
+  });
+
+  it('transp carries the carrier, the vehicle and the volumes in the order of the layout', () => {
+    const group = transpGroup(
+      context({
+        ...SIMPLES_102,
+        transport: {
+          modFrete: 0,
+          carrier: {
+            taxId: '11.222.333/0001-81',
+            name: 'Transportes Rapidos Ltda',
+            stateRegistration: '10.123.456-7',
+            address: 'Rua A, 10, Centro',
+            city: 'Goiania',
+            state: 'go',
+          },
+          vehicle: { plate: 'abc-1d23', state: 'GO' },
+          volumes: [
+            { quantity: 2, species: 'CAIXA', netWeight: 10, grossWeight: 10.5 },
+          ],
+        },
+      }),
+    );
+    expect(group).toEqual({
+      modFrete: 0,
+      transporta: {
+        CNPJ: '11222333000181',
+        xNome: 'Transportes Rapidos Ltda',
+        IE: '101234567',
+        xEnder: 'Rua A, 10, Centro',
+        xMun: 'Goiania',
+        UF: 'GO',
+      },
+      veicTransp: { placa: 'ABC1D23', UF: 'GO', RNTC: undefined },
+      vol: [
+        {
+          qVol: '2',
+          esp: 'CAIXA',
+          marca: undefined,
+          nVol: undefined,
+          pesoL: '10.000',
+          pesoB: '10.500',
+        },
+      ],
+    });
+    expect(Object.keys(group)).toEqual([
+      'modFrete',
+      'transporta',
+      'veicTransp',
+      'vol',
+    ]);
+  });
+
+  it('transp of a carrier with a CPF uses the CPF tag', () => {
+    const group = transpGroup(
+      context({
+        ...SIMPLES_102,
+        transport: { modFrete: 2, carrier: { taxId: '529.982.247-25' } },
+      }),
+    );
+    expect(group.transporta).toEqual(
+      expect.objectContaining({ CPF: '52998224725' }),
+    );
   });
 
   it('pag lists the payments and the change only when there is one', () => {

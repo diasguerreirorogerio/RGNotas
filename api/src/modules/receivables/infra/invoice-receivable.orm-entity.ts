@@ -139,6 +139,17 @@ export class InvoiceReceivableOrmEntity {
   })
   billetNotifyHash!: string | null;
   @Column({ type: 'boolean', default: false }) remind!: boolean;
+  /** Fiado: CPF/CNPJ of the customer who owes it. */
+  @Column({
+    name: 'customer_tax_id',
+    type: 'varchar',
+    length: 14,
+    nullable: true,
+  })
+  customerTaxId!: string | null;
+  /** A sale paid with crédito loja (fiado), created when the note is authorized. */
+  @Column({ name: 'store_credit', type: 'boolean', default: false })
+  storeCredit!: boolean;
   @Column({ name: 'reminder_stage', type: 'smallint', default: 0 })
   reminderStage!: number;
   @Column({ name: 'last_reminder_at', type: 'timestamptz', nullable: true })
