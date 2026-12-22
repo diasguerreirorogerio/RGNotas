@@ -5860,6 +5860,13 @@
         "descriptionPlaceholder": "E.g. Cotton T-shirt size M",
         "ncmPlaceholder": "e.g. 6109.10.00",
         "ncmLookup": "Don't know the NCM? Look it up on the government portal",
+        "ncmSearch": {
+          "byDescription": "Find the NCM by the description",
+          "results": "NCMs found",
+          "none": "No NCM with these words. Try another description or search the portal.",
+          "expired": "This NCM stopped being valid on {date}. Pick the current NCM of the product.",
+          "notFound": "This NCM is not in the NCM table. Check the 8 digits."
+        },
         "csosnDefaultWith": "Company default ({csosn})",
         "lineTotal": "Item total",
         "extras": "Discount, freight and others",
