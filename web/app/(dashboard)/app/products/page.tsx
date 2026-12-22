@@ -15,8 +15,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ProductImportModal } from "@/components/products/product-import-modal";
 import { PricingModal } from "@/components/products/pricing-modal";
 import { StockModal } from "@/components/products/stock-modal";
+import { KitModal } from "@/components/products/kit-modal";
+import { VariantsModal } from "@/components/products/variants-modal";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
+import { collectAll, companies as companiesApi, productFavorites, productStructure } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { saveBlob } from "@/lib/download";
 import { productCatalogXlsx } from "@/lib/product-catalog";
@@ -24,6 +26,8 @@ import { importLocalProducts, filterProducts } from "@/lib/nfe-products";
 import { maskNcm } from "@/lib/nfe-form";
 import { marginPercent } from "@/lib/pricing";
 import { formatQuantity, isLowStock } from "@/lib/stock";
+import { EMPTY_STRUCTURE, hasVariants, isKit, isKitPart, kitItemsOf, variantOf } from "@/lib/product-structure";
+import type { KitComponent, ProductStructure } from "@/lib/product-structure";
 import type { Company, ProductFavorite, ProductImportResult } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -51,6 +55,9 @@ export default function ProductsPage() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [pricingOf, setPricingOf] = useState<ProductFavorite | null>(null);
+  const [structure, setStructure] = useState<ProductStructure>(EMPTY_STRUCTURE);
+  const [variantsOf, setVariantsOf] = useState<ProductFavorite | null>(null);
+  const [kitOf, setKitOf] = useState<ProductFavorite | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,10 +78,36 @@ export default function ProductsPage() {
         const list = await productFavorites.list(companyId, controller.signal);
         if (!controller.signal.aborted) { setRows(list); setError(null); }
       } catch (cause) { if (!controller.signal.aborted) { setRows([]); setError(apiError(cause, t("loadFailed"))); } }
+      await loadStructure(controller.signal);
     })();
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
+
+  /** Which products are variations or kits; without it the list still works, only without the marks. */
+  async function loadStructure(signal?: AbortSignal) {
+    try {
+      const next = await productStructure.get(companyId, signal);
+      if (!signal?.aborted) setStructure(next ?? EMPTY_STRUCTURE);
+    } catch { if (!signal?.aborted) setStructure(EMPTY_STRUCTURE); }
+  }
+
+  async function variantsSaved(count: number) {
+    const name = variantsOf?.description ?? "";
+    setVariantsOf(null);
+    setNotice(t("variants.saved", { count, name }));
+    try { setRows(await productFavorites.list(companyId)); setError(null); }
+    catch (cause) { setError(apiError(cause, t("loadFailed"))); }
+    await loadStructure();
+  }
+
+  function kitSaved(items: KitComponent[]) {
+    if (!kitOf) return;
+    const id = kitOf.id;
+    setStructure((current) => ({ ...current, kits: [...current.kits.filter((item) => item.kitId !== id), ...items] }));
+    setNotice(items.length > 0 ? t("kit.saved", { name: kitOf.description, count: items.length }) : t("kit.cleared", { name: kitOf.description }));
+    setKitOf(null);
+  }
 
   async function imported(result: ProductImportResult) {
     setImporting(null);
@@ -113,7 +146,20 @@ export default function ProductsPage() {
   }
 
   const columns: Column<ProductFavorite>[] = [
-    { id: "description", header: t("columns.description"), primary: true, cell: (p) => <span className="font-medium text-text">{p.description}</span> },
+    {
+      id: "description", header: t("columns.description"), primary: true,
+      cell: (p) => {
+        const variant = variantOf(structure, p.id);
+        const parts = kitItemsOf(structure, p.id).length;
+        return (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="font-medium text-text">{p.description}</span>
+            {variant && <Badge variant="gray">{t("variants.badge")}</Badge>}
+            {parts > 0 && <Badge variant="info">{t("kit.badge", { count: parts })}</Badge>}
+          </span>
+        );
+      },
+    },
     { id: "code", header: t("columns.code"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] text-text-3">{p.code || "—"}</span> },
     { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskNcm(p.ncm)}</span> },
     { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{money(p.unitPrice)} / {p.unit}</span> },
@@ -141,6 +187,8 @@ export default function ProductsPage() {
         <span className="inline-flex gap-1">
           {canEdit && <Button variant="ghost" onClick={() => setPricingOf(p)} aria-label={t("pricing.open", { name: p.description })}>{t("pricing.button")}</Button>}
           <Button variant="ghost" onClick={() => setStockOf(p)} aria-label={t("stock.open", { name: p.description })}>{t("stock.button")}</Button>
+          {canEdit && !variantOf(structure, p.id) && !isKit(structure, p.id) && <Button variant="ghost" onClick={() => setVariantsOf(p)} aria-label={t("variants.open", { name: p.description })}>{t("variants.button")}</Button>}
+          {canEdit && !hasVariants(structure, p.id) && !isKitPart(structure, p.id) && <Button variant="ghost" onClick={() => setKitOf(p)} aria-label={t("kit.open", { name: p.description })}>{t("kit.button")}</Button>}
           {canEdit && <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>}
         </span>
       ),
@@ -212,6 +260,10 @@ export default function ProductsPage() {
 
       <BarcodeScanner open={scanning} onCode={(code) => { setOnlyLow(false); setSearch(code); }} onClose={() => setScanning(false)} />
       {pricingOf && <PricingModal companyId={companyId} product={pricingOf} onClose={() => setPricingOf(null)} onSaved={pricingSaved} />}
+
+      {variantsOf && <VariantsModal companyId={companyId} product={variantsOf} onClose={() => setVariantsOf(null)} onSaved={(count) => void variantsSaved(count)} />}
+
+      {kitOf && <KitModal companyId={companyId} product={kitOf} products={rows ?? []} structure={structure} onClose={() => setKitOf(null)} onSaved={kitSaved} />}
 
       {stockOf && <StockModal companyId={companyId} product={stockOf} canEdit={canEdit} onClose={() => setStockOf(null)} onSaved={stockSaved} />}
 

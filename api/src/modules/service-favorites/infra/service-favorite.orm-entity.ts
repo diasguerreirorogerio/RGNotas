@@ -27,6 +27,10 @@ import {
   'ck_service_favorites_cost_price',
   `cost_price IS NULL OR cost_price >= 0`,
 )
+@ForeignKey('ServiceFavoriteOrmEntity', ['variantOf'], ['id'], {
+  name: 'service_favorites_variant_of_fkey',
+  onDelete: 'SET NULL',
+})
 @Index('idx_service_favorites_company', ['companyId', 'createdAt'])
 @Index('idx_service_favorites_tenant', ['tenantId'])
 export class ServiceFavoriteOrmEntity {
@@ -90,6 +94,12 @@ export class ServiceFavoriteOrmEntity {
     nullable: true,
   })
   costPrice!: string | null;
+  /** The product this one is a size/colour variation of; null = not a variation. */
+  @Column({ name: 'variant_of', type: 'uuid', nullable: true })
+  variantOf!: string | null;
+  /** Label of the variation ("M Azul"). */
+  @Column({ type: 'varchar', length: 60, nullable: true }) variant!:
+    string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }
