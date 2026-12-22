@@ -272,6 +272,7 @@ export const companies = {
   approveServiceTaxProfile: async (id: string, serviceId: string) => unwrap(await request<Envelope<CompanyServiceTaxProfile>>(`/companies/${idPath(id)}/service-tax-profiles/${idPath(serviceId)}/approve`, json({}))),
 
   /** The MEI annual limit; `applicable: false` for a company that is not MEI. */
+  customerPortalLink: async (id: string, taxId: string, renew = false) => unwrap(await request<Envelope<{ url: string }>>(`/companies/${idPath(id)}/customer-portal-link`, json({ taxId, renew }, "POST"))),
   meiLimit: async (id: string, year?: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit${query(year ? { year } : {})}`, { signal })),
   setMeiManualRevenue: async (id: string, year: number, amount: number) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit/manual-revenue`, json({ year, amount }, "PUT"))),
   meiReport: async (id: string, year: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report${query({ year })}`, { signal })),

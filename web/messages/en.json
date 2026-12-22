@@ -5424,6 +5424,22 @@
       "confirm": "Delete customer",
       "failed": "Could not delete the customer."
     },
+    "portal": {
+      "action": "Notes link",
+      "open": "Link to the notes page of {name}",
+      "title": "Notes page of {name}",
+      "body": "A link for the customer to see and download the notes the company issued to their CPF or CNPJ (PDF and XML, from the last 24 months) and pay what is open, without signing in.",
+      "company": "Company",
+      "make": "Make the link",
+      "link": "Link",
+      "warning": "Anyone with the link sees the page. If the link reaches someone else, replace it: the old one stops working.",
+      "renew": "Replace the link",
+      "whatsapp": "Send on WhatsApp",
+      "whatsappText": "Your invoices are on this page: {url}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "failed": "Could not make the link."
+    },
     "credit": {
       "action": "Store credit",
       "title": "Store credit of {name}",

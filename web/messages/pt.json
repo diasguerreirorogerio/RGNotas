@@ -5424,6 +5424,22 @@
       "confirm": "Excluir cliente",
       "failed": "Não foi possível excluir o cliente."
     },
+    "portal": {
+      "action": "Link das notas",
+      "open": "Link da página de notas de {name}",
+      "title": "Página de notas de {name}",
+      "body": "Um link para o cliente ver e baixar as notas que a empresa emitiu para o CPF ou CNPJ dele (PDF e XML, dos últimos 24 meses) e pagar o que estiver em aberto, sem precisar de login.",
+      "company": "Empresa",
+      "make": "Gerar o link",
+      "link": "Link",
+      "warning": "Quem tiver o link vê a página. Se o link for parar com outra pessoa, troque o link: o antigo deixa de funcionar.",
+      "renew": "Trocar o link",
+      "whatsapp": "Enviar pelo WhatsApp",
+      "whatsappText": "Suas notas fiscais estão nesta página: {url}",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "failed": "Não foi possível gerar o link."
+    },
     "credit": {
       "action": "Fiado",
       "title": "Fiado de {name}",

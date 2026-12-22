@@ -199,6 +199,10 @@ export class PlatformAccountDeletionRepository {
         `DELETE FROM ${t('online_store_connections')} WHERE tenant_id = $1`,
         id,
       );
+      await count(
+        `DELETE FROM ${t('customer_portal_links')} WHERE tenant_id = $1`,
+        id,
+      );
       await count(`DELETE FROM ${t('cash_sessions')} WHERE tenant_id = $1`, id);
       await count(
         `DELETE FROM ${t('webhook_deliveries')} WHERE tenant_id = $1`,

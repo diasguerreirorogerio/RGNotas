@@ -23,7 +23,8 @@ export type SystemPurpose =
   | 'pix-charge-webhook'
   | 'online-store-webhook'
   | 'nfe-live-release'
-  | 'invoice-schedule-charges';
+  | 'invoice-schedule-charges'
+  | 'customer-portal';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;
