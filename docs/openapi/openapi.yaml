@@ -5428,8 +5428,8 @@ paths:
               - processing
               - manual_review
               - retry_pending
-              - cancelling
               - reconciliation_required
+              - cancelling
             type: string
         - description: Only invoices with a competence date on or after this date (ISO 8601).
           in: query

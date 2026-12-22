@@ -7621,8 +7621,8 @@
                 "processing",
                 "manual_review",
                 "retry_pending",
-                "cancelling",
-                "reconciliation_required"
+                "reconciliation_required",
+                "cancelling"
               ],
               "type": "string"
             }
