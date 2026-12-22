@@ -191,6 +191,10 @@ export class PlatformAccountDeletionRepository {
       );
       await count(`DELETE FROM ${t('quotes')} WHERE tenant_id = $1`, id);
       await count(
+        `DELETE FROM ${t('product_orders')} WHERE tenant_id = $1`,
+        id,
+      );
+      await count(
         `DELETE FROM ${t('customer_portal_links')} WHERE tenant_id = $1`,
         id,
       );

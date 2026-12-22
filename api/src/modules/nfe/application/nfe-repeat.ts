@@ -1,5 +1,6 @@
 import type { NfeDocument } from '../domain/nfe-document';
 import type { NfeContributionNormal, NfeNormalTaxes } from '../domain/nfe-item';
+import { transportInputOf } from '../domain/transport';
 import { nfeRepeatNotNormal } from './nfe-errors';
 
 const money = (value: string): number => Number(value);
@@ -64,6 +65,8 @@ function payments(doc: NfeDocument) {
               cnpj: orUndefined(payment.card.cnpj),
               tBand: orUndefined(payment.card.tBand),
               cAut: orUndefined(payment.card.cAut),
+              cnpjReceb: orUndefined(payment.card.cnpjReceb),
+              idTermPag: orUndefined(payment.card.idTermPag),
             },
           }
         : {}),
@@ -74,7 +77,7 @@ function payments(doc: NfeDocument) {
 
 /**
  * The request that issues a new note with the content of this one: the parties, items, payments,
- * nature of operation and additional information. Never the key, number, protocol, date, external id
+ * freight, nature of operation and additional information. Never the key, number, protocol, date, external id
  * or anything of the authorization: the new note gets its own. Only a normal note (finNfe 1) is copied.
  * The body is validated like any other (the route sends it through its DTO).
  */
@@ -97,6 +100,9 @@ export function repeatRequest(
       ...common,
       natOp: s.natOp,
       tpImp: s.tpImp,
+      ...(s.transport.modFrete !== 9
+        ? { transport: transportInputOf(s.transport) }
+        : {}),
       recipient: r && {
         taxId: r.taxId,
         name: r.name,
