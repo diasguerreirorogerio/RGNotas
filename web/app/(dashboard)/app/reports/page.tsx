@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BarChart3, Download } from "lucide-react";
@@ -148,10 +149,11 @@ export default function ReportsPage() {
         subtitle={t("subtitle")}
         actions={report && !empty ? (
           <>
+            <Link href="/app/reports/mei" className="btn btn-ghost">{t("meiLink")}</Link>
             <Button variant="secondary" onClick={downloadCsv}><Download size={15} aria-hidden /> {t("downloadCsv")}</Button>
             <Button onClick={downloadXlsx}><Download size={15} aria-hidden /> {t("downloadXlsx")}</Button>
           </>
-        ) : undefined}
+        ) : <Link href="/app/reports/mei" className="btn btn-ghost">{t("meiLink")}</Link>}
       />
 
       <Card className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="report-filters">
