@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
+import { ProductKitItemOrmEntity } from '@/modules/service-favorites/infra/product-kit-item.orm-entity';
 import { ProductStockMovementOrmEntity } from '@/modules/service-favorites/infra/product-stock-movement.orm-entity';
 import { ServiceFavoriteOrmEntity } from '@/modules/service-favorites/infra/service-favorite.orm-entity';
 import type { NfeDocumentProps } from '../domain/nfe-document';
@@ -20,7 +21,8 @@ interface Outstanding {
 /**
  * Matches each item to a tracked product of the company (same code, then same GTIN, then same
  * description) and records the movement. A saída takes the goods out; an entrada (the devolução of
- * goods a customer brings back) puts them back; a complementar moves no goods. The balance of the note's own movements says whether it
+ * goods a customer brings back) puts them back; a complementar moves no goods. A kit moves the
+ * products it is made of. The balance of the note's own movements says whether it
  * already took the goods out, so a repeated state never counts twice.
  */
 @Injectable()
@@ -79,45 +81,70 @@ export class TypeormNfeStock extends NfeStockPort {
       await this.giveBack(manager, document, line);
   }
 
-  /** Out for a saída, back in for an entrada. */
+  private kitItems(manager: EntityManager): string {
+    return manager.connection.getMetadata(ProductKitItemOrmEntity).tablePath;
+  }
+
+  /**
+   * Out for a saída, back in for an entrada. A kit moves the products it is made of (each its
+   * quantity in the kit times the quantity sold), not itself.
+   */
   private async move(
     manager: EntityManager,
     document: NfeDocumentProps,
     item: NfeDocumentProps['items'][number],
   ): Promise<void> {
     const table = this.products(manager);
+    const kits = this.kitItems(manager);
     const entering = document.tpNf === 0;
-    const signed = entering ? item.quantity : `-${item.quantity}`;
-    const rows = await manager.query<
-      Array<{ id: string; stock_quantity: string }>
-    >(
-      `UPDATE ${table} SET stock_quantity = stock_quantity + $5::numeric
-       WHERE id = (
-         SELECT id FROM ${table}
-         WHERE tenant_id = $1 AND company_id = $2 AND kind = 'product' AND stock_quantity IS NOT NULL
-           AND ((code <> '' AND code = $3) OR (gtin IS NOT NULL AND gtin = $4) OR lower(description) = lower($6))
-         ORDER BY (code <> '' AND code = $3) DESC, (gtin IS NOT NULL AND gtin = $4) DESC, created_at
-         LIMIT 1
-       )
-       RETURNING id, stock_quantity`,
+    const matches = await manager.query<Array<{ id: string; kit: boolean }>>(
+      `SELECT p.id, EXISTS (SELECT 1 FROM ${kits} k WHERE k.kit_id = p.id) AS kit
+       FROM ${table} p
+       WHERE p.tenant_id = $1 AND p.company_id = $2 AND p.kind = 'product'
+         AND (p.stock_quantity IS NOT NULL OR EXISTS (SELECT 1 FROM ${kits} k WHERE k.kit_id = p.id))
+         AND ((p.code <> '' AND p.code = $3) OR (p.gtin IS NOT NULL AND p.gtin = $4) OR lower(p.description) = lower($5))
+       ORDER BY (p.code <> '' AND p.code = $3) DESC, (p.gtin IS NOT NULL AND p.gtin = $4) DESC, p.created_at
+       LIMIT 1`,
       [
         document.tenantId,
         document.companyId,
         item.code,
         item.gtin,
-        signed,
         item.description,
       ],
     );
-    const product = this.first(rows);
-    if (!product) return;
-    await this.record(manager, document, {
-      productId: product.id,
-      nItem: item.nItem,
-      kind: entering ? 'sale_reversal' : 'sale',
-      quantity: signed,
-      balance: product.stock_quantity,
-    });
+    const match = matches[0];
+    if (!match) return;
+    const parts = match.kit
+      ? await manager.query<Array<{ component_id: string; quantity: string }>>(
+          `SELECT component_id, quantity FROM ${kits} WHERE kit_id = $1 AND tenant_id = $2 ORDER BY created_at, id`,
+          [match.id, document.tenantId],
+        )
+      : [{ component_id: match.id, quantity: '1' }];
+    for (const part of parts) {
+      const amount = (Number(item.quantity) * Number(part.quantity)).toFixed(4);
+      if (!Number.isFinite(Number(amount)))
+        throw new Error(`Invalid quantity on item ${item.nItem}`);
+      const signed = entering ? amount : `-${amount}`;
+      const rows = await manager.query<
+        Array<{ id: string; stock_quantity: string }>
+      >(
+        `UPDATE ${table} SET stock_quantity = stock_quantity + $3::numeric
+         WHERE id = $1 AND tenant_id = $2 AND stock_quantity IS NOT NULL
+         RETURNING id, stock_quantity`,
+        [part.component_id, document.tenantId, signed],
+      );
+      const product = this.first(rows);
+      // A product of the kit whose stock is not tracked moves nothing.
+      if (!product) continue;
+      await this.record(manager, document, {
+        productId: product.id,
+        nItem: item.nItem,
+        kind: entering ? 'sale_reversal' : 'sale',
+        quantity: signed,
+        balance: product.stock_quantity,
+      });
+    }
   }
 
   private async giveBack(
