@@ -1,5 +1,5 @@
 import {
-  NFE_ICMS_CST_VALUES,
+  NFE_ITEM_ICMS_CST_VALUES,
   NFE_PIS_COFINS_ALIQ_CSTS as ALIQ_CSTS,
   NFE_PIS_COFINS_NT_CSTS as NT_CSTS,
   NFE_PIS_COFINS_OUTR_CSTS as OUTR_CSTS,
@@ -64,7 +64,9 @@ function icmsOf(
   const pICMS = item.overrides.pICMS ?? companyRate ?? undefined;
   const pRedBC = item.overrides.pRedBC;
   switch (cst) {
+    // CST 10: the ICMS of the operation like 00; the ICMS-ST on top is worked out with the draft.
     case '00':
+    case '10':
     case '20': {
       if (pICMS === undefined)
         return {
@@ -128,7 +130,7 @@ function icmsOf(
         issue: {
           field: `${field}.cst`,
           code: 'ICMS_CST_NOT_SUPPORTED',
-          message: `Only the ICMS CST ${NFE_ICMS_CST_VALUES.join(', ')} are supported`,
+          message: `Only the ICMS CST ${NFE_ITEM_ICMS_CST_VALUES.join(', ')} are supported`,
         },
       };
   }

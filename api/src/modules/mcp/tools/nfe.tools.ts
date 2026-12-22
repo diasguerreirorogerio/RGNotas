@@ -20,7 +20,7 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { NfeSettingsView } from '@/modules/company/application/company-nfe-settings.service';
 import {
-  NFE_ICMS_CST_VALUES,
+  NFE_ITEM_ICMS_CST_VALUES,
   type NfeIcmsCst,
 } from '@/modules/company/domain/nfe-settings';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
@@ -56,7 +56,7 @@ export const TYPE_ALL_PROPERTY = {
 } as const;
 
 const NFE_BODY_DESCRIPTION =
-  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?, cnpjReceb? (CNPJ of who receives), idTermPag? (payment terminal id)}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?, finNfe? (1 normal, 2 complementar, 4 devolução), tpNf? (1 saída, 0 entrada: only a devolução of goods a customer sends back), references? (access keys of the original notes; required with finNfe 2 or 4), transport? {modFrete (0 sender/CIF, 1 recipient/FOB, 2 third party, 3 own transport of the sender, 4 own transport of the recipient, 9 none, the default), carrier? {taxId?, name?, stateRegistration?, address?, city?, state?}, vehicle? {plate, state?, rntc?}, volumes?[] {quantity?, species?, brand?, numbering?, netWeight?, grossWeight? (kg)}}, billing? {invoiceNumber?, discount?, installments[] {dueDate YYYY-MM-DD, amount}} for a sale in installments (numbered 001, 002... by due date; the sum cannot pass the total). A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and payments [{tPag "90", amount 0}]. The customer informs CFOP, NCM and CSOSN; RGNotas calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400); a company of the regime normal (CRT 3, NF-e only) sends tax? {cst, pICMS?, pRedBC?, pisCst?, pPIS?, cofinsCst?, pCOFINS?} instead of the CSOSN (left out, the CST and rates of nfe_settings). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?, cnpjReceb? (CNPJ of who receives), idTermPag? (payment terminal id)}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
+  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}, batches? [{number, quantity, manufacturedOn, expiresOn, aggregationCode?}] (lot and expiry, dates YYYY-MM-DD; also on the NFC-e)}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?, cnpjReceb? (CNPJ of who receives), idTermPag? (payment terminal id)}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?, finNfe? (1 normal, 2 complementar, 4 devolução), tpNf? (1 saída, 0 entrada: only a devolução of goods a customer sends back), references? (access keys of the original notes; required with finNfe 2 or 4), transport? {modFrete (0 sender/CIF, 1 recipient/FOB, 2 third party, 3 own transport of the sender, 4 own transport of the recipient, 9 none, the default), carrier? {taxId?, name?, stateRegistration?, address?, city?, state?}, vehicle? {plate, state?, rntc?}, volumes?[] {quantity?, species?, brand?, numbering?, netWeight?, grossWeight? (kg)}}, billing? {invoiceNumber?, discount?, installments[] {dueDate YYYY-MM-DD, amount}} for a sale in installments (numbered 001, 002... by due date; the sum cannot pass the total). A devolução uses return CFOPs (1202, 2202, 5202, 6202, 1411, 5411...) and payments [{tPag "90", amount 0}]. The customer informs CFOP, NCM and CSOSN; RGNotas calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400); a company of the regime normal (CRT 3, NF-e only) sends tax? {cst, pICMS?, pRedBC?, pisCst?, pPIS?, cofinsCst?, pCOFINS?} instead of the CSOSN (left out, the CST and rates of nfe_settings). ICMS-ST charged by the issuer (NF-e only): CSOSN 201 (with credit) or 202, or CST 10, with tax.pMVAST (MVA %, already adjusted when interstate), tax.pICMSST (internal rate of the destination) and tax.pICMS (rate of the operation itself; left out, the company one); RGNotas works out vBCST and vICMSST and adds the ST to vNF, so the payments must include it. A CRT 3 NF-e to another state for a final consumer who is not an ICMS contributor (indIeDest 9) carries the DIFAL: send tax.pICMSUFDest (internal ICMS rate of the destination, without FCP), tax.pFCPUFDest? (FCP of the destination) and tax.difalBase? ("single", the default, or "double"); the interstate rate is the item pICMS (4, 7 or 12). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?, cnpjReceb? (CNPJ of who receives), idTermPag? (payment terminal id)}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
 
 export const NFE_PROPERTY = {
   type: 'object',
@@ -155,6 +155,7 @@ class NfeRepeatInput extends NfeIdInput {
 
 class NfeCancelInput extends NfeIdInput {
   @IsString() @MinLength(15) @MaxLength(255) description!: string;
+  @IsOptional() @IsString() @MaxLength(60) substitute_access_key?: string;
   @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
@@ -220,7 +221,7 @@ class NfeSettingsUpdateInput extends CompanyInput {
   @Max(100)
   p_cbs_sn?: number | null;
   @IsOptional()
-  @IsIn([...NFE_ICMS_CST_VALUES])
+  @IsIn([...NFE_ITEM_ICMS_CST_VALUES])
   default_icms_cst?: NfeIcmsCst;
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
@@ -483,13 +484,25 @@ export function createNfeCancelHandler(
         customer_name: target.recipientName,
         amount: target.amount,
         description: params.description,
+        ...(params.substitute_access_key && {
+          substitute_access_key: params.substitute_access_key,
+        }),
       });
     }
     const doc = await nfe.run<{ id: string; status: string }>(
       ctx,
       'nfe.documents.manage',
       (r, c) =>
-        r.cancel(params.invoice_id, { justification: params.description }, c),
+        r.cancel(
+          params.invoice_id,
+          {
+            justification: params.description,
+            ...(params.substitute_access_key && {
+              substituteAccessKey: params.substitute_access_key,
+            }),
+          },
+          c,
+        ),
       kind,
     );
     return { type: kind, invoice_id: doc.id, status: doc.status };
@@ -779,7 +792,7 @@ export const NFE_SETTINGS_UPDATE_TOOL = {
       },
       default_icms_cst: {
         type: 'string',
-        enum: [...NFE_ICMS_CST_VALUES],
+        enum: [...NFE_ITEM_ICMS_CST_VALUES],
         description:
           'CRT 3 only: CST of the ICMS of the items that do not send one (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Default 00.',
       },

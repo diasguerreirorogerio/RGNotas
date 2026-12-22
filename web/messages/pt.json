@@ -2581,7 +2581,7 @@
     "icms_rate_required": "Esse CST do ICMS precisa da alíquota do ICMS: informe nos dados de NF-e da empresa ou no item.",
     "icms_reduction_required": "O CST 20 do ICMS precisa do percentual de redução da base (pRedBC) no item.",
     "icms_60_incomplete": "No CST 60, envie vBCSTRet, pST e vICMSSTRet juntos.",
-    "icms_cst_not_supported": "Só os CST do ICMS 00, 20, 40, 41, 50, 51, 60 e 90 são aceitos.",
+    "icms_cst_not_supported": "Só os CST do ICMS 00, 10, 20, 40, 41, 50, 51, 60 e 90 são aceitos.",
     "pis_rate_required": "Esse CST do PIS precisa da alíquota do PIS: informe nos dados de NF-e da empresa ou no item.",
     "cofins_rate_required": "Esse CST da COFINS precisa da alíquota da COFINS: informe nos dados de NF-e da empresa ou no item.",
     "pis_cst_not_supported": "Esse CST do PIS não é aceito (o CST 03, por quantidade, ainda não é feito).",
@@ -2592,7 +2592,7 @@
     "cfop_invalid": "O CFOP deve ter 4 dígitos.",
     "ibpt_table_expired": "A tabela IBPT venceu; foram usadas as alíquotas da última versão.",
     "ibs_cbs_not_supported": "O grupo IBS/CBS é exigido nesta data, mas o RGNotas ainda não o calcula para produtos.",
-    "csosn_not_supported": "Só os CSOSN 102, 101, 400 e 500 são aceitos.",
+    "csosn_not_supported": "Esse CSOSN não é aceito aqui. Na NF-e: 102, 101, 400, 500, 201 e 202; na NFC-e e na prévia do cálculo: 102, 101, 400 e 500.",
     "payments_total_mismatch": "A soma dos pagamentos menos o troco precisa ser igual ao total da nota.",
     "text_charset_invalid": "Há caracteres que a SEFAZ não aceita (emoji, quebra de linha ou símbolos especiais). Use só letras, números e pontuação comum.",
     "out_of_phase1_scope": "Esta nota ainda não é aceita: por enquanto só NF-e normal, complementar ou de devolução de empresas do Simples Nacional ou MEI.",
@@ -2916,7 +2916,14 @@
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
     "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
-    "payable_not_found": "Conta a pagar não encontrada."
+    "payable_not_found": "Conta a pagar não encontrada.",
+    "batches_too_many": "Um item aceita até 500 lotes.",
+    "batch_invalid": "Confira o lote: número de 1 a 20 caracteres, quantidade acima de zero e datas de fabricação e validade (a validade não pode ser antes da fabricação).",
+    "difal_rate_required": "Na venda para consumidor final de outro estado que não é contribuinte, informe a alíquota interna do destino (pICMSUFDest) para o DIFAL.",
+    "difal_inter_rate_invalid": "Na venda para consumidor final de outro estado, a alíquota de ICMS do item precisa ser a interestadual: 4%, 7% ou 12%.",
+    "icms_st_not_in_nfce": "A NFC-e não leva ICMS-ST cobrado pelo emitente (CSOSN 201/202, CST 10): emita uma NF-e.",
+    "icms_st_rates_required": "CSOSN 201/202 e CST 10 precisam do MVA (pMVAST), da alíquota interna do destino (pICMSST) e da alíquota da operação própria (pICMS, do item ou da empresa).",
+    "nfce_substitution_invalid": "Esta NFC-e não pode ser cancelada por substituição com a nota informada. Confira se a outra NFC-e foi emitida off-line, está autorizada, é da mesma empresa e tem o mesmo total e o mesmo número de itens, e se não passaram 168 horas da autorização."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5757,7 +5764,10 @@
       "title": "Cancelar a NF-e",
       "description": "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só vale dentro do prazo da SEFAZ.",
       "label": "Motivo do cancelamento",
-      "submit": "Cancelar a nota"
+      "submit": "Cancelar a nota",
+      "substituteLabel": "Chave da NFC-e off-line que substituiu esta (opcional)",
+      "substituteHint": "Só quando a mesma venda saiu duas vezes, uma normal e outra em contingência off-line. Com a chave, a nota é cancelada por substituição, até 168 horas depois da autorização; as duas precisam ter o mesmo total e o mesmo número de itens.",
+      "substituteInvalid": "Informe os 44 dígitos da chave de uma NFC-e emitida off-line."
     },
     "correction": {
       "title": "Carta de correção",
@@ -5936,7 +5946,17 @@
         "savedAsProduct": "Produto salvo. Ele aparece na busca das próximas notas.",
         "saveNeedsFields": "Para salvar, preencha a descrição e o NCM de 8 dígitos.",
         "saveFailed": "Não foi possível salvar o produto.",
-        "manageProducts": "Ver produtos salvos"
+        "manageProducts": "Ver produtos salvos",
+        "lotNumber": "Lote",
+        "lotNumberHint": "Remédios, alimentos e insumos agrícolas costumam pedir. A quantidade toda do item sai deste lote.",
+        "lotManufacturedOn": "Fabricação do lote",
+        "lotExpiresOn": "Validade do lote",
+        "pMVAST": "MVA do ICMS-ST (%)",
+        "pMVASTHint": "A margem do protocolo ou convênio, já ajustada se a venda for para outro estado.",
+        "pICMSST": "Alíquota interna do destino (%)",
+        "pICMSSTHint": "A alíquota de ICMS do estado de destino para o produto.",
+        "pICMS": "Alíquota da operação própria (%)",
+        "pICMSHint": "A alíquota que valeria sem a ST; o ICMS dela é descontado do ICMS-ST."
       },
       "payments": {
         "title": "Pagamento",

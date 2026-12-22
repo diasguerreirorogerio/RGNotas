@@ -523,6 +523,29 @@ describe('type nfe nas ferramentas compartilhadas', () => {
     );
   });
 
+  it('nfse_cancel nfce: substitute_access_key pede o cancelamento por substituição', async () => {
+    const { nfe, routes } = build();
+    const key = '35261212345678000195650010000000029123456780';
+    await createNfeCancelHandler(nfe, 'nfce')(
+      {
+        type: 'nfce',
+        invoice_id: ID,
+        description: 'venda emitida em duplicidade na contingencia',
+        substitute_access_key: key,
+        confirm: true,
+      },
+      ctx,
+    );
+    expect(routes.cancel).toHaveBeenCalledWith(
+      ID,
+      {
+        justification: 'venda emitida em duplicidade na contingencia',
+        substituteAccessKey: key,
+      },
+      expect.anything(),
+    );
+  });
+
   it('nfse_cancel e nfe_inutilize sem confirm só mostram a prévia e não chamam a rota', async () => {
     const { nfe, routes } = build();
     const cancel = await createNfeCancelHandler(nfe)(

@@ -1,3 +1,4 @@
+import { icmsStOfItem } from '../icms-st';
 import { Decimal } from '@/shared/types/money';
 import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
 import { centsToString, toCents } from '../totals';
@@ -233,7 +234,9 @@ export function simplesTotalGroup(
  * becomes required (VB01-05) and `total/vNFTot` (W60-05) is the sum of these (W60-10).
  */
 export function itemTotalCents(item: NfeDraftItem): number {
-  return simplesBaseCents(item);
+  // VB01: the value of the item plus the ICMS-ST charged by the issuer (CSOSN 201/202).
+  const st = icmsStOfItem(item);
+  return simplesBaseCents(item) + (st ? toCents(st.vICMSST) : 0);
 }
 
 /** `gIBSCBS` rates of the note, or null when it goes without `gIBSCBS` (the default). */

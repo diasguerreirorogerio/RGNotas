@@ -12,6 +12,7 @@ import type { NfeInput } from '../domain/nfe-input';
 import { NFE_SCHEMA_VALIDATOR } from '../nfe.tokens';
 import {
   nfeCbsRatesByYear,
+  nfeNetValue,
   nfeSimplesGIbsCbs,
   nfeRespTec,
   nfeVerProc,
@@ -67,6 +68,7 @@ export class NfeValidateService {
       .withRespTec(nfeRespTec(this.config))
       .withCbsRates(nfeCbsRatesByYear(this.config))
       .withSimplesGIbsCbs(nfeSimplesGIbsCbs(this.config))
+      .withNetValue(nfeNetValue(this.config))
       .build();
 
     const schemaResult = await this.schema.validate(

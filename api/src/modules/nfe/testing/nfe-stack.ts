@@ -394,6 +394,7 @@ export function createNfeStack(
     access,
     transitions,
     events,
+    config,
   );
   const correctService = new NfeCorrectService(
     documents,
