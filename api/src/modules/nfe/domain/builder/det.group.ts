@@ -216,11 +216,26 @@ function contributionNormal(
 
 /** Regime normal (CRT 3): ICMS by CST, PIS and COFINS by rate, and the approximate taxes. */
 function impostoNormal(item: NfeDraftItem, normal: NfeNormalTaxes): XmlNode {
+  const difal = item.calc?.difal;
   return {
     vTotTrib: item.calc?.vTotTrib ?? undefined,
     ICMS: icmsNormal(item.tax.origin, normal.icms, icmsStOfItem(item)),
     PIS: contributionNormal('PIS', normal.pis),
     COFINS: contributionNormal('COFINS', normal.cofins),
+    // NA01: after COFINS, the DIFAL of an interstate sale to a final consumer who is not a contributor.
+    ICMSUFDest: difal
+      ? {
+          vBCUFDest: difal.vBCUFDest,
+          vBCFCPUFDest: difal.vBCFCPUFDest,
+          pFCPUFDest: difal.pFCPUFDest,
+          pICMSUFDest: difal.pICMSUFDest,
+          pICMSInter: difal.pICMSInter,
+          pICMSInterPart: difal.pICMSInterPart,
+          vFCPUFDest: difal.vFCPUFDest,
+          vICMSUFDest: difal.vICMSUFDest,
+          vICMSUFRemet: difal.vICMSUFRemet,
+        }
+      : undefined,
   };
 }
 

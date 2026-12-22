@@ -2914,6 +2914,8 @@
     "boleto_needs_charge": "A boleto is a charge: it cannot be registered without one.",
     "boleto_not_enabled": "Efí refused boletos for this application. Enable \"API Cobranças\" for it in your Efí account.",
     "card_amount_too_low": "Card payments start at R$ 0.50. Pay this plan by Pix.",
+    "difal_rate_required": "In a sale to a final consumer in another state who is not a contributor, send the internal ICMS rate of the destination (pICMSUFDest) for the DIFAL.",
+    "difal_inter_rate_invalid": "In a sale to a final consumer in another state, the ICMS rate of the item must be the interstate one: 4%, 7% or 12%.",
     "icms_st_not_in_nfce": "The NFC-e does not carry ICMS-ST charged by the issuer (CSOSN 201/202, CST 10): issue an NF-e.",
     "icms_st_rates_required": "CSOSN 201/202 and CST 10 need the MVA (pMVAST), the internal rate of the destination (pICMSST) and the rate of the operation itself (pICMS, of the item or the company).",
     "nfce_substitution_invalid": "This NFC-e cannot be cancelled by substitution with the note given. Check that the other NFC-e was issued off-line, is authorized, belongs to the same company and has the same total and number of items, and that 168 hours have not passed since the authorization."

@@ -1,3 +1,4 @@
+import type { Difal } from './difal';
 import type { IcmsSt } from './icms-st';
 /**
  * Tax groups of one item: ICMSSN (CSOSN 102, 101, 400 or 500) and PISOutr/COFINSOutr (CST) in the
@@ -80,6 +81,8 @@ export interface NfeItemCalc {
   normal?: NfeNormalTaxes | null;
   /** CSOSN 201/202 or CST 10: the ICMS-ST charged by the issuer. Absent before this existed. */
   icmsSt?: IcmsSt | null;
+  /** CRT 3, interstate sale to a final consumer who is not a contributor: the DIFAL (`ICMSUFDest`). */
+  difal?: Difal | null;
 }
 
 /**

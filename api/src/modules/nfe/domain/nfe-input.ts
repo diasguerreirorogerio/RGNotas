@@ -57,6 +57,13 @@ export interface NfeItemTaxInput {
   pMVAST?: number;
   pICMSST?: number;
   pRedBCST?: number;
+  /**
+   * DIFAL (CRT 3, NF-e to another state for a final consumer who is not a contributor): the internal
+   * ICMS rate of the destination, its FCP and which base it uses (`single`, the default, or `double`).
+   */
+  pICMSUFDest?: number;
+  pFCPUFDest?: number;
+  difalBase?: 'single' | 'double';
 }
 
 export interface NfeItemInput {

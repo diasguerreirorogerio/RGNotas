@@ -18365,6 +18365,14 @@
             ],
             "type": "string"
           },
+          "difalBase": {
+            "description": "DIFAL: the base the destination uses, `single` (base única, the default) or `double` (base dupla, in the states that adopted it).",
+            "enum": [
+              "single",
+              "double"
+            ],
+            "type": "string"
+          },
           "origin": {
             "maximum": 8,
             "minimum": 0,
@@ -18382,6 +18390,12 @@
             "minimum": 0,
             "type": "number"
           },
+          "pFCPUFDest": {
+            "description": "DIFAL: FCP (Fundo de Combate à Pobreza) rate of the destination, in percent. Left out, no FCP.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
           "pICMS": {
             "description": "ICMS rate in percent (up to 4 decimals). CRT 3: for CST 00, 10, 20 and 90; CSOSN 201/202: the rate of the operation itself, discounted from the ICMS-ST. Left out, the one of the company settings.",
             "maximum": 100,
@@ -18390,6 +18404,12 @@
           },
           "pICMSST": {
             "description": "ICMS-ST: internal ICMS rate of the destination, in percent. Required with `pMVAST`.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "pICMSUFDest": {
+            "description": "DIFAL (CRT 3, NF-e to another state for a final consumer who is not an ICMS contributor): internal ICMS rate of the destination for the product, in percent, without the FCP. Required in that sale for the items with ICMS (CST 00, 10, 20, 90); the interstate rate is `pICMS` (4, 7 or 12).",
             "maximum": 100,
             "minimum": 0,
             "type": "number"
