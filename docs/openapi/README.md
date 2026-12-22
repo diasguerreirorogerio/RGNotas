@@ -131,6 +131,7 @@ Where each part lives:
 | `serviceTaxProfiles_update` | PATCH | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Update a service tax profile of the company catalog |
 | **Certificates** | | | | |
 | `certificates_expiring` | GET | `/certificates/expiring` | 0.2.0 | Companies whose certificate expires within 30 days |
+| `certificates_inspect` | POST | `/certificates/inspect` | 0.2.0 | Read the CNPJ, legal name and validity of a PKCS#12 certificate without saving it |
 | `certificates_list` | GET | `/companies/{companyId}/certificates` | 0.2.0 | List certificates for a company |
 | `certificates_revoke` | DELETE | `/companies/{companyId}/certificates/{certId}` | 0.2.0 | Revoke and delete a certificate |
 | `certificates_upload` | POST | `/companies/{companyId}/certificates` | 0.2.0 | Upload a PKCS#12 certificate for NFS-e |

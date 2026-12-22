@@ -111,6 +111,11 @@ export const DOMAIN_ERRORS: Record<
     code: 'ERROR_CERTIFICATE_TAX_ID_MISMATCH',
     message: 'Certificate tax ID does not match the company',
   },
+  CertificateWithoutCnpjError: {
+    status: 422,
+    code: 'ERROR_CERTIFICATE_WITHOUT_CNPJ',
+    message: 'Certificate does not carry a CNPJ',
+  },
   TenantMembershipNotFoundError: {
     status: 401,
     code: 'ERROR_MEMBERSHIP_NOT_FOUND',

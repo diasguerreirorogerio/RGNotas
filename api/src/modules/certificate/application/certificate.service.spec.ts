@@ -11,6 +11,7 @@ import {
   CertificateInvalidError,
   CertificateExpiredError,
   CertificateTaxIdMismatchError,
+  CertificateWithoutCnpjError,
 } from '../domain/errors';
 
 // Helper to create a mock repository
@@ -87,6 +88,84 @@ describe('CertificateService', () => {
       { refresh: jest.fn().mockResolvedValue(null) } as any,
       fakeAudit,
     );
+  });
+
+  describe('inspect', () => {
+    const parsed = {
+      taxId: '11222333000181',
+      legalName: 'EMPRESA TESTE LTDA',
+      serialNumber: '01',
+      issuer: 'CN=AC Teste',
+      subject: 'CN=EMPRESA TESTE LTDA:11222333000181',
+      fingerprint: 'FP',
+      validFrom: new Date('2026-01-01T00:00:00Z'),
+      validUntil: new Date('2027-01-01T00:00:00Z'),
+      p12Buffer: Buffer.from('fake-p12'),
+    };
+
+    it('returns the CNPJ, legal name and validity without saving anything', () => {
+      mockParser.parseP12.mockReturnValue(parsed);
+      const identity = service.inspect(
+        Buffer.from('fake-p12'),
+        'senha',
+        new Date('2026-12-18T00:00:00Z'),
+      );
+      expect(identity).toEqual({
+        taxId: '11222333000181',
+        legalName: 'EMPRESA TESTE LTDA',
+        validFrom: parsed.validFrom,
+        validUntil: parsed.validUntil,
+        expired: false,
+      });
+      expect(mockParser.parseP12).toHaveBeenCalledWith(
+        Buffer.from('fake-p12'),
+        'senha',
+      );
+      expect(mockRepo.save).not.toHaveBeenCalled();
+      expect(mockEncryptor.encrypt).not.toHaveBeenCalled();
+      expect(mockCompanyRepo.findByIdAndTenantId).not.toHaveBeenCalled();
+      expect(fakeAudit.events).toHaveLength(0);
+    });
+
+    it('still identifies an expired certificate, flagged as expired', () => {
+      mockParser.parseP12.mockReturnValue(parsed);
+      const identity = service.inspect(
+        Buffer.from('fake-p12'),
+        'senha',
+        new Date('2027-02-01T00:00:00Z'),
+      );
+      expect(identity.expired).toBe(true);
+      expect(identity.taxId).toBe('11222333000181');
+    });
+
+    it('falls back to the CNPJ in the subject', () => {
+      mockParser.parseP12.mockReturnValue({ ...parsed, taxId: null });
+      mockParser.extractCNPJFromSubject.mockReturnValue('11222333000181');
+      expect(service.inspect(Buffer.from('x'), 'senha').taxId).toBe(
+        '11222333000181',
+      );
+    });
+
+    it('refuses a certificate without a CNPJ (e-CPF)', () => {
+      mockParser.parseP12.mockReturnValue({
+        ...parsed,
+        taxId: null,
+        subject: 'CN=JOAO DA SILVA:12345678909',
+      });
+      mockParser.extractCNPJFromSubject.mockReturnValue(null);
+      expect(() => service.inspect(Buffer.from('x'), 'senha')).toThrow(
+        CertificateWithoutCnpjError,
+      );
+    });
+
+    it('lets a wrong password surface as an invalid certificate', () => {
+      mockParser.parseP12.mockImplementation(() => {
+        throw new CertificateInvalidError('bad password');
+      });
+      expect(() => service.inspect(Buffer.from('x'), 'errada')).toThrow(
+        CertificateInvalidError,
+      );
+    });
   });
 
   describe('upload', () => {

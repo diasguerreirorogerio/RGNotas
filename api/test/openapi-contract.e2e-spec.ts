@@ -724,6 +724,42 @@ describe('OpenAPI contract against the real API (e2e)', () => {
   });
 
   describe('certificates', () => {
+    it('reads a certificate before the company exists (200), saving nothing', async () => {
+      const keys = forge.pki.rsa.generateKeyPair(2048);
+      const cert = forge.pki.createCertificate();
+      cert.publicKey = keys.publicKey;
+      cert.serialNumber = '02';
+      cert.validity.notBefore = new Date(Date.now() - 60_000);
+      cert.validity.notAfter = new Date(Date.now() + 86_400_000);
+      cert.setSubject([
+        { name: 'commonName', value: 'EMPRESA TESTE LTDA:11222333000181' },
+      ]);
+      cert.setIssuer(cert.subject.attributes);
+      cert.sign(keys.privateKey, forge.md.sha256.create());
+      const pfx = Buffer.from(
+        forge.asn1
+          .toDer(
+            forge.pkcs12.toPkcs12Asn1(keys.privateKey, [cert], 'senha-teste', {
+              algorithm: '3des',
+            }),
+          )
+          .getBytes(),
+        'binary',
+      );
+      const res = await call('POST /certificates/inspect', {
+        path: '/certificates/inspect',
+        attach: { field: 'file', content: pfx, name: 'certificado.p12' },
+        fields: { password: 'senha-teste' },
+        status: 200,
+      });
+      expect(res.body.data).toMatchObject({
+        taxId: '11222333000181',
+        legalName: 'EMPRESA TESTE LTDA',
+        expired: false,
+      });
+      expect(JSON.stringify(res.body)).not.toContain('senha-teste');
+    });
+
     it('uploads (201), lists (page) and revokes (204)', async () => {
       process.env.NFSE_MASTER_KEY ??= randomBytes(32).toString('base64');
       const keys = forge.pki.rsa.generateKeyPair(2048);

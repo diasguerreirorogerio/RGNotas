@@ -9,6 +9,7 @@ import { CertificateService } from './application/certificate.service';
 import { ApplicationCertificateDecryptor } from './application/certificate-decryptor';
 import { CertificateController } from './http/certificate.controller';
 import { CertificateRenewalController } from './http/certificate-renewal.controller';
+import { CertificateInspectController } from './http/certificate-inspect.controller';
 import { CompanyModule } from '@/modules/company/company.module';
 import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler';
 
@@ -17,7 +18,11 @@ import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler'
     TypeOrmModule.forFeature([CertificateOrmEntity]),
     forwardRef(() => CompanyModule),
   ],
-  controllers: [CertificateController, CertificateRenewalController],
+  controllers: [
+    CertificateController,
+    CertificateRenewalController,
+    CertificateInspectController,
+  ],
   providers: [
     { provide: ICertificateRepository, useClass: TypeOrmCertificateRepository },
     CertificateParserService,

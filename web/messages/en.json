@@ -2078,6 +2078,17 @@
     "certificateNext": "Next step: digital certificate (optional for now).",
     "cnpjInvalid": "Enter a valid CNPJ.",
     "created": "Company {name} created.",
+    "fromCertificate": {
+      "open": "Fill from the A1 certificate",
+      "title": "Fill from the A1 certificate",
+      "intro": "The CNPJ and legal name come from the certificate, and the rest comes from the Receita. Nothing is saved now: the same certificate is kept ready for the last step.",
+      "read": "Read certificate",
+      "close": "Close",
+      "readOk": "Read from the certificate of {name}, valid until {date}.",
+      "expired": "This certificate expired on {date}. The data was filled in, but you will need a valid certificate to issue.",
+      "missing": "The state registration and the tax regime are not in the certificate: check them on the Fiscal step.",
+      "ready": "The certificate you read at the start is already here, with its password. Just send it."
+    },
     "certificateTitle": "A1 digital certificate",
     "certificateIntro": "Required to issue in production. Upload it now or later from the company page.",
     "certificateDone": "Certificate uploaded",
@@ -2184,6 +2195,7 @@
       "tooLarge": "File is larger than 50 KiB.",
       "mismatch": "The certificate CNPJ differs from the company CNPJ.",
       "expired": "This certificate has expired.",
+      "withoutCnpj": "This certificate carries no CNPJ (it looks like an e-CPF). Use the company's e-CNPJ certificate.",
       "notYetValid": "This certificate is not valid yet.",
       "invalid": "Could not read the certificate. Check the file and password."
     },
@@ -2624,6 +2636,7 @@
     "certificate_invalid": "The digital certificate is invalid.",
     "certificate_expired": "The company's digital certificate has expired. Upload a new one.",
     "certificate_tax_id_mismatch": "The certificate does not belong to this company's CNPJ.",
+    "certificate_without_cnpj": "The certificate carries no CNPJ. Use the company's e-CNPJ certificate.",
     "idempotency_conflict": "This request was already sent with different data.",
     "rate_limit_exceeded": "Too many attempts. Wait a moment and try again.",
     "tax_regime_not_supported": "We only serve MEI and Simples Nacional.",

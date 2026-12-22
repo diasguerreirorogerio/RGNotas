@@ -149,6 +149,7 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   accountant_package_send: 'nfse.companies.manage',
   billing_usage: 'billing.view',
   certificate_expiring: 'nfse.certificates.view',
+  certificate_inspect: 'nfse.companies.manage',
   certificate_upload: 'nfse.certificates.manage',
   cnpj_lookup: ['nfse.companies.manage', NFSE_ISSUE, NFE_ISSUE],
   company_create: 'nfse.companies.manage',
