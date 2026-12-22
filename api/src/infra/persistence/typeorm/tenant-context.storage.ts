@@ -21,6 +21,7 @@ export type SystemPurpose =
   | 'tenant-suspension'
   | 'account-deletion'
   | 'pix-charge-webhook'
+  | 'online-store-webhook'
   | 'nfe-live-release'
   | 'invoice-schedule-charges'
   | 'customer-portal';

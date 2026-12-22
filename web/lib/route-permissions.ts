@@ -12,6 +12,7 @@ const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: str
   ["/app/nfe/number-gaps", "nfe.documents.view"],
   ["/app/nfe", "nfe.documents.view"],
   ["/app/products", "nfe.documents.view"],
+  ["/app/online-store", "nfe.documents.view"],
   ["/app/pos/closing", "nfe.documents.view"],
   ["/app/pos/registers", "nfe.documents.view"],
   ["/app/pos", "nfe.documents.issue"],
