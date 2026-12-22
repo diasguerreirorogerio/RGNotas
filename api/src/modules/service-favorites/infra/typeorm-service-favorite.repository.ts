@@ -17,7 +17,7 @@ import type {
 import { ProductStockMovementOrmEntity } from './product-stock-movement.orm-entity';
 import { ServiceFavoriteOrmEntity } from './service-favorite.orm-entity';
 
-interface Row {
+export interface ServiceFavoriteRow {
   id: string;
   tenant_id: string;
   company_id: string;
@@ -42,6 +42,8 @@ interface Row {
   created_at: Date;
 }
 
+type Row = ServiceFavoriteRow;
+
 interface MovementRow {
   id: string;
   kind: string;
@@ -57,6 +59,37 @@ const LABEL_MAX = 80;
 /** UPDATE ... RETURNING resolves to [rows, affected] in the pg driver. */
 function updatedRows<T>(result: T[] | [T[], number]): T[] {
   return (Array.isArray(result[0]) ? result[0] : result) as T[];
+}
+
+/** Maps a row of service_favorites to the domain object. */
+export function serviceFavoriteFromRow(
+  row: ServiceFavoriteRow,
+): ServiceFavorite {
+  return {
+    id: row.id,
+    tenantId: row.tenant_id,
+    companyId: row.company_id,
+    kind: row.kind === 'product' ? 'product' : 'service',
+    label: row.label,
+    description: row.description,
+    serviceCode: row.service_code,
+    amountCents: row.amount_cents,
+    municipalityCode: row.municipality_code,
+    code: row.code,
+    gtin: row.gtin,
+    ncm: row.ncm,
+    cest: row.cest,
+    cfop: row.cfop,
+    unit: row.unit,
+    unitPrice: row.unit_price === null ? null : Number(row.unit_price),
+    costPrice: row.cost_price === null ? null : Number(row.cost_price),
+    csosn: row.csosn,
+    origin: row.origin,
+    stockQuantity:
+      row.stock_quantity === null ? null : Number(row.stock_quantity),
+    stockMin: row.stock_min === null ? null : Number(row.stock_min),
+    createdAt: row.created_at,
+  };
 }
 
 @Injectable()
@@ -351,30 +384,6 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
   }
 
   private toDomain(row: Row): ServiceFavorite {
-    return {
-      id: row.id,
-      tenantId: row.tenant_id,
-      companyId: row.company_id,
-      kind: row.kind === 'product' ? 'product' : 'service',
-      label: row.label,
-      description: row.description,
-      serviceCode: row.service_code,
-      amountCents: row.amount_cents,
-      municipalityCode: row.municipality_code,
-      code: row.code,
-      gtin: row.gtin,
-      ncm: row.ncm,
-      cest: row.cest,
-      cfop: row.cfop,
-      unit: row.unit,
-      unitPrice: row.unit_price === null ? null : Number(row.unit_price),
-      costPrice: row.cost_price === null ? null : Number(row.cost_price),
-      csosn: row.csosn,
-      origin: row.origin,
-      stockQuantity:
-        row.stock_quantity === null ? null : Number(row.stock_quantity),
-      stockMin: row.stock_min === null ? null : Number(row.stock_min),
-      createdAt: row.created_at,
-    };
+    return serviceFavoriteFromRow(row);
   }
 }
