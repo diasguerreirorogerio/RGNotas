@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { BarChart3, Boxes, Download, FileCode2, Inbox, Package, Upload, ClipboardList } from "lucide-react";
+import { BarChart3, Boxes, Download, FileCode2, Inbox, Package, Upload, ClipboardList, Tags } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
@@ -230,6 +230,7 @@ export default function ProductsPage() {
           <>
             {rows && rows.length > 0 && <Button variant="secondary" onClick={exportCatalog}><Download size={16} aria-hidden /> {t("export")}</Button>}
             <Link href="/app/products/inventory" className="btn btn-secondary"><ClipboardList size={16} aria-hidden /> {t("inventory.open")}</Link>
+            <Link href="/app/products/labels" className="btn btn-secondary"><Tags size={16} aria-hidden /> {t("labels.open")}</Link>
             <Link href="/app/products/purchases" className="btn btn-secondary"><Inbox size={16} aria-hidden /> {t("purchases.open")}</Link>
             <Link href="/app/products/sales" className="btn btn-secondary"><BarChart3 size={16} aria-hidden /> {t("sales.open")}</Link>
             {canEdit && <Button variant="secondary" onClick={() => { setNotice(null); setImporting("xml"); }}><FileCode2 size={16} aria-hidden /> {t("importXml.open")}</Button>}
