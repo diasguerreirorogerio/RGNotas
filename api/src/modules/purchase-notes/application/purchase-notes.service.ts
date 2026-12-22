@@ -38,6 +38,10 @@ import {
   PurchaseNotesGateway,
   type RecipientCompany,
 } from '../domain/purchase-notes.gateway';
+import {
+  purchaseReturnDraft,
+  type PurchaseReturnDraft,
+} from '../domain/purchase-return';
 import { RecipientCertificateError } from '../domain/recipient-certificate.error';
 
 /** The SEFAZ asks for one hour between queries once there is nothing new (137) or after a 656. */
@@ -602,6 +606,35 @@ export class PurchaseNotesService {
     const xml = await this.repository.fullXml(scope, id);
     if (!xml) throw xmlMissing();
     return { name: `${note.accessKey}-procNFe.xml`, xml };
+  }
+
+  /**
+   * "Devolver ao fornecedor": the devolução draft read from the full XML (the supplier as recipient,
+   * the items with the devolução CFOP). Nothing is saved or sent; the person issues the NF-e.
+   */
+  async returnDraft(
+    scope: NoteScope,
+    id: string,
+  ): Promise<PurchaseReturnDraft> {
+    const note = await this.repository.find(scope, id);
+    if (!note) throw notFound();
+    if (note.status === 'cancelled')
+      throw new ConflictException({
+        code: 'PURCHASE_NOTE_CANCELLED',
+        message: 'O fornecedor cancelou esta nota; não há o que devolver',
+      });
+    const xml =
+      note.status === 'authorized'
+        ? await this.repository.fullXml(scope, id)
+        : null;
+    if (note.status === 'authorized' && !xml) throw xmlMissing();
+    const draft = xml ? purchaseReturnDraft(xml) : null;
+    if (!draft || draft.items.length === 0)
+      throw new ConflictException({
+        code: 'PURCHASE_NOTE_NOT_RETURNABLE',
+        message: 'O XML desta nota não é de uma NF-e de venda do fornecedor',
+      });
+    return { ...draft, accessKey: note.accessKey };
   }
 
   /** Every event the SEFAZ distributed for one note (cancelamento, carta de correção...). */

@@ -2903,7 +2903,9 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "purchase_note_cancelled": "O fornecedor cancelou esta nota; não há o que devolver.",
+    "purchase_note_not_returnable": "Esta nota não pode ser devolvida por aqui: o XML não é de uma NF-e de venda do fornecedor."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4623,7 +4625,8 @@
       },
       "previous": "Anterior",
       "next": "Próxima",
-      "page": "Página {page} de {pages}"
+      "page": "Página {page} de {pages}",
+      "returnToSupplier": {"open": "Devolver", "openFor": "Devolver ao fornecedor os produtos da nota de {issuer}"}
     },
     "importXml": {
       "checkSource": "Conferir os itens da nota",
@@ -5469,7 +5472,10 @@
       "complementTitle": "Nota complementar",
       "complementSubtitle": "Complementa a nota original pela chave. Deixe só os itens e os valores que faltaram na original.",
       "loading": "Carregando…",
-      "failed": "Não foi possível carregar os dados. Tente de novo."
+      "failed": "Não foi possível carregar os dados. Tente de novo.",
+      "purchaseReturnTitle": "Devolver ao fornecedor",
+      "purchaseReturnSubtitle": "NF-e de saída que devolve ao fornecedor os produtos da nota de compra, ligada a ela pela chave. Deixe só os itens e as quantidades que voltam e confira os CFOPs antes de emitir.",
+      "purchaseReturnWarning": {"ipi": "A nota de compra tem IPI. Na devolução, o IPI que você pagou costuma ir em \"Outras despesas\" do item, ou no IPI devolvido: confira com o contador.", "icms_st": "A nota de compra tem ICMS-ST. Confira com o contador como devolver o ICMS-ST (ele não entra sozinho nesta nota).", "cfop_unknown": "Algum item veio com um CFOP de compra sem devolução conhecida, e ficou com o CFOP em branco. Escolha o CFOP desses itens antes de emitir."}
     },
     "production": {
       "title": "Produção da NF-e e NFC-e",
