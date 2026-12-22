@@ -1,2 +1,3 @@
 export const FAKE_NFSE_PROVIDER = Symbol('FAKE_NFSE_PROVIDER');
 export const OPEN_NFSE_PROVIDER = Symbol('OPEN_NFSE_PROVIDER');
+export const ISSNET_NFSE_PROVIDER = Symbol('ISSNET_NFSE_PROVIDER');
