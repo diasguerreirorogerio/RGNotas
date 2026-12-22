@@ -62,6 +62,7 @@ import { DomainExceptionFilter } from '@/shared/http/domain-exception.filter';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
 import { SentryModule } from '@/infra/observability/sentry.module';
 
+import { SystemStatusModule } from '@/modules/system-status/system-status.module';
 @Module({
   imports: [
     SentryModule.forRoot('api'),
@@ -114,6 +115,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     HotmartConnectorModule,
     McpModule,
     PlatformAdminModule,
+    SystemStatusModule.forRole('api'),
     PublicConfigModule,
     StorageModule.forRoot(),
     FiscalCoreModule,

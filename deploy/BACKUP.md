@@ -45,11 +45,23 @@ Run as root, from the repository root (`/opt/rgnotas`).
    systemctl list-timers rgnotas-backup.timer
    ```
 
-Logs: `journalctl -u rgnotas-backup`. The time of the last full success is in `/var/backups/rgnotas/last-success`. A healthcheck URL is the simplest way to be told when a night is missed.
+After each full success the script also tells the panel (through Redis), so **Admin → Sistema** shows the date of the last backup and the outage alerts e-mail the admins when it is more than 36 hours old. Logs: `journalctl -u rgnotas-backup`. The time of the last full success is in `/var/backups/rgnotas/last-success`. A healthcheck URL is the simplest way to be told when a night is missed.
 
 ## Restoring
 
-Test a restore at least once, on another machine, before you need it.
+### Monthly restore test (no downtime)
+
+`deploy/scripts/restore-test.sh` proves the newest local backup opens: it decrypts it, restores it into a scratch database (`rgnotas_restore_test`) inside the same Postgres container, counts the companies and the applied migrations, and drops the scratch database. The live database is never touched. It reads the same `/etc/rgnotas-backup.env`.
+
+```bash
+deploy/scripts/restore-test.sh
+```
+
+The last line reads `ok: N empresa(s), M migração(ões)`. Any other ending means that backup cannot be restored: fix it before you need it.
+
+### Full restore
+
+Test a full restore at least once, on another machine, before you need it.
 
 ```bash
 # 1. Bring the files back (or take them from /var/backups/rgnotas)

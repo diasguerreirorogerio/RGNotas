@@ -18,6 +18,7 @@ const TABS = [
   { key: "sales", href: "/app/admin/sales", billing: true },
   { key: "nonpayment", href: "/app/admin/nonpayment" },
   { key: "emails", href: "/app/admin/emails" },
+  { key: "system", href: "/app/admin/system" },
 ] as const;
 
 /** Tab bar shared by every admin page. Scrolls sideways on narrow screens. */

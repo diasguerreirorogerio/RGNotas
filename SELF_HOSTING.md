@@ -181,13 +181,17 @@ On initial startup, the `migrations` service runs once, applies database migrati
 Before updating, back up PostgreSQL, your S3 documents, and the encryption keys. Apply a new version from the repository root:
 
 ```bash
-docker compose --env-file deploy/.env -f deploy/docker-compose.yml build
+APP_COMMIT=$(git rev-parse --short HEAD) docker compose --env-file deploy/.env -f deploy/docker-compose.yml build
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml stop api worker web
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml run --rm migrations
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --wait
 ```
 
-Include `--profile proxy` if you use Caddy. Editing the PostgreSQL password in an env file does not change the password stored in an existing database volume. `down` keeps volumes; `down -v` deletes them.
+`APP_COMMIT` is optional: it only labels the build, so **Admin → Sistema** can show which commit the API and the worker run. Include `--profile proxy` if you use Caddy. Editing the PostgreSQL password in an env file does not change the password stored in an existing database volume. `down` keeps volumes; `down -v` deletes them.
+
+### System status and outage alerts
+
+**Admin → Sistema** shows whether the API and the worker are alive (each sends a heartbeat through Redis every 30 seconds) and run the same build, whether every migration in the code was applied, whether the task queue is moving, whether the IBS/CBS calculator answers, whether a fiscal portal has been down for more than 30 minutes and when the last backup ran. The API and the worker both check this every 5 minutes and e-mail `PLATFORM_ADMIN_EMAILS` (or `SYSTEM_ALERT_EMAILS`) once per problem, again after 6 hours if it persists, and once when it clears. `SYSTEM_ALERTS=off` turns the e-mails off. Since either process can send the alert, a stopped worker is reported by the API and the other way round; if both stop, use an external monitor on `/v1/health/live`.
 
 ### Invoice cancellation release
 

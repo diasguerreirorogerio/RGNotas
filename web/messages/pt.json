@@ -4858,6 +4858,7 @@
         "too_long": "{field} longo demais"
       }
     },
+    "count": {"open": "Contagem", "back": "Voltar para produtos", "title": "Contagem de estoque", "subtitle": "Leia cada item com o leitor de código de barras (ou digite o código), confira a diferença com o sistema e aplique. A contagem fica salva neste navegador até ser aplicada.", "company": "Empresa", "code": "Código de barras ou código interno", "codeHint": "Cada leitura soma 1. Para muitas unidades, ajuste a quantidade na tabela.", "codePlaceholder": "Leia ou digite e tecle Enter", "read": "Somar", "added": "{name}: {count} contado(s)", "notFound": "Nenhum produto com o código {code}.", "export": "Baixar planilha", "apply": "Aplicar contagem ({count})", "applied": "{count, plural, one {# produto atualizado} other {# produtos atualizados}}. A diferença ficou no histórico de cada produto.", "applyFailed": "não foi possível atualizar", "applying": "Aplicando {done} de {total}…", "loadFailed": "Não foi possível carregar os produtos.", "tableLabel": "Produtos contados", "product": "Produto", "system": "Sistema", "counted": "Contado", "countedFor": "Quantidade contada de {name}", "difference": "Diferença", "remove": "Tirar", "untracked": "sem controle", "hint": "Só os produtos contados entram. Os que não forem lidos ficam com a quantidade que já está no sistema.", "empty": {"title": "Nenhum produto cadastrado", "body": "Cadastre os produtos para fazer a contagem."}, "none": {"title": "Nada contado ainda", "body": "Leia o primeiro código de barras para começar."}, "confirm": {"title": "Aplicar a contagem?", "body": "O estoque de {count, plural, one {# produto} other {# produtos}} passa a ser a quantidade contada. Cada mudança fica no histórico do produto com a quantidade do sistema e a contada.", "cancel": "Voltar", "ok": "Aplicar"}},
     "labels": {"open": "Etiquetas", "back": "Voltar para produtos", "title": "Etiquetas de gôndola", "subtitle": "Escolha os produtos e quantas etiquetas de cada um e imprima numa folha A4, com o preço e o código de barras.", "company": "Empresa", "search": "Buscar produto", "selectShown": "Uma de cada ({count})", "clear": "Limpar", "loading": "Carregando produtos", "loadFailed": "Não foi possível carregar os produtos.", "listLabel": "Produtos para as etiquetas", "copies": "Etiquetas", "copiesFor": "Quantas etiquetas de {name}", "kind": {"ean13": "EAN-13 {code}", "ean8": "EAN-8 {code}", "code128": "Código interno {code} (sem GTIN válido)", "none": "Sem código de barras: cadastre o GTIN ou um código interno"}, "print": "Imprimir {count, plural, one {# etiqueta} other {# etiquetas}}", "sheetLabel": "Folha de etiquetas", "barcodeOf": "Código de barras de {name}: {code}", "printHint": "Imprima em tamanho real (100%), sem ajustar à página, para o leitor ler o código. São 3 etiquetas por linha.", "empty": {"title": "Nenhum produto cadastrado", "body": "Cadastre os produtos para imprimir as etiquetas."}},
     "priceRules": {"button": "Atacado e promoção", "buttonSet": "Atacado e promoção (ligado)", "open": "Preço de atacado e promoção de {name}", "title": "Atacado e promoção: {name}", "intro": "O preço normal é {price}. Na Venda rápida vale o menor preço que se aplica: o da promoção, enquanto ela dura, ou o de atacado, a partir da quantidade mínima na mesma venda.", "wholesale": "Atacado", "wholesalePrice": "Preço de atacado", "wholesaleMin": "A partir de (quantidade)", "wholesaleMinHint": "Quantidade do produto na mesma venda.", "wholesaleHalf": "Informe o preço de atacado e a quantidade mínima, ou deixe os dois em branco.", "promo": "Promoção", "promoPrice": "Preço da promoção", "promoStart": "Começa em", "promoEnd": "Termina em", "promoHalf": "Informe o preço, o início e o fim da promoção, ou deixe os três em branco.", "promoDates": "A promoção não pode terminar antes de começar.", "where": "Vale na Venda rápida, pela data de hoje no horário de São Paulo. Nos formulários de NF-e e NFC-e o preço digitado continua valendo.", "invalid": "Valor inválido", "save": "Salvar", "remove": "Remover atacado e promoção", "saveFailed": "Não foi possível salvar.", "saved": "Atacado e promoção de {name} salvos.", "removed": "Atacado e promoção de {name} removidos."}
   },
@@ -6170,6 +6171,7 @@
       "communication": "Comunicação",
       "nonpayment": "Inadimplência",
       "emails": "E-mails",
+      "system": "Sistema",
       "sales": "Vendas"
     },
     "common": {
@@ -6383,6 +6385,58 @@
       "sourceSubscription": "Assinatura",
       "validUntil": "Vence em {date}",
       "since": "Desde {date}"
+    },
+    "system": {
+      "title": "Sistema",
+      "description": "Se a API e o worker estão rodando na mesma versão, se as migrações foram aplicadas e se a fila, a calculadora e os portais fiscais respondem. Atualiza sozinho a cada minuto.",
+      "refresh": "Atualizar",
+      "checkedAt": "Verificado em {when}",
+      "overall": {
+        "ok": "Tudo funcionando",
+        "warning": "Funcionando, com avisos",
+        "error": "Há problemas"
+      },
+      "level": {
+        "ok": "OK",
+        "warning": "Aviso",
+        "error": "Problema"
+      },
+      "checks": {
+        "api": "API",
+        "worker": "Worker (processa notas, e-mails e agendamentos)",
+        "same_build": "API e worker na mesma versão",
+        "migrations": "Migrações do banco",
+        "outbox_stuck": "Fila de tarefas",
+        "outbox_dead": "Tarefas com falha (24 h)",
+        "rtc": "Calculadora de IBS/CBS",
+        "fiscal_portal": "Portais fiscais",
+        "backup": "Backup automático"
+      },
+      "hint": {
+        "api": "A API não envia sinal há mais de 3 minutos.",
+        "worker": "O worker não envia sinal há mais de 3 minutos: notas, e-mails e agendamentos ficam parados. Último sinal: {detail}.",
+        "workerNever": "O worker nunca enviou sinal. Confira se o contêiner worker está rodando.",
+        "same_build": "Reinicie a API e o worker depois de atualizar, para os dois rodarem a mesma versão.",
+        "migrations": "Há migração no código que não foi aplicada ao banco ({detail}). Rode o passo migrations da atualização.",
+        "migrationsDb": "Não foi possível ler o banco.",
+        "outbox_stuck": "{detail} tarefa(s) esperando há mais de 15 minutos.",
+        "outbox_dead": "{detail} tarefa(s) falharam de vez nas últimas 24 horas.",
+        "rtc": "A calculadora não respondeu.",
+        "fiscal_portal": "Fora do ar há mais de 30 minutos: {detail}.",
+        "backup": "O último backup tem mais de 36 horas ({detail}). Confira com journalctl -u rgnotas-backup.",
+        "backupNever": "Nenhum backup informado ainda. Configure o backup automático (deploy/BACKUP.md).",
+        "lastBackup": "Último backup: {when}."
+      },
+      "versions": "Versões",
+      "process": "Processo",
+      "commit": "Commit",
+      "migration": "Última migração do código",
+      "host": "Contêiner",
+      "startedAt": "Iniciado",
+      "lastBeat": "Último sinal",
+      "applied": "Última migração aplicada no banco",
+      "unknown": "—",
+      "alerts": "Os problemas também chegam por e-mail para os admins (ou para SYSTEM_ALERT_EMAILS), uma vez por problema a cada 6 horas e quando normaliza. Para desligar: SYSTEM_ALERTS=off no .env."
     },
     "emails": {
       "title": "E-mails enviados",

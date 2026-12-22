@@ -24,7 +24,8 @@ export type SystemPurpose =
   | 'online-store-webhook'
   | 'nfe-live-release'
   | 'invoice-schedule-charges'
-  | 'customer-portal';
+  | 'customer-portal'
+  | 'system-status';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

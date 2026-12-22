@@ -158,3 +158,35 @@ Se o teste não for feito até 07/12, manter `rtc-v1.01`. O portal não diz até
 ## Atualização de 22/12/2026: release 4
 
 O XSD da release 4 (Simples Nacional, item 2.4) não foi publicado até 22/12/2026, nem no portal da NFS-e nem no fork `open-nfse`; o mais novo continua sendo o da Produção Restrita de 24/11/2026. A produção da RGNotas segue no layout `rtc-v1.01`, que não tem os grupos da release 4, então a data de 24/12 não quebra a emissão. Os grupos entram no montador quando o XSD sair. Lista completa da virada: [`virada-2027.md`](virada-2027.md).
+
+## 12. Esquemas XSD v1.02 (publicados em 08/12/2026, conferido em 22/12/2026)
+
+A página "Documentação atual" do portal traz `esquemas-xsd-v1.02-20261208.zip`. Comparado com o XSD que usamos (`vendor/open-nfse/schemas/1.01-prodrest-20261124`):
+
+| Mudança | Impacto na RGNotas |
+| --- | --- |
+| `versao` passa a aceitar só `1.02` | Nenhum hoje: seguimos enviando 1.01. Virar exige trocar o esquema e o atributo no montador da DPS. |
+| Chave da NFS-e muda a formação: série da DPS (5) + código alfanumérico aleatório (4) no lugar do código numérico (9). Continua com 50 posições, mas pode ter letras | Guardamos a chave como texto (`varchar(60)`) e não validamos só dígitos na API nem no painel; o único `^\d{50}$` está num teste do cliente falso da lib. Ids de evento e de pedido de registro seguem o mesmo formato novo. |
+| Novo grupo opcional `emitRepres` (representante do emitente: `indRepresentacao` 1 a 3 e CNPJ/CPF) | Não usamos; opcional. |
+| `trib` passa a ser opcional num dos grupos de serviço | Não afeta: sempre enviamos. |
+| `gAjusteBCLocImoveis` cai de até 1000 para até 10 ocorrências | Não montamos esse grupo. |
+| Ordem de `xTpDesconto` e `vDesconto` trocada no desconto de condomínio | Não montamos esse grupo. |
+| Id da DPS | Sem mudança. |
+
+**Não há os grupos do Simples Nacional da release 4** (`regApIBSCBSSN`, `cAtivSN`, `gTribSN`, `vReceitaBrutaSN`) neste pacote. O aviso semanal `scripts/check-nfse-xsd.sh` (workflow `nfse-xsd`) abre uma issue quando aparecer um pacote novo nas páginas de documentação; a lista conhecida está em `docs/fiscal/nfse-xsd-known.txt`. Falta a data de obrigatoriedade da v1.02: acompanhe as notícias do portal antes de virar.
+
+## 13. Ensaio do `nt009-r1` na Produção Restrita
+
+`api/scripts/nt009-rehearsal.mjs` faz o ensaio de ponta a ponta pela API pública, só com chave `rgnotas_test_`:
+
+1. Suba a API com `FISCAL_DPS_LAYOUT=nt009-r1` (ou `auto` depois do corte) e uma empresa com certificado A1 pronta para emitir em teste.
+2. Rode:
+
+   ```bash
+   RGNOTAS_API_KEY=rgnotas_test_... RGNOTAS_COMPANY_ID=<id da empresa> RGNOTAS_REHEARSAL_OUT=/tmp/ensaio node api/scripts/nt009-rehearsal.mjs
+   ```
+
+3. O script emite uma nota de R$ 1,00, espera a autorização, confere a chave (50 posições), baixa o XML (confere `versao` e o grupo `IBSCBS`) e o DANFSe em PDF, consulta a nota de novo e cancela. Cada passo sai como `OK` ou `FALHA`; o código de saída é 1 se algum falhar.
+4. Abra o PDF guardado e confira o DANFSe a olho (campos do IBS/CBS, chave, QR Code). Registre a data e o resultado na tabela de `docs/fiscal/homologation.md`.
+
+Só depois de um ensaio com os 10 passos `OK` vale decidir a virada do layout em produção.

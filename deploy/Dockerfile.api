@@ -43,6 +43,9 @@ RUN --mount=type=secret,id=sentry_auth_token \
 FROM node:24-alpine AS production
 
 ARG SENTRY_RELEASE
+# Commit shown in Admin → Sistema: APP_COMMIT=$(git rev-parse --short HEAD) docker compose ... build
+ARG APP_COMMIT=
+ENV APP_COMMIT=${APP_COMMIT}
 ENV NODE_ENV=production
 ENV RGNOTAS_RUNTIME_ROLE=api
 ENV SENTRY_RELEASE=${SENTRY_RELEASE:-unversioned}
