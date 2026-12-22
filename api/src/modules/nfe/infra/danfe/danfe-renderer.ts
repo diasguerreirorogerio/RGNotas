@@ -562,6 +562,24 @@ function drawBody(doc: Doc, view: DanfeView, start: number): number {
       [6, 'VALOR (R$)', payment.value, { align: 'right' }],
     ]);
 
+  if (view.installments.length > 0) {
+    y = section(doc, y + 0.1, 'FATURA / DUPLICATAS');
+    // Four installments per line: number, due date and value in each cell.
+    for (let i = 0; i < view.installments.length; i += 4) {
+      const line = view.installments.slice(i, i + 4);
+      y = row(
+        doc,
+        y,
+        0.7,
+        line.map((dup): [number, string, string] => [
+          WIDTH / 4,
+          `PARCELA ${dup.number} - VENC. ${dup.dueDate}`,
+          `R$ ${dup.value}`,
+        ]),
+      );
+    }
+  }
+
   y = drawTotals(doc, view, y);
 
   y = section(doc, y + 0.1, 'TRANSPORTADOR / VOLUMES TRANSPORTADOS');

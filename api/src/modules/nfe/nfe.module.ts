@@ -1,5 +1,7 @@
 import { NfeStockPort } from './domain/nfe-stock.port';
+import { NfeStoreCreditPort } from './domain/nfe-store-credit.port';
 import { TypeormNfeStock } from './infra/typeorm-nfe-stock';
+import { TypeormNfeStoreCredit } from './infra/typeorm-nfe-store-credit';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import {
   Module,
@@ -47,6 +49,9 @@ import { ProductCalculationService } from './application/fiscal/product-calculat
 import { ProductFiscalService } from './application/fiscal/product-fiscal.service';
 import { IIbptTable } from './domain/fiscal/ibpt.port';
 import { IbptTable } from './infra/ibpt/ibpt-table';
+import { NcmCatalog } from './domain/fiscal/ncm-catalog.port';
+import { FileNcmCatalog } from './infra/ncm/ncm-catalog';
+import { NcmController } from './http/ncm.controller';
 import { NfeFilesService } from './application/nfe-files.service';
 import { NfePackageContributor } from './application/nfe-package.contributor';
 import { NfeEmailService } from './application/nfe-email.service';
@@ -140,6 +145,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeSequenceController,
     NfceCashClosingController,
     NfeProductionReadinessController,
+    NcmController,
   ],
   providers: [
     NfeProductionReadinessService,
@@ -152,10 +158,12 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     ProductFiscalService,
     ProductCalculationService,
     { provide: IIbptTable, useClass: IbptTable },
+    { provide: NcmCatalog, useClass: FileNcmCatalog },
     NfeValidateService,
     NfeIntakeService,
     NfeTransitionService,
     { provide: NfeStockPort, useClass: TypeormNfeStock },
+    { provide: NfeStoreCreditPort, useClass: TypeormNfeStoreCredit },
     NfeOutcomeService,
     NfeConsultService,
     NfeResubmitService,
