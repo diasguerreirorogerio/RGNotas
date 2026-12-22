@@ -141,7 +141,8 @@ export const getNfe = async (id: string, signal?: AbortSignal) => unwrap(await r
 export const createNfce = async (input: NfceCreateInput, idempotencyKey: string) => unwrap(await request<Envelope<NfeAccepted>>("/invoices", withKey({ type: "nfce", ...input }, idempotencyKey)));
 /** Asks the SEFAZ about a note that is waiting (`reconciliation_required`, `manual_review`). */
 export const syncNfe = async (id: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/sync`, body({})));
-export const cancelNfe = async (id: string, justification: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/cancel`, body({ justification })));
+export const cancelNfe = async (id: string, justification: string, substituteAccessKey?: string) =>
+  unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/cancel`, body(substituteAccessKey ? { justification, substituteAccessKey } : { justification })));
 export const correctNfe = async (id: string, correction: string) => unwrap(await request<Envelope<NfeFiscalEvent>>(`/invoices/${idPath(id)}/corrections`, body({ correction })));
 export const discardNfe = async (id: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/discard`, body({})));
 /** Sends a rejected note again with the same number (the same body as a new one). */

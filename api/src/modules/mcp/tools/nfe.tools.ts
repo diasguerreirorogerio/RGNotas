@@ -155,6 +155,7 @@ class NfeRepeatInput extends NfeIdInput {
 
 class NfeCancelInput extends NfeIdInput {
   @IsString() @MinLength(15) @MaxLength(255) description!: string;
+  @IsOptional() @IsString() @MaxLength(60) substitute_access_key?: string;
   @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
@@ -483,13 +484,25 @@ export function createNfeCancelHandler(
         customer_name: target.recipientName,
         amount: target.amount,
         description: params.description,
+        ...(params.substitute_access_key && {
+          substitute_access_key: params.substitute_access_key,
+        }),
       });
     }
     const doc = await nfe.run<{ id: string; status: string }>(
       ctx,
       'nfe.documents.manage',
       (r, c) =>
-        r.cancel(params.invoice_id, { justification: params.description }, c),
+        r.cancel(
+          params.invoice_id,
+          {
+            justification: params.description,
+            ...(params.substitute_access_key && {
+              substituteAccessKey: params.substitute_access_key,
+            }),
+          },
+          c,
+        ),
       kind,
     );
     return { type: kind, invoice_id: doc.id, status: doc.status };

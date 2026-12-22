@@ -8,6 +8,7 @@ import {
   simplesGIbsCbsRates,
   simplesTotalGroup,
 } from './ibs-cbs-simples.group';
+import { netValueTotal } from './net-value';
 
 const ZERO = '0.00';
 
@@ -59,6 +60,8 @@ export function totalGroup(ctx: BuildContext): XmlNode {
   const normal = normalTotals(ctx);
   const st = stTotals(ctx);
   return {
+    // W01a (NT 2026.008): before ICMSTot, the sum of the items' vProdLiq.
+    vProdLiqTot: ctx.netValue ? netValueTotal(ctx.draft.items) : undefined,
     ICMSTot: {
       vBC: normal.vBC,
       vICMS: normal.vICMS,

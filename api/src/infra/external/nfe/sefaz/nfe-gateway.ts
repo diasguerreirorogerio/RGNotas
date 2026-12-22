@@ -62,6 +62,8 @@ const parser = new XMLParser({
 const RET_AUTORIZACAO_ATTEMPTS = 3;
 const MAX_WAIT_MS = 5000;
 const CANCELLATION_EVENT = '110111';
+/** NFC-e cancellation by substitution (NT 2018.004): it also ends the note cancelled. */
+const SUBSTITUTION_CANCELLATION_EVENT = '110112';
 const CORRECTION_EVENT = '110110';
 /** cStat of an inutilization that was approved. */
 const INUTILIZATION_APPROVED = '102';
@@ -596,7 +598,11 @@ export class NfeGateway {
     const events = eventsOf(ret, answerXml);
     const cancelled =
       CANCELLED_CSTATS.has(cStat) ||
-      events.some((e) => e.tpEvento === CANCELLATION_EVENT);
+      events.some(
+        (e) =>
+          e.tpEvento === CANCELLATION_EVENT ||
+          e.tpEvento === SUBSTITUTION_CANCELLATION_EVENT,
+      );
     if (kind === 'authorized' || cancelled) {
       const protNFeXml = protNfeXmlOf(answerXml);
       if (!protocol?.nProt || !protNFeXml)

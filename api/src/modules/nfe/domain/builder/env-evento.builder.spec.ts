@@ -5,6 +5,7 @@ import {
   buildCancelEvent,
   buildCorrectionEvent,
   buildManifestationEvent,
+  buildSubstitutionCancelEvent,
   CORRECTION_USE_CONDITIONS,
   escapeXmlText,
 } from './env-evento.builder';
@@ -32,6 +33,29 @@ describe('NF-e event builders against the XSD', () => {
     expect(built.id).toBe(`ID110111${KEY}01`);
     expect(built.referenceTag).toBe('infEvento');
     expect(built.xml).toContain('<nProt>135260000000001</nProt>');
+    const signed = withStructuralSignature(built.xml, built.referenceTag);
+    expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
+  });
+
+  it('cancellation by substitution (110112): author, version, protocol and the substitute key; passes envEvento', async () => {
+    const nfceKey = '35261212345678000195650010000000011234567819';
+    const substitute = '35261212345678000195650010000000029234567810';
+    const built = buildSubstitutionCancelEvent({
+      ...base,
+      accessKey: nfceKey,
+      nSeq: 1,
+      protocol: '135260000000001',
+      justification: 'Venda emitida em duplicidade na contingencia',
+      verAplic: 'RGNotas 1.2.3',
+      substituteKey: substitute,
+    });
+    expect(built.id).toBe(`ID110112${nfceKey}01`);
+    expect(built.xml).toContain(
+      '<descEvento>Cancelamento por substituicao</descEvento>' +
+        '<cOrgaoAutor>35</cOrgaoAutor><tpAutor>1</tpAutor>' +
+        '<verAplic>RGNotas 1.2.3</verAplic><nProt>135260000000001</nProt>',
+    );
+    expect(built.xml).toContain(`<chNFeRef>${substitute}</chNFeRef>`);
     const signed = withStructuralSignature(built.xml, built.referenceTag);
     expect(await schema.validate(signed, 'envEvento')).toEqual({ ok: true });
   });
