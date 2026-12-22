@@ -94,6 +94,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^companies\/[^/]+\/accountant-package$/, ["GET", "PUT"]],
   [/^companies\/[^/]+\/accountant-package\/send$/, ["POST"]],
   [/^companies\/[^/]+\/accountant-package\/sends$/, ["GET"]],
+  [/^companies\/[^/]+\/customer-portal-link$/, ["POST"]],
   [/^companies\/[^/]+\/mei-limit$/, ["GET"]],
   [/^companies\/[^/]+\/mei-limit\/manual-revenue$/, ["PUT"]],
   [/^companies\/[^/]+\/mei-report$/, ["GET"]],

@@ -52,4 +52,5 @@ export const TENANT_RLS_TABLES = [
   'cash_session_movements',
   'cash_session_notes',
   'mei_monthly_unbilled',
+  'customer_portal_links',
 ] as const;
