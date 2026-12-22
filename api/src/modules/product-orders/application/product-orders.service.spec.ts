@@ -60,6 +60,10 @@ class FakeRepository extends ProductOrdersRepository {
       tenantId: scope.tenantId,
       environment: scope.environment,
       number: this.orders.size + 1,
+      salespersonId: null,
+      salespersonName: null,
+      paymentTerms: null,
+      externalRef: null,
       ...f,
       totalCents: 2000,
       status: 'open',
@@ -70,6 +74,11 @@ class FakeRepository extends ProductOrdersRepository {
     };
     this.orders.set(order.id, order);
     return Promise.resolve(order);
+  }
+  byExternalRef(_scope: ProductOrderScope, ref: string) {
+    return Promise.resolve(
+      [...this.orders.values()].find((o) => o.externalRef === ref) ?? null,
+    );
   }
   byId(_scope: ProductOrderScope, id: string) {
     return Promise.resolve(this.orders.get(id) ?? null);

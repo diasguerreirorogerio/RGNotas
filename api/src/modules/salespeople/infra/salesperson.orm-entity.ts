@@ -24,6 +24,19 @@ import {
   'ck_salespeople_commission',
   `commission_percent >= 0 AND commission_percent <= 100`,
 )
+@Check(
+  'ck_salespeople_max_discount',
+  `max_discount_percent IS NULL OR (max_discount_percent >= 0 AND max_discount_percent <= 100)`,
+)
+@Check(
+  'ck_salespeople_monthly_goal',
+  `monthly_goal_cents IS NULL OR monthly_goal_cents >= 0`,
+)
+@Index(
+  'uq_salespeople_member_email',
+  ['tenantId', 'environment', 'companyId', 'memberEmail'],
+  { unique: true, where: `member_email IS NOT NULL` },
+)
 @Index('idx_salespeople_company', ['tenantId', 'environment', 'companyId'])
 export class SalespersonOrmEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
@@ -40,6 +53,25 @@ export class SalespersonOrmEntity {
   })
   commissionPercent!: string;
   @Column({ type: 'boolean', default: true }) active!: boolean;
+  /** The member of the account this salesperson signs in as in the sales app; lowercase. */
+  @Column({
+    name: 'member_email',
+    type: 'varchar',
+    length: 254,
+    nullable: true,
+  })
+  memberEmail!: string | null;
+  /** Largest discount over the price of the day, in percent; null = no limit. */
+  @Column({
+    name: 'max_discount_percent',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    nullable: true,
+  })
+  maxDiscountPercent!: string | null;
+  @Column({ name: 'monthly_goal_cents', type: 'bigint', nullable: true })
+  monthlyGoalCents!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

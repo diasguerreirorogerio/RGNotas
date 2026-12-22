@@ -11,6 +11,9 @@ const person = (over: Partial<Salesperson>): Salesperson => ({
   name: 'Ana',
   commissionPercent: '2.50',
   active: true,
+  memberEmail: null,
+  maxDiscountPercent: null,
+  monthlyGoalCents: null,
   createdAt: new Date('2026-12-01T12:00:00Z'),
   ...over,
 });

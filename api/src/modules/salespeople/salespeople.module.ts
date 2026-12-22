@@ -19,5 +19,6 @@ import { TypeormSalespeopleRepository } from './infra/typeorm-salespeople.reposi
     SalespeopleService,
     { provide: SalespeopleRepository, useClass: TypeormSalespeopleRepository },
   ],
+  exports: [SalespeopleService, SalespeopleRepository],
 })
 export class SalespeopleModule {}

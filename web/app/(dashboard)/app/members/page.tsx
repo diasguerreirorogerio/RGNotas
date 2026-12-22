@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useApiErrorText } from "@/lib/use-api-error";
 
 /** Roles with a translated name; anything else (an old role) is shown as stored. */
-const KNOWN_ROLES = new Set(["admin", "developer", "billing", "accountant"]);
+const KNOWN_ROLES = new Set(["admin", "developer", "billing", "accountant", "salesperson"]);
 
 export default function MembersPage() {
   const t = useTranslations("Members");
@@ -122,7 +122,7 @@ export default function MembersPage() {
     }
   }
 
-  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info", accountant: "warn" };
+  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info", accountant: "warn", salesperson: "info" };
   const roleLabel = (role: string) => (KNOWN_ROLES.has(role) ? t(`roles.${role}.label`) : role);
 
   const openInvite = () => {
@@ -334,6 +334,7 @@ export default function MembersPage() {
               { value: "developer", label: t("roles.developer.label"), desc: t("roles.developer.desc") },
               { value: "billing", label: t("roles.billing.label"), desc: t("roles.billing.desc") },
               { value: "accountant", label: t("roles.accountant.label"), desc: t("roles.accountant.desc") },
+              { value: "salesperson", label: t("roles.salesperson.label"), desc: t("roles.salesperson.desc") },
             ].map((role) => (
               <label key={role.value} className="choice">
                 <input

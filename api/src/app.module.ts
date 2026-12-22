@@ -33,6 +33,7 @@ import { QuotesModule } from '@/modules/quotes/quotes.module';
 import { OnlineStoreModule } from '@/modules/online-store/online-store.module';
 import { StoreCreditModule } from '@/modules/store-credit/store-credit.module';
 import { ProductOrdersModule } from '@/modules/product-orders/product-orders.module';
+import { FieldSalesModule } from '@/modules/field-sales/field-sales.module';
 import { CashSessionsModule } from '@/modules/cash-sessions/cash-sessions.module';
 import { SalespeopleModule } from '@/modules/salespeople/salespeople.module';
 import { PriceRulesModule } from '@/modules/price-rules/price-rules.module';
@@ -98,6 +99,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     OnlineStoreModule,
     StoreCreditModule,
     ProductOrdersModule,
+    FieldSalesModule,
     CashSessionsModule,
     SalespeopleModule,
     PriceRulesModule,

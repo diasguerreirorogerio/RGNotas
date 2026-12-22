@@ -18,5 +18,6 @@ import { TypeormPriceRulesRepository } from './infra/typeorm-price-rules.reposit
     PriceRulesService,
     { provide: PriceRulesRepository, useClass: TypeormPriceRulesRepository },
   ],
+  exports: [PriceRulesRepository],
 })
 export class PriceRulesModule {}

@@ -33,6 +33,14 @@ beforeEach(() => {
 });
 
 describe("overview page", () => {
+  it("shows a salesperson only the download of the app", async () => {
+    auth.permissions = ["field_sales.use"];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ version: "1.1", file: "RG-Vendas-1.1.apk" }))));
+    renderPage();
+    expect((await screen.findByRole("link", { name: /Download the app/ })).getAttribute("href")).toBe("/rg-vendas/RG-Vendas-1.1.apk");
+    expect(invoices.overview).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
   it("renders aggregated totals, caps recent invoices at five and links to all invoices", async () => {
     renderPage();
     await screen.findAllByText("1201");

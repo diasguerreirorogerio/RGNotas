@@ -78,6 +78,7 @@
   "Sidebar": {
     "installApp": "Instalar o app",
     "nav": {
+      "salesTeam": "Equipe de vendas",
       "overview": "Visão geral",
       "connections": "Conexões",
       "templates": "Templates",
@@ -857,6 +858,7 @@
       "joined": "Entrou"
     },
     "roles": {
+      "salesperson": {"label": "Vendedor", "desc": "Só usa o aplicativo RG Vendas: faz pedidos e vê os próprios clientes. Não vê notas nem relatórios e não abre o painel de vendas."},
       "admin": {
         "label": "Admin",
         "desc": "Acesso total a todas as configurações e membros."
@@ -2933,6 +2935,15 @@
     "price_rule_wholesale_incomplete": "Informe o preço de atacado e a quantidade mínima.",
     "price_rule_promo_incomplete": "Informe o preço da promoção, o início e o fim.",
     "price_rule_promo_dates": "A promoção não pode acabar antes de começar.",
+    "salesperson_email_in_use": "Outro vendedor desta empresa já usa este e-mail.",
+    "field_sales_not_linked": "Seu e-mail não está ligado a um vendedor desta empresa.",
+    "field_sales_discount_above_limit": "Desconto acima do limite do vendedor.",
+    "field_sales_product_unavailable": "Produto sem preço ou sem NCM no cadastro.",
+    "field_sales_customer_of_another": "Este cliente é atendido por outro vendedor.",
+    "field_sales_reference_in_use": "Esta referência já é de outro pedido.",
+    "field_sales_salesperson_required": "Escolha o vendedor.",
+    "product_photo_not_found": "Produto sem foto.",
+    "product_photo_invalid": "Envie uma imagem JPEG, PNG ou WebP de até 60 KB.",
     "salesperson_not_found": "Vendedor não encontrado.",
     "salesperson_sale_not_found": "Vendedor ativo ou nota desta empresa não encontrados.",
     "salesperson_month_invalid": "Informe o mês como AAAA-MM.",
@@ -7839,6 +7850,7 @@
     }
   },
   "Orders": {
+    "soldBy": "Vendedor: {name}",
     "title": "Pedidos",
     "subtitle": "O que o cliente pediu, com os produtos e as quantidades. Com um toque o pedido vira NF-e ou NFC-e, já preenchida.",
     "new": "Novo pedido",
@@ -7940,6 +7952,128 @@
       "notesHint": "Vai para as informações adicionais da nota.",
       "save": "Salvar pedido",
       "saveFailed": "Não foi possível salvar o pedido."
+    }
+  },
+  "SalesTeam": {
+    "title": "Equipe de vendas",
+    "subtitle": "Resultado de cada vendedor, a carteira de clientes e o que o aplicativo RG Vendas mostra.",
+    "company": "Empresa",
+    "loading": "Carregando equipe",
+    "loadFailed": "Não foi possível carregar a equipe.",
+    "actionFailed": "Não foi possível concluir. Tente de novo.",
+    "noPermission": "Você não tem permissão para ver a equipe de vendas.",
+    "noCompany": "Cadastre uma empresa para montar a equipe.",
+    "tabs": "Partes da equipe",
+    "tab": {
+      "results": "Resultados",
+      "customers": "Carteira",
+      "photos": "Fotos dos produtos",
+      "app": "Aplicativo"
+    },
+    "results": {
+      "month": "Mês",
+      "name": "Vendedor",
+      "sold": "Pedidos do mês",
+      "goal": "Meta",
+      "noGoal": "Sem meta",
+      "commission": "Comissão",
+      "visits": "Sem venda",
+      "customers": "Clientes",
+      "orders": "{count, plural, =0 {Nenhum pedido} one {# pedido} other {# pedidos}}",
+      "actions": "Ações",
+      "configure": "Configurar",
+      "configureFor": "Configurar {name}",
+      "noAccess": "Sem acesso ao app",
+      "total": "Total da equipe: {total}",
+      "empty": "Nenhum vendedor cadastrado",
+      "emptyBody": "Cadastre os vendedores em Venda rápida, Vendedores.",
+      "openPeople": "Cadastrar vendedor",
+      "hint": "Pedidos do mês não conta os recusados. A comissão conta as notas autorizadas."
+    },
+    "visits": {
+      "title": "Visitas sem venda no mês",
+      "empty": "Nenhuma visita sem venda registrada neste mês.",
+      "when": "Quando",
+      "customer": "Cliente",
+      "reason": "Motivo"
+    },
+    "outcome": {
+      "stocked": "Tem estoque",
+      "price": "Preço",
+      "competitor": "Comprou do concorrente",
+      "no_money": "Sem dinheiro",
+      "absent": "Comprador ausente",
+      "closed": "Fechado",
+      "other": "Outro"
+    },
+    "settings": {
+      "title": "Configurar {name}",
+      "email": "E-mail de acesso ao aplicativo",
+      "emailHint": "O mesmo e-mail convidado em Membros com a função Vendedor. Deixe vazio para tirar o acesso.",
+      "discount": "Desconto máximo (%)",
+      "discountHint": "Sobre o preço do dia. Vazio: sem limite. Zero: nenhum desconto.",
+      "goal": "Meta do mês (R$)",
+      "goalHint": "Vazio: sem meta.",
+      "invalid": "Confira o desconto (0 a 100%) e a meta.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "saved": "Vendedor atualizado."
+    },
+    "customers": {
+      "search": "Buscar cliente",
+      "owner": "Vendedor",
+      "all": "Todos",
+      "none": "Sem vendedor",
+      "customer": "Cliente",
+      "days": "Dias de visita",
+      "position": "Ordem",
+      "positionFor": "Ordem da visita a {name}",
+      "ownerFor": "Vendedor de {name}",
+      "dayFor": "{day}, visita a {name}",
+      "last": "Última compra",
+      "never": "Nunca comprou",
+      "overdue": "Vencido: {amount}",
+      "empty": "Nenhum cliente encontrado",
+      "more": "Mostrar mais",
+      "saved": "Carteira atualizada.",
+      "hint": "Cada vendedor vê os seus clientes e os que ainda não têm vendedor."
+    },
+    "day": {
+      "mon": "Seg",
+      "tue": "Ter",
+      "wed": "Qua",
+      "thu": "Qui",
+      "fri": "Sex",
+      "sat": "Sáb",
+      "sun": "Dom"
+    },
+    "photos": {
+      "search": "Buscar produto",
+      "product": "Produto",
+      "photo": "Foto",
+      "add": "Enviar foto",
+      "change": "Trocar",
+      "remove": "Tirar",
+      "addFor": "Enviar foto de {name}",
+      "removeFor": "Tirar a foto de {name}",
+      "saved": "Foto salva.",
+      "removed": "Foto retirada.",
+      "invalid": "Não foi possível ler esta imagem. Use JPG, PNG ou WebP.",
+      "empty": "Nenhum produto encontrado",
+      "only": "Só sem foto",
+      "hint": "A foto é reduzida antes de enviar e aparece no aplicativo na próxima sincronização."
+    },
+    "app": {
+      "title": "Instalar o RG Vendas",
+      "body": "Abra este endereço no celular Android do vendedor, baixe e instale. Quando sair uma versão nova, o aplicativo avisa.",
+      "ownBody": "Seus pedidos são feitos pelo aplicativo. Abra esta página no celular Android, baixe, instale e entre com este mesmo e-mail.",
+      "download": "Baixar o aplicativo",
+      "version": "Versão {version}",
+      "missing": "O arquivo do aplicativo ainda não foi publicado neste servidor.",
+      "steps": "Para liberar um vendedor",
+      "step1": "Cadastre o vendedor em Venda rápida, Vendedores.",
+      "step2": "Convide o e-mail dele em Membros, com a função Vendedor.",
+      "step3": "Em Resultados, toque em Configurar e informe o mesmo e-mail."
     }
   },
   "Salespeople": {

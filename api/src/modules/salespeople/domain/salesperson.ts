@@ -8,6 +8,11 @@ export interface Salesperson {
   /** Percent, decimal text with two places (`"2.50"`). */
   commissionPercent: string;
   active: boolean;
+  /** The member this salesperson signs in as in the sales app (RG Vendas); lowercase. */
+  memberEmail: string | null;
+  /** Largest discount over the price of the day, percent text; null = no limit. */
+  maxDiscountPercent: string | null;
+  monthlyGoalCents: number | null;
   createdAt: Date;
 }
 
@@ -21,7 +26,14 @@ export interface SalespersonInput {
   name: string;
   commissionPercent: string;
   active?: boolean;
+  /** The sales team's fields; left out, an edit keeps the saved ones. */
+  memberEmail?: string | null;
+  maxDiscountPercent?: string | null;
+  monthlyGoalCents?: number | null;
 }
+
+/** Another salesperson of the company already signs in with this e-mail. */
+export class SalespersonEmailInUseError extends Error {}
 
 /** What one salesperson sold in a period: authorized notes only, cancelled ones left out. */
 export interface SalespersonSales {

@@ -82,3 +82,17 @@ describe('papel contador (accountant)', () => {
     expect(writes).toEqual([]);
   });
 });
+
+describe('papel vendedor (salesperson)', () => {
+  it('só alcança as rotas do aplicativo de vendas', () => {
+    const salesperson = permissionsForTenantRole('salesperson');
+    expect(salesperson).toEqual(['field_sales.use']);
+    const reachable = routes().filter((r) =>
+      r.permissions.some((p) => salesperson.includes(p as never)),
+    );
+    expect(reachable.length).toBeGreaterThan(5);
+    expect(
+      reachable.filter((r) => !r.route.startsWith('FieldSalesController.')),
+    ).toEqual([]);
+  });
+});

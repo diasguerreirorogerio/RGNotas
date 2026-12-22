@@ -53,6 +53,9 @@ export class CustomerOrmEntity {
   /** Fiado: days to pay a sale; null = 30. */
   @Column({ name: 'credit_days', type: 'smallint', nullable: true })
   declare creditDays: number | null;
+  /** Digits only; saved by the sales team (RG Vendas). */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  declare phone: string | null;
   @Column({ name: 'last_used_at', type: 'timestamptz', default: () => 'now()' })
   declare lastUsedAt: Date;
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })

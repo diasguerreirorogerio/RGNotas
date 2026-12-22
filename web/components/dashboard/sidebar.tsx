@@ -26,6 +26,7 @@ import {
   ClipboardList,
   Activity,
   Receipt,
+  Route,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ const navMain: NavItem[] = [
   { key: "Sidebar.nav.pos", href: "/app/pos", icon: ShoppingCart },
   { key: "Sidebar.nav.quotes", href: "/app/quotes", icon: ClipboardList },
   { key: "Sidebar.nav.orders", href: "/app/orders", icon: ShoppingBag },
+  { key: "Sidebar.nav.salesTeam", href: "/app/sales-team", icon: Route },
   { key: "Sidebar.nav.receivables", href: "/app/receivables", icon: Wallet },
   { key: "Sidebar.nav.payables", href: "/app/payables", icon: Receipt },
   { key: "Sidebar.nav.customers", href: "/app/customers", icon: Contact },

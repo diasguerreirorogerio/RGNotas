@@ -38,6 +38,16 @@ import {
   'createdAt',
 ])
 @Index('idx_product_orders_company', ['companyId'])
+@ForeignKey('SalespersonOrmEntity', ['salespersonId'], ['id'], {
+  name: 'product_orders_salesperson_id_fkey',
+  onDelete: 'SET NULL',
+})
+@Index('idx_product_orders_salesperson', ['salespersonId', 'createdAt'])
+@Index(
+  'uq_product_orders_external_ref',
+  ['tenantId', 'environment', 'externalRef'],
+  { unique: true, where: `external_ref IS NOT NULL` },
+)
 export class ProductOrderOrmEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @Column({ name: 'tenant_id', type: 'uuid' }) tenantId!: string;
@@ -55,6 +65,17 @@ export class ProductOrderOrmEntity {
   nfeDocumentId!: string | null;
   @Column({ name: 'invoiced_at', type: 'timestamptz', nullable: true })
   invoicedAt!: Date | null;
+  @Column({ name: 'salesperson_id', type: 'uuid', nullable: true })
+  salespersonId!: string | null;
+  @Column({
+    name: 'payment_terms',
+    type: 'varchar',
+    length: 60,
+    nullable: true,
+  })
+  paymentTerms!: string | null;
+  @Column({ name: 'external_ref', type: 'varchar', length: 40, nullable: true })
+  externalRef!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

@@ -44,6 +44,10 @@ export interface ProductOrder {
   status: ProductOrderStatus;
   nfeDocumentId: string | null;
   invoicedAt: string | null;
+  /** Filled when the order came from the sales app (RG Vendas). */
+  salespersonId?: string | null;
+  salespersonName?: string | null;
+  paymentTerms?: string | null;
   createdAt: string;
   updatedAt: string;
 }

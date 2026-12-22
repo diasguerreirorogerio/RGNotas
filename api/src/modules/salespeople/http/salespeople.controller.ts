@@ -35,6 +35,15 @@ function input(body: SalespersonDto): SalespersonInput {
     name: body.name.trim(),
     commissionPercent: body.commissionPercent.toFixed(2),
     active: body.active,
+    memberEmail:
+      body.memberEmail === undefined
+        ? undefined
+        : body.memberEmail?.trim().toLowerCase() || null,
+    maxDiscountPercent:
+      body.maxDiscountPercent === undefined
+        ? undefined
+        : (body.maxDiscountPercent?.toFixed(2) ?? null),
+    monthlyGoalCents: body.monthlyGoalCents,
   };
 }
 

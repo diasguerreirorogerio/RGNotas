@@ -465,9 +465,24 @@ export const payables = {
 };
 
 /** Vendedor e comissão: someone who sells at the counter. */
-export interface Salesperson { id: string; companyId: string; name: string; /** Percent, decimal text (`"2.50"`). */ commissionPercent: string; active: boolean; createdAt: string }
-export interface SalespersonInput { name: string; commissionPercent: number; active?: boolean }
+export interface Salesperson { id: string; companyId: string; name: string; /** Percent, decimal text (`"2.50"`). */ commissionPercent: string; active: boolean; /** The member who signs in as this salesperson in the sales app. */ memberEmail?: string | null; maxDiscountPercent?: string | null; monthlyGoalCents?: number | null; createdAt: string }
+export interface SalespersonInput { name: string; commissionPercent: number; active?: boolean; memberEmail?: string | null; maxDiscountPercent?: number | null; monthlyGoalCents?: number | null }
 export interface CommissionLine { salespersonId: string; name: string; commissionPercent: string; active: boolean; notes: number; /** Decimal text, two places. */ total: string; commission: string }
+export interface SalesTeamLine extends CommissionLine { orders: number; soldCents: number; visits: number; customers: number; memberEmail: string | null; maxDiscountPercent: string | null; monthlyGoalCents: number | null }
+export type VisitOutcome = "stocked" | "price" | "competitor" | "no_money" | "absent" | "closed" | "other";
+export interface SalesVisit { id: string; salespersonId: string; customerTaxId: string | null; customerName: string; outcome: VisitOutcome; note: string | null; visitedAt: string }
+export interface SalesCustomer { taxId: string; name: string; phone: string | null; address: { city: string; state: string } | null; salespersonId: string | null; /** One bit per day: 1 Sunday ... 64 Saturday. */ weekdays: number; position: number; lastPurchaseAt: string | null; overdueCents: number; overdueSince: string | null }
+export interface SalesProduct { id: string; code: string | null; description: string; ncm: string | null; unitPrice: number | null; /** Changes with the photo; null = no photo. */ photo: string | null }
+/** Equipe de vendas: the team behind the sales app (RG Vendas). */
+export const salesTeam = {
+  results: async (companyId: string, month: string, signal?: AbortSignal) => unwrap(await request<Envelope<{ month: string; lines: SalesTeamLine[]; visits: SalesVisit[] }>>(`/companies/${idPath(companyId)}/sales-team${query({ month })}`, { signal })),
+  customers: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<SalesCustomer[]>>(`/companies/${idPath(companyId)}/sales-team/customers`, { signal })),
+  assign: (companyId: string, taxId: string, body: { salespersonId: string | null; weekdays: number; position: number }) => request<null>(`/companies/${idPath(companyId)}/sales-team/customers/${idPath(taxId)}`, json(body, "PUT")),
+  products: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<SalesProduct[]>>(`/companies/${idPath(companyId)}/sales-team/products`, { signal })),
+  photo: async (companyId: string, productId: string) => unwrap(await request<Envelope<{ mime: string; version: string; content: string }>>(`/field-sales/companies/${idPath(companyId)}/products/${idPath(productId)}/photo`)),
+  savePhoto: async (companyId: string, productId: string, content: string) => unwrap(await request<Envelope<{ version: string }>>(`/companies/${idPath(companyId)}/sales-team/products/${idPath(productId)}/photo`, json({ content }, "PUT"))),
+  removePhoto: (companyId: string, productId: string) => request<null>(`/companies/${idPath(companyId)}/sales-team/products/${idPath(productId)}/photo`, { method: "DELETE" }),
+};
 export const salespeople = {
   list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<Salesperson[]>>(`/companies/${idPath(companyId)}/salespeople`, { signal })),
   create: async (companyId: string, body: SalespersonInput) => unwrap(await request<Envelope<Salesperson>>(`/companies/${idPath(companyId)}/salespeople`, json(body))),

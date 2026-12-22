@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
   SalespeopleRepository,
+  SalespersonEmailInUseError,
   commissionReport,
   monthRange,
   type CommissionLine,
@@ -20,6 +22,15 @@ function notFound(): NotFoundException {
   });
 }
 
+function saveError(error: unknown): never {
+  if (error instanceof SalespersonEmailInUseError)
+    throw new ConflictException({
+      code: 'SALESPERSON_EMAIL_IN_USE',
+      message: 'Outro vendedor desta empresa já usa este e-mail',
+    });
+  throw error;
+}
+
 /** Vendedor e comissão: the salespeople of a company and what each sold in a month. */
 @Injectable()
 export class SalespeopleService {
@@ -33,7 +44,7 @@ export class SalespeopleService {
     scope: SalespersonScope,
     input: SalespersonInput,
   ): Promise<Salesperson> {
-    return this.salespeople.create(scope, input);
+    return this.salespeople.create(scope, input).catch(saveError);
   }
 
   async update(
@@ -41,7 +52,9 @@ export class SalespeopleService {
     id: string,
     input: SalespersonInput,
   ): Promise<Salesperson> {
-    const updated = await this.salespeople.update(scope, id, input);
+    const updated = await this.salespeople
+      .update(scope, id, input)
+      .catch(saveError);
     if (!updated) throw notFound();
     return updated;
   }

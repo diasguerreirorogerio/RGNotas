@@ -62,6 +62,13 @@ export interface ProductOrder {
   status: ProductOrderStatus;
   nfeDocumentId: string | null;
   invoicedAt: Date | null;
+  /** Who sold it, when it came from the sales team; the note it becomes counts for their commission. */
+  salespersonId: string | null;
+  salespersonName: string | null;
+  /** How the customer pays, as agreed ("Boleto 30/60 dias"). */
+  paymentTerms: string | null;
+  /** The sender's own reference: the same one twice is the same order. */
+  externalRef: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,11 +79,17 @@ export interface ProductOrderFields {
   items: ProductOrderItem[];
   notes: string | null;
   deliveryDate: string | null;
+  /** The sales team's fields; left out (panel), an edit keeps what the order has. */
+  salespersonId?: string | null;
+  paymentTerms?: string | null;
+  /** Only read when the order is created. */
+  externalRef?: string | null;
 }
 
 export interface ProductOrderQuery {
   status?: ProductOrderStatus;
   companyId?: string;
+  salespersonId?: string;
   limit: number;
   offset: number;
 }
@@ -151,6 +164,11 @@ export abstract class ProductOrdersRepository {
     scope: ProductOrderScope,
     fields: ProductOrderFields,
   ): Promise<ProductOrder>;
+  /** The order created with this reference, if any. */
+  abstract byExternalRef(
+    scope: ProductOrderScope,
+    externalRef: string,
+  ): Promise<ProductOrder | null>;
   abstract byId(
     scope: ProductOrderScope,
     id: string,

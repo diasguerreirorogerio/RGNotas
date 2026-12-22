@@ -31,6 +31,10 @@ export interface ProductOrderView {
   status: ProductOrderStatus;
   nfeDocumentId: string | null;
   invoicedAt: string | null;
+  salespersonId: string | null;
+  salespersonName: string | null;
+  paymentTerms: string | null;
+  externalRef: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -54,6 +58,10 @@ export function toProductOrderView(order: ProductOrder): ProductOrderView {
     status: order.status,
     nfeDocumentId: order.nfeDocumentId,
     invoicedAt: order.invoicedAt?.toISOString() ?? null,
+    salespersonId: order.salespersonId,
+    salespersonName: order.salespersonName,
+    paymentTerms: order.paymentTerms,
+    externalRef: order.externalRef,
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
   };
@@ -117,6 +125,7 @@ export class ProductOrdersService {
     const result = await this.repo.list(scope, {
       status: query.status,
       companyId: query.companyId,
+      salespersonId: query.salespersonId,
       limit: Math.min(Math.max(query.limit ?? 50, 1), 100),
       offset: Math.max(query.offset ?? 0, 0),
     });
@@ -130,6 +139,14 @@ export class ProductOrdersService {
     const order = await this.repo.byId(scope, id);
     if (!order) throw notFound();
     return toProductOrderView(order);
+  }
+
+  async findByExternalRef(
+    scope: ProductOrderScope,
+    externalRef: string,
+  ): Promise<ProductOrderView | null> {
+    const order = await this.repo.byExternalRef(scope, externalRef);
+    return order && toProductOrderView(order);
   }
 
   async create(

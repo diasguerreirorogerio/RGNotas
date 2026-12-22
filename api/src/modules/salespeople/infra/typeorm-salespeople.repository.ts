@@ -5,6 +5,7 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import { NfeDocumentOrmEntity } from '@/modules/nfe/infra/nfe-document.orm-entity';
 import {
   SalespeopleRepository,
+  SalespersonEmailInUseError,
   type Salesperson,
   type SalespersonInput,
   type SalespersonSales,
@@ -19,10 +20,13 @@ interface Row {
   name: string;
   commission_percent: string;
   active: boolean;
+  member_email: string | null;
+  max_discount_percent: string | null;
+  monthly_goal_cents: string | null;
   created_at: Date;
 }
 
-const COLUMNS = `id, company_id, name, commission_percent::text AS commission_percent, active, created_at`;
+const COLUMNS = `id, company_id, name, commission_percent::text AS commission_percent, active, member_email, max_discount_percent::text AS max_discount_percent, monthly_goal_cents::text AS monthly_goal_cents, created_at`;
 
 function toSalesperson(row: Row): Salesperson {
   return {
@@ -31,6 +35,13 @@ function toSalesperson(row: Row): Salesperson {
     name: row.name,
     commissionPercent: Number(row.commission_percent).toFixed(2),
     active: row.active,
+    memberEmail: row.member_email,
+    maxDiscountPercent:
+      row.max_discount_percent === null
+        ? null
+        : Number(row.max_discount_percent).toFixed(2),
+    monthlyGoalCents:
+      row.monthly_goal_cents === null ? null : Number(row.monthly_goal_cents),
     createdAt: row.created_at,
   };
 }
@@ -42,6 +53,18 @@ function rowsOf<T>(result: T[] | [T[], number]): T[] {
     typeof result[1] === 'number'
     ? result[0]
     : (result as T[]);
+}
+
+/** The only unique index of the table besides the key is the sign-in e-mail. */
+async function emailOnce<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    const code = (error as { driverError?: { code?: string } }).driverError
+      ?.code;
+    if (code === '23505') throw new SalespersonEmailInUseError();
+    throw error;
+  }
 }
 
 /** Notes that count as sold: authorized, or issued offline and still waiting for the SEFAZ. */
@@ -78,10 +101,10 @@ export class TypeormSalespeopleRepository extends SalespeopleRepository {
     scope: SalespersonScope,
     input: SalespersonInput,
   ): Promise<Salesperson> {
-    return runWithTenant(scope.tenantId, async () => {
+    const work = runWithTenant(scope.tenantId, async () => {
       const rows = await this.dataSource.manager.query<Row[]>(
-        `INSERT INTO ${this.table()} (tenant_id, environment, company_id, name, commission_percent, active)
-         VALUES ($1, $2, $3, $4, $5::numeric, $6)
+        `INSERT INTO ${this.table()} (tenant_id, environment, company_id, name, commission_percent, active, member_email, max_discount_percent, monthly_goal_cents)
+         VALUES ($1, $2, $3, $4, $5::numeric, $6, $7, $8::numeric, $9::bigint)
          RETURNING ${COLUMNS}`,
         [
           scope.tenantId,
@@ -90,10 +113,14 @@ export class TypeormSalespeopleRepository extends SalespeopleRepository {
           input.name,
           input.commissionPercent,
           input.active ?? true,
+          input.memberEmail ?? null,
+          input.maxDiscountPercent ?? null,
+          input.monthlyGoalCents ?? null,
         ],
       );
       return toSalesperson(rows[0]);
     });
+    return emailOnce(work);
   }
 
   update(
@@ -101,12 +128,16 @@ export class TypeormSalespeopleRepository extends SalespeopleRepository {
     id: string,
     input: SalespersonInput,
   ): Promise<Salesperson | null> {
-    return runWithTenant(scope.tenantId, async () => {
+    const work = runWithTenant(scope.tenantId, async () => {
       const result = await this.dataSource.manager.query<
         Row[] | [Row[], number]
       >(
         `UPDATE ${this.table()}
-            SET name = $5, commission_percent = $6::numeric, active = COALESCE($7, active), updated_at = now()
+            SET name = $5, commission_percent = $6::numeric, active = COALESCE($7, active),
+                member_email = CASE WHEN $8 THEN $9::varchar ELSE member_email END,
+                max_discount_percent = CASE WHEN $10 THEN $11::numeric ELSE max_discount_percent END,
+                monthly_goal_cents = CASE WHEN $12 THEN $13::bigint ELSE monthly_goal_cents END,
+                updated_at = now()
           WHERE tenant_id = $1 AND environment = $2 AND company_id = $3 AND id = $4
           RETURNING ${COLUMNS}`,
         [
@@ -117,11 +148,18 @@ export class TypeormSalespeopleRepository extends SalespeopleRepository {
           input.name,
           input.commissionPercent,
           input.active ?? null,
+          input.memberEmail !== undefined,
+          input.memberEmail ?? null,
+          input.maxDiscountPercent !== undefined,
+          input.maxDiscountPercent ?? null,
+          input.monthlyGoalCents !== undefined,
+          input.monthlyGoalCents ?? null,
         ],
       );
       const row = rowsOf(result)[0];
       return row ? toSalesperson(row) : null;
     });
+    return emailOnce(work);
   }
 
   link(

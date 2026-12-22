@@ -1,5 +1,7 @@
 import {
   IsBoolean,
+  IsEmail,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -25,6 +27,25 @@ export class SalespersonDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  /** The member this salesperson signs in as in the sales app; null removes the access. */
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  memberEmail?: string | null;
+
+  /** Largest discount over the price of the day; null = no limit. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  maxDiscountPercent?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99_999_999_999)
+  monthlyGoalCents?: number | null;
 }
 
 export class LinkSaleDto {

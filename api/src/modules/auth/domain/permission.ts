@@ -17,11 +17,13 @@ export type TenantPermission =
   | 'nfse.invoices.issue'
   | 'nfe.documents.view'
   | 'nfe.documents.issue'
-  | 'nfe.documents.manage';
+  | 'nfe.documents.manage'
+  | 'field_sales.use'
+  | 'field_sales.manage';
 
 /** Roles supported for tenant memberships. */
 export type TenantMembershipRole =
-  'admin' | 'developer' | 'billing' | 'accountant';
+  'admin' | 'developer' | 'billing' | 'accountant' | 'salesperson';
 
 /** Every role a member can be invited with, in the order the panel lists them. */
 export const TENANT_MEMBERSHIP_ROLES: readonly TenantMembershipRole[] = [
@@ -29,6 +31,7 @@ export const TENANT_MEMBERSHIP_ROLES: readonly TenantMembershipRole[] = [
   'developer',
   'billing',
   'accountant',
+  'salesperson',
 ];
 
 export interface PermissionCatalogItem {
@@ -63,6 +66,8 @@ export const TENANT_ADMIN_PERMISSIONS: TenantPermission[] = [
   'nfe.documents.view',
   'nfe.documents.issue',
   'nfe.documents.manage',
+  'field_sales.use',
+  'field_sales.manage',
 ];
 
 const DEVELOPER_PERMISSIONS: TenantPermission[] = [
@@ -81,6 +86,8 @@ const DEVELOPER_PERMISSIONS: TenantPermission[] = [
   'nfe.documents.view',
   'nfe.documents.issue',
   'nfe.documents.manage',
+  'field_sales.use',
+  'field_sales.manage',
 ];
 
 const BILLING_PERMISSIONS: TenantPermission[] = [
@@ -104,6 +111,12 @@ const ACCOUNTANT_PERMISSIONS: TenantPermission[] = [
   'nfe.documents.view',
 ];
 
+/**
+ * The salesperson only uses the sales app (RG Vendas): takes orders and sees the catalog and their
+ * own customers through `/v1/field-sales`. No notes, reports, products or settings.
+ */
+const SALESPERSON_PERMISSIONS: TenantPermission[] = ['field_sales.use'];
+
 export const TENANT_ROLE_PERMISSIONS: Readonly<
   Record<TenantMembershipRole, readonly TenantPermission[]>
 > = {
@@ -111,6 +124,7 @@ export const TENANT_ROLE_PERMISSIONS: Readonly<
   developer: DEVELOPER_PERMISSIONS,
   billing: BILLING_PERMISSIONS,
   accountant: ACCOUNTANT_PERMISSIONS,
+  salesperson: SALESPERSON_PERMISSIONS,
 };
 
 export function permissionsForTenantRole(
@@ -129,6 +143,7 @@ export const TENANT_PERMISSION_CATEGORY_CATALOG: PermissionCategoryCatalogItem[]
     { id: 'billing', name: 'Billing' },
     { id: 'nfse', name: 'NFS-e' },
     { id: 'nfe', name: 'NF-e' },
+    { id: 'field_sales', name: 'Field sales' },
   ];
 
 const PERMISSION_LABELS: Record<
@@ -230,6 +245,17 @@ const PERMISSION_LABELS: Record<
     description:
       'Can cancel, correct and void NF-e documents and edit company NF-e settings',
     category: 'nfe',
+  },
+  'field_sales.use': {
+    name: 'Use the sales app',
+    description: 'Can take orders and see their own customers in RG Vendas',
+    category: 'field_sales',
+  },
+  'field_sales.manage': {
+    name: 'Manage the sales team',
+    description:
+      'Can see the whole team and set goals, discounts, customers and photos',
+    category: 'field_sales',
   },
 };
 

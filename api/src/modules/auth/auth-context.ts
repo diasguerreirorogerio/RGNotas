@@ -1,6 +1,12 @@
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 export type UserRole =
-  'admin' | 'manager' | 'professional' | 'developer' | 'billing' | 'accountant';
+  | 'admin'
+  | 'manager'
+  | 'professional'
+  | 'developer'
+  | 'billing'
+  | 'accountant'
+  | 'salesperson';
 
 export type AuthorizationPrincipal = 'tenant_member' | 'api_key';
 

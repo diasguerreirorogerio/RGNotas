@@ -26,6 +26,7 @@ import { data } from '@/shared/http/response';
 import { cleanQuoteTaxId } from '@/modules/quotes/http/quotes.dto';
 import { ProductOrdersService } from '../application/product-orders.service';
 import type {
+  ProductOrderCustomer,
   ProductOrderFields,
   ProductOrderScope,
 } from '../domain/product-order';
@@ -38,11 +39,11 @@ import {
 
 const blank = (value?: string): string | null => value?.trim() || null;
 
-/** The body as the service saves it: trimmed, the CPF/CNPJ checked, the UF in capitals. */
-export function toProductOrderFields(
-  dto: SaveProductOrderDto,
-): ProductOrderFields {
-  const taxId = cleanQuoteTaxId(dto.customer.taxId);
+/** The customer as it is saved: trimmed, the CPF/CNPJ checked, the UF in capitals. */
+export function toProductOrderCustomer(
+  c: SaveProductOrderDto['customer'],
+): ProductOrderCustomer {
+  const taxId = cleanQuoteTaxId(c.taxId);
   if (taxId === undefined)
     throw new BadRequestException({
       statusCode: 400,
@@ -57,22 +58,28 @@ export function toProductOrderFields(
         },
       ],
     });
-  const c = dto.customer;
+  return {
+    name: c.name.trim(),
+    taxId,
+    email: blank(c.email)?.toLowerCase() ?? null,
+    phone: blank(c.phone),
+    street: blank(c.street),
+    number: blank(c.number),
+    district: blank(c.district),
+    zip: blank(c.zip)?.replace(/\D/g, '') ?? null,
+    cityCode: blank(c.cityCode),
+    city: blank(c.city),
+    state: blank(c.state)?.toUpperCase() ?? null,
+  };
+}
+
+/** The body as the service saves it. */
+export function toProductOrderFields(
+  dto: SaveProductOrderDto,
+): ProductOrderFields {
   return {
     companyId: dto.companyId,
-    customer: {
-      name: c.name.trim(),
-      taxId,
-      email: blank(c.email)?.toLowerCase() ?? null,
-      phone: blank(c.phone),
-      street: blank(c.street),
-      number: blank(c.number),
-      district: blank(c.district),
-      zip: blank(c.zip)?.replace(/\D/g, '') ?? null,
-      cityCode: blank(c.cityCode),
-      city: blank(c.city),
-      state: blank(c.state)?.toUpperCase() ?? null,
-    },
+    customer: toProductOrderCustomer(dto.customer),
     items: dto.items.map((item) => ({
       productId: item.productId ?? null,
       code: item.code?.trim() ?? '',

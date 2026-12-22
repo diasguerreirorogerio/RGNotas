@@ -8,6 +8,7 @@ import { NewInvoiceMenu } from "@/components/dashboard/new-invoice-menu";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
+import { SalesAppCard } from "@/components/sales-team/app-tab";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InvoiceTable } from "@/components/dashboard/invoice-table";
 import { SalesWaitingBanner } from "@/components/dashboard/integrations/sales-waiting-banner";
@@ -27,6 +28,7 @@ export default function OverviewPage() {
   const invoiceError = useInvoiceErrorText();
   const { can, tenantId, fiscalEnvironment } = useAuth();
   const invoiceView = can("nfse.invoices.view");
+  const salesOnly = can("field_sales.use") && !can("field_sales.manage");
   const billingEnabled = useBillingEnabled();
   const billingView = billingEnabled && can("billing.view");
   const tc = useTranslations("Common");
@@ -91,6 +93,8 @@ export default function OverviewPage() {
   const creditsLow = billingView && allowance > 0 && used / allowance >= 0.8 && (billing?.data?.usage.avulsoBalance ?? 0) === 0;
   const hasAttention = rejectedRecent.length > 0 || creditsLow;
   const periodLabel = period === "7d" ? t("last7days") : t("last30days");
+
+  if (salesOnly) return <div className="flex flex-col gap-6"><PageHeader title={t("title")} /><SalesAppCard own /></div>;
 
   return (
     <div className="flex flex-col gap-6">

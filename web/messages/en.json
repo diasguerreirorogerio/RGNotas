@@ -78,6 +78,7 @@
   "Sidebar": {
     "installApp": "Install the app",
     "nav": {
+      "salesTeam": "Sales team",
       "overview": "Overview",
       "connections": "Connections",
       "templates": "Templates",
@@ -857,6 +858,7 @@
       "joined": "Joined"
     },
     "roles": {
+      "salesperson": {"label": "Salesperson", "desc": "Only uses the RG Vendas app: takes orders and sees their own customers. No notes, reports or team page."},
       "admin": {
         "label": "Admin",
         "desc": "Full access to all settings and members."
@@ -2933,6 +2935,15 @@
     "price_rule_wholesale_incomplete": "Enter the wholesale price and the minimum quantity.",
     "price_rule_promo_incomplete": "Enter the promotion price, start and end.",
     "price_rule_promo_dates": "The promotion cannot end before it starts.",
+    "salesperson_email_in_use": "Another salesperson of this company already uses this e-mail.",
+    "field_sales_not_linked": "Your e-mail is not linked to a salesperson of this company.",
+    "field_sales_discount_above_limit": "Discount above the salesperson's limit.",
+    "field_sales_product_unavailable": "Product with no price or NCM saved.",
+    "field_sales_customer_of_another": "Another salesperson takes care of this customer.",
+    "field_sales_reference_in_use": "This reference is already of another order.",
+    "field_sales_salesperson_required": "Choose the salesperson.",
+    "product_photo_not_found": "Product without a photo.",
+    "product_photo_invalid": "Send a JPEG, PNG or WebP image of up to 60 KB.",
     "salesperson_not_found": "Salesperson not found.",
     "salesperson_sale_not_found": "Active salesperson or note of this company not found.",
     "salesperson_month_invalid": "Enter the month as YYYY-MM.",
@@ -7839,6 +7850,7 @@
     }
   },
   "Orders": {
+    "soldBy": "Sold by {name}",
     "title": "Orders",
     "subtitle": "What the customer ordered, with the products and quantities. With one tap the order becomes an NF-e or a NFC-e, already filled in.",
     "new": "New order",
@@ -7940,6 +7952,128 @@
       "notesHint": "Goes to the note's additional information.",
       "save": "Save order",
       "saveFailed": "Could not save the order."
+    }
+  },
+  "SalesTeam": {
+    "title": "Sales team",
+    "subtitle": "The results of each salesperson, their customers and what the RG Vendas app shows.",
+    "company": "Company",
+    "loading": "Loading the team",
+    "loadFailed": "Could not load the team.",
+    "actionFailed": "Could not finish. Try again.",
+    "noPermission": "You do not have permission to see the sales team.",
+    "noCompany": "Add a company to build the team.",
+    "tabs": "Parts of the team",
+    "tab": {
+      "results": "Results",
+      "customers": "Customers",
+      "photos": "Product photos",
+      "app": "App"
+    },
+    "results": {
+      "month": "Month",
+      "name": "Salesperson",
+      "sold": "Orders of the month",
+      "goal": "Goal",
+      "noGoal": "No goal",
+      "commission": "Commission",
+      "visits": "No sale",
+      "customers": "Customers",
+      "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+      "actions": "Actions",
+      "configure": "Set up",
+      "configureFor": "Set up {name}",
+      "noAccess": "No access to the app",
+      "total": "Team total: {total}",
+      "empty": "No salespeople yet",
+      "emptyBody": "Add the salespeople in Quick sale, Salespeople.",
+      "openPeople": "Add a salesperson",
+      "hint": "Orders of the month leave out the declined ones. The commission counts the authorized notes."
+    },
+    "visits": {
+      "title": "Visits without a sale this month",
+      "empty": "No visit without a sale this month.",
+      "when": "When",
+      "customer": "Customer",
+      "reason": "Reason"
+    },
+    "outcome": {
+      "stocked": "Has stock",
+      "price": "Price",
+      "competitor": "Bought from a competitor",
+      "no_money": "No money",
+      "absent": "Buyer was away",
+      "closed": "Closed",
+      "other": "Other"
+    },
+    "settings": {
+      "title": "Set up {name}",
+      "email": "E-mail to sign in to the app",
+      "emailHint": "The same e-mail invited in Members with the Salesperson role. Leave it blank to remove the access.",
+      "discount": "Largest discount (%)",
+      "discountHint": "Over the price of the day. Blank: no limit. Zero: no discount.",
+      "goal": "Monthly goal (R$)",
+      "goalHint": "Blank: no goal.",
+      "invalid": "Check the discount (0 to 100%) and the goal.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Salesperson updated."
+    },
+    "customers": {
+      "search": "Search customers",
+      "owner": "Salesperson",
+      "all": "All",
+      "none": "No salesperson",
+      "customer": "Customer",
+      "days": "Visit days",
+      "position": "Order",
+      "positionFor": "Order of the visit to {name}",
+      "ownerFor": "Salesperson of {name}",
+      "dayFor": "{day}, visit to {name}",
+      "last": "Last purchase",
+      "never": "Never bought",
+      "overdue": "Overdue: {amount}",
+      "empty": "No customers found",
+      "more": "Show more",
+      "saved": "Customers updated.",
+      "hint": "Each salesperson sees their own customers and the ones with no salesperson yet."
+    },
+    "day": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "photos": {
+      "search": "Search products",
+      "product": "Product",
+      "photo": "Photo",
+      "add": "Upload photo",
+      "change": "Change",
+      "remove": "Remove",
+      "addFor": "Upload a photo of {name}",
+      "removeFor": "Remove the photo of {name}",
+      "saved": "Photo saved.",
+      "removed": "Photo removed.",
+      "invalid": "Could not read this image. Use JPG, PNG or WebP.",
+      "empty": "No products found",
+      "only": "Without a photo only",
+      "hint": "The photo is reduced before it is sent and shows in the app on the next sync."
+    },
+    "app": {
+      "title": "Install RG Vendas",
+      "body": "Open this address on the salesperson's Android phone, download and install. The app tells when there is a new version.",
+      "ownBody": "You take orders in the app. Open this page on your Android phone, download, install and sign in with this same e-mail.",
+      "download": "Download the app",
+      "version": "Version {version}",
+      "missing": "The app file is not published on this server yet.",
+      "steps": "To give a salesperson access",
+      "step1": "Add the salesperson in Quick sale, Salespeople.",
+      "step2": "Invite their e-mail in Members, with the Salesperson role.",
+      "step3": "In Results, choose Set up and enter the same e-mail."
     }
   },
   "Salespeople": {

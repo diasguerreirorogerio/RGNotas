@@ -14,5 +14,6 @@ import { TypeormProductOrdersRepository } from './infra/typeorm-product-orders.r
       useClass: TypeormProductOrdersRepository,
     },
   ],
+  exports: [ProductOrdersService, ProductOrdersRepository],
 })
 export class ProductOrdersModule {}

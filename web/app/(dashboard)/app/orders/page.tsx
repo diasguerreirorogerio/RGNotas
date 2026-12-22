@@ -103,6 +103,7 @@ export default function OrdersPage() {
         <span className="flex flex-col">
           <span className="font-medium text-text">{t("number", { number: o.number })} · {o.customer.name}</span>
           <span className="line-clamp-1 text-[13px] text-text-3">{o.items.map((item) => `${String(item.quantity).replace(".", ",")} × ${item.description}`).join(" · ")}</span>
+          {(o.salespersonName || o.paymentTerms) && <span className="text-[13px] text-text-3">{[o.salespersonName && t("soldBy", { name: o.salespersonName }), o.paymentTerms].filter(Boolean).join(" · ")}</span>}
         </span>
       ),
     },

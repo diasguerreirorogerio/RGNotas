@@ -26,6 +26,7 @@ const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: str
   ["/app/payables", "nfe.documents.view"],
   ["/app/quotes", "nfse.invoices.view"],
   ["/app/orders", "nfe.documents.view"],
+  ["/app/sales-team", "field_sales.manage"],
   ["/app/reports", "nfse.invoices.view"],
   ["/app/companies", "nfse.companies.view"],
   ["/app/integrations/new", "integrations.manage"],
