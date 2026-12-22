@@ -1,3 +1,4 @@
+import type { IcmsSt } from './icms-st';
 /**
  * Tax groups of one item: ICMSSN (CSOSN 102, 101, 400 or 500) and PISOutr/COFINSOutr (CST) in the
  * Simples Nacional; in the regime normal (CRT 3) the ICMS goes by `cst` and the CSOSN is not used.
@@ -77,6 +78,8 @@ export interface NfeItemCalc {
   icms500: Icms500Info | null;
   /** Regime normal (CRT 3) only: ICMS by CST and PIS/COFINS by rate. Absent on a Simples note. */
   normal?: NfeNormalTaxes | null;
+  /** CSOSN 201/202 or CST 10: the ICMS-ST charged by the issuer. Absent before this existed. */
+  icmsSt?: IcmsSt | null;
 }
 
 /**

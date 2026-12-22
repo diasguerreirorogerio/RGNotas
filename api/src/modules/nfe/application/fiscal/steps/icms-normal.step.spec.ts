@@ -167,8 +167,8 @@ describe('IcmsNormalStep', () => {
     });
   });
 
-  it('refuses an ICMS CST it does not issue (10, with ICMS-ST)', async () => {
-    const out = await run([item({ cst: '10' })]);
+  it('refuses an ICMS CST it does not issue (30, ST without the ICMS of the operation)', async () => {
+    const out = await run([item({ cst: '30' })]);
     expect(out.issues).toEqual([
       expect.objectContaining({
         code: 'ICMS_CST_NOT_SUPPORTED',

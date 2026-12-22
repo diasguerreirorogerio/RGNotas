@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { emptyItem, itemTotal, ITEM_EXTRAS, maskNcm, type ItemExtra, type NfeItemForm } from "@/lib/nfe-form";
-import { NFE_CSOSNS } from "@/lib/nfe";
+import { NFE_CSOSNS, NFE_ITEM_CSOSNS } from "@/lib/nfe";
 import { maskCurrency } from "@/lib/masks";
 import Link from "next/link";
 import { toItemFields, useProducts, type SavedProduct } from "@/lib/nfe-products";
@@ -28,13 +28,15 @@ interface NfeItemsEditorProps {
   defaultPCredSN?: number | null;
   /** CFOP that fits the recipient (5102 / 6102); empty while unknown. */
   suggestedCfop?: string;
+  /** NF-e: CSOSN 201 and 202 too, with the fields of the ICMS-ST. The NFC-e does not carry ST charged by the issuer. */
+  icmsSt?: boolean;
   /** NF-e: also insurance and other expenses. The NFC-e only has discount and freight. */
   allExtras?: boolean;
 }
 
 
 /** The products of the note: add, remove and edit. The totals shown are only a preview. */
-export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop, allExtras = false }: NfeItemsEditorProps) {
+export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop, allExtras = false, icmsSt = false }: NfeItemsEditorProps) {
   const t = useTranslations("Nfe.form.items");
   const locale = useLocale();
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
@@ -77,15 +79,20 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
               {(c) => (
                 <Select {...c} value={item.csosn} onChange={(e) => set(index, { csosn: e.target.value as NfeItemForm["csosn"] })}>
                   <option value="">{defaultCsosn ? t("csosnDefaultWith", { csosn: defaultCsosn }) : t("csosnDefault")}</option>
-                  {NFE_CSOSNS.map((csosn) => <option key={csosn} value={csosn}>{csosn}</option>)}
+                  {(icmsSt ? NFE_ITEM_CSOSNS : NFE_CSOSNS).map((csosn) => <option key={csosn} value={csosn}>{csosn}</option>)}
                 </Select>
               )}
             </Field>
-            {item.csosn === "101" && (
+            {(item.csosn === "101" || item.csosn === "201") && (
               <Field className="sm:col-span-2" label={t("pCredSN")} hint={t("pCredSNHint")} error={error("tax.pCredSN")} optionalLabel={t("optional")}>
                 {(c) => <Input {...c} inputMode="decimal" autoComplete="off" placeholder={defaultPCredSN ? String(defaultPCredSN).replace(".", ",") : "2,50"} value={item.pCredSN ?? ""} onChange={(e) => set(index, { pCredSN: e.target.value.replace(/[^\d.,]/g, "").slice(0, 6) })} />}
               </Field>
             )}
+            {(item.csosn === "201" || item.csosn === "202") && (["pMVAST", "pICMSST", "pICMS"] as const).map((field) => (
+              <Field key={field} className="sm:col-span-2" label={t(field)} hint={t(`${field}Hint`)} error={error(`tax.${field}`)} required>
+                {(c) => <Input {...c} inputMode="decimal" autoComplete="off" placeholder={field === "pMVAST" ? "40,00" : field === "pICMSST" ? "19,00" : "12,00"} value={item[field] ?? ""} onChange={(e) => set(index, { [field]: e.target.value.replace(/[^\d.,]/g, "").slice(0, 8) })} />}
+              </Field>
+            ))}
             <NcmSearch code={item.ncm} description={item.description} onPick={(code) => set(index, { ncm: code })} />
             <Field className="sm:col-span-2" label={t("unit")} error={error("unit")}>{(c) => <Input {...c} maxLength={6} placeholder="UN" value={item.unit} onChange={(e) => set(index, { unit: e.target.value.toUpperCase() })} />}</Field>
             <Field className="sm:col-span-2" label={t("quantity")} error={error("quantity")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="1" value={item.quantity} onChange={(e) => set(index, { quantity: e.target.value.replace(/[^\d.,]/g, "") })} />}</Field>

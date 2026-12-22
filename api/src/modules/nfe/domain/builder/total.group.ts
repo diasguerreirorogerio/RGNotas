@@ -1,6 +1,7 @@
 import { centsToString, toCents } from '../totals';
 import { approximateTaxesTotals } from '../fiscal/approximate-taxes-text';
 import type { BuildContext, XmlNode } from './context';
+import { icmsStOfItem } from '../icms-st';
 import {
   ibsCbsSimplesOf,
   itemTotalCents,
@@ -19,6 +20,18 @@ function sumOf(values: (string | undefined)[]): string {
       0,
     ),
   );
+}
+
+/** ICMS-ST charged by the issuer: the sums of the items' vBCST and vICMSST (zero when none charges it). */
+function stTotals(ctx: BuildContext): Record<'vBCST' | 'vST', string> {
+  const st = ctx.draft.items.flatMap((item) => {
+    const found = icmsStOfItem(item);
+    return found ? [found] : [];
+  });
+  return {
+    vBCST: sumOf(st.map((s) => s.vBCST)),
+    vST: sumOf(st.map((s) => s.vICMSST)),
+  };
 }
 
 /** ICMS, PIS and COFINS totals: the sums of the items in the regime normal (CRT 3), zero in the Simples. */
@@ -45,6 +58,7 @@ export function totalGroup(ctx: BuildContext): XmlNode {
   const { totals } = ctx.draft;
   const simples = ibsCbsSimplesOf(ctx);
   const normal = normalTotals(ctx);
+  const st = stTotals(ctx);
   return {
     // W01a (NT 2026.008): before ICMSTot, the sum of the items' vProdLiq.
     vProdLiqTot: ctx.netValue ? netValueTotal(ctx.draft.items) : undefined,
@@ -53,8 +67,8 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vICMS: normal.vICMS,
       vICMSDeson: ZERO,
       vFCP: ZERO,
-      vBCST: ZERO,
-      vST: ZERO,
+      vBCST: st.vBCST,
+      vST: st.vST,
       vFCPST: ZERO,
       vFCPSTRet: ZERO,
       vProd: centsToString(totals.vProd),

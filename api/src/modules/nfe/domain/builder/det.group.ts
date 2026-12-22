@@ -1,3 +1,4 @@
+import { icmsStOfItem, type IcmsSt } from '../icms-st';
 import { centsToString } from '../totals';
 import type { NfeDraftItem, NfeIbsCbsSimples } from '../nfe-draft';
 import type {
@@ -72,9 +73,34 @@ function prod(
  * The ICMS of the Simples Nacional by CSOSN: 101 with the credit the engine calculated, 500 with the
  * informational data the customer sent, 102 and 400 plain (ICMSSN102).
  */
+/** The ST groups in the order of the layout: modBCST to vICMSST (no FCP-ST). */
+function stFields(st: IcmsSt): XmlNode {
+  return {
+    modBCST: st.modBCST,
+    pMVAST: st.pMVAST,
+    pRedBCST: st.pRedBCST,
+    vBCST: st.vBCST,
+    pICMSST: st.pICMSST,
+    vICMSST: st.vICMSST,
+  };
+}
+
 function icms(item: NfeDraftItem): XmlNode {
   const { origin, csosn } = item.tax;
   const { calc } = item;
+  const st = icmsStOfItem(item);
+  if (csosn === '201' && st)
+    return {
+      ICMSSN201: {
+        orig: origin,
+        CSOSN: csosn,
+        ...stFields(st),
+        pCredSN: calc?.pCredSN ?? undefined,
+        vCredICMSSN: calc?.vCredICMSSN ?? undefined,
+      },
+    };
+  if (csosn === '202' && st)
+    return { ICMSSN202: { orig: origin, CSOSN: csosn, ...stFields(st) } };
   if (csosn === '101' && calc?.pCredSN != null && calc.vCredICMSSN != null)
     return {
       ICMSSN101: {
@@ -112,11 +138,23 @@ function icmsCharged(icms: NfeIcmsNormal): XmlNode {
 }
 
 /** ICMS of the regime normal (CRT 3) by CST, as the fiscal engine filled it. */
-function icmsNormal(origin: number, icms: NfeIcmsNormal): XmlNode {
+function icmsNormal(
+  origin: number,
+  icms: NfeIcmsNormal,
+  st: IcmsSt | null,
+): XmlNode {
   const head = { orig: origin, CST: icms.cst };
   switch (icms.cst) {
     case '00':
       return { ICMS00: { ...head, ...icmsCharged(icms) } };
+    case '10':
+      return {
+        ICMS10: {
+          ...head,
+          ...icmsCharged(icms),
+          ...(st ? stFields(st) : {}),
+        },
+      };
     case '20':
       return {
         ICMS20: {
@@ -180,7 +218,7 @@ function contributionNormal(
 function impostoNormal(item: NfeDraftItem, normal: NfeNormalTaxes): XmlNode {
   return {
     vTotTrib: item.calc?.vTotTrib ?? undefined,
-    ICMS: icmsNormal(item.tax.origin, normal.icms),
+    ICMS: icmsNormal(item.tax.origin, normal.icms, icmsStOfItem(item)),
     PIS: contributionNormal('PIS', normal.pis),
     COFINS: contributionNormal('COFINS', normal.cofins),
   };
