@@ -100,6 +100,8 @@
       "admin": "Admin",
       "reports": "Reports",
       "quotes": "Quotes",
+      "payables": "Payables",
+      "orders": "Orders",
       "orders": "Orders",
       "onlineStore": "Online store"
     },
@@ -2579,7 +2581,7 @@
     "icms_rate_required": "This ICMS CST needs the ICMS rate: set it in the company NF-e settings or in the item.",
     "icms_reduction_required": "ICMS CST 20 needs the base reduction percent (pRedBC) in the item.",
     "icms_60_incomplete": "For CST 60, send vBCSTRet, pST and vICMSSTRet together.",
-    "icms_cst_not_supported": "Only the ICMS CST 00, 20, 40, 41, 50, 51, 60 and 90 are accepted.",
+    "icms_cst_not_supported": "Only the ICMS CST 00, 10, 20, 40, 41, 50, 51, 60 and 90 are accepted.",
     "pis_rate_required": "This PIS CST needs the PIS rate: set it in the company NF-e settings or in the item.",
     "cofins_rate_required": "This COFINS CST needs the COFINS rate: set it in the company NF-e settings or in the item.",
     "pis_cst_not_supported": "This PIS CST is not accepted (CST 03, by quantity, is not done yet).",
@@ -2590,7 +2592,7 @@
     "cfop_invalid": "The CFOP must have 4 digits.",
     "ibpt_table_expired": "The IBPT table has expired; the rates of the last version were used.",
     "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but RGNotas does not calculate it for products yet.",
-    "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",
+    "csosn_not_supported": "This CSOSN is not accepted here. On the NF-e: 102, 101, 400, 500, 201 and 202; on the NFC-e and the calculation preview: 102, 101, 400 and 500.",
     "payments_total_mismatch": "The payments minus the change must equal the invoice total.",
     "text_charset_invalid": "Some characters are not accepted by the SEFAZ (emoji, line breaks or special symbols). Use only letters, digits and common punctuation.",
     "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal, complementary or return NF-e from Simples Nacional or MEI companies.",
@@ -2917,7 +2919,20 @@
     "price_rule_product_not_found": "Product not found.",
     "price_rule_wholesale_incomplete": "Enter the wholesale price and the minimum quantity.",
     "price_rule_promo_incomplete": "Enter the promotion price, start and end.",
-    "price_rule_promo_dates": "The promotion cannot end before it starts."
+    "price_rule_promo_dates": "The promotion cannot end before it starts.",
+    "salesperson_not_found": "Salesperson not found.",
+    "salesperson_sale_not_found": "Active salesperson or note of this company not found.",
+    "salesperson_month_invalid": "Enter the month as YYYY-MM.",
+    "purchase_note_cancelled": "The supplier cancelled this note; there is nothing to return.",
+    "purchase_note_not_returnable": "This note cannot be returned from here: its XML is not a sale NF-e from the supplier.",
+    "payable_not_found": "Payable not found.",
+    "batches_too_many": "An item takes up to 500 lots.",
+    "batch_invalid": "Check the lot: a number of 1 to 20 characters, a quantity above zero and the manufacture and expiry dates (the expiry cannot be before the manufacture).",
+    "difal_rate_required": "In a sale to a final consumer in another state who is not a contributor, send the internal ICMS rate of the destination (pICMSUFDest) for the DIFAL.",
+    "difal_inter_rate_invalid": "In a sale to a final consumer in another state, the ICMS rate of the item must be the interstate one: 4%, 7% or 12%.",
+    "icms_st_not_in_nfce": "The NFC-e does not carry ICMS-ST charged by the issuer (CSOSN 201/202, CST 10): issue an NF-e.",
+    "icms_st_rates_required": "CSOSN 201/202 and CST 10 need the MVA (pMVAST), the internal rate of the destination (pICMSST) and the rate of the operation itself (pICMS, of the item or the company).",
+    "nfce_substitution_invalid": "This NFC-e cannot be cancelled by substitution with the note given. Check that the other NFC-e was issued off-line, is authorized, belongs to the same company and has the same total and number of items, and that 168 hours have not passed since the authorization."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -4425,7 +4440,11 @@
       "over": "Goes over the limit by {excess}. The customer already owes {open}.",
       "ok": "Can buy on credit up to {available}. Already owes {open}."
     },
-    "priceKind": {"wholesale": "Wholesale", "promo": "Promotion"}
+    "priceKind": {"wholesale": "Wholesale", "promo": "Promotion"},
+    "salespeople": "Salespeople",
+    "seller": "Salesperson",
+    "sellerHint": "Stays chosen on this computer; the sale counts for their commission.",
+    "noSeller": "No salesperson"
   },
   "Products": {
     "title": "Products",
@@ -4638,7 +4657,8 @@
       },
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {page} of {pages}"
+      "page": "Page {page} of {pages}",
+      "returnToSupplier": {"open": "Return", "openFor": "Return the products of the note from {issuer} to the supplier"}
     },
     "importXml": {
       "checkSource": "Check the items of the note",
@@ -5541,7 +5561,10 @@
       "complementTitle": "Complementary note",
       "complementSubtitle": "Complements the original note by its key. Keep only the items and amounts that were missing in the original.",
       "loading": "Loading…",
-      "failed": "Could not load the data. Try again."
+      "failed": "Could not load the data. Try again.",
+      "purchaseReturnTitle": "Return to supplier",
+      "purchaseReturnSubtitle": "Outgoing NF-e that sends the products of the purchase note back to the supplier, tied to it by its key. Keep only the items and quantities that go back and check the CFOPs before issuing.",
+      "purchaseReturnWarning": {"ipi": "The purchase note has IPI. On a return, the IPI you paid usually goes in the item's \"Other expenses\" or as returned IPI: check with the accountant.", "icms_st": "The purchase note has ICMS-ST. Check with the accountant how to return the ICMS-ST (it does not go into this note by itself).", "cfop_unknown": "Some item came with a purchase CFOP without a known return, so its CFOP is blank. Choose the CFOP of those items before issuing."}
     },
     "production": {
       "title": "NF-e and NFC-e production",
@@ -5760,7 +5783,10 @@
       "title": "Cancel the NF-e",
       "description": "The cancellation is sent to the SEFAZ and cannot be undone. It only works within the SEFAZ deadline.",
       "label": "Reason for the cancellation",
-      "submit": "Cancel the note"
+      "submit": "Cancel the note",
+      "substituteLabel": "Key of the off-line NFC-e that replaced this one (optional)",
+      "substituteHint": "Only when the same sale went out twice, once normally and once off-line. With the key, the note is cancelled by substitution, up to 168 hours after the authorization; both must have the same total and the same number of items.",
+      "substituteInvalid": "Enter the 44 digits of the key of a NFC-e issued off-line."
     },
     "correction": {
       "title": "Correction letter",
@@ -5939,7 +5965,17 @@
         "savedAsProduct": "Product saved. It shows up when you search on the next notes.",
         "saveNeedsFields": "To save, fill in the description and the 8-digit NCM.",
         "saveFailed": "Could not save the product.",
-        "manageProducts": "See saved products"
+        "manageProducts": "See saved products",
+        "lotNumber": "Lot",
+        "lotNumberHint": "Medicines, food and agricultural inputs often need it. The whole quantity of the item comes from this lot.",
+        "lotManufacturedOn": "Lot manufacture date",
+        "lotExpiresOn": "Lot expiry date",
+        "pMVAST": "ICMS-ST MVA (%)",
+        "pMVASTHint": "The margin of the protocol or convênio, already adjusted when the sale goes to another state.",
+        "pICMSST": "Internal rate of the destination (%)",
+        "pICMSSTHint": "The ICMS rate of the destination state for the product.",
+        "pICMS": "Rate of the operation itself (%)",
+        "pICMSHint": "The rate that would apply without the ST; its ICMS is taken out of the ICMS-ST."
       },
       "payments": {
         "title": "Payment",
@@ -7721,6 +7757,73 @@
     },
     "howTo": "Issue invoice opens a new invoice already filled in from the quote. You review and issue it; then the quote shows as invoiced, with a link to the invoice."
   },
+  "Payables": {
+    "title": "Payables",
+    "subtitle": "What the company owes its suppliers: the installments of the purchase notes and bills added by hand.",
+    "company": "Company",
+    "loading": "Loading payables",
+    "loadFailed": "Could not load the payables.",
+    "actionFailed": "Could not finish. Try again.",
+    "noPermission": "You are not allowed to see the payables.",
+    "noCompany": "Add a company to record payables.",
+    "tabs": "Payable status",
+    "tab": {
+      "open": "Open",
+      "paid": "Paid",
+      "all": "All"
+    },
+    "summary": {
+      "overdue": "Overdue",
+      "nextSevenDays": "Due in 7 days",
+      "open": "Total open",
+      "count": "{count, plural, =0 {no bills} one {# bill} other {# bills}}"
+    },
+    "columns": {
+      "due": "Due",
+      "supplier": "Supplier",
+      "amount": "Amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "installment": "installment {number}",
+    "markPaid": "Paid",
+    "markPaidFor": "Mark the bill from {supplier} as paid",
+    "paidDone": "Bill marked as paid.",
+    "cancel": "Cancel",
+    "cancelFor": "Cancel the bill from {supplier}",
+    "cancelDone": "Bill cancelled.",
+    "reopen": "Reopen",
+    "reopenFor": "Reopen the bill from {supplier}",
+    "reopenDone": "Bill reopened.",
+    "import": {
+      "action": "Import from purchase notes",
+      "done": "{created, plural, =0 {No new installments} one {# new installment} other {# new installments}} from {notes, plural, one {# note read} other {# notes read}}."
+    },
+    "form": {
+      "open": "Add bill",
+      "title": "New payable",
+      "supplier": "Supplier",
+      "description": "Description (optional)",
+      "dueDate": "Due date",
+      "amount": "Amount (R$)",
+      "save": "Save",
+      "close": "Close",
+      "saved": "Bill added.",
+      "invalid": "Enter the supplier, the due date and an amount above zero."
+    },
+    "empty": {
+      "open": "No open bills",
+      "paid": "No paid bills",
+      "all": "No bills yet",
+      "body": "Import the installments of the purchase notes that have the full XML, or add a bill by hand."
+    }
+  },
   "Orders": {
     "title": "Orders",
     "subtitle": "What the customer ordered, with the products and quantities. With one tap the order becomes an NF-e or a NFC-e, already filled in.",
@@ -7823,6 +7926,59 @@
       "notesHint": "Goes to the note's additional information.",
       "save": "Save order",
       "saveFailed": "Could not save the order."
+    }
+  },
+  "Salespeople": {
+    "title": "Salespeople",
+    "subtitle": "Who sells at the counter, the commission of each and what each earned in the month.",
+    "company": "Company",
+    "loading": "Loading salespeople",
+    "loadFailed": "Could not load the salespeople.",
+    "actionFailed": "Could not finish. Try again.",
+    "noPermission": "You are not allowed to see the salespeople.",
+    "noCompany": "Add a company to add salespeople.",
+    "active": "Active",
+    "inactive": "inactive",
+    "activate": "Reactivate",
+    "deactivate": "Deactivate",
+    "activateFor": "Reactivate {name}",
+    "deactivateFor": "Deactivate {name}",
+    "activated": "Salesperson reactivated.",
+    "deactivated": "Salesperson deactivated. Their sales stay in the report.",
+    "columns": {
+      "name": "Salesperson",
+      "notes": "Notes",
+      "total": "Sold",
+      "rate": "Commission",
+      "commission": "To pay",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "report": {
+      "title": "Commission for the month",
+      "month": "Month",
+      "total": "Total commission: {total}",
+      "empty": "No active salesperson and no sale linked to a salesperson this month.",
+      "hint": "Counts the authorized NFC-e and NF-e (and the ones issued offline) linked to the salesperson at the counter, by authorization date. Cancelled notes are left out."
+    },
+    "people": {
+      "title": "Salespeople",
+      "empty": "No salespeople yet",
+      "emptyBody": "Add who sells at the counter. At the counter, choose the salesperson before issuing."
+    },
+    "form": {
+      "title": "New salesperson",
+      "name": "Name",
+      "rate": "Commission (%)",
+      "save": "Add",
+      "saved": "Salesperson added.",
+      "invalid": "Enter the name and a commission from 0 to 100%."
+    },
+    "rate": {
+      "edit": "Commission",
+      "editFor": "Change the commission of {name}",
+      "prompt": "New commission of {name} (%)",
+      "saved": "Commission updated. It also applies to the report of past months."
     }
   },
   "OnlineStore": {

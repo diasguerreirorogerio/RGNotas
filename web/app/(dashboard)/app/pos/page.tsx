@@ -16,7 +16,7 @@ import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scann
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, priceRules as priceRulesApi, storeCredit } from "@/lib/api";
+import { collectAll, companies as companiesApi, priceRules as priceRulesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
 import { applyPriceRules, todayInSaoPaulo, type PriceRule } from "@/lib/price-rules";
 import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
@@ -34,10 +34,16 @@ import { useApiErrorText } from "@/lib/use-api-error";
 
 /** The company used last on this browser, so the counter opens ready. */
 const COMPANY_KEY = "rgnotas.pos.company";
+const SELLER_KEY = "rgnotas.pos.seller";
 /** States after which the note no longer changes by itself. */
 const SETTLED: NfeStatus[] = ["authorized", "rejected", "denied", "manual_review", "contingency_pending", "cancelled", "discarded"];
 const POLL_MS = 2000;
 const POLL_TRIES = 15;
+
+/** The salesperson last chosen at this computer for the company. */
+function readSeller(companyId: string): string {
+  try { return localStorage.getItem(`${SELLER_KEY}:${companyId}`) ?? ""; } catch { return ""; }
+}
 
 function readCompany(): string {
   try { return localStorage.getItem(COMPANY_KEY) ?? ""; } catch { return ""; }
@@ -85,6 +91,8 @@ export default function PosPage() {
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [cashSession, setCashSession] = useState<CashSessionDetail | null>(null);
   const [cashRefresh, setCashRefresh] = useState(0);
+  const [sellers, setSellers] = useState<Salesperson[]>([]);
+  const [sellerId, setSellerId] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
@@ -127,6 +135,27 @@ export default function PosPage() {
       .catch(() => { if (!controller.signal.aborted) setRules(new Map()); });
     return () => controller.abort();
   }, [companyId]);
+
+  // The salespeople of the company; the last one chosen on this computer stays selected.
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    salespeopleApi.list(companyId, controller.signal)
+      .then((list) => {
+        if (controller.signal.aborted) return;
+        const active = list.filter((person) => person.active);
+        setSellers(active);
+        const saved = readSeller(companyId);
+        setSellerId(active.some((person) => person.id === saved) ? saved : "");
+      })
+      .catch(() => { if (!controller.signal.aborted) { setSellers([]); setSellerId(""); } });
+    return () => controller.abort();
+  }, [companyId]);
+
+  function chooseSeller(id: string) {
+    setSellerId(id);
+    try { localStorage.setItem(`${SELLER_KEY}:${companyId}`, id); } catch { /* blocked storage: chosen again next time */ }
+  }
 
   // Fiado needs the customer's limit: read it again whenever the customer changes.
   const creditKey = means === STORE_CREDIT ? taxId.replace(/\D/g, "") : "";
@@ -191,6 +220,7 @@ export default function PosPage() {
       const accepted = await createNfce(input, key.current.value);
       // The sale never depends on the register: a failure here only leaves the note out of it.
       if (cashSession) await cashSessions.attach(companyId, cashSession.id, accepted.id).catch(() => undefined);
+      if (sellerId) await salespeopleApi.linkSale(companyId, sellerId, accepted.id).catch(() => undefined);
       setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
@@ -246,7 +276,7 @@ export default function PosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link></div>} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link><Link href="/app/pos/salespeople" className="btn btn-secondary">{t("salespeople")}</Link></div>} />
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 
@@ -261,6 +291,17 @@ export default function PosPage() {
       )}
 
       <CashSessionPanel companyId={companyId} refreshKey={cashRefresh} onChange={setCashSession} />
+
+      {sellers.length > 0 && (
+        <Field label={t("seller")} hint={t("sellerHint")}>
+          {(c) => (
+            <Select {...c} className="max-w-[420px]" value={sellerId} onChange={(event) => chooseSeller(event.target.value)}>
+              <option value="">{t("noSeller")}</option>
+              {sellers.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </Select>
+          )}
+        </Field>
+      )}
 
       {issued && (
         <Card className="flex flex-col gap-3 p-5" data-testid="pos-issued">
