@@ -1,9 +1,10 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency } from "./masks";
-import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeFreightMode, type NfeItemInput, type NfeTransport } from "./nfe";
+import type { PurchaseReturnDraft } from "./types";
+import { NFE_ITEM_CSOSNS, type NfeItemCsosn, type NfeCreateInput, type NfeDocument, type NfeFreightMode, type NfeItemInput, type NfeTransport } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeItemCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101 and 201. Empty: the company rate is used. */ pCredSN?: string; /** ICMS-ST (CSOSN 201/202), as typed: MVA, internal rate of the destination and the rate of the operation itself (%). */ pMVAST?: string; pICMSST?: string; pICMS?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean; /** One lot of the product, as typed: number, manufacture and expiry (YYYY-MM-DD); the whole quantity of the item comes from it. */ lotNumber?: string; lotManufacturedOn?: string; lotExpiresOn?: string }
 export interface NfePaymentForm { tPag: string; amount: string }
 /** One installment as typed: the due date (YYYY-MM-DD, from a date input) and the value (BRL). */
 export interface NfeInstallmentForm { dueDate: string; amount: string }
@@ -93,7 +94,18 @@ export const ieExample = (uf: string): string => IE_EXAMPLES[uf.trim().toUpperCa
 export function itemTax(item: NfeItemForm): NfeItemInput["tax"] | undefined {
   if (!item.csosn) return undefined;
   const rate = toNumber(item.pCredSN ?? "");
-  return { csosn: item.csosn, ...(item.csosn === "101" && rate > 0 ? { pCredSN: rate } : {}) };
+  const credit = (item.csosn === "101" || item.csosn === "201") && rate > 0 ? { pCredSN: rate } : {};
+  if (item.csosn !== "201" && item.csosn !== "202") return { csosn: item.csosn, ...credit };
+  const st = (text: string | undefined) => (text?.trim() ? toNumber(text) : undefined);
+  const pMVAST = st(item.pMVAST), pICMSST = st(item.pICMSST), pICMS = st(item.pICMS);
+  return { csosn: item.csosn, ...credit, ...(pMVAST !== undefined && { pMVAST }), ...(pICMSST !== undefined && { pICMSST }), ...(pICMS !== undefined && { pICMS }) };
+}
+
+/** The lot of the item (`rastro`), only when the person typed the lot number: the whole quantity comes from it. */
+export function itemBatches(item: NfeItemForm): Pick<NfeItemInput, "batches"> {
+  const number = item.lotNumber?.trim();
+  if (!number) return {};
+  return { batches: [{ number, quantity: toNumber(item.quantity), manufacturedOn: item.lotManufacturedOn ?? "", expiresOn: item.lotExpiresOn ?? "" }] };
 }
 
 export const ITEM_EXTRAS = ["discount", "freight", "insurance", "other"] as const;
@@ -207,6 +219,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
     ...itemExtras(item),
     ...(itemTax(item) ? { tax: itemTax(item) } : {}),
+    ...itemBatches(item),
   }));
   return {
     companyId: form.companyId,
@@ -234,7 +247,7 @@ export function itemsFromDocument(doc: NfeDocument): NfeItemForm[] {
   const money = (value: string | undefined) => (Number(value) > 0 ? toMoneyText(value as string) : "");
   return doc.items.map((item) => ({
     code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true,
-    csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "", pCredSN: item.tax?.pCredSN == null ? "" : String(item.tax.pCredSN).replace(".", ","),
+    csosn: NFE_ITEM_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "", pCredSN: item.tax?.pCredSN == null ? "" : String(item.tax.pCredSN).replace(".", ","),
     discount: money(item.discount), freight: money(item.freight), insurance: money(item.insurance), other: money(item.other),
   }));
 }
@@ -296,6 +309,29 @@ export function returnFromDocument(doc: NfeDocument): NfeFormState {
     items: base.items.map((item) => ({ ...item, cfop: returnCfop(item.cfop) || item.cfop, cfopManual: true })),
     payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: counter ? Boolean(base.recipient.email) : base.sendEmail,
     additionalInfo: doc.accessKey ? `Devolução da ${counter ? "NFC-e" : "NF-e"} de chave ${doc.accessKey}` : "",
+  };
+}
+
+/**
+ * "Devolver ao fornecedor": an NF-e de saída (tpNF 1, finNFe 4) that refers to the purchase note and
+ * sends its items back to the supplier with the devolução CFOP (5202, 6411...), with no payment ("90").
+ * The CSOSN is left to the company's default; an item whose purchase CFOP has no known devolução keeps
+ * the CFOP empty for the person to choose.
+ */
+export function returnFromPurchase(draft: PurchaseReturnDraft, companyId: string): NfeFormState {
+  const money = (value: string | null) => (value && Number(value) > 0 ? toMoneyText(value) : "");
+  const base = emptyForm(companyId);
+  return {
+    ...base,
+    natOp: "Devolução de compra", finNfe: "4", tpNf: "1", references: draft.accessKey,
+    recipient: { ...draft.supplier, email: "" },
+    items: draft.items.map((item) => ({
+      code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit,
+      quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), csosn: "", cfopManual: true,
+      discount: money(item.discount), freight: money(item.freight), insurance: money(item.insurance), other: money(item.other),
+    })),
+    payments: [{ tPag: "90", amount: "0,00" }], change: "", sendEmail: false,
+    additionalInfo: `Devolução da NF-e ${draft.number} de chave ${draft.accessKey}`,
   };
 }
 

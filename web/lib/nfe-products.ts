@@ -23,7 +23,8 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
     cfop: /^\d{4}$/.test(item.cfop) ? item.cfop : null,
     unit: item.unit.trim().toUpperCase().slice(0, 6) || "UN",
     unitPrice: Math.max(0, toNumber(item.unitPrice)),
-    csosn: item.csosn || null,
+    // 201 and 202 depend on the ST rates of each sale: the product keeps the company CSOSN.
+    csosn: item.csosn === "201" || item.csosn === "202" ? null : item.csosn || null,
   };
 }
 

@@ -1,5 +1,5 @@
 import { cleanTaxId } from "./masks";
-import { emptyForm, emptyItem, itemExtras, itemsFromDocument, itemTax, paymentsFor, emptyPayment, toMoneyText, toNumber, type NfeItemForm, type NfePaymentForm } from "./nfe-form";
+import { emptyForm, emptyItem, itemBatches, itemExtras, itemsFromDocument, itemTax, paymentsFor, emptyPayment, toMoneyText, toNumber, type NfeItemForm, type NfePaymentForm } from "./nfe-form";
 import { type NfceCreateInput, NfceCardInput, NfceIndPres, NfeDocument, NfeItemInput } from "./nfe";
 
 /** Payments that may carry the card data (`card`): credit, debit and Pix. */
@@ -53,6 +53,7 @@ export function toNfceInput(form: NfceFormState): NfceCreateInput {
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
     ...itemExtras(item),
     ...(itemTax(item) ? { tax: itemTax(item) } : {}),
+    ...itemBatches(item),
   }));
   const a = form.address;
   const delivery = form.indPres === "4";

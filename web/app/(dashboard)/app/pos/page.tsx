@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { CashSessionPanel } from "@/components/pos/cash-session-panel";
@@ -15,7 +16,8 @@ import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scann
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, storeCredit } from "@/lib/api";
+import { collectAll, companies as companiesApi, priceRules as priceRulesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
+import { applyPriceRules, todayInSaoPaulo, type PriceRule } from "@/lib/price-rules";
 import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
@@ -32,10 +34,16 @@ import { useApiErrorText } from "@/lib/use-api-error";
 
 /** The company used last on this browser, so the counter opens ready. */
 const COMPANY_KEY = "rgnotas.pos.company";
+const SELLER_KEY = "rgnotas.pos.seller";
 /** States after which the note no longer changes by itself. */
 const SETTLED: NfeStatus[] = ["authorized", "rejected", "denied", "manual_review", "contingency_pending", "cancelled", "discarded"];
 const POLL_MS = 2000;
 const POLL_TRIES = 15;
+
+/** The salesperson last chosen at this computer for the company. */
+function readSeller(companyId: string): string {
+  try { return localStorage.getItem(`${SELLER_KEY}:${companyId}`) ?? ""; } catch { return ""; }
+}
 
 function readCompany(): string {
   try { return localStorage.getItem(COMPANY_KEY) ?? ""; } catch { return ""; }
@@ -63,6 +71,7 @@ export default function PosPage() {
   const [active, setActive] = useState(0);
   const [notFound, setNotFound] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [rules, setRules] = useState<ReadonlyMap<string, PriceRule>>(new Map());
   const [means, setMeans] = useState<PosMeans>(CASH);
   const [received, setReceived] = useState("");
   const [cardAuth, setCardAuth] = useState("");
@@ -82,6 +91,8 @@ export default function PosPage() {
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [cashSession, setCashSession] = useState<CashSessionDetail | null>(null);
   const [cashRefresh, setCashRefresh] = useState(0);
+  const [sellers, setSellers] = useState<Salesperson[]>([]);
+  const [sellerId, setSellerId] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
@@ -115,6 +126,37 @@ export default function PosPage() {
     return () => { clearInterval(timer); controller.abort(); };
   }, [issued]);
 
+  // Atacado and promotion prices of the company's products; without them the list price applies.
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    priceRulesApi.list(companyId, controller.signal)
+      .then((list) => { if (!controller.signal.aborted) setRules(new Map(list.map((rule) => [rule.productId, rule]))); })
+      .catch(() => { if (!controller.signal.aborted) setRules(new Map()); });
+    return () => controller.abort();
+  }, [companyId]);
+
+  // The salespeople of the company; the last one chosen on this computer stays selected.
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    salespeopleApi.list(companyId, controller.signal)
+      .then((list) => {
+        if (controller.signal.aborted) return;
+        const active = list.filter((person) => person.active);
+        setSellers(active);
+        const saved = readSeller(companyId);
+        setSellerId(active.some((person) => person.id === saved) ? saved : "");
+      })
+      .catch(() => { if (!controller.signal.aborted) { setSellers([]); setSellerId(""); } });
+    return () => controller.abort();
+  }, [companyId]);
+
+  function chooseSeller(id: string) {
+    setSellerId(id);
+    try { localStorage.setItem(`${SELLER_KEY}:${companyId}`, id); } catch { /* blocked storage: chosen again next time */ }
+  }
+
   // Fiado needs the customer's limit: read it again whenever the customer changes.
   const creditKey = means === STORE_CREDIT ? taxId.replace(/\D/g, "") : "";
   useEffect(() => {
@@ -126,7 +168,9 @@ export default function PosPage() {
     return () => controller.abort();
   }, [creditKey]);
 
-  const total = cartTotal(cart);
+  // The cart as it is sold: each line at the price its atacado or promotion gives today.
+  const priced = applyPriceRules(cart, rules, todayInSaoPaulo());
+  const total = cartTotal(priced);
   const receivedValue = received.trim() ? parseCurrency(received) : 0;
   const shortCash = means === CASH && received.trim() !== "" && receivedValue < total;
   const creditFor = creditKey.length === 11 || creditKey.length === 14 ? creditKey : "";
@@ -170,12 +214,13 @@ export default function PosPage() {
     if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
-      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
+      const input = toSaleInput({ companyId, cart: priced, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
       // The sale never depends on the register: a failure here only leaves the note out of it.
       if (cashSession) await cashSessions.attach(companyId, cashSession.id, accepted.id).catch(() => undefined);
+      if (sellerId) await salespeopleApi.linkSale(companyId, sellerId, accepted.id).catch(() => undefined);
       setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
@@ -231,7 +276,7 @@ export default function PosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link></div>} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link><Link href="/app/pos/salespeople" className="btn btn-secondary">{t("salespeople")}</Link></div>} />
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 
@@ -246,6 +291,17 @@ export default function PosPage() {
       )}
 
       <CashSessionPanel companyId={companyId} refreshKey={cashRefresh} onChange={setCashSession} />
+
+      {sellers.length > 0 && (
+        <Field label={t("seller")} hint={t("sellerHint")}>
+          {(c) => (
+            <Select {...c} className="max-w-[420px]" value={sellerId} onChange={(event) => chooseSeller(event.target.value)}>
+              <option value="">{t("noSeller")}</option>
+              {sellers.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </Select>
+          )}
+        </Field>
+      )}
 
       {issued && (
         <Card className="flex flex-col gap-3 p-5" data-testid="pos-issued">
@@ -305,11 +361,11 @@ export default function PosPage() {
               <h2 className="font-medium">{t("cart.title")}</h2>
               {cart.length === 0 ? <p className="text-[14px] text-text-3">{t("cart.empty")}</p> : (
                 <ul className="flex flex-col divide-y divide-border" aria-label={t("cart.title")}>
-                  {cart.map((line) => (
+                  {priced.map((line) => (
                     <li key={line.productId} className="flex flex-wrap items-center gap-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-medium text-text">{line.description}</p>
-                        <p className="text-[12.5px] tabular-nums text-text-3">{money(line.unitPrice)} / {line.unit}</p>
+                        <p className="text-[12.5px] tabular-nums text-text-3">{money(line.unitPrice)} / {line.unit}{line.priceKind !== "list" && <> <s className="ml-1">{money(line.listPrice)}</s> <Badge variant="accent" className="ml-1">{t(`priceKind.${line.priceKind}`)}</Badge></>}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" aria-label={t("cart.less", { name: line.description })} onClick={() => setCart((c) => setQuantity(c, line.productId, line.quantity - 1))}><Minus size={14} aria-hidden /></Button>

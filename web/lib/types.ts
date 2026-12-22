@@ -684,6 +684,16 @@ export interface CustomerRegistryInfo { name: string; city: string | null; state
 export interface ForeignCustomer { taxId?: string; noTaxIdReason?: "exempt" | "not_required"; country: string; postalCode: string; city: string; region: string; street: string; number: string; district: string; complement?: string }
 
 /** A NF-e issued to the company's CNPJ, as the SEFAZ distributes it (Produtos → Notas de compra). */
+/** "Devolver ao fornecedor": what the API read from the full XML of a purchase note. */
+export interface PurchaseReturnDraft {
+  accessKey: string;
+  number: string;
+  supplier: { taxId: string; name: string; indIeDest: "1" | "2" | "9"; stateRegistration: string; street: string; number: string; complement: string; district: string; zip: string; cityCode: string; city: string; state: string };
+  /** Decimal text with a dot; `cfop` is empty when the purchase CFOP has no known devolução. */
+  items: { code: string; description: string; ncm: string; purchaseCfop: string; cfop: string; unit: string; quantity: string; unitPrice: string; discount: string | null; freight: string | null; insurance: string | null; other: string | null }[];
+  /** Amounts the devolução doesn't carry by itself (IPI, ICMS-ST) and CFOPs to choose. */
+  warnings: ("ipi" | "icms_st" | "cfop_unknown")[];
+}
 export interface PurchaseNote { id: string; companyId: string; accessKey: string; nsu: string | null; issuerTaxId: string; issuerName: string; issuedAt: string | null; /** Decimal text, two places. */ totalAmount: string; status: "authorized" | "denied" | "cancelled"; /** The full XML is stored: the note can go into the products. */ hasFullXml: boolean; awarenessSentAt: string | null; /** The conclusive answer sent to the SEFAZ, once. */ manifestation: PurchaseNoteManifestation | null; manifestationAt: string | null; /** Only for `not_done`. */ manifestationReason: string | null; importedAt: string | null; stockAddedAt: string | null; /** Waiting in the queue of full XML requests since then. */ xmlRequestedAt: string | null; /** Why the last try of the queue did not bring the XML. */ xmlRequestError: string | null; createdAt: string }
 /** Manifestação do destinatário: confirmed (210200), unknown (210220), not done (210240, with a reason). */
 export type PurchaseNoteManifestation = "confirmed" | "unknown" | "not_done";

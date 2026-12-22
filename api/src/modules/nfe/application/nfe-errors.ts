@@ -127,6 +127,45 @@ export function nfeJustificationLength(): UnprocessableEntityException {
   });
 }
 
+/**
+ * 422 `validation`: the cancellation by substitution of a NFC-e cannot be asked (see
+ * `nfce-substitution.ts`); `details[0].code` says why.
+ */
+export function nfceSubstitutionInvalid(
+  problem: string,
+): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code: 'NFCE_SUBSTITUTION_INVALID',
+    message:
+      'This NFC-e cannot be cancelled by substitution with the note given',
+    type: 'validation',
+    details: [
+      {
+        field: 'substituteAccessKey',
+        code: problem,
+        message: SUBSTITUTION_MESSAGES[problem] ?? 'Check the substitute NFC-e',
+      },
+    ],
+  });
+}
+
+const SUBSTITUTION_MESSAGES: Record<string, string> = {
+  NOT_NFCE: 'Only a NFC-e can be cancelled by substitution',
+  NOT_NORMAL_EMISSION:
+    'Only a NFC-e issued normally (not off-line) can be cancelled by substitution',
+  SUBSTITUTE_KEY_INVALID: 'The substitute must be the 44-digit key of a NFC-e',
+  SUBSTITUTE_NOT_FOUND: 'No NFC-e with this key was found in this account',
+  SUBSTITUTE_NOT_OFFLINE:
+    'The substitute must be a NFC-e issued off-line (contingency)',
+  SUBSTITUTE_NOT_AUTHORIZED: 'The substitute NFC-e must be authorized',
+  SUBSTITUTE_OTHER_COMPANY: 'The substitute NFC-e belongs to another company',
+  SUBSTITUTE_IS_SAME_NOTE: 'The substitute must be another NFC-e',
+  TOTAL_DIFFERS: 'The two NFC-e must have the same total',
+  ITEMS_DIFFER: 'The two NFC-e must have the same number of items',
+  DEADLINE_PASSED:
+    'The cancellation by substitution is accepted up to 168 hours after the authorization',
+};
+
 /** 422 `validation`: a correction letter has 15 to 1000 characters. */
 export function nfeCorrectionLength(): UnprocessableEntityException {
   return new UnprocessableEntityException({

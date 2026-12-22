@@ -85,6 +85,7 @@ export const envSchema = z
      * group with the test-phase rates, for a SEFAZ that still answers 1022 ("Grupo gIBSCBS não informado").
      */
     NFE_SIMPLES_GIBSCBS: z.enum(['omit', 'send']).default('omit'),
+    NFE_NET_VALUE: z.enum(['omit', 'send']).default('omit'),
     /** How e-mail leaves: `resend` (Resend-compatible HTTP API, the default) or `smtp` (any SMTP server). */
     EMAIL_TRANSPORT: z.enum(['resend', 'smtp']).default('resend'),
     SMTP_HOST: z.string().trim().optional(),

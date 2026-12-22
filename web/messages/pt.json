@@ -100,6 +100,8 @@
       "admin": "Admin",
       "reports": "Relatórios",
       "quotes": "Orçamentos",
+      "payables": "Contas a pagar",
+      "orders": "Pedidos",
       "orders": "Pedidos",
       "onlineStore": "Loja virtual"
     },
@@ -2579,7 +2581,7 @@
     "icms_rate_required": "Esse CST do ICMS precisa da alíquota do ICMS: informe nos dados de NF-e da empresa ou no item.",
     "icms_reduction_required": "O CST 20 do ICMS precisa do percentual de redução da base (pRedBC) no item.",
     "icms_60_incomplete": "No CST 60, envie vBCSTRet, pST e vICMSSTRet juntos.",
-    "icms_cst_not_supported": "Só os CST do ICMS 00, 20, 40, 41, 50, 51, 60 e 90 são aceitos.",
+    "icms_cst_not_supported": "Só os CST do ICMS 00, 10, 20, 40, 41, 50, 51, 60 e 90 são aceitos.",
     "pis_rate_required": "Esse CST do PIS precisa da alíquota do PIS: informe nos dados de NF-e da empresa ou no item.",
     "cofins_rate_required": "Esse CST da COFINS precisa da alíquota da COFINS: informe nos dados de NF-e da empresa ou no item.",
     "pis_cst_not_supported": "Esse CST do PIS não é aceito (o CST 03, por quantidade, ainda não é feito).",
@@ -2590,7 +2592,7 @@
     "cfop_invalid": "O CFOP deve ter 4 dígitos.",
     "ibpt_table_expired": "A tabela IBPT venceu; foram usadas as alíquotas da última versão.",
     "ibs_cbs_not_supported": "O grupo IBS/CBS é exigido nesta data, mas o RGNotas ainda não o calcula para produtos.",
-    "csosn_not_supported": "Só os CSOSN 102, 101, 400 e 500 são aceitos.",
+    "csosn_not_supported": "Esse CSOSN não é aceito aqui. Na NF-e: 102, 101, 400, 500, 201 e 202; na NFC-e e na prévia do cálculo: 102, 101, 400 e 500.",
     "payments_total_mismatch": "A soma dos pagamentos menos o troco precisa ser igual ao total da nota.",
     "text_charset_invalid": "Há caracteres que a SEFAZ não aceita (emoji, quebra de linha ou símbolos especiais). Use só letras, números e pontuação comum.",
     "out_of_phase1_scope": "Esta nota ainda não é aceita: por enquanto só NF-e normal, complementar ou de devolução de empresas do Simples Nacional ou MEI.",
@@ -2913,7 +2915,24 @@
     "boleto_customer_invalid": "Para gerar boleto, a nota precisa ter o nome e o CPF ou CNPJ do cliente.",
     "boleto_needs_charge": "O boleto é uma cobrança: não dá para registrar sem gerar.",
     "boleto_not_enabled": "A Efí recusou o boleto para esta aplicação. Ative a \"API Cobranças\" nela, na conta Efí.",
-    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix."
+    "card_amount_too_low": "O cartão só aceita pagamentos a partir de R$ 0,50. Pague este plano por Pix.",
+    "price_rule_product_not_found": "Produto não encontrado.",
+    "price_rule_wholesale_incomplete": "Informe o preço de atacado e a quantidade mínima.",
+    "price_rule_promo_incomplete": "Informe o preço da promoção, o início e o fim.",
+    "price_rule_promo_dates": "A promoção não pode acabar antes de começar.",
+    "salesperson_not_found": "Vendedor não encontrado.",
+    "salesperson_sale_not_found": "Vendedor ativo ou nota desta empresa não encontrados.",
+    "salesperson_month_invalid": "Informe o mês como AAAA-MM.",
+    "purchase_note_cancelled": "O fornecedor cancelou esta nota; não há o que devolver.",
+    "purchase_note_not_returnable": "Esta nota não pode ser devolvida por aqui: o XML não é de uma NF-e de venda do fornecedor.",
+    "payable_not_found": "Conta a pagar não encontrada.",
+    "batches_too_many": "Um item aceita até 500 lotes.",
+    "batch_invalid": "Confira o lote: número de 1 a 20 caracteres, quantidade acima de zero e datas de fabricação e validade (a validade não pode ser antes da fabricação).",
+    "difal_rate_required": "Na venda para consumidor final de outro estado que não é contribuinte, informe a alíquota interna do destino (pICMSUFDest) para o DIFAL.",
+    "difal_inter_rate_invalid": "Na venda para consumidor final de outro estado, a alíquota de ICMS do item precisa ser a interestadual: 4%, 7% ou 12%.",
+    "icms_st_not_in_nfce": "A NFC-e não leva ICMS-ST cobrado pelo emitente (CSOSN 201/202, CST 10): emita uma NF-e.",
+    "icms_st_rates_required": "CSOSN 201/202 e CST 10 precisam do MVA (pMVAST), da alíquota interna do destino (pICMSST) e da alíquota da operação própria (pICMS, do item ou da empresa).",
+    "nfce_substitution_invalid": "Esta NFC-e não pode ser cancelada por substituição com a nota informada. Confira se a outra NFC-e foi emitida off-line, está autorizada, é da mesma empresa e tem o mesmo total e o mesmo número de itens, e se não passaram 168 horas da autorização."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -4420,7 +4439,12 @@
       "off": "Este cliente não tem fiado liberado. Libere em Clientes → Fiado.",
       "over": "Passa do limite em {excess}. O cliente já deve {open}.",
       "ok": "Pode comprar fiado até {available}. Já deve {open}."
-    }
+    },
+    "priceKind": {"wholesale": "Atacado", "promo": "Promoção"},
+    "salespeople": "Vendedores",
+    "seller": "Vendedor",
+    "sellerHint": "Fica escolhido neste computador; a venda conta na comissão dele.",
+    "noSeller": "Sem vendedor"
   },
   "Products": {
     "title": "Produtos",
@@ -4633,7 +4657,8 @@
       },
       "previous": "Anterior",
       "next": "Próxima",
-      "page": "Página {page} de {pages}"
+      "page": "Página {page} de {pages}",
+      "returnToSupplier": {"open": "Devolver", "openFor": "Devolver ao fornecedor os produtos da nota de {issuer}"}
     },
     "importXml": {
       "checkSource": "Conferir os itens da nota",
@@ -4820,7 +4845,8 @@
         "too_long": "{field} longo demais"
       }
     },
-    "labels": {"open": "Etiquetas", "back": "Voltar para produtos", "title": "Etiquetas de gôndola", "subtitle": "Escolha os produtos e quantas etiquetas de cada um e imprima numa folha A4, com o preço e o código de barras.", "company": "Empresa", "search": "Buscar produto", "selectShown": "Uma de cada ({count})", "clear": "Limpar", "loading": "Carregando produtos", "loadFailed": "Não foi possível carregar os produtos.", "listLabel": "Produtos para as etiquetas", "copies": "Etiquetas", "copiesFor": "Quantas etiquetas de {name}", "kind": {"ean13": "EAN-13 {code}", "ean8": "EAN-8 {code}", "code128": "Código interno {code} (sem GTIN válido)", "none": "Sem código de barras: cadastre o GTIN ou um código interno"}, "print": "Imprimir {count, plural, one {# etiqueta} other {# etiquetas}}", "sheetLabel": "Folha de etiquetas", "barcodeOf": "Código de barras de {name}: {code}", "printHint": "Imprima em tamanho real (100%), sem ajustar à página, para o leitor ler o código. São 3 etiquetas por linha.", "empty": {"title": "Nenhum produto cadastrado", "body": "Cadastre os produtos para imprimir as etiquetas."}}
+    "labels": {"open": "Etiquetas", "back": "Voltar para produtos", "title": "Etiquetas de gôndola", "subtitle": "Escolha os produtos e quantas etiquetas de cada um e imprima numa folha A4, com o preço e o código de barras.", "company": "Empresa", "search": "Buscar produto", "selectShown": "Uma de cada ({count})", "clear": "Limpar", "loading": "Carregando produtos", "loadFailed": "Não foi possível carregar os produtos.", "listLabel": "Produtos para as etiquetas", "copies": "Etiquetas", "copiesFor": "Quantas etiquetas de {name}", "kind": {"ean13": "EAN-13 {code}", "ean8": "EAN-8 {code}", "code128": "Código interno {code} (sem GTIN válido)", "none": "Sem código de barras: cadastre o GTIN ou um código interno"}, "print": "Imprimir {count, plural, one {# etiqueta} other {# etiquetas}}", "sheetLabel": "Folha de etiquetas", "barcodeOf": "Código de barras de {name}: {code}", "printHint": "Imprima em tamanho real (100%), sem ajustar à página, para o leitor ler o código. São 3 etiquetas por linha.", "empty": {"title": "Nenhum produto cadastrado", "body": "Cadastre os produtos para imprimir as etiquetas."}},
+    "priceRules": {"button": "Atacado e promoção", "buttonSet": "Atacado e promoção (ligado)", "open": "Preço de atacado e promoção de {name}", "title": "Atacado e promoção: {name}", "intro": "O preço normal é {price}. Na Venda rápida vale o menor preço que se aplica: o da promoção, enquanto ela dura, ou o de atacado, a partir da quantidade mínima na mesma venda.", "wholesale": "Atacado", "wholesalePrice": "Preço de atacado", "wholesaleMin": "A partir de (quantidade)", "wholesaleMinHint": "Quantidade do produto na mesma venda.", "wholesaleHalf": "Informe o preço de atacado e a quantidade mínima, ou deixe os dois em branco.", "promo": "Promoção", "promoPrice": "Preço da promoção", "promoStart": "Começa em", "promoEnd": "Termina em", "promoHalf": "Informe o preço, o início e o fim da promoção, ou deixe os três em branco.", "promoDates": "A promoção não pode terminar antes de começar.", "where": "Vale na Venda rápida, pela data de hoje no horário de São Paulo. Nos formulários de NF-e e NFC-e o preço digitado continua valendo.", "invalid": "Valor inválido", "save": "Salvar", "remove": "Remover atacado e promoção", "saveFailed": "Não foi possível salvar.", "saved": "Atacado e promoção de {name} salvos.", "removed": "Atacado e promoção de {name} removidos."}
   },
   "ShareWhatsApp": {
     "pixLine": "Pague com Pix: {link}",
@@ -5536,7 +5562,10 @@
       "complementTitle": "Nota complementar",
       "complementSubtitle": "Complementa a nota original pela chave. Deixe só os itens e os valores que faltaram na original.",
       "loading": "Carregando…",
-      "failed": "Não foi possível carregar os dados. Tente de novo."
+      "failed": "Não foi possível carregar os dados. Tente de novo.",
+      "purchaseReturnTitle": "Devolver ao fornecedor",
+      "purchaseReturnSubtitle": "NF-e de saída que devolve ao fornecedor os produtos da nota de compra, ligada a ela pela chave. Deixe só os itens e as quantidades que voltam e confira os CFOPs antes de emitir.",
+      "purchaseReturnWarning": {"ipi": "A nota de compra tem IPI. Na devolução, o IPI que você pagou costuma ir em \"Outras despesas\" do item, ou no IPI devolvido: confira com o contador.", "icms_st": "A nota de compra tem ICMS-ST. Confira com o contador como devolver o ICMS-ST (ele não entra sozinho nesta nota).", "cfop_unknown": "Algum item veio com um CFOP de compra sem devolução conhecida, e ficou com o CFOP em branco. Escolha o CFOP desses itens antes de emitir."}
     },
     "production": {
       "title": "Produção da NF-e e NFC-e",
@@ -5755,7 +5784,10 @@
       "title": "Cancelar a NF-e",
       "description": "O cancelamento é enviado à SEFAZ e não pode ser desfeito. Só vale dentro do prazo da SEFAZ.",
       "label": "Motivo do cancelamento",
-      "submit": "Cancelar a nota"
+      "submit": "Cancelar a nota",
+      "substituteLabel": "Chave da NFC-e off-line que substituiu esta (opcional)",
+      "substituteHint": "Só quando a mesma venda saiu duas vezes, uma normal e outra em contingência off-line. Com a chave, a nota é cancelada por substituição, até 168 horas depois da autorização; as duas precisam ter o mesmo total e o mesmo número de itens.",
+      "substituteInvalid": "Informe os 44 dígitos da chave de uma NFC-e emitida off-line."
     },
     "correction": {
       "title": "Carta de correção",
@@ -5934,7 +5966,17 @@
         "savedAsProduct": "Produto salvo. Ele aparece na busca das próximas notas.",
         "saveNeedsFields": "Para salvar, preencha a descrição e o NCM de 8 dígitos.",
         "saveFailed": "Não foi possível salvar o produto.",
-        "manageProducts": "Ver produtos salvos"
+        "manageProducts": "Ver produtos salvos",
+        "lotNumber": "Lote",
+        "lotNumberHint": "Remédios, alimentos e insumos agrícolas costumam pedir. A quantidade toda do item sai deste lote.",
+        "lotManufacturedOn": "Fabricação do lote",
+        "lotExpiresOn": "Validade do lote",
+        "pMVAST": "MVA do ICMS-ST (%)",
+        "pMVASTHint": "A margem do protocolo ou convênio, já ajustada se a venda for para outro estado.",
+        "pICMSST": "Alíquota interna do destino (%)",
+        "pICMSSTHint": "A alíquota de ICMS do estado de destino para o produto.",
+        "pICMS": "Alíquota da operação própria (%)",
+        "pICMSHint": "A alíquota que valeria sem a ST; o ICMS dela é descontado do ICMS-ST."
       },
       "payments": {
         "title": "Pagamento",
@@ -7716,6 +7758,73 @@
     },
     "howTo": "Emitir nota abre a nova nota já preenchida com o orçamento. Você confere e emite; depois o orçamento fica como faturado, com o link da nota."
   },
+  "Payables": {
+    "title": "Contas a pagar",
+    "subtitle": "O que a empresa deve aos fornecedores: as parcelas das notas de compra e as contas lançadas à mão.",
+    "company": "Empresa",
+    "loading": "Carregando contas a pagar",
+    "loadFailed": "Não foi possível carregar as contas a pagar.",
+    "actionFailed": "Não foi possível concluir. Tente de novo.",
+    "noPermission": "Você não tem permissão para ver as contas a pagar.",
+    "noCompany": "Cadastre uma empresa para lançar contas a pagar.",
+    "tabs": "Situação das contas",
+    "tab": {
+      "open": "Em aberto",
+      "paid": "Pagas",
+      "all": "Todas"
+    },
+    "summary": {
+      "overdue": "Vencidas",
+      "nextSevenDays": "Vencem em 7 dias",
+      "open": "Total em aberto",
+      "count": "{count, plural, =0 {nenhuma conta} one {# conta} other {# contas}}"
+    },
+    "columns": {
+      "due": "Vencimento",
+      "supplier": "Fornecedor",
+      "amount": "Valor",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "status": {
+      "open": "Em aberto",
+      "overdue": "Vencida",
+      "paid": "Paga",
+      "cancelled": "Cancelada"
+    },
+    "installment": "parcela {number}",
+    "markPaid": "Paguei",
+    "markPaidFor": "Marcar como paga a conta de {supplier}",
+    "paidDone": "Conta marcada como paga.",
+    "cancel": "Cancelar",
+    "cancelFor": "Cancelar a conta de {supplier}",
+    "cancelDone": "Conta cancelada.",
+    "reopen": "Reabrir",
+    "reopenFor": "Reabrir a conta de {supplier}",
+    "reopenDone": "Conta reaberta.",
+    "import": {
+      "action": "Importar das notas de compra",
+      "done": "{created, plural, =0 {Nenhuma parcela nova} one {# parcela nova} other {# parcelas novas}} de {notes, plural, one {# nota lida} other {# notas lidas}}."
+    },
+    "form": {
+      "open": "Lançar conta",
+      "title": "Nova conta a pagar",
+      "supplier": "Fornecedor",
+      "description": "Descrição (opcional)",
+      "dueDate": "Vencimento",
+      "amount": "Valor (R$)",
+      "save": "Salvar",
+      "close": "Fechar",
+      "saved": "Conta lançada.",
+      "invalid": "Informe o fornecedor, o vencimento e um valor maior que zero."
+    },
+    "empty": {
+      "open": "Nenhuma conta em aberto",
+      "paid": "Nenhuma conta paga",
+      "all": "Nenhuma conta lançada",
+      "body": "Importe as parcelas das notas de compra que têm o XML completo, ou lance uma conta à mão."
+    }
+  },
   "Orders": {
     "title": "Pedidos",
     "subtitle": "O que o cliente pediu, com os produtos e as quantidades. Com um toque o pedido vira NF-e ou NFC-e, já preenchida.",
@@ -7818,6 +7927,59 @@
       "notesHint": "Vai para as informações adicionais da nota.",
       "save": "Salvar pedido",
       "saveFailed": "Não foi possível salvar o pedido."
+    }
+  },
+  "Salespeople": {
+    "title": "Vendedores",
+    "subtitle": "Quem vende no balcão, a comissão de cada um e quanto cada um ganhou no mês.",
+    "company": "Empresa",
+    "loading": "Carregando vendedores",
+    "loadFailed": "Não foi possível carregar os vendedores.",
+    "actionFailed": "Não foi possível concluir. Tente de novo.",
+    "noPermission": "Você não tem permissão para ver os vendedores.",
+    "noCompany": "Cadastre uma empresa para cadastrar vendedores.",
+    "active": "Ativo",
+    "inactive": "inativo",
+    "activate": "Reativar",
+    "deactivate": "Desativar",
+    "activateFor": "Reativar {name}",
+    "deactivateFor": "Desativar {name}",
+    "activated": "Vendedor reativado.",
+    "deactivated": "Vendedor desativado. As vendas dele continuam no relatório.",
+    "columns": {
+      "name": "Vendedor",
+      "notes": "Notas",
+      "total": "Vendido",
+      "rate": "Comissão",
+      "commission": "A pagar",
+      "status": "Situação",
+      "actions": "Ações"
+    },
+    "report": {
+      "title": "Comissão do mês",
+      "month": "Mês",
+      "total": "Total de comissões: {total}",
+      "empty": "Nenhum vendedor ativo e nenhuma venda ligada a vendedor neste mês.",
+      "hint": "Conta as NFC-e e NF-e autorizadas (e as emitidas off-line) ligadas ao vendedor na Venda rápida, pela data da autorização. Notas canceladas ficam de fora."
+    },
+    "people": {
+      "title": "Cadastro",
+      "empty": "Nenhum vendedor cadastrado",
+      "emptyBody": "Cadastre quem vende no balcão. Na Venda rápida, escolha o vendedor antes de emitir."
+    },
+    "form": {
+      "title": "Novo vendedor",
+      "name": "Nome",
+      "rate": "Comissão (%)",
+      "save": "Cadastrar",
+      "saved": "Vendedor cadastrado.",
+      "invalid": "Informe o nome e uma comissão de 0 a 100%."
+    },
+    "rate": {
+      "edit": "Comissão",
+      "editFor": "Mudar a comissão de {name}",
+      "prompt": "Nova comissão de {name} (%)",
+      "saved": "Comissão atualizada. Vale também para o relatório dos meses anteriores."
     }
   },
   "OnlineStore": {

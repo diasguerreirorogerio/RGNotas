@@ -31,6 +31,8 @@ export interface BuildContext {
   cbsRatesByYear: Readonly<Record<string, string>>;
   /** `gIBSCBS` in the IBS/CBS of the Simples (`NFE_SIMPLES_GIBSCBS=send`); left out by default. */
   simplesGIbsCbs: boolean;
+  /** Valor líquido of the NT 2026.008 on the items and the total (`NFE_NET_VALUE=send`). */
+  netValue: boolean;
 }
 
 /** The contingency of the emission: when it began (`dhCont`, with the UF offset) and why (`xJust`). */

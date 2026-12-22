@@ -20,7 +20,7 @@ import { toPublicInvoice } from './public-shapes';
 
 export const NFSE_CANCEL_TOOL = {
   name: 'nfse_cancel',
-  description: `Cancel an invoice. A queued (scheduled or not yet issued) invoice is cancelled immediately; an authorized NFS-e returns status "cancelling" while the cancellation event is sent to the Sefin. An invoice still being issued (status "processing") registers the request and stays "processing" with the request recorded; if it is authorized it is cancelled automatically at the Sefin and the credit is not refunded, and if the emission is rejected or fails the request is discarded. Issued NFS-e and invoices being issued require a ${CANCELLATION_DESCRIPTION_MIN}-${CANCELLATION_DESCRIPTION_MAX} character description. With type "nfe" it cancels an authorized NF-e at the SEFAZ: send only invoice_id and description (the justification, 15 to 255 characters); reason is not used. The same for type "nfce" (a NFC-e is cancelled within 30 minutes of the authorization). Cancelling cannot be undone.${CONFIRM_NOTE}`,
+  description: `Cancel an invoice. A queued (scheduled or not yet issued) invoice is cancelled immediately; an authorized NFS-e returns status "cancelling" while the cancellation event is sent to the Sefin. An invoice still being issued (status "processing") registers the request and stays "processing" with the request recorded; if it is authorized it is cancelled automatically at the Sefin and the credit is not refunded, and if the emission is rejected or fails the request is discarded. Issued NFS-e and invoices being issued require a ${CANCELLATION_DESCRIPTION_MIN}-${CANCELLATION_DESCRIPTION_MAX} character description. With type "nfe" it cancels an authorized NF-e at the SEFAZ: send only invoice_id and description (the justification, 15 to 255 characters); reason is not used. The same for type "nfce" (a NFC-e is cancelled within 30 minutes of the authorization). When the same sale went out twice, once normally and once off-line (contingency), the normal NFC-e can be cancelled by substitution up to 168 hours after its authorization: send substitute_access_key with the key of the authorized off-line NFC-e; both must have the same total and number of items. Cancelling cannot be undone.${CONFIRM_NOTE}`,
   inputSchema: {
     type: 'object',
     properties: {
@@ -34,6 +34,11 @@ export const NFSE_CANCEL_TOOL = {
         type: 'string',
         maxLength: CANCELLATION_DESCRIPTION_MAX,
         description: `Free-text justification; required (${CANCELLATION_DESCRIPTION_MIN}-${CANCELLATION_DESCRIPTION_MAX} chars) for an authorized NFS-e or an invoice being issued (processing)`,
+      },
+      substitute_access_key: {
+        type: 'string',
+        description:
+          'Only with type "nfce": 44-digit key of the authorized off-line NFC-e that replaced this one (cancellation by substitution, event 110112)',
       },
       confirm: CONFIRM_PROPERTY,
     },

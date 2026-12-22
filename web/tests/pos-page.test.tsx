@@ -6,11 +6,11 @@ import PosPage from "@/app/(dashboard)/app/pos/page";
 import type { ProductFavorite } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), creditAccount: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
+const mocks = vi.hoisted(() => ({ cashCurrent: vi.fn(), cashAttach: vi.fn(), customers: vi.fn(), list: vi.fn(), companies: vi.fn(), createNfce: vi.fn(), getNfe: vi.fn(), nfeFile: vi.fn(), printPdf: vi.fn(), creditAccount: vi.fn(), rules: vi.fn(), sellers: vi.fn(), linkSale: vi.fn(), auth: { fiscalEnvironment: "test", features: { nfeProduction: false } } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/api", async (original) => {
   const api = await original<typeof import("@/lib/api")>();
-  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers }, storeCredit: { accounts: vi.fn(), account: mocks.creditAccount, setTerms: vi.fn() } };
+  return { ...api, collectAll: async () => mocks.companies(), productFavorites: { list: mocks.list, save: vi.fn(), remove: vi.fn() }, customers: { list: mocks.customers }, storeCredit: { accounts: vi.fn(), account: mocks.creditAccount, setTerms: vi.fn() }, priceRules: { list: mocks.rules }, salespeople: { list: mocks.sellers, linkSale: mocks.linkSale } };
 });
 vi.mock("@/lib/cash-sessions", async (original) => {
   const cash = await original<typeof import("@/lib/cash-sessions")>();
@@ -34,6 +34,8 @@ beforeEach(() => {
   mocks.auth = { fiscalEnvironment: "test", features: { nfeProduction: false } };
   mocks.customers.mockReset(); mocks.customers.mockResolvedValue({ items: [{ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" }], hasMore: false, nextCursor: null });
   mocks.creditAccount.mockReset();
+  mocks.rules.mockReset(); mocks.rules.mockResolvedValue([]);
+  mocks.sellers.mockReset(); mocks.sellers.mockResolvedValue([]); mocks.linkSale.mockReset(); mocks.linkSale.mockResolvedValue(null);
   mocks.list.mockReset(); mocks.createNfce.mockReset(); mocks.getNfe.mockReset(); mocks.nfeFile.mockReset(); mocks.printPdf.mockReset();
   mocks.cashCurrent.mockReset(); mocks.cashCurrent.mockResolvedValue(null); mocks.cashAttach.mockReset(); mocks.cashAttach.mockResolvedValue(undefined);
   mocks.nfeFile.mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" })); mocks.printPdf.mockResolvedValue(undefined);
@@ -93,6 +95,42 @@ describe("Quick sale page", () => {
     await waitFor(() => expect(mocks.cashAttach).toHaveBeenCalledWith("c1", "s1", "n1"));
     expect(await screen.findByTestId("pos-issued")).toBeTruthy();
     await waitFor(() => expect(mocks.cashCurrent).toHaveBeenCalledTimes(2));
+  });
+
+  it("sells at the atacado price from the minimum quantity and shows the list price beside it", async () => {
+    mocks.rules.mockResolvedValue([{ productId: "p1", wholesalePrice: "40", wholesaleMinQuantity: "3", promoPrice: null, promoStartsOn: null, promoEndsOn: null }]);
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    await waitFor(() => expect(mocks.rules).toHaveBeenCalledWith("c1", expect.anything()));
+    await scan("3*CAM-1");
+    const cart = await screen.findByRole("list", { name: t.cart.title });
+    expect(within(cart).getByText(t.priceKind.wholesale)).toBeTruthy();
+    expect(screen.getByTestId("pos-total").textContent).toBe("R$120.00");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    await waitFor(() => expect(mocks.createNfce).toHaveBeenCalled());
+    expect(mocks.createNfce.mock.calls[0][0].items[0]).toMatchObject({ quantity: 3, unitPrice: 40 });
+  });
+
+  it("ties the sale to the chosen salesperson and remembers the choice on this computer", async () => {
+    mocks.sellers.mockResolvedValue([
+      { id: "v1", companyId: "c1", name: "Bruno", commissionPercent: "2.50", active: true, createdAt: "" },
+      { id: "v2", companyId: "c1", name: "Carla", commissionPercent: "1.00", active: false, createdAt: "" },
+    ]);
+    mocks.linkSale.mockRejectedValue(new Error("down"));
+    mocks.createNfce.mockResolvedValue({ type: "nfce", id: "n1", status: "queued" });
+    mocks.getNfe.mockResolvedValue({ id: "n1", status: "authorized", number: 12, documentsReady: true, xMotivo: null });
+    renderPage();
+    const select = await screen.findByLabelText(t.seller);
+    // An inactive salesperson is not offered.
+    expect(within(select).queryByText("Carla")).toBeNull();
+    fireEvent.change(select, { target: { value: "v1" } });
+    expect(localStorage.getItem("rgnotas.pos.seller:c1")).toBe("v1");
+    await scan("CAM-1");
+    fireEvent.click(screen.getByRole("button", { name: /Issue NFC-e/ }));
+    await waitFor(() => expect(mocks.linkSale).toHaveBeenCalledWith("c1", "v1", "n1"));
+    // The sale stands even when the link fails.
+    expect(await screen.findByTestId("pos-issued")).toBeTruthy();
   });
 
   it("says when a code is not in the catalog and blocks short cash", async () => {
