@@ -17,8 +17,11 @@ export interface NfeAddress { street: string; number: string; complement?: strin
 export interface NfeRecipient { taxId: string; name: string; indIeDest: 1 | 2 | 9; stateRegistration?: string | null; email?: string | null; address: NfeAddress }
 /** CSOSN the form offers: 101 (with credit), 102, 400 (not taxed) and 500 (ICMS-ST already charged). */
 export type NfeCsosn = "101" | "102" | "400" | "500";
+/** The CSOSN of an NF-e item: the company defaults plus 201 and 202, which charge the ICMS-ST (NF-e only). */
+export type NfeItemCsosn = NfeCsosn | "201" | "202";
 export const NFE_CSOSNS: readonly NfeCsosn[] = ["101", "102", "400", "500"];
-export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples credit rate (%) of this item; left out, the company one is used. */ pCredSN?: number; pisCst?: string; cofinsCst?: string }
+export const NFE_ITEM_CSOSNS: readonly NfeItemCsosn[] = [...NFE_CSOSNS, "201", "202"];
+export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples credit rate (%) of this item; left out, the company one is used. */ pCredSN?: number; pisCst?: string; cofinsCst?: string; /** ICMS-ST (CSOSN 201/202): MVA, internal rate of the destination and the rate of the operation itself, in percent. */ pMVAST?: number; pICMSST?: number; pICMS?: number }
 export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
@@ -138,7 +141,8 @@ export const getNfe = async (id: string, signal?: AbortSignal) => unwrap(await r
 export const createNfce = async (input: NfceCreateInput, idempotencyKey: string) => unwrap(await request<Envelope<NfeAccepted>>("/invoices", withKey({ type: "nfce", ...input }, idempotencyKey)));
 /** Asks the SEFAZ about a note that is waiting (`reconciliation_required`, `manual_review`). */
 export const syncNfe = async (id: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/sync`, body({})));
-export const cancelNfe = async (id: string, justification: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/cancel`, body({ justification })));
+export const cancelNfe = async (id: string, justification: string, substituteAccessKey?: string) =>
+  unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/cancel`, body(substituteAccessKey ? { justification, substituteAccessKey } : { justification })));
 export const correctNfe = async (id: string, correction: string) => unwrap(await request<Envelope<NfeFiscalEvent>>(`/invoices/${idPath(id)}/corrections`, body({ correction })));
 export const discardNfe = async (id: string) => unwrap(await request<Envelope<NfeDocument>>(`/invoices/${idPath(id)}/discard`, body({})));
 /** Sends a rejected note again with the same number (the same body as a new one). */

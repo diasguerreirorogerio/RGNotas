@@ -1,5 +1,5 @@
 import type { NfeHistoryEntry } from '../domain/nfe-document';
-import { CANCEL_TP_EVENTO, type NfeFiscalEvent } from '../domain/nfe-event';
+import { isCancelTpEvento, type NfeFiscalEvent } from '../domain/nfe-event';
 import type { NfeTimelineEntry } from '../http/nfe-event.dto';
 
 type HistoryRow = NfeHistoryEntry & { createdAt: Date };
@@ -39,7 +39,7 @@ export function buildNfeTimeline(
     [...rows].reverse().find(match);
   const extra: NfeTimelineEntry[] = [];
   for (const event of events) {
-    if (event.tpEvento === CANCEL_TP_EVENTO) {
+    if (isCancelTpEvento(event.tpEvento)) {
       const request = last((r) => r.status === 'cancelling');
       if (request) request.text = event.text;
       const answer =

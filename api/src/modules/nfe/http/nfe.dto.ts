@@ -20,7 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NumericOption } from '@/shared/http/numeric-option';
-import { NFE_ICMS_CST_VALUES } from '@/modules/company/domain/nfe-settings';
+import { NFE_ITEM_ICMS_CST_VALUES } from '@/modules/company/domain/nfe-settings';
 
 const money = { maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false };
 
@@ -121,9 +121,9 @@ export class NfeItemTaxDto {
   origin?: number;
 
   @ApiPropertyOptional({
-    enum: ['102', '101', '400', '500'],
+    enum: ['102', '101', '400', '500', '201', '202'],
     description:
-      'Simples Nacional CSOSN. 101 gives the credit (needs the `pCredSN` of the company settings or of this item); 500 is ICMS charged before by substitution.',
+      'Simples Nacional CSOSN. 101 gives the credit (needs the `pCredSN` of the company settings or of this item); 500 is ICMS charged before by substitution. 201 (with credit) and 202 (without) charge the ICMS-ST: send `pMVAST`, `pICMSST` and `pICMS` (NF-e only).',
   })
   @IsOptional()
   @IsString()
@@ -208,19 +208,19 @@ export class NfeItemTaxDto {
   cofinsCst?: string;
 
   @ApiPropertyOptional({
-    enum: [...NFE_ICMS_CST_VALUES],
+    enum: [...NFE_ITEM_ICMS_CST_VALUES],
     description:
       'Regime normal (CRT 3) only: CST of the ICMS (00 taxed, 20 reduced base, 40 exempt, 41 not taxed, 50 suspended, 51 deferred, 60 charged before by ST, 90 others). Left out, the one of the company settings. A Simples company sends `csosn` instead.',
   })
   @IsOptional()
-  @IsIn([...NFE_ICMS_CST_VALUES])
+  @IsIn([...NFE_ITEM_ICMS_CST_VALUES])
   cst?: string;
 
   @ApiPropertyOptional({
     minimum: 0,
     maximum: 100,
     description:
-      'CRT 3: ICMS rate in percent (up to 4 decimals), for CST 00, 20 and 90. Left out, the one of the company settings.',
+      'ICMS rate in percent (up to 4 decimals). CRT 3: for CST 00, 10, 20 and 90; CSOSN 201/202: the rate of the operation itself, discounted from the ICMS-ST. Left out, the one of the company settings.',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
@@ -263,6 +263,42 @@ export class NfeItemTaxDto {
   @Min(0)
   @Max(100)
   pCOFINS?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 1000,
+    description:
+      'ICMS-ST (CSOSN 201/202, CST 10; NF-e only): MVA in percent (up to 4 decimals), as the protocol or convênio gives it, already adjusted when the sale is interstate.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(1000)
+  pMVAST?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'ICMS-ST: internal ICMS rate of the destination, in percent. Required with `pMVAST`.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pICMSST?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'ICMS-ST: reduction of the ST base, in percent. Left out, no reduction.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pRedBCST?: number;
 
   @ApiPropertyOptional({
     minimum: 0,

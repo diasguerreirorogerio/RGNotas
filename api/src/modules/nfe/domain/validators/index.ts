@@ -4,6 +4,7 @@ import { billingValidator } from './billing.validator';
 import { cardValidator } from './card.validator';
 import { cfopDestinationValidator } from './cfop-destination.validator';
 import { csosnValidator } from './csosn.validator';
+import { icmsStValidator } from './icms-st.validator';
 import { ncmValidator } from './ncm.validator';
 import { paymentsTotalValidator } from './payments-total.validator';
 import { phase1ScopeValidator } from './phase1-scope.validator';
@@ -20,6 +21,7 @@ export const NFE_PRE_SEND_VALIDATORS: PreSendValidator<NfeDraft>[] = [
   ncmValidator,
   cfopDestinationValidator,
   csosnValidator,
+  icmsStValidator,
   paymentsTotalValidator,
   cardValidator,
   billingValidator,

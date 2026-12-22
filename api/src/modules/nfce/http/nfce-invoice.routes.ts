@@ -371,6 +371,7 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
         call.tenantId,
         call.environment,
         dto.justification,
+        dto.substituteAccessKey,
       ),
     );
     await this.trail?.cancelled(call, view);
