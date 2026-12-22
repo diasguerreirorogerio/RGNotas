@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { CustomerImportModal } from "@/components/customers/customer-import-modal";
+import { CustomerPortalModal } from "@/components/customers/customer-portal-modal";
 import { StoreCreditModal } from "@/components/customers/store-credit-modal";
 import { collectAll, customers as customersApi } from "@/lib/api";
 import { customerListXlsx } from "@/lib/customer-sheet";
@@ -60,6 +61,7 @@ export default function CustomersPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<SavedCustomer | null>(null);
+  const [sharing, setSharing] = useState<SavedCustomer | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -164,6 +166,7 @@ export default function CustomersPage() {
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (c: SavedCustomer) => (
         <span className="flex justify-end gap-2">
+          {canEdit && <Button variant="ghost" onClick={() => setSharing(c)} aria-label={t("portal.open", { name: c.name })}>{t("portal.action")}</Button>}
           {canCredit && <Button variant="ghost" onClick={() => setCreditOf(c)} aria-label={t("credit.open", { name: c.name })}>{t("credit.action")}</Button>}
           {canEdit && <Button variant="ghost" onClick={() => openEdit(c)} aria-label={t("edit.open", { name: c.name })}>{t("edit.action")}</Button>}
           {canEdit && <Button variant="ghost" onClick={() => setRemoving(c)} aria-label={t("remove.open", { name: c.name })}>{tc("delete")}</Button>}
@@ -252,6 +255,7 @@ export default function CustomersPage() {
 
       <CustomerImportModal open={importing} onClose={() => setImporting(false)} onSaved={imported} />
 
+      {sharing && <CustomerPortalModal key={sharing.taxId} customer={sharing} onClose={() => setSharing(null)} />}
       {creditOf && <StoreCreditModal customer={creditOf} canEdit={canCredit} onClose={() => setCreditOf(null)} onSaved={(message) => { setCreditOf(null); setNotice(message); }} />}
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>

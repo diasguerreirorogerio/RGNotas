@@ -4,6 +4,8 @@ import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovem
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
+import type { KitComponent, ProductStructure, ProductVariant } from "./product-structure";
+import type { OnlineOrder, OnlineOrderStatus, OnlineStoreConnection } from "./online-store";
 import type { MeiReport } from "./mei-report";
 import type { StoreCreditAccount, StoreCreditDetail } from "./store-credit";
 import type { ProductOrder, ProductOrderInput, ProductOrderStatus } from "./product-orders";
@@ -270,6 +272,7 @@ export const companies = {
   approveServiceTaxProfile: async (id: string, serviceId: string) => unwrap(await request<Envelope<CompanyServiceTaxProfile>>(`/companies/${idPath(id)}/service-tax-profiles/${idPath(serviceId)}/approve`, json({}))),
 
   /** The MEI annual limit; `applicable: false` for a company that is not MEI. */
+  customerPortalLink: async (id: string, taxId: string, renew = false) => unwrap(await request<Envelope<{ url: string }>>(`/companies/${idPath(id)}/customer-portal-link`, json({ taxId, renew }, "POST"))),
   meiLimit: async (id: string, year?: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit${query(year ? { year } : {})}`, { signal })),
   setMeiManualRevenue: async (id: string, year: number, amount: number) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit/manual-revenue`, json({ year, amount }, "PUT"))),
   meiReport: async (id: string, year: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiReport>>(`/companies/${idPath(id)}/mei-report${query({ year })}`, { signal })),
@@ -448,6 +451,17 @@ export const quotes = {
   linkInvoice: async (id: string, invoiceId: string) => unwrap(await request<Envelope<Quote>>(`/quotes/${idPath(id)}/invoice`, json({ invoiceId }))),
   remove: async (id: string) => { await request<Envelope<null>>(`/quotes/${idPath(id)}`, { method: "DELETE" }); },
 };
+/** Loja virtual: the connected Nuvemshop store and its paid orders. */
+export const onlineStore = {
+  connections: async (signal?: AbortSignal) => unwrap(await request<Envelope<OnlineStoreConnection[]>>("/online-stores", { signal })),
+  connect: async (input: { companyId: string; storeId: string; accessToken: string; appSecret: string }) => unwrap(await request<Envelope<OnlineStoreConnection>>("/online-stores", json(input))),
+  disconnect: async (id: string) => { await request<Envelope<null>>(`/online-stores/${idPath(id)}`, { method: "DELETE" }); },
+  orders: async (status?: OnlineOrderStatus, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder[]>>(`/online-orders${query({ status })}`, { signal })),
+  order: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}`, { signal })),
+  setStatus: async (id: string, status: "pending" | "ignored") => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/status`, json({ status }))),
+  linkNote: async (id: string, documentId: string) => unwrap(await request<Envelope<OnlineOrder>>(`/online-orders/${idPath(id)}/note`, json({ documentId }))),
+};
+
 /** Fiado no balcão: the credit of each saved customer. */
 export const storeCredit = {
   accounts: async (signal?: AbortSignal) => unwrap(await request<Envelope<StoreCreditAccount[]>>("/store-credit/customers", { signal })),
@@ -648,6 +662,15 @@ export const productFavorites = {
     body.append("dryRun", dryRun ? "true" : "false");
     return unwrap(await request<Envelope<ProductImportResult>>(`/companies/${idPath(companyId)}/service-favorites/products/import-xml`, { method: "POST", body }));
   },
+};
+
+export const productStructure = {
+  /** Which products came from a size/colour grid and what each kit is made of. */
+  get: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductStructure>>(`/companies/${idPath(companyId)}/product-structure`, { signal })),
+  /** Makes one product per size and colour, copying the product's fiscal data and price. */
+  createVariants: async (companyId: string, productId: string, input: { sizes: string[]; colors: string[] }) => unwrap(await request<Envelope<ProductVariant[]>>(`/companies/${idPath(companyId)}/product-structure/${idPath(productId)}/variants`, json(input))),
+  /** Replaces what the kit is made of; an empty list stops it being a kit. */
+  setKit: async (companyId: string, productId: string, items: Array<{ productId: string; quantity: number }>) => unwrap(await request<Envelope<KitComponent[]>>(`/companies/${idPath(companyId)}/product-structure/${idPath(productId)}/kit`, json({ items }, "PUT"))),
 };
 
 export const customers = {
