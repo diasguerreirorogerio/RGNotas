@@ -25,4 +25,5 @@ paths = [
   '''api/src/modules/integrations/connectors/pagarme/pagarme\.(connector|flow\.postgres\.integration)\.spec\.ts''',
   '''api/src/modules/integrations/connectors/eduzz/eduzz\.(connector|flow\.postgres\.integration)\.spec\.ts''',
   '''api/src/modules/integrations/connectors/monetizze/monetizze\.(connector|payload|flow\.postgres\.integration)\.spec\.ts''',
+  '''web/tests/online-store\.test\.tsx''',
 ]
