@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageCircle, Minus, Plus, Printer, ScanBarcode, ShoppingCart, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { CashSessionPanel } from "@/components/pos/cash-session-panel";
@@ -15,7 +16,8 @@ import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scann
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
+import { collectAll, companies as companiesApi, priceRules as priceRulesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
+import { applyPriceRules, todayInSaoPaulo, type PriceRule } from "@/lib/price-rules";
 import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
 import { maskCurrency, maskTaxId, parseCurrency } from "@/lib/masks";
@@ -69,6 +71,7 @@ export default function PosPage() {
   const [active, setActive] = useState(0);
   const [notFound, setNotFound] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [rules, setRules] = useState<ReadonlyMap<string, PriceRule>>(new Map());
   const [means, setMeans] = useState<PosMeans>(CASH);
   const [received, setReceived] = useState("");
   const [cardAuth, setCardAuth] = useState("");
@@ -123,6 +126,16 @@ export default function PosPage() {
     return () => { clearInterval(timer); controller.abort(); };
   }, [issued]);
 
+  // Atacado and promotion prices of the company's products; without them the list price applies.
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    priceRulesApi.list(companyId, controller.signal)
+      .then((list) => { if (!controller.signal.aborted) setRules(new Map(list.map((rule) => [rule.productId, rule]))); })
+      .catch(() => { if (!controller.signal.aborted) setRules(new Map()); });
+    return () => controller.abort();
+  }, [companyId]);
+
   // The salespeople of the company; the last one chosen on this computer stays selected.
   useEffect(() => {
     if (!companyId) return;
@@ -155,7 +168,9 @@ export default function PosPage() {
     return () => controller.abort();
   }, [creditKey]);
 
-  const total = cartTotal(cart);
+  // The cart as it is sold: each line at the price its atacado or promotion gives today.
+  const priced = applyPriceRules(cart, rules, todayInSaoPaulo());
+  const total = cartTotal(priced);
   const receivedValue = received.trim() ? parseCurrency(received) : 0;
   const shortCash = means === CASH && received.trim() !== "" && receivedValue < total;
   const creditFor = creditKey.length === 11 || creditKey.length === 14 ? creditKey : "";
@@ -199,7 +214,7 @@ export default function PosPage() {
     if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
-      const input = toSaleInput({ companyId, cart, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
+      const input = toSaleInput({ companyId, cart: priced, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
@@ -346,11 +361,11 @@ export default function PosPage() {
               <h2 className="font-medium">{t("cart.title")}</h2>
               {cart.length === 0 ? <p className="text-[14px] text-text-3">{t("cart.empty")}</p> : (
                 <ul className="flex flex-col divide-y divide-border" aria-label={t("cart.title")}>
-                  {cart.map((line) => (
+                  {priced.map((line) => (
                     <li key={line.productId} className="flex flex-wrap items-center gap-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-medium text-text">{line.description}</p>
-                        <p className="text-[12.5px] tabular-nums text-text-3">{money(line.unitPrice)} / {line.unit}</p>
+                        <p className="text-[12.5px] tabular-nums text-text-3">{money(line.unitPrice)} / {line.unit}{line.priceKind !== "list" && <> <s className="ml-1">{money(line.listPrice)}</s> <Badge variant="accent" className="ml-1">{t(`priceKind.${line.priceKind}`)}</Badge></>}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" aria-label={t("cart.less", { name: line.description })} onClick={() => setCart((c) => setQuantity(c, line.productId, line.quantity - 1))}><Minus size={14} aria-hidden /></Button>

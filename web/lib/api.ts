@@ -1,5 +1,6 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
+import type { PriceRule } from "./price-rules";
 import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, FiscalEventsHealth, RecoverNsuOutcome, PurchaseNote, PurchaseNoteEvent, PurchaseReturnDraft, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
@@ -472,6 +473,14 @@ export const salespeople = {
   linkSale: (companyId: string, id: string, nfeDocumentId: string) => request<null>(`/companies/${idPath(companyId)}/salespeople/${idPath(id)}/sales`, json({ nfeDocumentId })),
   /** One line per salesperson for the month (`YYYY-MM`). */
   commissions: async (companyId: string, month: string, signal?: AbortSignal) => unwrap(await request<Envelope<{ month: string; lines: CommissionLine[] }>>(`/companies/${idPath(companyId)}/salespeople/commissions${query({ month })}`, { signal })),
+};
+
+/** Preço de atacado e promoção of the products. Every field null removes the rule. */
+export interface PriceRuleInput { wholesalePrice: number | null; wholesaleMinQuantity: number | null; promoPrice: number | null; promoStartsOn: string | null; promoEndsOn: string | null }
+export const priceRules = {
+  list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<PriceRule[]>>(`/companies/${idPath(companyId)}/price-rules`, { signal })),
+  /** Null back when the rule was removed. */
+  save: async (companyId: string, productId: string, body: PriceRuleInput) => unwrap(await request<Envelope<PriceRule | null>>(`/companies/${idPath(companyId)}/price-rules/${idPath(productId)}`, json(body, "PUT"))),
 };
 
 export const receivables = {
