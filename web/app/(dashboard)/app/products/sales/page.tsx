@@ -32,6 +32,7 @@ export default function ProductSalesPage() {
   const { fiscalEnvironment } = useAuth();
   const tag = locale === "pt" ? "pt-BR" : "en-US";
   const money = (value: string) => new Intl.NumberFormat(tag, { style: "currency", currency: "BRL" }).format(Number(value));
+  const pct = (value: number) => `${new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value)}%`;
   const qty = (value: string | null, unit: string) => (value === null ? "—" : `${formatQuantity(Number(value), locale)} ${unit}`.trim());
   const day = (value: string) => new Intl.DateTimeFormat(tag, { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value));
 
@@ -78,6 +79,8 @@ export default function ProductSalesPage() {
     { id: "quantity", header: t("columns.quantity"), align: "right" as const, cell: (l) => <span className={`text-[13px] tabular-nums ${Number(l.quantity) < 0 ? "text-danger" : "text-text-2"}`}>{qty(l.quantity, l.unit)}</span> },
     { id: "returned", header: t("columns.returned"), align: "right" as const, hideOnMobile: true, cell: (l) => <span className="text-[13px] tabular-nums text-text-3">{Number(l.returned) > 0 ? qty(l.returned, l.unit) : "—"}</span> },
     { id: "amount", header: t("columns.amount"), align: "right" as const, cell: (l) => <span className="text-[13px] tabular-nums text-text">{money(l.amount)}</span> },
+    { id: "profit", header: t("columns.profit"), align: "right" as const, hideOnMobile: true, cell: (l) => <span className={`text-[13px] tabular-nums ${l.profit != null && Number(l.profit) < 0 ? "text-danger" : "text-text-2"}`}>{l.profit == null ? "—" : money(l.profit)}</span> },
+    { id: "margin", header: t("columns.margin"), align: "right" as const, cell: (l) => l.margin == null ? <span className="text-[13px] text-text-3" title={t("noCost")}>—</span> : <span className={`text-[13px] tabular-nums ${l.margin < 0 ? "font-medium text-danger" : "text-text-2"}`}>{pct(l.margin)}</span> },
     { id: "notes", header: t("columns.notes"), align: "right" as const, hideOnMobile: true, cell: (l) => <span className="text-[13px] tabular-nums text-text-3">{l.notes}</span> },
     { id: "stock", header: t("columns.stock"), align: "right" as const, hideOnMobile: true, cell: (l) => <span className="text-[13px] tabular-nums text-text-3">{qty(l.stockQuantity, l.unit)}</span> },
   ];
@@ -138,6 +141,7 @@ export default function ProductSalesPage() {
                     <Select {...c} className="max-w-[220px]" value={sort} onChange={(event) => setSort(event.target.value as SalesSort)}>
                       <option value="amount">{t("sort.amount")}</option>
                       <option value="quantity">{t("sort.quantity")}</option>
+                      <option value="margin">{t("sort.margin")}</option>
                     </Select>
                   )}
                 </Field>
@@ -150,6 +154,12 @@ export default function ProductSalesPage() {
                   {t("total")}: <strong className="tabular-nums">{money(report.totals.amount)}</strong>
                   {Number(report.totals.returnedAmount) > 0 && <span className="ml-2 text-text-3">{t("returnedTotal", { amount: money(report.totals.returnedAmount) })}</span>}
                 </p>
+                {report.totals.margin != null && (
+                  <p className="text-right text-[13.5px] text-text-2" data-testid="sales-margin">
+                    {t("marginTotal", { profit: money(report.totals.profit ?? "0"), margin: pct(report.totals.margin), amount: money(report.totals.costedAmount ?? "0") })}
+                  </p>
+                )}
+                {(report.totals.belowCost ?? 0) > 0 && <p className="banner banner-warn">{t("belowCost", { count: report.totals.belowCost ?? 0 })}</p>}
               </>
             )}
           </section>

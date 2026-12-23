@@ -124,9 +124,11 @@ export class TypeormProductSalesRepository extends ProductSalesRepository {
           description: string;
           unit: string | null;
           stock_quantity: string | null;
+          cost_price: string | null;
         }>
       >(
-        `SELECT id, code, description, unit, stock_quantity::text AS stock_quantity
+        `SELECT id, code, description, unit, stock_quantity::text AS stock_quantity,
+                cost_price::text AS cost_price
            FROM ${products}
           WHERE tenant_id = $1 AND company_id = $2 AND kind = 'product'
           ORDER BY lower(description), id
@@ -139,6 +141,7 @@ export class TypeormProductSalesRepository extends ProductSalesRepository {
         description: row.description,
         unit: row.unit ?? '',
         stockQuantity: row.stock_quantity,
+        costPrice: row.cost_price,
       }));
     });
   }

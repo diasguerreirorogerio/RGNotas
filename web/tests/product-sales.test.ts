@@ -12,6 +12,11 @@ describe("product sales helpers", () => {
     expect(sortSales(lines, "quantity").map((l) => l.description)).toEqual(["Boné", "Meia", "Calça"]);
   });
 
+  it("sorts by lowest margin, below cost first and without cost last", () => {
+    const lines = [line({ description: "Sem custo", margin: null }), line({ description: "Boa", margin: 40 }), line({ description: "Prejuízo", margin: -12.5 })];
+    expect(sortSales(lines, "margin").map((l) => l.description)).toEqual(["Prejuízo", "Boa", "Sem custo"]);
+  });
+
   it("picks the last 30 days in São Paulo, also late at night", () => {
     expect(defaultSalesPeriod(new Date("2026-12-18T02:00:00Z"))).toEqual({ from: "2026-11-18", to: "2026-12-17" });
     expect(defaultSalesPeriod(new Date("2026-03-01T12:00:00Z"))).toEqual({ from: "2026-01-31", to: "2026-03-01" });

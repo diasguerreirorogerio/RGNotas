@@ -4506,7 +4506,8 @@
       "sortBy": "Sort by",
       "sort": {
         "amount": "Amount sold",
-        "quantity": "Quantity"
+        "quantity": "Quantity",
+        "margin": "Lowest margin"
       },
       "columns": {
         "product": "Product",
@@ -4515,9 +4516,14 @@
         "amount": "Amount",
         "notes": "Notes",
         "stock": "Stock",
-        "lastSale": "Last sale"
+        "lastSale": "Last sale",
+        "profit": "Profit",
+        "margin": "Margin"
       },
       "total": "Total sold",
+      "noCost": "No cost on the product",
+      "marginTotal": "Profit {profit} ({margin}) on {amount} of products with cost",
+      "belowCost": "{count, plural, one {# product was sold below cost} other {# products were sold below cost}} in the period. Sort by “Lowest margin” to see them first.",
       "returnedTotal": "(returns of {amount} already taken off)",
       "emptySold": {
         "title": "No sales in the period",

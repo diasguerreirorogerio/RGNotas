@@ -4506,7 +4506,8 @@
       "sortBy": "Ordenar por",
       "sort": {
         "amount": "Valor vendido",
-        "quantity": "Quantidade"
+        "quantity": "Quantidade",
+        "margin": "Menor margem"
       },
       "columns": {
         "product": "Produto",
@@ -4515,9 +4516,14 @@
         "amount": "Valor",
         "notes": "Notas",
         "stock": "Estoque",
-        "lastSale": "Última venda"
+        "lastSale": "Última venda",
+        "profit": "Lucro",
+        "margin": "Margem"
       },
       "total": "Total vendido",
+      "noCost": "Sem custo no cadastro do produto",
+      "marginTotal": "Lucro {profit} ({margin}) sobre {amount} dos produtos com custo",
+      "belowCost": "{count, plural, one {# produto foi vendido abaixo do custo} other {# produtos foram vendidos abaixo do custo}} no período. Ordene por “Menor margem” para vê-los primeiro.",
       "returnedTotal": "(devoluções de {amount} já descontadas)",
       "emptySold": {
         "title": "Nenhuma venda no período",
