@@ -117,9 +117,10 @@ export function parseRedisMemory(info: string): {
   used: number | null;
   max: number | null;
 } {
-  const read = (key: string) => {
-    const match = new RegExp(`^${key}:(\\d+)`, 'm').exec(info);
-    return match ? Number(match[1]) : null;
+  const used = /^used_memory:(\d+)/m.exec(info);
+  const max = /^maxmemory:(\d+)/m.exec(info);
+  return {
+    used: used ? Number(used[1]) : null,
+    max: max ? Number(max[1]) : null,
   };
-  return { used: read('used_memory'), max: read('maxmemory') };
 }
