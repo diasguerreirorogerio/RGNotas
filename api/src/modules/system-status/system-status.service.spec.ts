@@ -25,6 +25,9 @@ function setup(opts: {
   dbFails?: boolean;
 }) {
   const redis = {
+    info: jest
+      .fn()
+      .mockResolvedValue('# Memory\r\nused_memory:100\r\nmaxmemory:1000\r\n'),
     mget: jest
       .fn()
       .mockResolvedValue([
@@ -44,6 +47,9 @@ function setup(opts: {
       if (opts.dbFails) throw new Error('down');
       if (sql.includes('migrations'))
         return [{ name: opts.applied ?? 'M1797050000000' }];
+      if (sql.includes('pg_database_size')) return [{ bytes: '2048' }];
+      if (sql.includes('pg_total_relation_size'))
+        return [{ table: 'nfse_invoices', bytes: '1024' }];
       if (sql.includes('outbox_messages'))
         return [{ stuck: opts.stuck ?? 0, dead: opts.dead ?? 0 }];
       return [];
@@ -64,7 +70,11 @@ function setup(opts: {
   } as unknown as HeartbeatService;
   const config = {
     get: (key: string) =>
-      key === 'rtc.url' ? 'http://rtc:8080/api/' : undefined,
+      key === 'rtc.url'
+        ? 'http://rtc:8080/api/'
+        : key === 'DATA_RETENTION_ENABLED'
+          ? true
+          : undefined,
   } as unknown as ConfigService;
   const breaker = {
     status: jest.fn().mockResolvedValue({ since: null }),
@@ -116,6 +126,19 @@ describe('SystemStatusService', () => {
       'http://rtc:8080/api/calculadora/dados-abertos/versao',
       expect.anything(),
     );
+    expect(status.resources).toMatchObject({
+      databaseBytes: 2048,
+      largestTables: [{ table: 'nfse_invoices', bytes: 1024 }],
+      redisUsedBytes: 100,
+      redisMaxBytes: 1000,
+      retentionEnabled: true,
+    });
+    expect(level(status, 'redis_memory')).toEqual({
+      code: 'redis_memory',
+      level: 'ok',
+      detail: '10%',
+    });
+    expect(level(status, 'retention')?.level).toBe('ok');
     // Only the authority down for more than 30 minutes counts.
     expect(level(status, 'fiscal_portal')).toEqual({
       code: 'fiscal_portal',

@@ -34,6 +34,18 @@ export function describeCheck(check: SystemCheck, recovered = false): string {
       return recovered
         ? 'portais fiscais disponíveis'
         : `portal fiscal fora do ar há mais de 30 min${d}`;
+    case 'disk':
+      return recovered
+        ? 'disco do servidor com folga'
+        : `disco do servidor quase cheio${d}: apague backups e imagens antigas (docker image prune)`;
+    case 'redis_memory':
+      return recovered
+        ? 'memória do Redis com folga'
+        : `memória do Redis quase no limite${d}: a fila pode parar de aceitar tarefas`;
+    case 'retention':
+      return recovered
+        ? 'limpeza automática ligada'
+        : 'limpeza automática desligada (DATA_RETENTION_ENABLED=false)';
     case 'backup':
       return recovered
         ? 'backup em dia'

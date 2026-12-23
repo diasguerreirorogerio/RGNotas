@@ -1,4 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import type Redis from 'ioredis';
+import { REDIS_CLIENT } from '@/infra/redis/redis.constants';
+import { RETENTION_LAST_KEY } from '@/modules/system-status/system-status';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { observeScheduledTask } from '@/shared/observability/scheduled-task-telemetry';
@@ -22,6 +25,7 @@ export class OutboxRetentionScheduler {
     @Inject(TEST_INVOICE_RETENTION)
     private readonly testInvoices: ITestInvoiceRetention,
     private readonly config: ConfigService,
+    @Optional() @Inject(REDIS_CLIENT) private readonly redis?: Redis,
   ) {}
 
   @Cron('0 4 * * *', {
@@ -42,5 +46,9 @@ export class OutboxRetentionScheduler {
       now,
       this.config.get<number>('TEST_INVOICE_RETENTION_DAYS') ?? 30,
     );
+    // Admin → Sistema shows when the cleanup last ran.
+    await this.redis
+      ?.set(RETENTION_LAST_KEY, now.toISOString())
+      .catch(() => undefined);
   }
 }

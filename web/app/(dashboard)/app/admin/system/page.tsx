@@ -21,6 +21,28 @@ export default function AdminSystemPage() {
   const when = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString(locale === "pt" ? "pt-BR" : "en-US") : t("unknown");
 
+  const bytes = (value: number | null | undefined) => {
+
+    if (value === null || value === undefined) return t("unknown");
+
+    const units = ["B", "KB", "MB", "GB", "TB"];
+
+    let n = value;
+
+    let i = 0;
+
+    while (n >= 1024 && i < units.length - 1) {
+
+      n /= 1024;
+
+      i += 1;
+
+    }
+
+    return `${new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 1 }).format(n)} ${units[i]}`;
+
+  };
+
   const load = useCallback((signal?: AbortSignal) => {
     platformAdmin.system(signal).then(
       (value) => { setStatus(value); setFailed(false); },
@@ -37,6 +59,7 @@ export default function AdminSystemPage() {
 
   const hint = (code: string, level: SystemCheckLevel, detail?: string) => {
     if (code === "backup" && level === "ok" && detail) return t("hint.lastBackup", { when: when(detail) });
+    if (code === "retention" && level === "ok") return detail ? t("hint.retentionOk", { when: when(detail) }) : t("hint.retentionNever");
     if (level === "ok") return null;
     if (code === "worker" && !detail) return t("hint.workerNever");
     if (code === "backup" && !detail) return t("hint.backupNever");
@@ -84,6 +107,40 @@ export default function AdminSystemPage() {
                 <Badge variant={BADGE[check.level]}>{t(`level.${check.level}`)}</Badge>
               </div>
             ))}
+          </Card>
+          <Card className="p-5">
+            <h2 className="mb-3 font-semibold text-text">{t("resources.title")}</h2>
+            <dl className="grid gap-3 text-[13.5px] sm:grid-cols-3">
+              <div>
+                <dt className="text-text-3">{t("resources.database")}</dt>
+                <dd className="text-text">{bytes(status.resources.databaseBytes)}</dd>
+              </div>
+              <div>
+                <dt className="text-text-3">{t("resources.redis")}</dt>
+                <dd className="text-text">
+                  {status.resources.redisMaxBytes
+                    ? t("resources.used", { used: bytes(status.resources.redisUsedBytes), limit: bytes(status.resources.redisMaxBytes) })
+                    : t("resources.noLimit", { used: bytes(status.resources.redisUsedBytes) })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-3">{t("resources.disk")}</dt>
+                <dd className="text-text">{t("resources.free", { free: bytes(status.resources.diskFreeBytes), total: bytes(status.resources.diskTotalBytes) })}</dd>
+              </div>
+            </dl>
+            {status.resources.largestTables.length > 0 && (
+              <>
+                <h3 className="mb-1 mt-4 text-[13px] text-text-3">{t("resources.largest")}</h3>
+                <ul className="text-[13.5px]">
+                  {status.resources.largestTables.map((row) => (
+                    <li key={row.table} className="flex justify-between border-t border-border py-1.5">
+                      <code>{row.table}</code>
+                      <span className="tabular-nums">{bytes(row.bytes)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Card>
           <Card className="overflow-x-auto p-5">
             <h2 className="mb-3 font-semibold text-text">{t("versions")}</h2>

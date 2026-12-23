@@ -1,6 +1,12 @@
 import { newestMigration } from './build-info';
 import { isAlive, parseHeartbeat, type Heartbeat } from './heartbeat';
-import { backupCheck, migrationsPending, worstLevel } from './system-status';
+import {
+  backupCheck,
+  migrationsPending,
+  parseRedisMemory,
+  usageCheck,
+  worstLevel,
+} from './system-status';
 import { describeCheck } from './system-alert.text';
 
 describe('system status helpers', () => {
@@ -69,5 +75,20 @@ describe('system status helpers', () => {
       detail: '2026-12-22T03:15:00.000Z',
     });
     expect(backupCheck('2026-12-20T03:15:00Z', now).level).toBe('error');
+  });
+
+  it('reads Redis memory and grades a usage share', () => {
+    expect(parseRedisMemory('used_memory:300\r\nmaxmemory:0\r\n')).toEqual({
+      used: 300,
+      max: 0,
+    });
+    expect(usageCheck('redis_memory', 300, 0)).toBeNull();
+    expect(usageCheck('disk', 79, 100)?.level).toBe('ok');
+    expect(usageCheck('disk', 80, 100)).toEqual({
+      code: 'disk',
+      level: 'warning',
+      detail: '80%',
+    });
+    expect(usageCheck('disk', 96, 100)?.level).toBe('error');
   });
 });
