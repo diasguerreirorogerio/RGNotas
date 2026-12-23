@@ -4506,7 +4506,8 @@
       "sortBy": "Ordenar por",
       "sort": {
         "amount": "Valor vendido",
-        "quantity": "Quantidade"
+        "quantity": "Quantidade",
+        "margin": "Menor margem"
       },
       "columns": {
         "product": "Produto",
@@ -4515,9 +4516,14 @@
         "amount": "Valor",
         "notes": "Notas",
         "stock": "Estoque",
-        "lastSale": "Última venda"
+        "lastSale": "Última venda",
+        "profit": "Lucro",
+        "margin": "Margem"
       },
       "total": "Total vendido",
+      "noCost": "Sem custo no cadastro do produto",
+      "marginTotal": "Lucro {profit} ({margin}) sobre {amount} dos produtos com custo",
+      "belowCost": "{count, plural, one {# produto foi vendido abaixo do custo} other {# produtos foram vendidos abaixo do custo}} no período. Ordene por “Menor margem” para vê-los primeiro.",
       "returnedTotal": "(devoluções de {amount} já descontadas)",
       "emptySold": {
         "title": "Nenhuma venda no período",
@@ -6410,7 +6416,10 @@
         "outbox_dead": "Tarefas com falha (24 h)",
         "rtc": "Calculadora de IBS/CBS",
         "fiscal_portal": "Portais fiscais",
-        "backup": "Backup automático"
+        "backup": "Backup automático",
+        "disk": "Disco do servidor",
+        "redis_memory": "Memória do Redis (fila)",
+        "retention": "Limpeza automática"
       },
       "hint": {
         "api": "A API não envia sinal há mais de 3 minutos.",
@@ -6425,8 +6434,14 @@
         "fiscal_portal": "Fora do ar há mais de 30 minutos: {detail}.",
         "backup": "O último backup tem mais de 36 horas ({detail}). Confira com journalctl -u rgnotas-backup.",
         "backupNever": "Nenhum backup informado ainda. Configure o backup automático (deploy/BACKUP.md).",
-        "lastBackup": "Último backup: {when}."
+        "lastBackup": "Último backup: {when}.",
+        "disk": "{detail} do disco em uso. Apague backups locais antigos e imagens do Docker sem uso (docker image prune).",
+        "redis_memory": "{detail} da memória do Redis em uso. Perto do limite a fila para de aceitar tarefas; aumente o maxmemory ou limpe jobs antigos (deploy/README.md).",
+        "retention": "Desligada: os registros antigos só são contados. Para apagar, use DATA_RETENTION_ENABLED=true no .env.",
+        "retentionOk": "Ligada. Última limpeza: {when}.",
+        "retentionNever": "Ligada. Ainda não rodou (roda todo dia às 4h)."
       },
+      "resources": {"title": "Recursos", "database": "Banco de dados", "largest": "Maiores tabelas", "redis": "Redis", "disk": "Disco", "free": "{free} livres de {total}", "used": "{used} de {limit}", "noLimit": "{used} (sem limite)"},
       "versions": "Versões",
       "process": "Processo",
       "commit": "Commit",

@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type Redis from 'ioredis';
+import { statfs } from 'node:fs/promises';
 import { DataSource } from 'typeorm';
 import { REDIS_CLIENT } from '@/infra/redis/redis.constants';
 import {
@@ -14,6 +15,10 @@ import { heartbeatKey, isAlive, parseHeartbeat } from './heartbeat';
 import { HeartbeatService } from './heartbeat.service';
 import {
   BACKUP_LAST_KEY,
+  parseRedisMemory,
+  RETENTION_LAST_KEY,
+  usageCheck,
+  type SystemResources,
   backupCheck,
   check,
   migrationsPending,
@@ -38,6 +43,7 @@ type Fetch = typeof fetch;
 @Injectable()
 export class SystemStatusService {
   private readonly t: (table: string) => string;
+  private readonly schemaName: string;
   private readonly fetcher: Fetch;
 
   constructor(
@@ -49,14 +55,24 @@ export class SystemStatusService {
     @Optional() @Inject('SYSTEM_STATUS_FETCH') fetcher?: Fetch,
   ) {
     this.t = schemaQualifier(dataSource);
+    const options = dataSource.options;
+    this.schemaName =
+      ('schema' in options && typeof options.schema === 'string'
+        ? options.schema
+        : undefined) ?? 'rgnotas';
     this.fetcher = fetcher ?? fetch;
   }
 
   async snapshot(now = new Date()): Promise<SystemStatus> {
     const self = this.heartbeat.self();
-    const [apiRaw, workerRaw, backupRaw] = await this.redis
-      .mget(heartbeatKey('api'), heartbeatKey('worker'), BACKUP_LAST_KEY)
-      .catch(() => [null, null, null]);
+    const [apiRaw, workerRaw, backupRaw, retentionRaw] = await this.redis
+      .mget(
+        heartbeatKey('api'),
+        heartbeatKey('worker'),
+        BACKUP_LAST_KEY,
+        RETENTION_LAST_KEY,
+      )
+      .catch(() => [null, null, null, null]);
     const api = parseHeartbeat(apiRaw ?? null);
     const worker = parseHeartbeat(workerRaw ?? null);
     const checks: SystemCheck[] = [];
@@ -110,6 +126,32 @@ export class SystemStatusService {
     checks.push(...(await this.portals(now)));
     checks.push(backupCheck(backupRaw ?? null, now));
 
+    const resources = await this.resources(db, retentionRaw ?? null);
+    const disk = usageCheck(
+      'disk',
+      resources.diskTotalBytes !== null && resources.diskFreeBytes !== null
+        ? resources.diskTotalBytes - resources.diskFreeBytes
+        : null,
+      resources.diskTotalBytes,
+    );
+    if (disk) checks.push(disk);
+    const redisMemory = usageCheck(
+      'redis_memory',
+      resources.redisUsedBytes,
+      resources.redisMaxBytes,
+    );
+    if (redisMemory) checks.push(redisMemory);
+    // Off is a choice (it only counts and logs), shown in the panel and never e-mailed.
+    checks.push(
+      check(
+        'retention',
+        resources.retentionEnabled ? 'ok' : 'warning',
+        resources.retentionEnabled
+          ? (resources.retentionLastRun ?? undefined)
+          : undefined,
+      ),
+    );
+
     return {
       checkedAt: now.toISOString(),
       level: worstLevel(checks),
@@ -118,12 +160,17 @@ export class SystemStatusService {
       self,
       appliedMigration: db?.applied ?? null,
       checks,
+      resources,
     };
   }
 
-  private database(
-    now: Date,
-  ): Promise<{ applied: string | null; stuck: number; dead: number }> {
+  private database(now: Date): Promise<{
+    applied: string | null;
+    stuck: number;
+    dead: number;
+    databaseBytes: number | null;
+    largestTables: { table: string; bytes: number }[];
+  }> {
     return runWithoutDatabaseScope(async () => {
       const runner = this.dataSource.createQueryRunner();
       await runner.connect();
@@ -140,11 +187,26 @@ export class SystemStatusService {
            FROM ${this.t('outbox_messages')}`,
           [now],
         )) as { stuck: number; dead: number }[];
+        const [size] = (await runner.query(
+          'SELECT pg_database_size(current_database())::bigint AS bytes',
+        )) as { bytes: string }[];
+        const largest = (await runner.query(
+          `SELECT c.relname AS table, pg_total_relation_size(c.oid)::bigint AS bytes
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE n.nspname = $1 AND c.relkind = 'r'
+           ORDER BY pg_total_relation_size(c.oid) DESC LIMIT 5`,
+          [this.schemaName],
+        )) as { table: string; bytes: string }[];
         await runner.commitTransaction();
         return {
           applied: applied?.name ?? null,
           stuck: Number(counts?.stuck ?? 0),
           dead: Number(counts?.dead ?? 0),
+          databaseBytes: size ? Number(size.bytes) : null,
+          largestTables: largest.map((r) => ({
+            table: r.table,
+            bytes: Number(r.bytes),
+          })),
         };
       } catch (error) {
         await runner.rollbackTransaction().catch(() => undefined);
@@ -153,6 +215,34 @@ export class SystemStatusService {
         await runner.release();
       }
     });
+  }
+
+  private async resources(
+    db: {
+      databaseBytes: number | null;
+      largestTables: { table: string; bytes: number }[];
+    } | null,
+    retentionLastRun: string | null,
+  ): Promise<SystemResources> {
+    const memory = await this.redis
+      .info('memory')
+      .then(parseRedisMemory)
+      .catch(() => ({ used: null, max: null }));
+    // The container's root shares the server disk, so this is close to the VPS disk.
+    const disk = await statfs('/')
+      .then((s) => ({ total: s.blocks * s.bsize, free: s.bavail * s.bsize }))
+      .catch(() => ({ total: null, free: null }));
+    return {
+      databaseBytes: db?.databaseBytes ?? null,
+      largestTables: db?.largestTables ?? [],
+      redisUsedBytes: memory.used,
+      redisMaxBytes: memory.max,
+      diskTotalBytes: disk.total,
+      diskFreeBytes: disk.free,
+      retentionEnabled:
+        this.config.get<boolean>('DATA_RETENTION_ENABLED') === true,
+      retentionLastRun,
+    };
   }
 
   private async rtc(): Promise<SystemCheck | null> {

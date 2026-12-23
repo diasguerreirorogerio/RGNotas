@@ -37,6 +37,8 @@ export interface CatalogProduct {
   description: string;
   unit: string;
   stockQuantity: string | null;
+  /** Unit cost saved on the product, in reais; null when unknown. */
+  costPrice: string | null;
 }
 
 export interface ProductSalesLine {
@@ -52,6 +54,12 @@ export interface ProductSalesLine {
   notes: number;
   lastSoldAt: string | null;
   stockQuantity: string | null;
+  /** Net quantity × the product's current unit cost, in reais; null when the cost is unknown. */
+  cost: string | null;
+  /** amount − cost, in reais; null when the cost is unknown. */
+  profit: string | null;
+  /** Profit over the amount, in percent with 1 decimal; null without cost or with no revenue. */
+  margin: number | null;
 }
 
 export interface IdleProduct {
@@ -69,7 +77,18 @@ export interface ProductSalesReport extends ProductSalesPeriod {
   products: ProductSalesLine[];
   idle: IdleProduct[];
   /** Totals of all lines, also of those cut. */
-  totals: { quantityLines: number; amount: string; returnedAmount: string };
+  totals: {
+    quantityLines: number;
+    amount: string;
+    returnedAmount: string;
+    /** Sums of the lines with a known cost only (all lines, also those cut). */
+    costedAmount: string;
+    cost: string;
+    profit: string;
+    margin: number | null;
+    /** Lines sold below cost (negative profit). */
+    belowCost: number;
+  };
   truncated: boolean;
 }
 
@@ -117,6 +136,14 @@ const quantity = (sold: string, returned: string): string =>
       Math.round(Number(returned) * 10_000)) /
       10_000,
   );
+/** Profit over revenue, in percent with 1 decimal. */
+export const marginOf = (
+  amountCents: number,
+  costCents: number,
+): number | null =>
+  amountCents > 0
+    ? Math.round(((amountCents - costCents) / amountCents) * 1000) / 10
+    : null;
 const trim = (value: number): string =>
   Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
 
@@ -140,17 +167,26 @@ export function buildProductSales(
     .map((row) => {
       // A line of the catalog goes by the product's own name, whatever the note called it.
       const product = row.productId ? byId.get(row.productId) : undefined;
+      const net = quantity(row.soldQuantity, row.returnedQuantity);
+      const amountCents = cents(row.soldAmount) - cents(row.returnedAmount);
+      const costCents =
+        product?.costPrice != null
+          ? Math.round(Number(net) * Number(product.costPrice) * 100)
+          : null;
       return {
         productId: row.productId,
         code: product?.code || row.code,
         description: product?.description ?? row.description,
         unit: product?.unit || row.unit,
-        quantity: quantity(row.soldQuantity, row.returnedQuantity),
+        quantity: net,
         returned: trim(Number(row.returnedQuantity)),
-        amount: reais(cents(row.soldAmount) - cents(row.returnedAmount)),
+        amount: reais(amountCents),
         notes: row.notes,
         lastSoldAt: row.lastSoldAt,
         stockQuantity: product?.stockQuantity ?? null,
+        cost: costCents === null ? null : reais(costCents),
+        profit: costCents === null ? null : reais(amountCents - costCents),
+        margin: costCents === null ? null : marginOf(amountCents, costCents),
       };
     })
     .sort(
@@ -185,6 +221,9 @@ export function buildProductSales(
         (a.lastSoldAt ?? '').localeCompare(b.lastSoldAt ?? '') ||
         a.description.localeCompare(b.description, 'pt-BR'),
     );
+  const costed = lines.filter((line) => line.cost !== null);
+  const costedAmount = costed.reduce((sum, l) => sum + cents(l.amount), 0);
+  const costTotal = costed.reduce((sum, l) => sum + cents(l.cost!), 0);
   return {
     ...period,
     generatedAt: now.toISOString(),
@@ -196,6 +235,11 @@ export function buildProductSales(
       returnedAmount: reais(
         active.reduce((sum, row) => sum + cents(row.returnedAmount), 0),
       ),
+      costedAmount: reais(costedAmount),
+      cost: reais(costTotal),
+      profit: reais(costedAmount - costTotal),
+      margin: marginOf(costedAmount, costTotal),
+      belowCost: costed.filter((l) => cents(l.profit!) < 0).length,
     },
     truncated:
       lines.length > PRODUCT_SALES_MAX_LINES ||

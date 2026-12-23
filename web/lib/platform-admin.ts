@@ -258,7 +258,7 @@ export type PaymentRefundResult = {
 };
 
 export type SystemCheckLevel = "ok" | "warning" | "error";
-export type SystemCheckCode = "api" | "worker" | "same_build" | "migrations" | "outbox_stuck" | "outbox_dead" | "rtc" | "fiscal_portal" | "backup";
+export type SystemCheckCode = "api" | "worker" | "same_build" | "migrations" | "outbox_stuck" | "outbox_dead" | "rtc" | "fiscal_portal" | "backup" | "disk" | "redis_memory" | "retention";
 export type SystemBuild = { commit: string | null; latestMigration: string | null; host: string; startedAt: string };
 export type SystemHeartbeat = SystemBuild & { role: "api" | "worker"; at: string };
 export type PlatformSystemStatus = {
@@ -269,6 +269,16 @@ export type PlatformSystemStatus = {
   self: SystemBuild;
   appliedMigration: string | null;
   checks: { code: SystemCheckCode; level: SystemCheckLevel; detail?: string }[];
+  resources: {
+    databaseBytes: number | null;
+    largestTables: { table: string; bytes: number }[];
+    redisUsedBytes: number | null;
+    redisMaxBytes: number | null;
+    diskTotalBytes: number | null;
+    diskFreeBytes: number | null;
+    retentionEnabled: boolean;
+    retentionLastRun: string | null;
+  };
 };
 
 export const platformAdmin = {

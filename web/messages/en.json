@@ -4506,7 +4506,8 @@
       "sortBy": "Sort by",
       "sort": {
         "amount": "Amount sold",
-        "quantity": "Quantity"
+        "quantity": "Quantity",
+        "margin": "Lowest margin"
       },
       "columns": {
         "product": "Product",
@@ -4515,9 +4516,14 @@
         "amount": "Amount",
         "notes": "Notes",
         "stock": "Stock",
-        "lastSale": "Last sale"
+        "lastSale": "Last sale",
+        "profit": "Profit",
+        "margin": "Margin"
       },
       "total": "Total sold",
+      "noCost": "No cost on the product",
+      "marginTotal": "Profit {profit} ({margin}) on {amount} of products with cost",
+      "belowCost": "{count, plural, one {# product was sold below cost} other {# products were sold below cost}} in the period. Sort by “Lowest margin” to see them first.",
       "returnedTotal": "(returns of {amount} already taken off)",
       "emptySold": {
         "title": "No sales in the period",
@@ -6410,7 +6416,10 @@
         "outbox_dead": "Failed tasks (24 h)",
         "rtc": "IBS/CBS calculator",
         "fiscal_portal": "Fiscal portals",
-        "backup": "Automatic backup"
+        "backup": "Automatic backup",
+        "disk": "Server disk",
+        "redis_memory": "Redis memory (queue)",
+        "retention": "Automatic cleanup"
       },
       "hint": {
         "api": "The API has sent no signal for more than 3 minutes.",
@@ -6425,8 +6434,14 @@
         "fiscal_portal": "Down for more than 30 minutes: {detail}.",
         "backup": "The last backup is more than 36 hours old ({detail}). Check journalctl -u rgnotas-backup.",
         "backupNever": "No backup reported yet. Set up the automatic backup (deploy/BACKUP.md).",
-        "lastBackup": "Last backup: {when}."
+        "lastBackup": "Last backup: {when}.",
+        "disk": "{detail} of the disk in use. Delete old local backups and unused Docker images (docker image prune).",
+        "redis_memory": "{detail} of Redis memory in use. Near the limit the queue stops taking tasks; raise maxmemory or clean old jobs (deploy/README.md).",
+        "retention": "Off: old records are only counted. To delete them, set DATA_RETENTION_ENABLED=true in .env.",
+        "retentionOk": "On. Last cleanup: {when}.",
+        "retentionNever": "On. Has not run yet (runs daily at 4 am)."
       },
+      "resources": {"title": "Resources", "database": "Database", "largest": "Largest tables", "redis": "Redis", "disk": "Disk", "free": "{free} free of {total}", "used": "{used} of {limit}", "noLimit": "{used} (no limit)"},
       "versions": "Versions",
       "process": "Process",
       "commit": "Commit",

@@ -86,6 +86,7 @@ export class SystemAlertService implements OnModuleInit, OnApplicationShutdown {
       for (const check of snapshot.checks) {
         // A backup never set up shows in the panel only; e-mailing it every 6 h would just be noise.
         if (check.code === 'backup' && check.detail === undefined) continue;
+        if (check.code === 'retention') continue;
         const key = alertKey(check.code);
         if (check.level === 'ok') {
           if ((await this.redis.del(key)) > 0) cleared.push(check);

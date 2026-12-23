@@ -14,7 +14,10 @@ export interface SystemCheck {
     | 'outbox_dead'
     | 'rtc'
     | 'fiscal_portal'
-    | 'backup';
+    | 'backup'
+    | 'disk'
+    | 'redis_memory'
+    | 'retention';
   level: CheckLevel;
   /** Numbers or names that go with the text (count, minutes, authority…). */
   detail?: string;
@@ -28,6 +31,22 @@ export interface SystemStatus {
   self: BuildInfo;
   appliedMigration: string | null;
   checks: SystemCheck[];
+  resources: SystemResources;
+}
+
+/** Sizes shown in Admin → Sistema; null when the number could not be read. */
+export interface SystemResources {
+  databaseBytes: number | null;
+  /** The five biggest tables, with their indexes. */
+  largestTables: { table: string; bytes: number }[];
+  redisUsedBytes: number | null;
+  /** 0 = no limit set. */
+  redisMaxBytes: number | null;
+  diskTotalBytes: number | null;
+  diskFreeBytes: number | null;
+  /** Last daily cleanup (DATA_RETENTION_ENABLED) and whether it deletes or only counts. */
+  retentionEnabled: boolean;
+  retentionLastRun: string | null;
 }
 
 export function worstLevel(checks: SystemCheck[]): CheckLevel {
@@ -70,4 +89,38 @@ export function backupCheck(last: string | null, now: Date): SystemCheck {
     now.getTime() - at > BACKUP_STALE_AFTER_MS ? 'error' : 'ok',
     new Date(at).toISOString(),
   );
+}
+
+/** Set by the daily cleanup (outbox retention) after each run. */
+export const RETENTION_LAST_KEY = 'rgnotas:system:retention-last';
+
+type UsageCode = Extract<SystemCheck['code'], 'disk' | 'redis_memory'>;
+
+/** Share of a limit in use: warning from 80 %, error from 95 %. */
+export function usageCheck(
+  code: UsageCode,
+  used: number | null,
+  limit: number | null,
+): SystemCheck | null {
+  if (used === null || !limit) return null;
+  const share = used / limit;
+  const pct = `${Math.round(share * 100)}%`;
+  return check(
+    code,
+    share >= 0.95 ? 'error' : share >= 0.8 ? 'warning' : 'ok',
+    pct,
+  );
+}
+
+/** Pulls `used_memory` and `maxmemory` out of `INFO memory`. */
+export function parseRedisMemory(info: string): {
+  used: number | null;
+  max: number | null;
+} {
+  const used = /^used_memory:(\d+)/m.exec(info);
+  const max = /^maxmemory:(\d+)/m.exec(info);
+  return {
+    used: used ? Number(used[1]) : null,
+    max: max ? Number(max[1]) : null,
+  };
 }
