@@ -257,6 +257,30 @@ export type PaymentRefundResult = {
   contractCancelled: boolean | null;
 };
 
+export type SystemCheckLevel = "ok" | "warning" | "error";
+export type SystemCheckCode = "api" | "worker" | "same_build" | "migrations" | "outbox_stuck" | "outbox_dead" | "rtc" | "fiscal_portal" | "backup" | "disk" | "redis_memory" | "retention";
+export type SystemBuild = { commit: string | null; latestMigration: string | null; host: string; startedAt: string };
+export type SystemHeartbeat = SystemBuild & { role: "api" | "worker"; at: string };
+export type PlatformSystemStatus = {
+  checkedAt: string;
+  level: SystemCheckLevel;
+  api: SystemHeartbeat | null;
+  worker: SystemHeartbeat | null;
+  self: SystemBuild;
+  appliedMigration: string | null;
+  checks: { code: SystemCheckCode; level: SystemCheckLevel; detail?: string }[];
+  resources: {
+    databaseBytes: number | null;
+    largestTables: { table: string; bytes: number }[];
+    redisUsedBytes: number | null;
+    redisMaxBytes: number | null;
+    diskTotalBytes: number | null;
+    diskFreeBytes: number | null;
+    retentionEnabled: boolean;
+    retentionLastRun: string | null;
+  };
+};
+
 export const platformAdmin = {
   /** Admin → Cupons: every coupon, newest first, with how many accounts used it. */
   coupons: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformCoupon[]>>("/platform/coupons", { signal })),
@@ -340,6 +364,8 @@ export const platformAdmin = {
   /** Returns a whole paid Pix payment to the buyer and takes back its unused notes (or the plan, when asked). */
   refundPayment: async (tenantId: string, paymentId: string, body: { reason: string; endPlan: boolean }) =>
     unwrap(await request<Envelope<PaymentRefundResult>>(`/platform/tenants/${idPath(tenantId)}/payments/${idPath(paymentId)}/refund`, { method: "POST", body: JSON.stringify(body) })),
+  /** Admin → Sistema: API and worker heartbeats, migrations, queue, calculator and portals. */
+  system: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSystemStatus>>("/platform/system", { signal })),
   billingHealth: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBillingHealth>>("/platform/billing-health", { signal })),
   /** Cloud or self-hosted; the API and the worker restart by themselves to apply it. */
   setDeploymentMode: async (mode: DeploymentMode) =>

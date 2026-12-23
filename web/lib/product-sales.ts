@@ -15,6 +15,11 @@ export interface ProductSalesLine {
   notes: number;
   lastSoldAt: string | null;
   stockQuantity: string | null;
+  /** Net quantity × the product's current unit cost; null when the product has no cost. */
+  cost?: string | null;
+  profit?: string | null;
+  /** Percent of the amount, one decimal; negative below cost. */
+  margin?: number | null;
 }
 
 /** A product of the catalog that did not sell in the period. */
@@ -33,7 +38,17 @@ export interface ProductSalesReport {
   generatedAt: string;
   products: ProductSalesLine[];
   idle: IdleProduct[];
-  totals: { quantityLines: number; amount: string; returnedAmount: string };
+  totals: {
+    quantityLines: number;
+    amount: string;
+    returnedAmount: string;
+    /** Only the lines with a known cost. */
+    costedAmount?: string;
+    cost?: string;
+    profit?: string;
+    margin?: number | null;
+    belowCost?: number;
+  };
   truncated: boolean;
 }
 
@@ -43,11 +58,14 @@ export const productSales = {
     unwrap(await request<Envelope<ProductSalesReport>>(`/companies/${idPath(companyId)}/product-sales${query(period)}`, { signal })),
 };
 
-export type SalesSort = "amount" | "quantity";
+export type SalesSort = "amount" | "quantity" | "margin";
 
 /** The sold list as the person asked: by revenue (as it comes) or by quantity, ties by name. */
 export function sortSales(lines: ProductSalesLine[], by: SalesSort): ProductSalesLine[] {
   if (by === "amount") return lines;
+  // Lowest margin first: the products sold below cost come to the top; those without cost go last.
+  if (by === "margin")
+    return [...lines].sort((a, b) => (a.margin ?? Infinity) - (b.margin ?? Infinity) || a.description.localeCompare(b.description, "pt-BR"));
   return [...lines].sort((a, b) => Number(b.quantity) - Number(a.quantity) || a.description.localeCompare(b.description, "pt-BR"));
 }
 
@@ -78,9 +96,9 @@ export function productSalesXlsx(report: ProductSalesReport, companyName: string
       name: "Vendidos",
       rows: [
         [title], [],
-        ["Código", "Produto", "Unidade", "Quantidade", "Devolvido", "Valor (R$)", "Notas", "Estoque"],
-        ...report.products.map((line) => [line.code, line.description, line.unit, num(line.quantity), num(line.returned), num(line.amount), line.notes, num(line.stockQuantity)]),
-        [], ["", "Total", "", "", "", num(report.totals.amount)],
+        ["Código", "Produto", "Unidade", "Quantidade", "Devolvido", "Valor (R$)", "Notas", "Estoque", "Custo (R$)", "Lucro (R$)", "Margem (%)"],
+        ...report.products.map((line) => [line.code, line.description, line.unit, num(line.quantity), num(line.returned), num(line.amount), line.notes, num(line.stockQuantity), num(line.cost ?? null), num(line.profit ?? null), line.margin ?? null]),
+        [], ["", "Total", "", "", "", num(report.totals.amount), "", "", num(report.totals.cost ?? null), num(report.totals.profit ?? null), report.totals.margin ?? null],
       ],
     },
     {

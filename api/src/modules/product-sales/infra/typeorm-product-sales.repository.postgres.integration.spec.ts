@@ -265,7 +265,7 @@ describePostgres('Product sales (RLS integration)', () => {
         lastSoldAt: '2026-04-20T15:00:00.000Z',
       }),
     ]);
-    expect(report.totals).toEqual({
+    expect(report.totals).toMatchObject({
       quantityLines: 3,
       amount: '135.00',
       returnedAmount: '20.00',

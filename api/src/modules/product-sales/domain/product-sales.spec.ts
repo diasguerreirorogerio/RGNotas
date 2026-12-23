@@ -25,6 +25,7 @@ const row = (patch: Partial<ProductSalesRow>): ProductSalesRow => ({
   ...patch,
 });
 const product = (patch: Partial<CatalogProduct>): CatalogProduct => ({
+  costPrice: null,
   id: 'p',
   code: '',
   description: 'Produto',
@@ -128,7 +129,7 @@ describe('buildProductSales', () => {
     expect(report.products[1].code).toBe('A1');
     // Only the products that sold leave the idle list: one only given back stays in it.
     expect(report.idle.map((p) => p.description)).toEqual(['Boné', 'Meia']);
-    expect(report.totals).toEqual({
+    expect(report.totals).toMatchObject({
       quantityLines: 3,
       amount: '67.10',
       returnedAmount: '38.00',
@@ -175,5 +176,46 @@ describe('buildProductSales', () => {
     expect(report.products).toHaveLength(PRODUCT_SALES_MAX_LINES);
     expect(report.totals.amount).toBe(`${PRODUCT_SALES_MAX_LINES + 1}.00`);
     expect(report.truncated).toBe(true);
+  });
+
+  it('works out cost, profit and margin from the current unit cost', () => {
+    const report = buildProductSales(
+      { from: '2026-12-01', to: '2026-12-10' },
+      [
+        row({ productId: 'a', soldQuantity: '3', soldAmount: '30.00' }),
+        row({
+          productId: 'b',
+          code: 'B',
+          soldQuantity: '2',
+          soldAmount: '10.00',
+        }),
+        row({
+          productId: null,
+          code: 'X',
+          soldQuantity: '1',
+          soldAmount: '5.00',
+        }),
+      ],
+      [
+        product({ id: 'a', costPrice: '6.5' }),
+        product({ id: 'b', costPrice: '7' }),
+      ],
+    );
+    const a = report.products.find((l) => l.productId === 'a')!;
+    expect(a).toMatchObject({ cost: '19.50', profit: '10.50', margin: 35 });
+    const b = report.products.find((l) => l.productId === 'b')!;
+    expect(b).toMatchObject({ cost: '14.00', profit: '-4.00', margin: -40 });
+    expect(report.products.find((l) => l.code === 'X')).toMatchObject({
+      cost: null,
+      profit: null,
+      margin: null,
+    });
+    expect(report.totals).toMatchObject({
+      costedAmount: '40.00',
+      cost: '33.50',
+      profit: '6.50',
+      margin: 16.3,
+      belowCost: 1,
+    });
   });
 });
