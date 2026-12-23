@@ -94,6 +94,7 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e/NFC-e)",
+      "pending": "Tax pending items",
       "events": "Note events",
       "pos": "Quick sale",
       "receivables": "Receivables",
@@ -4491,6 +4492,37 @@
       "confirm": "Delete product",
       "failed": "Could not delete the product."
     },
+    "reorder": {
+      "open": "Purchase order",
+      "back": "Back to Products",
+      "title": "Purchase order",
+      "subtitle": "Products below the minimum stock or that will not last the chosen days at the pace of the last {days} days.",
+      "loadFailed": "Could not load the products.",
+      "company": "Company",
+      "cover": "Buy for",
+      "coverDays": "{days} days",
+      "whatsapp": "Send by WhatsApp",
+      "print": "Print or PDF",
+      "csv": "Download spreadsheet",
+      "printTitle": "Purchase order — {company} — {date}",
+      "empty": {
+        "title": "Nothing to buy",
+        "body": "No product with stock control is below the minimum or about to run out. Set the minimum stock in Products to get suggestions."
+      },
+      "columns": {
+        "product": "Product",
+        "stock": "Stock",
+        "min": "Minimum",
+        "daily": "Sales per day",
+        "quantity": "Buy",
+        "cost": "Cost"
+      },
+      "quantityFor": "Quantity to buy of {name}",
+      "total": "{count, plural, one {# product} other {# products}} · {amount} at the saved cost",
+      "note": "Note for the supplier",
+      "notePlaceholder": "Delivery time, payment…",
+      "how": "The suggestion brings the stock up to the larger of the minimum and sales per day × the chosen days. Adjust the quantities; zero removes a product. When the goods arrive, import the purchase XML to add them to the stock."
+    },
     "sales": {
       "open": "Sales by product",
       "back": "Products",
@@ -8119,6 +8151,36 @@
       "accessToken": "Access token",
       "appSecret": "App secret",
       "save": "Connect store"
+    }
+  },
+  "Pending": {
+    "title": "Tax pending items",
+    "subtitle": "Everything your companies need to act on, most urgent first.",
+    "refresh": "Refresh",
+    "partial": "Some pending items could not be loaded. Refresh in a moment.",
+    "empty": {
+      "title": "Nothing pending",
+      "body": "Certificates, notes and numbering are up to date."
+    },
+    "kind": {
+      "certificate_expired": "Certificate expired",
+      "contingency_overdue": "Off-line NFC-e past the deadline",
+      "contingency": "Off-line NFC-e to transmit",
+      "manual_review": "Note in manual review",
+      "reconciliation": "Note being checked",
+      "cancelling_stuck": "Cancellation stuck",
+      "certificate_expiring": "Certificate expiring",
+      "number_gap": "Skipped numbers"
+    },
+    "hint": {
+      "certificate_expired": "Upload the new A1 certificate to issue again",
+      "contingency_overdue": "Past 24 h: open the note and transmit it now",
+      "contingency": "Sent by itself when the SEFAZ is back; check before the deadline",
+      "manual_review": "Open the note and query again or discard it",
+      "reconciliation": "Querying the portal; open it to query now",
+      "cancelling_stuck": "Requested over 1 hour ago with no answer; open the note to query",
+      "certificate_expiring": "Days left; renew before it expires",
+      "number_gap": "Void (inutilize) the numbers that will not be used"
     }
   }
 }

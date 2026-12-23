@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ListChecks,
   Bot,
   Building2,
   CreditCard,
@@ -52,6 +53,7 @@ const navMain: NavItem[] = [
   { key: "Sidebar.nav.nfe", href: "/app/nfe", icon: Package },
   { key: "Sidebar.nav.onlineStore", href: "/app/online-store", icon: Store },
   { key: "Sidebar.nav.events", href: "/app/events", icon: Activity },
+  { key: "Sidebar.nav.pending", href: "/app/pending", icon: ListChecks },
   { key: "Sidebar.nav.pos", href: "/app/pos", icon: ShoppingCart },
   { key: "Sidebar.nav.quotes", href: "/app/quotes", icon: ClipboardList },
   { key: "Sidebar.nav.orders", href: "/app/orders", icon: ShoppingBag },
