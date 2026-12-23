@@ -68,7 +68,7 @@ describe("the table agrees with the API", () => {
 
 /** A new page must either get a rule or be added to this short list on purpose. */
 // The events page shows NF-e and NFS-e events, each to whoever may see that kind: it checks both itself.
-const OPEN_TO_ALL = new Set(["/app", "/app/agents", "/app/events"]);
+const OPEN_TO_ALL = new Set(["/app", "/app/agents", "/app/events", "/app/pending"]);
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

@@ -94,6 +94,7 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e/NFC-e)",
+      "pending": "Pendências fiscais",
       "events": "Eventos das notas",
       "pos": "Venda rápida",
       "receivables": "Contas a receber",
@@ -4491,6 +4492,37 @@
       "confirm": "Excluir produto",
       "failed": "Não foi possível excluir o produto."
     },
+    "reorder": {
+      "open": "Pedido de compra",
+      "back": "Voltar para Produtos",
+      "title": "Pedido de compra",
+      "subtitle": "Produtos com estoque abaixo do mínimo ou que não duram os dias escolhidos no ritmo de venda dos últimos {days} dias.",
+      "loadFailed": "Não foi possível carregar os produtos.",
+      "company": "Empresa",
+      "cover": "Comprar para",
+      "coverDays": "{days} dias",
+      "whatsapp": "Enviar pelo WhatsApp",
+      "print": "Imprimir ou PDF",
+      "csv": "Baixar planilha",
+      "printTitle": "Pedido de compra — {company} — {date}",
+      "empty": {
+        "title": "Nada para comprar",
+        "body": "Nenhum produto com controle de estoque está abaixo do mínimo ou perto de acabar. Defina o estoque mínimo em Produtos para receber sugestões."
+      },
+      "columns": {
+        "product": "Produto",
+        "stock": "Estoque",
+        "min": "Mínimo",
+        "daily": "Venda por dia",
+        "quantity": "Comprar",
+        "cost": "Custo"
+      },
+      "quantityFor": "Quantidade a comprar de {name}",
+      "total": "{count, plural, one {# produto} other {# produtos}} · {amount} pelo custo do cadastro",
+      "note": "Observação para o fornecedor",
+      "notePlaceholder": "Prazo de entrega, forma de pagamento…",
+      "how": "A sugestão leva o estoque até o maior entre o mínimo e a venda por dia × os dias escolhidos. Ajuste as quantidades; zero tira o produto do pedido. Quando a mercadoria chegar, importe o XML da nota de compra para dar entrada no estoque."
+    },
     "sales": {
       "open": "Vendas por produto",
       "back": "Produtos",
@@ -8119,6 +8151,36 @@
       "accessToken": "Token de acesso",
       "appSecret": "Segredo do aplicativo",
       "save": "Conectar loja"
+    }
+  },
+  "Pending": {
+    "title": "Pendências fiscais",
+    "subtitle": "Tudo o que precisa de ação nas suas empresas, do mais urgente para o menos urgente.",
+    "refresh": "Atualizar",
+    "partial": "Parte das pendências não pôde ser carregada. Atualize em instantes.",
+    "empty": {
+      "title": "Nenhuma pendência",
+      "body": "Certificados, notas e numeração estão em dia."
+    },
+    "kind": {
+      "certificate_expired": "Certificado vencido",
+      "contingency_overdue": "NFC-e off-line fora do prazo",
+      "contingency": "NFC-e off-line para transmitir",
+      "manual_review": "Nota em revisão manual",
+      "reconciliation": "Nota aguardando conferência",
+      "cancelling_stuck": "Cancelamento parado",
+      "certificate_expiring": "Certificado vencendo",
+      "number_gap": "Números pulados"
+    },
+    "hint": {
+      "certificate_expired": "Envie o novo certificado A1 para voltar a emitir",
+      "contingency_overdue": "Passou de 24 h: abra a nota e transmita agora",
+      "contingency": "Será transmitida sozinha quando a SEFAZ voltar; confira antes do prazo",
+      "manual_review": "Abra a nota e consulte de novo ou descarte",
+      "reconciliation": "Consultando o portal; abra para consultar agora",
+      "cancelling_stuck": "Pedido há mais de 1 hora sem resposta; abra a nota para consultar",
+      "certificate_expiring": "Dias restantes; renove antes do vencimento",
+      "number_gap": "Inutilize os números que não serão usados"
     }
   }
 }
