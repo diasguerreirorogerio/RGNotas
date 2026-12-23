@@ -320,6 +320,98 @@ describePostgres('Field sales (RLS integration)', () => {
     ).rejects.toMatchObject(code('PRICE_RULE_PRODUCT_NOT_FOUND'));
   });
 
+  it('keeps the portfolio of another company of the account out of reach', async () => {
+    const branch = { ...scope, companyId: randomUUID() };
+    await h.admin.query(
+      `INSERT INTO "${h.schema}".nfse_companies (id,tenant_id,legal_name,tax_id,environment) VALUES ($1,$2,'Filial','11222333000262','test')`,
+      [branch.companyId, h.tenantId],
+    );
+    const caio = await people.create(branch, {
+      name: 'Caio',
+      commissionPercent: '1.00',
+      memberEmail: 'caio@loja.com',
+    });
+    const taxId = '15350946056';
+    await repo.saveCustomer(branch, {
+      taxId,
+      name: 'Cliente da filial',
+      email: 'compras@filial.com',
+      phone: null,
+      address: null,
+    });
+    const seen = async (actor: SalesActor) =>
+      (await sales.snapshot(actor)).customers.some((c) => c.taxId === taxId);
+    // Free in both companies: anyone may serve it.
+    expect(await seen(ana)).toBe(true);
+    await sales.assign(branch, taxId, {
+      salespersonId: caio.id,
+      weekdays: 0,
+      position: 0,
+    });
+    expect(await seen(ana)).toBe(false);
+    expect(await seen(boss)).toBe(true);
+    const mine = { taxId, name: 'Trocado', email: 'x@x.com', phone: null };
+    await expect(
+      sales.saveCustomer(ana, { ...mine, address: null }),
+    ).rejects.toMatchObject(code('FIELD_SALES_CUSTOMER_OF_ANOTHER'));
+    await expect(
+      sales.setRoute(ana, taxId, { weekdays: 2, position: 1 }),
+    ).rejects.toMatchObject(code('FIELD_SALES_CUSTOMER_OF_ANOTHER'));
+    // The same person selling for both companies keeps the customer in both.
+    await people.update(branch, caio.id, {
+      name: 'Caio',
+      commissionPercent: '1.00',
+      memberEmail: 'ana@loja.com',
+    });
+    expect(await seen(ana)).toBe(true);
+    expect(await seen(bia)).toBe(false);
+  });
+
+  it('gives a free customer to one salesperson only, even when two ask together', async () => {
+    const taxId = '39053344705';
+    await repo.saveCustomer(scope, {
+      taxId,
+      name: 'Livre',
+      email: null,
+      phone: null,
+      address: null,
+    });
+    const route = { weekdays: 2, position: 1 };
+    const results = await Promise.allSettled([
+      sales.setRoute(ana, taxId, route),
+      sales.setRoute(bia, taxId, route),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    // Past the check, the write itself does not take what is already someone's.
+    const owner = (await repo.assignment(scope, taxId))!.salespersonId;
+    const loser = owner === ana.salesperson!.id ? bia : ana;
+    expect(
+      await repo.assign(
+        scope,
+        taxId,
+        { salespersonId: loser.salesperson!.id, ...route },
+        true,
+      ),
+    ).toBe(false);
+    expect((await repo.assignment(scope, taxId))!.salespersonId).toBe(owner);
+  });
+
+  it('refuses a visit with a made up date', async () => {
+    const at = (days: number) => ({
+      id: randomUUID(),
+      customerTaxId: null,
+      customerName: 'Padaria',
+      outcome: 'closed' as const,
+      note: null,
+      visitedAt: new Date(Date.now() + days * 86_400_000),
+    });
+    for (const days of [-61, 2])
+      await expect(sales.saveVisit(bia, at(days))).rejects.toMatchObject(
+        code('FIELD_SALES_VISIT_DATE_INVALID'),
+      );
+    await sales.saveVisit(bia, at(-30));
+  });
+
   it('keeps another workspace out', async () => {
     const other = { ...scope, tenantId: randomUUID() };
     expect(await repo.products(other)).toEqual([]);

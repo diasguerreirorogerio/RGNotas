@@ -174,6 +174,11 @@ export function lineFloorCents(
 }
 
 const DAY_MS = 86_400_000;
+/** A visit may arrive late, from a phone without signal, but not be made up for any date. */
+export function visitDateAccepted(visitedAt: Date, now: Date): boolean {
+  const age = now.getTime() - visitedAt.getTime();
+  return age >= -DAY_MS && age <= 60 * DAY_MS;
+}
 /** An order taken without signal keeps the promotion of the day it was taken, for up to 3 days. */
 export function orderDay(takenAt: Date | null, now: Date): string {
   const age = takenAt ? now.getTime() - takenAt.getTime() : 0;
@@ -273,11 +278,24 @@ export abstract class FieldSalesRepository {
     scope: FieldSalesScope,
     taxId: string,
   ): Promise<CustomerAssignment | null>;
-  /** Null `salespersonId` frees the customer. False when it is not a saved customer. */
+  /**
+   * True when the customer is of someone else in another company of the account and never had a note
+   * of this one: the companies share the customer list, the salespeople do not.
+   */
+  abstract heldElsewhere(
+    scope: FieldSalesScope,
+    taxId: string,
+    salespersonId: string,
+  ): Promise<boolean>;
+  /**
+   * Null `salespersonId` frees the customer. False when it is not a saved customer, or when
+   * `onlyIfFree` and someone else took it first.
+   */
   abstract assign(
     scope: FieldSalesScope,
     taxId: string,
     input: CustomerAssignment,
+    onlyIfFree?: boolean,
   ): Promise<boolean>;
   /** Creates or changes the customer; an empty field keeps what was saved. True when it is new. */
   abstract saveCustomer(

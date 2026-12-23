@@ -81,7 +81,7 @@ export function ResultsTab({ companyId }: { companyId: string }) {
   const columns: Column<SalesTeamLine>[] = [
     {
       id: "name", header: t("results.name"), primary: true,
-      cell: (l) => <span className="flex flex-col"><span className="font-medium text-text">{l.name}</span><span className="text-[12.5px] text-text-3">{l.memberEmail ?? t("results.noAccess")}</span></span>,
+      cell: (l) => <span className="flex flex-col"><span className="font-medium text-text">{l.name}</span><span className="text-[12.5px] text-text-3">{l.memberEmail ?? t("results.noAccess")}</span>{l.memberEmail && l.maxDiscountPercent === null && <span className="text-[12.5px] text-warn">{t("results.noLimit")}</span>}</span>,
     },
     { id: "sold", header: t("results.sold"), align: "right", cell: (l) => <span className="flex flex-col items-end"><span className="font-medium tabular-nums text-text">{money(l.soldCents)}</span><span className="text-[12.5px] text-text-3">{t("results.orders", { count: l.orders })}</span></span> },
     {

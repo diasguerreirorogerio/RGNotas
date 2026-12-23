@@ -58,6 +58,45 @@ export class TypeormFieldSalesRepository extends FieldSalesRepository {
     return this.dataSource.getMetadata(entity).tablePath;
   }
 
+  /** The customer `taxId` is in the portfolio of another person, in another company of the account. */
+  private heldElsewhereSql(
+    taxId: string,
+    $: { tenant: string; environment: string; company: string; person: string },
+  ): string {
+    const people = this.table(SalespersonOrmEntity);
+    return `(EXISTS (
+        SELECT 1 FROM ${this.table(SalespersonCustomerOrmEntity)} o
+          JOIN ${people} p ON p.id = o.salesperson_id AND p.tenant_id = o.tenant_id
+         WHERE o.tenant_id = ${$.tenant} AND o.environment = ${$.environment} AND o.tax_id = ${taxId}
+           AND o.company_id <> ${$.company}::uuid
+           AND p.member_email IS DISTINCT FROM (SELECT me.member_email FROM ${people} me WHERE me.id = ${$.person}::uuid AND me.tenant_id = ${$.tenant})
+      ) AND NOT EXISTS (
+        SELECT 1 FROM ${this.table(NfeDocumentOrmEntity)} d
+         WHERE d.tenant_id = ${$.tenant} AND d.environment = ${$.environment} AND d.company_id = ${$.company}::uuid
+           AND d.status IN ('authorized', 'contingency_pending') AND d.recipient->>'taxId' = ${taxId}
+      ))`;
+  }
+
+  heldElsewhere(
+    scope: FieldSalesScope,
+    taxId: string,
+    salespersonId: string,
+  ): Promise<boolean> {
+    return runWithTenant(scope.tenantId, async () => {
+      const rows = await this.dataSource.query<Array<{ held: boolean }>>(
+        `SELECT ${this.heldElsewhereSql('$4::varchar', { tenant: '$1', environment: '$2', company: '$3', person: '$5' })} AS held`,
+        [
+          scope.tenantId,
+          scope.environment,
+          scope.companyId,
+          taxId,
+          salespersonId,
+        ],
+      );
+      return rows[0]?.held === true;
+    });
+  }
+
   companies(
     scope: Omit<FieldSalesScope, 'companyId'>,
     memberEmail: string | null,
@@ -156,7 +195,8 @@ export class TypeormFieldSalesRepository extends FieldSalesRepository {
            LEFT JOIN usual u ON u.tax_id = c.tax_id
            LEFT JOIN overdue v ON v.tax_id = c.tax_id
           WHERE c.tenant_id = $1 AND c.environment = $2
-            AND ($5::uuid IS NULL OR a.salesperson_id IS NULL OR a.salesperson_id = $5)
+            AND ($5::uuid IS NULL OR a.salesperson_id = $5
+              OR (a.salesperson_id IS NULL AND NOT ${this.heldElsewhereSql('c.tax_id', { tenant: '$1', environment: '$2', company: '$3', person: '$5' })}))
           ORDER BY lower(c.name), c.tax_id
           LIMIT 20000`,
         [scope.tenantId, scope.environment, scope.companyId, today, visibleTo],
@@ -204,6 +244,7 @@ export class TypeormFieldSalesRepository extends FieldSalesRepository {
     scope: FieldSalesScope,
     taxId: string,
     input: CustomerAssignment,
+    onlyIfFree = false,
   ): Promise<boolean> {
     return runWithTenant(scope.tenantId, async () => {
       const table = this.table(SalespersonCustomerOrmEntity);
@@ -223,6 +264,7 @@ export class TypeormFieldSalesRepository extends FieldSalesRepository {
          ON CONFLICT (company_id, tax_id) DO UPDATE SET
            salesperson_id = EXCLUDED.salesperson_id, weekdays = EXCLUDED.weekdays,
            position = EXCLUDED.position, updated_at = now()
+         WHERE NOT $8::boolean OR ${table}.salesperson_id = EXCLUDED.salesperson_id
          RETURNING tax_id`,
         [
           scope.companyId,
@@ -232,6 +274,7 @@ export class TypeormFieldSalesRepository extends FieldSalesRepository {
           input.salespersonId,
           input.weekdays,
           input.position,
+          onlyIfFree,
         ],
       );
       return rows.length > 0;

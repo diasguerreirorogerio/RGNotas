@@ -33,6 +33,7 @@ import {
   orderScope,
   photoMime,
   resolveLines,
+  visitDateAccepted,
   type CatalogProduct,
   type CustomerAssignment,
   type CustomerInput,
@@ -265,10 +266,29 @@ export class FieldSalesService {
       assignment &&
       assignment.salespersonId !== actor.salesperson!.id
     )
-      throw new ConflictException({
-        code: 'FIELD_SALES_CUSTOMER_OF_ANOTHER',
-        message: 'Este cliente é atendido por outro vendedor',
-      });
+      throw this.ofAnother();
+    return assignment;
+  }
+
+  private ofAnother() {
+    return new ConflictException({
+      code: 'FIELD_SALES_CUSTOMER_OF_ANOTHER',
+      message: 'Este cliente é atendido por outro vendedor',
+    });
+  }
+
+  /** To change the record or take the customer, they must not be someone else's in another company. */
+  private async refuseUnreachable(
+    actor: SalesActor,
+    taxId: string,
+  ): Promise<CustomerAssignment | null> {
+    const assignment = await this.refuseOthersCustomer(actor, taxId);
+    if (
+      !actor.manager &&
+      !assignment &&
+      (await this.repo.heldElsewhere(actor.scope, taxId, actor.salesperson!.id))
+    )
+      throw this.ofAnother();
     return assignment;
   }
 
@@ -355,14 +375,15 @@ export class FieldSalesService {
 
   /** A customer the salesperson brings is theirs. */
   async saveCustomer(actor: SalesActor, input: CustomerInput): Promise<void> {
-    const assignment = await this.refuseOthersCustomer(actor, input.taxId);
+    const assignment = await this.refuseUnreachable(actor, input.taxId);
     const created = await this.repo.saveCustomer(actor.scope, input);
     if (created && !assignment && actor.salesperson)
-      await this.repo.assign(actor.scope, input.taxId, {
-        salespersonId: actor.salesperson.id,
-        weekdays: 0,
-        position: 0,
-      });
+      await this.repo.assign(
+        actor.scope,
+        input.taxId,
+        { salespersonId: actor.salesperson.id, weekdays: 0, position: 0 },
+        true,
+      );
   }
 
   /** The visit days; a customer with no salesperson becomes this one's. */
@@ -376,11 +397,13 @@ export class FieldSalesService {
         code: 'FIELD_SALES_SALESPERSON_REQUIRED',
         message: 'Escolha o vendedor',
       });
+    await this.refuseUnreachable(actor, taxId);
+    const input = { salespersonId: actor.salesperson.id, ...route };
+    if (actor.manager) return this.assign(actor.scope, taxId, input);
+    if (await this.repo.assign(actor.scope, taxId, input, true)) return;
+    // Someone else took the customer in between, or it is not saved.
     await this.refuseOthersCustomer(actor, taxId);
-    await this.assign(actor.scope, taxId, {
-      salespersonId: actor.salesperson.id,
-      ...route,
-    });
+    throw this.noCustomer();
   }
 
   async assign(
@@ -388,11 +411,14 @@ export class FieldSalesService {
     taxId: string,
     input: CustomerAssignment,
   ): Promise<void> {
-    if (!(await this.repo.assign(scope, taxId, input)))
-      throw new NotFoundException({
-        code: 'CUSTOMER_NOT_FOUND',
-        message: 'Cliente ou vendedor não encontrado',
-      });
+    if (!(await this.repo.assign(scope, taxId, input))) throw this.noCustomer();
+  }
+
+  private noCustomer() {
+    return new NotFoundException({
+      code: 'CUSTOMER_NOT_FOUND',
+      message: 'Cliente ou vendedor não encontrado',
+    });
   }
 
   async saveVisit(
@@ -403,6 +429,11 @@ export class FieldSalesService {
       throw new BadRequestException({
         code: 'FIELD_SALES_SALESPERSON_REQUIRED',
         message: 'Escolha o vendedor',
+      });
+    if (!visitDateAccepted(visit.visitedAt, this.now()))
+      throw new BadRequestException({
+        code: 'FIELD_SALES_VISIT_DATE_INVALID',
+        message: 'A data da visita está fora do prazo de 60 dias',
       });
     await this.refuseOthersCustomer(actor, visit.customerTaxId);
     await this.repo.saveVisit(actor.scope, {
