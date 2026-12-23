@@ -1957,6 +1957,7 @@
     }
   },
   "Session": {
+    "unnamed": "Unnamed account ({role})",
     "unavailable": "Could not retrieve your session. Check the API and try again.",
     "retry": "Try again",
     "forbidden": "You do not have permission to access this page.",

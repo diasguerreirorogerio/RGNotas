@@ -34,7 +34,7 @@ export function EnvSwitch({ value, onChange, highlight }: EnvSwitchProps) {
       onKeyDown={onKeyDown}
       data-env-state={value}
       data-highlight={highlight ? "true" : undefined}
-      className={`relative grid h-9 grid-cols-2 items-center rounded-full border border-border bg-surface-alt p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${highlight ? "animate-pulse ring-2 ring-accent" : ""}`}
+      className={`relative grid h-9 flex-none grid-cols-2 items-center rounded-full border border-border bg-surface-alt p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] ${highlight ? "animate-pulse ring-2 ring-accent" : ""}`}
     >
       {/* Ambient glow that follows the active environment */}
       <span

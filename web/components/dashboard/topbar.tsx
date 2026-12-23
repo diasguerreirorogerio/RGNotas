@@ -97,7 +97,7 @@ export function Topbar({ page, menuOpen, onMenuToggle }: TopbarProps) {
         <EnvSwitch value={fiscalEnvironment} onChange={handleEnvironment} highlight={highlightEnv} />
 
         {failure && <span role="alert" className="text-xs text-danger">{t("Session.actionFailed")}</span>}
-        {(session?.availableTenants.length ?? 0) > 1 && <Select aria-label={t("Session.workspace")} className="max-w-40" disabled={busy} value={session?.activeTenantId} onChange={(event) => void handleTenant(event.target.value)}>{session?.availableTenants.map((item) => <option key={item.tenantId} value={item.tenantId}>{item.establishmentName}</option>)}</Select>}
+        {(session?.availableTenants.length ?? 0) > 1 && <Select aria-label={t("Session.workspace")} className="max-w-40" disabled={busy} value={session?.activeTenantId} onChange={(event) => void handleTenant(event.target.value)}>{session?.availableTenants.map((item) => <option key={item.tenantId} value={item.tenantId}>{item.establishmentName || t("Session.unnamed", { role: t(`Members.roles.${item.role}.label`) })}</option>)}</Select>}
         <LocaleSwitcher />
         <button
           type="button"

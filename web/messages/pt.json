@@ -1957,6 +1957,7 @@
     }
   },
   "Session": {
+    "unnamed": "Conta sem nome ({role})",
     "unavailable": "Não foi possível consultar sua sessão. Verifique a API e tente novamente.",
     "retry": "Tentar novamente",
     "forbidden": "Você não tem permissão para acessar esta página.",
