@@ -56,6 +56,8 @@ export const TENANT_RLS_TABLES = [
   'salespeople',
   'salesperson_sales',
   'product_price_rules',
+  'loyalty_programs',
+  'loyalty_entries',
   'mei_monthly_unbilled',
   'customer_portal_links',
 ] as const;
