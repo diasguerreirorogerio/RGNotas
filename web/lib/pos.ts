@@ -2,6 +2,7 @@ import { cleanTaxId } from "./masks";
 import type { NfceCardInput, NfceCreateInput, NfeCsosn, NfeItemInput } from "./nfe";
 import type { ProductFavorite } from "./types";
 import { sameGtin } from "./barcode";
+import { spreadDiscount } from "./loyalty";
 
 /** One product on the sale. The price is the one saved in the catalog, and it can be changed on the line. */
 export interface CartLine { productId: string; code: string; gtin: string | null; description: string; ncm: string; cest: string | null; cfop: string; unit: string; unitPrice: number; quantity: number; csosn: NfeCsosn | null }
@@ -70,15 +71,18 @@ export function changeFor(total: number, received: number): number {
   return Math.max(0, cents(received) - cents(total)) / 100;
 }
 
-export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string; /** Goes on the note only with the CPF/CNPJ. */ name?: string; /** Card or Pix data of the payment; ignored for cash. */ card?: NfceCardInput }
+export interface PosSale { companyId: string; cart: CartLine[]; means: PosMeans; received: number; taxId: string; email: string; /** Goes on the note only with the CPF/CNPJ. */ name?: string; /** Card or Pix data of the payment; ignored for cash. */ card?: NfceCardInput; /** Cashback used, spread over the items as their discount. */ discountCents?: number }
 
 /** The NFC-e of the sale: one payment for the total; cash also says what was received and the change. */
 export function toSaleInput(sale: PosSale): NfceCreateInput {
-  const total = cartTotal(sale.cart);
+  const discounts = spreadDiscount(sale.cart, sale.discountCents ?? 0);
+  const discount = discounts.reduce((sum, value) => sum + value, 0);
+  const total = (Math.round(cartTotal(sale.cart) * 100) - discount) / 100;
   const items: NfeItemInput[] = sale.cart.map((line, index) => ({
     code: line.code.trim() || `ITEM-${index + 1}`, ...(line.gtin ? { gtin: line.gtin } : {}), description: line.description, ncm: line.ncm,
     ...(line.cest ? { cest: line.cest } : {}), cfop: line.cfop, unit: line.unit, quantity: line.quantity, unitPrice: line.unitPrice,
     ...(line.csosn ? { tax: { csosn: line.csosn } } : {}),
+    ...(discounts[index] > 0 ? { discount: discounts[index] / 100 } : {}),
   }));
   const cash = sale.means === CASH && sale.received > total;
   const taxId = cleanTaxId(sale.taxId);

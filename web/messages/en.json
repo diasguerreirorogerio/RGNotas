@@ -2934,6 +2934,12 @@
     "price_rule_wholesale_incomplete": "Enter the wholesale price and the minimum quantity.",
     "price_rule_promo_incomplete": "Enter the promotion price, start and end.",
     "price_rule_promo_dates": "The promotion cannot end before it starts.",
+    "loyalty_note_not_found": "Note of this company not found.",
+    "loyalty_tax_id_invalid": "Enter a valid CPF or CNPJ.",
+    "loyalty_note_without_customer": "The note has no customer CPF or CNPJ.",
+    "loyalty_over_discount": "The cashback used is above the note's discount.",
+    "loyalty_inactive": "Cashback is off for this company.",
+    "loyalty_insufficient": "Not enough cashback balance.",
     "salesperson_not_found": "Salesperson not found.",
     "salesperson_sale_not_found": "Active salesperson or note of this company not found.",
     "salesperson_month_invalid": "Enter the month as YYYY-MM.",
@@ -4456,6 +4462,8 @@
     },
     "priceKind": {"wholesale": "Wholesale", "promo": "Promotion"},
     "salespeople": "Salespeople",
+    "loyaltyLink": "Cashback",
+    "loyalty": {"balance": "Customer cashback: {amount}", "use": "Use {amount} as a discount on this sale", "willEarn": "This sale earns {amount} of cashback.", "earned": "The customer earned {amount} of cashback.", "redeemFailed": "The note went out with the discount, but the cashback used was not taken off the balance. Check it in Quick sale → Cashback."},
     "seller": "Salesperson",
     "sellerHint": "Stays chosen on this computer; the sale counts for their commission.",
     "noSeller": "No salesperson"
@@ -8042,6 +8050,20 @@
       "save": "Save order",
       "saveFailed": "Could not save the order."
     }
+  },
+  "Loyalty": {
+    "title": "Cashback",
+    "subtitle": "Give back part of each sale identified by CPF or CNPJ as balance for the next purchase at the quick sale.",
+    "company": "Company",
+    "loading": "Loading the cashback…",
+    "loadFailed": "Could not load the cashback.",
+    "noCompany": "Add a company to use the cashback.",
+    "noPermission": "You are not allowed to see the cashback.",
+    "voided": "Does not count",
+    "program": {"title": "Cashback rule", "active": "Cashback on", "percent": "Percent of the sale (up to 50%)", "save": "Save", "saved": "Cashback saved.", "failed": "Could not save the cashback.", "invalid": "Enter a percent from 0.01 to 50.", "hint": "Each NFC-e with a CPF or CNPJ earns the percent of its total as balance. At the quick sale, the balance goes in as a discount on the items. Cancelled or rejected notes stop counting by themselves."},
+    "customer": {"title": "Customer balance", "taxId": "CPF or CNPJ", "look": "Look up", "balance": "Balance: {amount}", "empty": "This customer has no movements yet.", "failed": "Could not look up the customer."},
+    "columns": {"date": "Date", "kind": "Movement", "note": "Note", "amount": "Amount"},
+    "kind": {"earn": "Earned", "redeem": "Used", "adjust": "Adjustment"}
   },
   "Salespeople": {
     "title": "Salespeople",

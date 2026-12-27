@@ -16,7 +16,8 @@ import { BarcodeScanButton, BarcodeScanner } from "@/components/ui/barcode-scann
 import { Field, Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, priceRules as priceRulesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
+import { collectAll, companies as companiesApi, loyalty as loyaltyApi, priceRules as priceRulesApi, salespeople as salespeopleApi, storeCredit, type Salesperson } from "@/lib/api";
+import { cashbackFor, usableCashback, type LoyaltyCustomer } from "@/lib/loyalty";
 import { applyPriceRules, todayInSaoPaulo, type PriceRule } from "@/lib/price-rules";
 import { cashSessions, type CashSessionDetail } from "@/lib/cash-sessions";
 import { useAuth } from "@/lib/auth";
@@ -82,6 +83,11 @@ export default function PosPage() {
   const [email, setEmail] = useState("");
   /** Fiado: the customer's credit (undefined while it loads, null when the customer was never saved). */
   const [credit, setCredit] = useState<{ taxId: string; account: StoreCreditAccount | null } | null>(null);
+  /** Cashback: the customer's balance (null when it could not be read) and whether this sale uses it. */
+  const [loyalty, setLoyalty] = useState<{ taxId: string; customer: LoyaltyCustomer | null } | null>(null);
+  const [useCashback, setUseCashback] = useState(false);
+  const [loyaltyRefresh, setLoyaltyRefresh] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<NfeDocument | null>(null);
@@ -168,9 +174,25 @@ export default function PosPage() {
     return () => controller.abort();
   }, [creditKey]);
 
+  // Cashback: the balance of the identified customer, read again whenever the customer changes.
+  const loyaltyKey = taxId.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  const loyaltyFor = companyId && (loyaltyKey.length === 11 || loyaltyKey.length === 14) ? loyaltyKey : "";
+  useEffect(() => {
+    if (!loyaltyFor) return;
+    const controller = new AbortController();
+    loyaltyApi.customer(companyId, loyaltyFor, controller.signal)
+      .then((customer) => { if (!controller.signal.aborted) setLoyalty({ taxId: loyaltyFor, customer }); })
+      .catch(() => { if (!controller.signal.aborted) setLoyalty({ taxId: loyaltyFor, customer: null }); });
+    return () => controller.abort();
+  }, [companyId, loyaltyFor, loyaltyRefresh]);
+
   // The cart as it is sold: each line at the price its atacado or promotion gives today.
   const priced = applyPriceRules(cart, rules, todayInSaoPaulo());
-  const total = cartTotal(priced);
+  const grossCents = Math.round(cartTotal(priced) * 100);
+  const loyaltyCustomer = loyalty && loyalty.taxId === loyaltyFor ? loyalty.customer : null;
+  const loyaltyOn = loyaltyCustomer?.program.active === true;
+  const cashbackCents = loyaltyOn && useCashback ? usableCashback(loyaltyCustomer.balanceCents, grossCents) : 0;
+  const total = (grossCents - cashbackCents) / 100;
   const receivedValue = received.trim() ? parseCurrency(received) : 0;
   const shortCash = means === CASH && received.trim() !== "" && receivedValue < total;
   const creditFor = creditKey.length === 11 || creditKey.length === 14 ? creditKey : "";
@@ -206,6 +228,7 @@ export default function PosPage() {
   }
 
   function newSale() {
+    setUseCashback(false); setNotice(null);
     setCart([]); setReceived(""); setCardAuth(""); setCardBrand(""); setTaxId(""); setCustomerName(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
     search.current?.focus();
   }
@@ -214,13 +237,22 @@ export default function PosPage() {
     if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
-      const input = toSaleInput({ companyId, cart: priced, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }) });
+      const input = toSaleInput({ companyId, cart: priced, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }), discountCents: cashbackCents });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
       // The sale never depends on the register: a failure here only leaves the note out of it.
       if (cashSession) await cashSessions.attach(companyId, cashSession.id, accepted.id).catch(() => undefined);
       if (sellerId) await salespeopleApi.linkSale(companyId, sellerId, accepted.id).catch(() => undefined);
+      // Cashback: takes what was used off the balance, then credits what this sale earns. A note the SEFAZ
+      // refuses stops counting by itself, so the balance comes back.
+      setNotice(null);
+      if (loyaltyOn) {
+        if (cashbackCents > 0) await loyaltyApi.redeem(companyId, accepted.id, cashbackCents).catch(() => setNotice(t("loyalty.redeemFailed")));
+        const earned = await loyaltyApi.earn(companyId, accepted.id).catch(() => null);
+        if (earned && earned.earnedCents > 0) setNotice((current) => current ?? t("loyalty.earned", { amount: money(earned.earnedCents / 100) }));
+      }
+      setUseCashback(false); setLoyaltyRefresh((n) => n + 1);
       setCashRefresh((n) => n + 1);
       const doc = await getNfe(accepted.id).catch(() => null);
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
@@ -276,7 +308,7 @@ export default function PosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link><Link href="/app/pos/salespeople" className="btn btn-secondary">{t("salespeople")}</Link></div>} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link><Link href="/app/pos/salespeople" className="btn btn-secondary">{t("salespeople")}</Link><Link href="/app/pos/loyalty" className="btn btn-secondary">{t("loyaltyLink")}</Link></div>} />
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 
@@ -307,6 +339,7 @@ export default function PosPage() {
         <Card className="flex flex-col gap-3 p-5" data-testid="pos-issued">
           <p role="status" className="font-medium text-text">{t(`issued.${statusGroup(issued.status)}`, { number: issued.number ?? "" })}</p>
           {issued.status === "rejected" || issued.status === "denied" ? <p className="text-[13px] text-text-2">{issued.xMotivo ?? ""}</p> : null}
+          {notice && <p className="text-[13px] text-text-2" data-testid="pos-loyalty-notice">{notice}</p>}
           <div className="flex flex-wrap gap-2.5">
             {issued.documentsReady && <Button onClick={() => void printReceipt()} loading={printing}><Printer size={16} aria-hidden /> {t("print")}</Button>}
             {issued.documentsReady && issued.status === "authorized" && <Button variant="secondary" onClick={() => setWhatsAppOpen(true)}><MessageCircle size={16} aria-hidden /> {t("whatsApp")}</Button>}
@@ -442,6 +475,18 @@ export default function PosPage() {
             <Field label={t("email")} hint={t("emailHint")} optionalLabel={t("optional")}>
               {(c) => <Input {...c} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}
             </Field>
+            {loyaltyOn && (
+              <div className="grid gap-1 rounded-[10px] border border-border p-3 text-[13px] text-text-2" data-testid="pos-loyalty">
+                <p>{t("loyalty.balance", { amount: money(loyaltyCustomer.balanceCents / 100) })}</p>
+                {loyaltyCustomer.balanceCents > 0 && grossCents > 1 && (
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={useCashback} onChange={(event) => setUseCashback(event.target.checked)} />
+                    {t("loyalty.use", { amount: money(usableCashback(loyaltyCustomer.balanceCents, grossCents) / 100) })}
+                  </label>
+                )}
+                {grossCents > 0 && <p className="text-text-3">{t("loyalty.willEarn", { amount: money(cashbackFor(grossCents - cashbackCents, loyaltyCustomer.program.cashbackPercent) / 100) })}</p>}
+              </div>
+            )}
             {credits && (
               <p role={credits.kind === "ok" ? undefined : "alert"} data-testid="pos-credit" className={`text-[13px] ${credits.kind === "ok" ? "text-text-2" : "text-warn"}`}>
                 {credits.kind === "pick" ? t("credit.pick")

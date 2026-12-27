@@ -58,6 +58,16 @@ describe("quick sale", () => {
     });
   });
 
+  it("takes the cashback used off the items and the payment", () => {
+    const cart = addToCart(addToCart([], shirt, 2), cap); // 99,80 + 29,90 = 129,70
+    const input = toSaleInput({ companyId: "c1", cart, means: "01", received: 130, taxId: "123.456.789-09", email: "", discountCents: 1000 });
+    const discount = input.items.reduce((sum, item) => sum + Math.round((item.discount ?? 0) * 100), 0);
+    expect(discount).toBe(1000);
+    expect(input.payments).toEqual([{ tPag: "01", amount: 130 }]);
+    expect(input.change).toBe(10.3);
+    expect(toSaleInput({ companyId: "c1", cart, means: "17", received: 0, taxId: "", email: "", discountCents: 1000 }).payments).toEqual([{ tPag: "17", amount: 119.7 }]);
+  });
+
   it("puts the name of a picked customer on the note only with the document", () => {
     const cart = addToCart([], rice);
     expect(toSaleInput({ companyId: "c1", cart, means: "17", received: 0, taxId: "529.982.247-25", email: "", name: " Maria da Silva " }).recipient).toEqual({ taxId: "52998224725", name: "Maria da Silva" });

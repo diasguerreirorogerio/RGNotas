@@ -1,4 +1,5 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
+import type { LoyaltyCustomer, LoyaltyProgram } from "./loyalty";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
 import type { PriceRule } from "./price-rules";
 import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, FiscalEventsHealth, RecoverNsuOutcome, PurchaseNote, PurchaseNoteEvent, PurchaseReturnDraft, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
@@ -476,6 +477,17 @@ export const salespeople = {
   linkSale: (companyId: string, id: string, nfeDocumentId: string) => request<null>(`/companies/${idPath(companyId)}/salespeople/${idPath(id)}/sales`, json({ nfeDocumentId })),
   /** One line per salesperson for the month (`YYYY-MM`). */
   commissions: async (companyId: string, month: string, signal?: AbortSignal) => unwrap(await request<Envelope<{ month: string; lines: CommissionLine[] }>>(`/companies/${idPath(companyId)}/salespeople/commissions${query({ month })}`, { signal })),
+};
+
+/** Cashback de fidelidade: the rule of the company and the balance of each customer (CPF/CNPJ). */
+export const loyalty = {
+  program: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<LoyaltyProgram>>(`/companies/${idPath(companyId)}/loyalty`, { signal })),
+  save: async (companyId: string, body: { active: boolean; cashbackPercent: number }) => unwrap(await request<Envelope<LoyaltyProgram>>(`/companies/${idPath(companyId)}/loyalty`, json(body, "PUT"))),
+  customer: async (companyId: string, taxId: string, signal?: AbortSignal) => unwrap(await request<Envelope<LoyaltyCustomer>>(`/companies/${idPath(companyId)}/loyalty/customers/${idPath(taxId)}`, { signal })),
+  /** The cashback of a sale, once per note; the sale never depends on it. */
+  earn: async (companyId: string, nfeDocumentId: string) => unwrap(await request<Envelope<{ earnedCents: number }>>(`/companies/${idPath(companyId)}/loyalty/earn`, json({ nfeDocumentId }))),
+  /** Takes the cashback used on a sale off the balance. */
+  redeem: async (companyId: string, nfeDocumentId: string, amountCents: number) => unwrap(await request<Envelope<{ balanceCents: number }>>(`/companies/${idPath(companyId)}/loyalty/redeem`, json({ nfeDocumentId, amountCents }))),
 };
 
 /** Preço de atacado e promoção of the products. Every field null removes the rule. */

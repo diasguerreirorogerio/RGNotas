@@ -2934,6 +2934,12 @@
     "price_rule_wholesale_incomplete": "Informe o preço de atacado e a quantidade mínima.",
     "price_rule_promo_incomplete": "Informe o preço da promoção, o início e o fim.",
     "price_rule_promo_dates": "A promoção não pode acabar antes de começar.",
+    "loyalty_note_not_found": "Nota desta empresa não encontrada.",
+    "loyalty_tax_id_invalid": "Informe um CPF ou CNPJ válido.",
+    "loyalty_note_without_customer": "A nota não tem CPF ou CNPJ do cliente.",
+    "loyalty_over_discount": "O cashback usado passa do desconto da nota.",
+    "loyalty_inactive": "O cashback está desligado nesta empresa.",
+    "loyalty_insufficient": "Saldo de cashback insuficiente.",
     "salesperson_not_found": "Vendedor não encontrado.",
     "salesperson_sale_not_found": "Vendedor ativo ou nota desta empresa não encontrados.",
     "salesperson_month_invalid": "Informe o mês como AAAA-MM.",
@@ -4456,6 +4462,8 @@
     },
     "priceKind": {"wholesale": "Atacado", "promo": "Promoção"},
     "salespeople": "Vendedores",
+    "loyaltyLink": "Cashback",
+    "loyalty": {"balance": "Cashback do cliente: {amount}", "use": "Usar {amount} como desconto nesta venda", "willEarn": "Esta venda gera {amount} de cashback.", "earned": "O cliente ganhou {amount} de cashback.", "redeemFailed": "A nota saiu com o desconto, mas o cashback usado não foi descontado do saldo. Confira em Venda rápida → Cashback."},
     "seller": "Vendedor",
     "sellerHint": "Fica escolhido neste computador; a venda conta na comissão dele.",
     "noSeller": "Sem vendedor"
@@ -8042,6 +8050,20 @@
       "save": "Salvar pedido",
       "saveFailed": "Não foi possível salvar o pedido."
     }
+  },
+  "Loyalty": {
+    "title": "Cashback",
+    "subtitle": "Devolva parte de cada venda identificada com CPF ou CNPJ como saldo para a próxima compra na Venda rápida.",
+    "company": "Empresa",
+    "loading": "Carregando o cashback…",
+    "loadFailed": "Não foi possível carregar o cashback.",
+    "noCompany": "Cadastre uma empresa para usar o cashback.",
+    "noPermission": "Você não tem permissão para ver o cashback.",
+    "voided": "Não conta",
+    "program": {"title": "Regra do cashback", "active": "Cashback ligado", "percent": "Percentual da venda (até 50%)", "save": "Salvar", "saved": "Cashback salvo.", "failed": "Não foi possível salvar o cashback.", "invalid": "Informe um percentual de 0,01 a 50.", "hint": "Cada NFC-e com CPF ou CNPJ gera o percentual do total como saldo. Na Venda rápida, o saldo entra como desconto nos itens. Notas canceladas ou rejeitadas deixam de contar sozinhas."},
+    "customer": {"title": "Saldo do cliente", "taxId": "CPF ou CNPJ", "look": "Consultar", "balance": "Saldo: {amount}", "empty": "Este cliente ainda não tem movimentos.", "failed": "Não foi possível consultar o cliente."},
+    "columns": {"date": "Data", "kind": "Movimento", "note": "Nota", "amount": "Valor"},
+    "kind": {"earn": "Ganhou", "redeem": "Usou", "adjust": "Ajuste"}
   },
   "Salespeople": {
     "title": "Vendedores",
