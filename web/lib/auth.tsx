@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { clearPosCache } from "./pos-offline";
 import { posthogConfigured, withPostHog } from "./posthog";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { ApiError, auth, isTwoFactorPending, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type PasskeyLoginResult, type SessionPayload, type TwoFactorPending, type TwoFactorVerified } from "./api";
@@ -30,6 +31,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const channel = useRef<BroadcastChannel | null>(null);
   const transition = useRef(false);
   const identifiedUserId = useRef<string | null>(null);
+  /** Whether a session was loaded: a refresh that fails only because the network is down keeps it. */
+  const hasSession = useRef(false);
   const clear = useCallback(() => {
     generation.current++; controller.current?.abort();
     if (posthogConfigured) {
@@ -37,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       withPostHog((posthog) => { if (identified || posthog.get_property("$user_id")) posthog.reset(); });
     }
     identifiedUserId.current = null;
+    hasSession.current = false;
+    clearPosCache();
     setCsrfToken(null); setSession(null); setStatus("anonymous"); setError(null);
   }, []);
   const apply = useCallback((value: SessionPayload) => {
@@ -51,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       identifiedUserId.current = userId;
     }
+    hasSession.current = true;
     setCsrfToken(value.csrfToken); setSession(value); setStatus("authenticated"); setError(null);
   }, []);
   const refreshSession = useCallback(async () => {
@@ -63,6 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       if (generation.current !== current || abort.signal.aborted) return;
       if (cause instanceof ApiError && cause.status === 401) { clear(); return; }
+      // No connection (status 0) with a session already open: keep the screen as it is, so a counter that
+      // loses the internet keeps its sale; the next focus or request checks the session again.
+      if (cause instanceof ApiError && cause.status === 0 && hasSession.current) return;
       setError(cause instanceof Error ? cause.message : "Session unavailable"); setStatus("error");
     }
   }, [apply, clear]);

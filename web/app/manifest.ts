@@ -7,7 +7,8 @@ import type { MetadataRoute } from "next";
  *
  * No service worker on purpose: every screen needs live data from the API (notes, SEFAZ status,
  * balances), so an offline cache would only show stale fiscal data. Browsers install the app
- * from the manifest alone.
+ * from the manifest alone. The quick sale keeps working when the internet drops on an open screen
+ * (lib/pos-offline.ts): catalog and cart stay in the browser, and the NFC-e goes out when it is back.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

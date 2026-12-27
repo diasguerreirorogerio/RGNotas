@@ -27,6 +27,7 @@ import { printPdf, readAutoPrint, saveAutoPrint, subscribeAutoPrint } from "@/li
 import { emptyPosTerminal, posCard, readPosTerminal, savePosTerminal, subscribePosTerminal } from "@/lib/pos-terminal";
 import { CARD_BRANDS } from "@/lib/nfce-form";
 import { useProducts } from "@/lib/nfe-products";
+import { isConnectionError, posCacheKey, readCart, readOnline, readPendingKey, readSnapshot, saveCart, savePendingKey, saveSnapshot, subscribeOnline } from "@/lib/pos-offline";
 import { creditState, STORE_CREDIT, type StoreCreditAccount } from "@/lib/store-credit";
 import { addToCart, CASH, cartTotal, changeFor, exactProduct, lineAmount, parseEntry, POS_MEANS, searchProducts, setQuantity, toSaleInput, type CartLine, type PosMeans } from "@/lib/pos";
 import { formatQuantity, isLowStock } from "@/lib/stock";
@@ -67,7 +68,8 @@ export default function PosPage() {
 
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [companyId, setCompanyId] = useState("");
-  const { products, loaded } = useProducts(companyId);
+  const { products, loaded, cachedAt } = useProducts(companyId, { offlineCache: true });
+  const online = useSyncExternalStore(subscribeOnline, readOnline, () => true);
   const [entry, setEntry] = useState("");
   const [active, setActive] = useState(0);
   const [notFound, setNotFound] = useState<string | null>(null);
@@ -105,19 +107,36 @@ export default function PosPage() {
   const key = useRef<{ body: string; value: string } | null>(null);
   const inFlight = useRef(false);
 
+  function openCompanies(list: Company[]) {
+    setCompanies(list);
+    const saved = readCompany();
+    const id = list.some((c) => c.id === saved) ? saved : list[0]?.id ?? "";
+    setCompanyId(id);
+    // The cart left open on this computer comes back (a reload or a drop of the internet does not lose it).
+    if (id) { setCart(readCart(id)); key.current = readPendingKey(id); }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
       .then((list) => {
-        setCompanies(list);
-        const saved = readCompany();
-        setCompanyId(list.some((c) => c.id === saved) ? saved : list[0]?.id ?? "");
+        saveSnapshot(posCacheKey.companies(fiscalEnvironment), list);
+        openCompanies(list);
       })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) { setCompanies([]); setError(apiError(cause, t("loadFailed"))); } });
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        // Without internet, the companies kept in this browser let the sale go on.
+        const cached = isConnectionError(cause) ? readSnapshot<Company[]>(posCacheKey.companies(fiscalEnvironment)) : null;
+        if (cached && Array.isArray(cached.data) && cached.data.length > 0) { openCompanies(cached.data); return; }
+        setCompanies([]); setError(apiError(cause, t("loadFailed")));
+      });
     return () => controller.abort();
     // The companies belong to the environment in use: reload when it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fiscalEnvironment]);
+
+  // Keeps the open cart in this browser while it changes.
+  useEffect(() => { if (companyId) saveCart(companyId, cart); }, [companyId, cart]);
 
   // Follows the note until the SEFAZ answers, so the receipt can be printed right away.
   useEffect(() => {
@@ -137,8 +156,16 @@ export default function PosPage() {
     if (!companyId) return;
     const controller = new AbortController();
     priceRulesApi.list(companyId, controller.signal)
-      .then((list) => { if (!controller.signal.aborted) setRules(new Map(list.map((rule) => [rule.productId, rule]))); })
-      .catch(() => { if (!controller.signal.aborted) setRules(new Map()); });
+      .then((list) => {
+        if (controller.signal.aborted) return;
+        setRules(new Map(list.map((rule) => [rule.productId, rule])));
+        saveSnapshot(posCacheKey.rules(companyId), list);
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        const cached = isConnectionError(cause) ? readSnapshot<PriceRule[]>(posCacheKey.rules(companyId)) : null;
+        setRules(new Map((cached && Array.isArray(cached.data) ? cached.data : []).map((rule) => [rule.productId, rule])));
+      });
     return () => controller.abort();
   }, [companyId]);
 
@@ -202,7 +229,7 @@ export default function PosPage() {
   const company = companies?.find((c) => c.id === companyId);
 
   function chooseCompany(id: string) {
-    setCompanyId(id); setCart([]); setIssued(null); setError(null); setCashSession(null);
+    setCompanyId(id); setCart(readCart(id)); key.current = readPendingKey(id); setIssued(null); setError(null); setCashSession(null);
     try { localStorage.setItem(COMPANY_KEY, id); } catch { /* blocked storage: chosen again next time */ }
   }
 
@@ -228,19 +255,20 @@ export default function PosPage() {
   }
 
   function newSale() {
-    setUseCashback(false); setNotice(null);
+    setUseCashback(false); setNotice(null); savePendingKey(companyId, null);
     setCart([]); setReceived(""); setCardAuth(""); setCardBrand(""); setTaxId(""); setCustomerName(""); setEmail(""); setMeans(CASH); setError(null); setIssued(null); key.current = null;
     search.current?.focus();
   }
 
   async function issue() {
-    if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked) return;
+    if (inFlight.current || cart.length === 0 || shortCash || creditBlocked || productionLocked || !online) return;
     inFlight.current = true; setBusy(true); setError(null);
     try {
       const input = toSaleInput({ companyId, cart: priced, means, received: receivedValue, taxId, email, name: customerName, card: posCard(terminal, { auth: cardAuth, brand: means === "17" ? "" : cardBrand }), discountCents: cashbackCents });
       const body = JSON.stringify(input);
       if (key.current?.body !== body) key.current = { body, value: crypto.randomUUID() };
       const accepted = await createNfce(input, key.current.value);
+      savePendingKey(companyId, null);
       // The sale never depends on the register: a failure here only leaves the note out of it.
       if (cashSession) await cashSessions.attach(companyId, cashSession.id, accepted.id).catch(() => undefined);
       if (sellerId) await salespeopleApi.linkSale(companyId, sellerId, accepted.id).catch(() => undefined);
@@ -258,7 +286,11 @@ export default function PosPage() {
       setIssued(doc ?? ({ id: accepted.id, status: accepted.status, documentsReady: false } as NfeDocument));
       setCart([]); setReceived(""); setCardAuth(""); setCardBrand(""); setTaxId(""); setEmail(""); setMeans(CASH); setCredit(null); key.current = null;
       search.current?.focus();
-    } catch (cause) { setError(apiError(cause, t("issueFailed"))); }
+    } catch (cause) {
+      // No connection: the sale stays on the screen with the same key, so sending it again never issues twice.
+      if (isConnectionError(cause)) { savePendingKey(companyId, key.current); setError(t("offline.issueFailed")); }
+      else setError(apiError(cause, t("issueFailed")));
+    }
     finally { inFlight.current = false; setBusy(false); }
   }
 
@@ -309,6 +341,8 @@ export default function PosPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<div className="flex flex-wrap gap-2"><Link href="/app/pos/registers" className="btn btn-secondary">{t("registers")}</Link><Link href="/app/pos/closing" className="btn btn-secondary">{t("closing")}</Link><Link href="/app/pos/salespeople" className="btn btn-secondary">{t("salespeople")}</Link><Link href="/app/pos/loyalty" className="btn btn-secondary">{t("loyaltyLink")}</Link></div>} />
+      {!online && <p role="status" className="banner banner-warn" data-testid="pos-offline">{t("offline.banner")}</p>}
+      {cachedAt && <p className="text-[12.5px] text-text-3" data-testid="pos-cached">{t("offline.cached", { when: new Date(cachedAt).toLocaleString(locale === "pt" ? "pt-BR" : "en-US", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) })}</p>}
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
 
@@ -497,7 +531,7 @@ export default function PosPage() {
                   : t("credit.ok", { available: money((credits.account.availableCents ?? 0) / 100), open: money(credits.account.openCents / 100) })}
               </p>
             )}
-            <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || creditBlocked || productionLocked}>{t("issue", { total: money(total) })}</Button>
+            <Button onClick={() => void issue()} loading={busy} disabled={cart.length === 0 || shortCash || creditBlocked || productionLocked || !online}>{online ? t("issue", { total: money(total) }) : t("offline.waiting")}</Button>
             <p className="text-center text-[12px] text-text-3">{t("shortcut")}</p>
             <label className="flex items-center justify-center gap-2 text-[12.5px] text-text-2">
               <input type="checkbox" checked={autoPrint} onChange={(event) => saveAutoPrint(event.target.checked)} />

@@ -4463,6 +4463,7 @@
     "priceKind": {"wholesale": "Wholesale", "promo": "Promotion"},
     "salespeople": "Salespeople",
     "loyaltyLink": "Cashback",
+    "offline": {"banner": "No internet. Keep building the sale: the cart stays on this device, and the NFC-e goes out when the connection is back.", "waiting": "Waiting for the internet to issue", "issueFailed": "Could not reach the server. The sale stays here; issue it again when the internet is back (the same sale is never issued twice).", "cached": "Could not reach the server: using the catalog kept on this device on {when}."},
     "loyalty": {"balance": "Customer cashback: {amount}", "use": "Use {amount} as a discount on this sale", "willEarn": "This sale earns {amount} of cashback.", "earned": "The customer earned {amount} of cashback.", "redeemFailed": "The note went out with the discount, but the cashback used was not taken off the balance. Check it in Quick sale → Cashback."},
     "seller": "Salesperson",
     "sellerHint": "Stays chosen on this computer; the sale counts for their commission.",

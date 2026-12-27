@@ -68,3 +68,15 @@ it("replaces tenant, permissions and CSRF with the switch response", async () =>
   await act(() => result.current.switchTenant("tenant-2")); expect(result.current.tenantId).toBe("tenant-2"); expect(result.current.can("nfse.invoices.issue")).toBe(false); expect(getCsrfToken()).toBe("new-csrf");
   expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ tenantId: "tenant-2" });
 });
+it("keeps an open session when a refresh fails only because the internet dropped, and clears the quick-sale cache on sign-out", async () => {
+  fetchMock.mockResolvedValueOnce(reply({ data: session }));
+  const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("authenticated"));
+  localStorage.setItem("rgnotas.pos.cache.cart:c1", "{}");
+  fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await act(() => result.current.refreshSession());
+  expect(result.current.status).toBe("authenticated");
+  fetchMock.mockResolvedValueOnce(reply({ message: "Expired" }, 401));
+  await act(() => result.current.refreshSession());
+  expect(result.current.status).toBe("anonymous");
+  expect(localStorage.getItem("rgnotas.pos.cache.cart:c1")).toBeNull();
+});
