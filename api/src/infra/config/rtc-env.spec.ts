@@ -32,6 +32,19 @@ describe('rtc environment configuration', () => {
     ).toThrow(/NFSE_SEFIN_ENVIRONMENT=restricted/);
   });
 
+  it('accepts the v1.02 layout only for the Produção Restrita', () => {
+    expect(
+      parseEnvConfig({
+        NODE_ENV: 'test',
+        FISCAL_DPS_LAYOUT: 'nt009-v1.02',
+        NFSE_SEFIN_ENVIRONMENT: 'restricted',
+      }).FISCAL_DPS_LAYOUT,
+    ).toBe('nt009-v1.02');
+    expect(() =>
+      parseEnvConfig({ NODE_ENV: 'test', FISCAL_DPS_LAYOUT: 'nt009-v1.02' }),
+    ).toThrow(/FISCAL_DPS_LAYOUT=nt009-v1.02 requires/);
+  });
+
   it('coerces overrides and rejects invalid values', () => {
     const env = parseEnvConfig({
       NODE_ENV: 'test',

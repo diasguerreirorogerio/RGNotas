@@ -4,7 +4,7 @@ import XMLBuilder from 'fast-xml-builder';
 import { RuleViolationError } from '../errors/validation.js';
 import { ATTR_PREFIX } from '../xml/parser.js';
 import { FinalidadeNFSe, IndicadorDestinatario } from './enums.js';
-import { DEFAULT_DPS_LAYOUT } from './layout.js';
+import { DEFAULT_DPS_LAYOUT, dpsVersaoFor, isNt009Layout } from './layout.js';
 const NFSE_NS = 'http://www.sped.fazenda.gov.br/nfse';
 const DSIG_NS = 'http://www.w3.org/2000/09/xmldsig#';
 const xmlBuilder = new XMLBuilder({
@@ -18,11 +18,13 @@ const xmlBuilder = new XMLBuilder({
  * DPS branch. Element order and namespace declarations follow RTC v1.01.
  */
 export function buildDpsXml(dps, options) {
+    const layout = options?.layout ?? DEFAULT_DPS_LAYOUT;
     const root = {
         DPS: {
             [`${ATTR_PREFIX}xmlns`]: NFSE_NS,
-            [`${ATTR_PREFIX}versao`]: dps.versao,
-            infDPS: buildInfDPS(dps.infDPS, options?.layout ?? DEFAULT_DPS_LAYOUT),
+            // O esquema v1.02 só aceita versao="1.02"; os outros layouts mantêm a do DTO.
+            [`${ATTR_PREFIX}versao`]: layout === 'nt009-v1.02' ? dpsVersaoFor(layout) : dps.versao,
+            infDPS: buildInfDPS(dps.infDPS, layout),
             ...onlyDefined('Signature', dps.signature ? buildSignature(dps.signature) : undefined),
         },
     };
@@ -32,7 +34,7 @@ export function buildDpsXml(dps, options) {
         : `<?xml version="1.0" encoding="UTF-8"?>${body}`;
 }
 function buildInfDPS(inf, layout) {
-    const nt009 = layout === 'nt009-r1';
+    const nt009 = isNt009Layout(layout);
     return {
         [`${ATTR_PREFIX}Id`]: inf.Id,
         tpAmb: inf.tpAmb,
@@ -168,7 +170,7 @@ function buildLocPrest(l) {
 }
 function buildCServ(c, layout) {
     // NT 009 r1: `xDescServ` passa a ser o último elemento de `cServ`.
-    if (layout === 'nt009-r1') {
+    if (isNt009Layout(layout)) {
         return {
             cTribNac: c.cTribNac,
             ...onlyDefined('cTribMun', c.cTribMun),
@@ -186,7 +188,7 @@ function buildCServ(c, layout) {
     };
 }
 function buildComExteriorFor(c, layout) {
-    if (layout === 'nt009-r1') {
+    if (isNt009Layout(layout)) {
         throw new Error("layout 'nt009-r1': o grupo comExt foi reestruturado (vServMoeda → nFatura/vFatura, nDI → nDUIMP, nRE → nDUE) e ainda não é suportado");
     }
     return buildComExterior(c);
@@ -247,7 +249,7 @@ function buildInfoValores(v, layout) {
     return {
         vServPrest: buildVServPrest(v.vServPrest),
         ...onlyDefined('vDescCondIncond', v.vDescCondIncond && buildVDescCondIncond(v.vDescCondIncond)),
-        ...(layout === 'nt009-r1'
+        ...(isNt009Layout(layout)
             ? onlyDefined('vAjusteBC', v.vDedRed && buildInfoAjusteBC(v.vDedRed))
             : onlyDefined('vDedRed', v.vDedRed && buildInfoDedRed(v.vDedRed))),
         trib: buildInfoTributacao(v.trib),
@@ -390,14 +392,14 @@ function buildTribTotalPercent(p) {
 function buildRtcInfoIbsCbs(r, layout) {
     return {
         // NT 009 r1: `finNFSe` sobe para `infDPS`.
-        ...(layout === 'nt009-r1' ? {} : { finNFSe: r.finNFSe }),
+        ...(isNt009Layout(layout) ? {} : { finNFSe: r.finNFSe }),
         ...onlyDefined('indFinal', r.indFinal),
         cIndOp: r.cIndOp,
         ...onlyDefined('tpOper', r.tpOper),
         ...onlyDefined('gRefNFSe', r.gRefNFSe && buildInfoRefNFSe(r.gRefNFSe)),
         ...onlyDefined('tpEnteGov', r.tpEnteGov),
         // NT 009 r1: `indDest`/`dest` sobem para `infDPS`.
-        ...(layout === 'nt009-r1'
+        ...(isNt009Layout(layout)
             ? {}
             : {
                 indDest: r.indDest,
@@ -420,7 +422,7 @@ function buildRtcInfoDest(d) {
     };
 }
 function buildRtcInfoImovelFor(i, layout) {
-    if (layout === 'nt009-r1') {
+    if (isNt009Layout(layout)) {
         throw new Error("layout 'nt009-r1': o grupo imovel foi reestruturado (cMun/gLocacao/gUnidImob) e ainda não é suportado");
     }
     return buildRtcInfoImovel(i);
@@ -437,7 +439,7 @@ function buildImovelIdentificacao(i) {
     return { end: buildEnderObraEvento(i.end) };
 }
 function buildRtcInfoValoresIbsCbs(v, layout) {
-    if (layout === 'nt009-r1') {
+    if (isNt009Layout(layout)) {
         if (v.gReeRepRes) {
             throw new Error("layout 'nt009-r1': gReeRepRes foi substituído por vAjusteBC e ainda não é suportado");
         }

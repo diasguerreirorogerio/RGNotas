@@ -173,6 +173,8 @@ A página "Documentação atual" do portal traz `esquemas-xsd-v1.02-20261208.zip
 | Ordem de `xTpDesconto` e `vDesconto` trocada no desconto de condomínio | Não montamos esse grupo. |
 | Id da DPS | Sem mudança. |
 
+**Preparação no código (27/12/2026).** O pacote oficial foi copiado para `vendor/open-nfse/schemas/1.02-20261208` e entrou no bundle da lib pelo gerador `vendor/open-nfse/scripts/generate-schemas.mjs`, que reproduz o arquivo antigo sem diferença. O novo layout `nt009-v1.02` monta o mesmo XML do `nt009-r1` com `versao="1.02"` e valida contra o XSD v1.02. Ele só é usado com `FISCAL_DPS_LAYOUT=nt009-v1.02`, e só na Produção Restrita (a configuração recusa outra combinação e o `auto` nunca escolhe ele). A leitura da chave nova, com letras, já funcionava (`REGEX_CHAVE_ACESSO_NFSE` aceita letras, e guardamos a chave como texto). Os eventos (cancelamento e substituição) continuam em `versao="1.01"`; confirmar no ensaio se a Sefin aceita isso depois da virada. Para virar em produção, quando sair a data: ensaiar na Produção Restrita com `nt009-v1.02` (seção 13), tirar a trava de ambiente em `env.schema.ts` e `dps-builder.ts` e trocar a configuração.
+
 **Não há os grupos do Simples Nacional da release 4** (`regApIBSCBSSN`, `cAtivSN`, `gTribSN`, `vReceitaBrutaSN`) neste pacote. O aviso semanal `scripts/check-nfse-xsd.sh` (workflow `nfse-xsd`) abre uma issue quando aparecer um pacote novo nas páginas de documentação; a lista conhecida está em `docs/fiscal/nfse-xsd-known.txt`. Falta a data de obrigatoriedade da v1.02: acompanhe as notícias do portal antes de virar.
 
 ## 13. Ensaio do `nt009-r1` na Produção Restrita

@@ -492,7 +492,7 @@ export const envSchema = z
       .datetime({ offset: true })
       .default('2026-12-07T00:00:00-03:00'),
     FISCAL_DPS_LAYOUT: z
-      .enum(['rtc-v1.01', 'nt009-r1', 'auto'])
+      .enum(['rtc-v1.01', 'nt009-r1', 'nt009-v1.02', 'auto'])
       .default('rtc-v1.01'),
     WHATSAPP_SEND_ATTEMPTS: z.coerce.number().int().positive().default(3),
     WHATSAPP_SEND_BACKOFF_MS: z.coerce.number().int().positive().default(5000),
@@ -687,14 +687,14 @@ export const envSchema = z
     // NT 009 release 1 is only accepted by the Sefin Produção Restrita until it
     // reaches production; the current layout stays the production default.
     if (
-      env.FISCAL_DPS_LAYOUT === 'nt009-r1' &&
+      (env.FISCAL_DPS_LAYOUT === 'nt009-r1' ||
+        env.FISCAL_DPS_LAYOUT === 'nt009-v1.02') &&
       env.NFSE_SEFIN_ENVIRONMENT !== 'restricted'
     ) {
       ctx.addIssue({
         code: 'custom',
         path: ['FISCAL_DPS_LAYOUT'],
-        message:
-          'FISCAL_DPS_LAYOUT=nt009-r1 requires NFSE_SEFIN_ENVIRONMENT=restricted (Produção Restrita only)',
+        message: `FISCAL_DPS_LAYOUT=${env.FISCAL_DPS_LAYOUT} requires NFSE_SEFIN_ENVIRONMENT=restricted (Produção Restrita only)`,
       });
     }
     if (

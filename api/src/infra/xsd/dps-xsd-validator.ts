@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import type { XsdViolation } from 'open-nfse';
 import { XmllintPool, type XsdJobResult } from './xmllint-pool';
 
-export type DpsXsdLayout = 'v1.01' | 'nt009-r1';
+export type DpsXsdLayout = 'v1.01' | 'nt009-r1' | 'nt009-v1.02';
 
 export interface DpsXsdResult {
   readonly valid: boolean;
@@ -14,8 +14,14 @@ export interface DpsXsdResult {
 const LAYOUT_DIRECTORY: Record<DpsXsdLayout, string> = {
   'v1.01': '1.01',
   'nt009-r1': '1.01-prodrest-20261124',
+  'nt009-v1.02': '1.02-20261208',
 };
-const DPS_SCHEMA_FILE = 'DPS_v1.01.xsd';
+/** Main schema of each layout: the v1.02 package renames the files. */
+const DPS_SCHEMA_FILE: Record<DpsXsdLayout, string> = {
+  'v1.01': 'DPS_v1.01.xsd',
+  'nt009-r1': 'DPS_v1.01.xsd',
+  'nt009-v1.02': 'DPS_v1.02.xsd',
+};
 
 interface SchemaFile {
   readonly fileName: string;
@@ -70,9 +76,11 @@ export async function validateDpsXmlShared(
   xsdPool: XmllintPool = pool(),
 ): Promise<DpsXsdResult> {
   const files = schemasFor(layout);
-  const main = files.find((file) => file.fileName === DPS_SCHEMA_FILE);
+  const main = files.find((file) => file.fileName === DPS_SCHEMA_FILE[layout]);
   if (!main)
-    throw new Error(`Schema ${DPS_SCHEMA_FILE} is missing for ${layout}`);
+    throw new Error(
+      `Schema ${DPS_SCHEMA_FILE[layout]} is missing for ${layout}`,
+    );
   const result: XsdJobResult = await xsdPool.validate({
     xml: { fileName: 'dps.xml', contents: xml },
     schema: main,
