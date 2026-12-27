@@ -1261,6 +1261,43 @@ describe('DpsBuilder — NT 009 release 1 (XSD 20261124, Produção Restrita)', 
     }
   });
 
+  it('builds the v1.02 layout (official XSD of 2026-12-08) for the Produção Restrita only', async () => {
+    const built = await new DpsBuilder().build(
+      input({
+        result: { classification: ibscbsClassification() },
+        invoice: restricted,
+      }),
+      'nt009-v1.02',
+    );
+    const dps = dpsFrom(built);
+    const xml = buildDpsXml(dps, { layout: 'nt009-v1.02' });
+    expect(xml).toContain('versao="1.02"');
+    const validation = await validateDpsXml(xml, {
+      throwOnInvalid: false,
+      layout: 'nt009-v1.02',
+    });
+    expect(validation.violations).toEqual([]);
+    // Same structure as nt009-r1: only the version changes.
+    const r1 = buildDpsXml(dps, { layout: NT009 });
+    expect(xml.replace('versao="1.02"', 'versao="1.01"')).toBe(r1);
+
+    for (const sefin of [undefined, 'production' as const]) {
+      const error = errorFrom(
+        await new DpsBuilder().build(
+          input({
+            result: { classification: ibscbsClassification() },
+            invoice: { environment: 'live', sefin },
+          }),
+          'nt009-v1.02',
+        ),
+      );
+      expect(error.code).toBe('DPS_LAYOUT_UNSUPPORTED');
+      expect(error.details).toMatchObject({
+        reason: 'restricted_environment_only',
+      });
+    }
+  });
+
   it('the NT 009 XML does not validate against the current production XSD', async () => {
     const dps = dpsFrom(
       await new DpsBuilder().build(

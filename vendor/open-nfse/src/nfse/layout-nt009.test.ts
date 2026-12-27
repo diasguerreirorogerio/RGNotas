@@ -147,6 +147,25 @@ describe('layout nt009-r1 (NT 009 release 1)', () => {
     expect(legacy.valid).toBe(false);
   });
 
+  it('builds the same XML with versao 1.02 and validates it against the official v1.02 XSD', async () => {
+    const xml = buildDpsXml(dps(), { layout: 'nt009-v1.02' });
+    expect(xml).toContain('versao="1.02"');
+    expect(xml.replace('versao="1.02"', 'versao="1.01"')).toBe(buildDpsXml(dps(), nt009));
+    await expect(validateDpsXml(xml, { layout: 'nt009-v1.02' })).resolves.toBeUndefined();
+    // The v1.02 XSD only takes versao 1.02, and the 20261124 one never takes it.
+    const old = await validateDpsXml(buildDpsXml(dps(), nt009), { layout: 'nt009-v1.02', throwOnInvalid: false });
+    expect(old.valid).toBe(false);
+    const r1 = await validateDpsXml(xml, { layout: 'nt009-r1', throwOnInvalid: false });
+    expect(r1.valid).toBe(false);
+  });
+
+  it('validates a Simples/MEI DPS without IBSCBS against the v1.02 XSD', async () => {
+    const { IBSCBS: _ibscbs, ...withoutIbsCbs } = dps().infDPS;
+    const xml = buildDpsXml({ versao: '1.01', infDPS: withoutIbsCbs }, { layout: 'nt009-v1.02' });
+    const result = await validateDpsXml(xml, { layout: 'nt009-v1.02', throwOnInvalid: false });
+    expect(result.violations).toEqual([]);
+  });
+
   it('validates the legacy layout only against the legacy XSD', async () => {
     const xml = buildDpsXml(dps());
     await expect(validateDpsXml(xml)).resolves.toBeUndefined();

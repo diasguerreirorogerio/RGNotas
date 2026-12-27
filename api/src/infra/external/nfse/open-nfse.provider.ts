@@ -268,7 +268,7 @@ export class OpenNfseProvider
   private xmlLayoutFor(
     environment: 'test' | 'live',
     at: Date,
-  ): 'v1.01' | 'nt009-r1' {
+  ): 'v1.01' | 'nt009-r1' | 'nt009-v1.02' {
     return XML_LAYOUT[
       resolveDpsLayout({
         ...this.layoutPolicy,

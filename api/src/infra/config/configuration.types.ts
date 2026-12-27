@@ -80,7 +80,7 @@ export interface FiscalConfig {
   ibsCbsUnavailableMode: 'block' | 'warn';
 }
 
-export type RtcDpsLayout = 'rtc-v1.01' | 'nt009-r1' | 'auto';
+export type RtcDpsLayout = 'rtc-v1.01' | 'nt009-r1' | 'nt009-v1.02' | 'auto';
 
 export interface RtcConfig {
   url?: string;

@@ -2,15 +2,23 @@ export type DpsLayoutStatus =
   'published' | 'homologated' | 'in_production' | 'restricted_and_scheduled';
 
 export interface DpsLayout {
-  readonly id: 'rtc-v1.01' | 'nt009-r1';
+  readonly id: 'rtc-v1.01' | 'nt009-r1' | 'nt009-v1.02';
   readonly status: DpsLayoutStatus;
 }
 
 /** XML layout of the open-nfse library that serializes and validates each DPS layout. */
-export const XML_LAYOUT: Record<DpsLayout['id'], 'v1.01' | 'nt009-r1'> = {
+export const XML_LAYOUT: Record<
+  DpsLayout['id'],
+  'v1.01' | 'nt009-r1' | 'nt009-v1.02'
+> = {
   'rtc-v1.01': 'v1.01',
   'nt009-r1': 'nt009-r1',
+  'nt009-v1.02': 'nt009-v1.02',
 };
+
+/** Layouts with the NT 009 structure (finNFSe/indDest in infDPS, item 99 events), any schema version. */
+export const isNt009Layout = (id: DpsLayout['id']): boolean =>
+  id === 'nt009-r1' || id === 'nt009-v1.02';
 
 /**
  * Layouts eligible for assembly. Scheduled layouts additionally require
@@ -21,6 +29,10 @@ export const ACTIVE_LAYOUTS: Record<string, DpsLayout> = {
   // Restricted XSD 20261124 available; releases 1-3 go to production on 2026-12-07
   // (CGNFS-e schedule of 2026-11-27), rollout scheduled via auto.
   'nt009-r1': { id: 'nt009-r1', status: 'restricted_and_scheduled' },
+  // Official v1.02 schemas of 2026-12-08: the nt009-r1 XML with versao="1.02" and the new access key
+  // format. Only by explicit configuration and only in the Produção Restrita until the date it becomes
+  // mandatory is published; `auto` never picks it.
+  'nt009-v1.02': { id: 'nt009-v1.02', status: 'restricted_and_scheduled' },
 };
 
 export const DEFAULT_NT009_CUTOVER_AT = '2026-12-07T00:00:00-03:00';

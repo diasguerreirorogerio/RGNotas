@@ -28,6 +28,7 @@ import {
   ACTIVE_LAYOUTS,
   type DpsLayout,
   XML_LAYOUT,
+  isNt009Layout,
 } from './dps-layout';
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
 import { rememberValidatedDpsXml } from './validated-dps-xml';
@@ -238,7 +239,7 @@ export class DpsBuilder {
     if (
       layout.status !== 'in_production' &&
       !(
-        layout.id === 'nt009-r1' && layout.status === 'restricted_and_scheduled'
+        isNt009Layout(layout.id) && layout.status === 'restricted_and_scheduled'
       )
     ) {
       return err(
@@ -255,7 +256,7 @@ export class DpsBuilder {
     // Explicit NT 009 remains restricted; auto resolves production only after
     // the cutover.
     if (
-      layout.id === 'nt009-r1' &&
+      isNt009Layout(layout.id) &&
       input.invoice.environment === 'live' &&
       input.invoice.sefin !== 'restricted' &&
       configured !== 'auto'
@@ -263,8 +264,7 @@ export class DpsBuilder {
       return err(
         fiscalError({
           code: 'DPS_LAYOUT_UNSUPPORTED',
-          message:
-            "The DPS layout 'nt009-r1' is only enabled for the Sefin Produção Restrita",
+          message: `The DPS layout '${layout.id}' is only enabled for the Sefin Produção Restrita`,
           category: 'UNSUPPORTED',
           step: STEP,
           details: { layout: layout.id, reason: 'restricted_environment_only' },
@@ -275,14 +275,13 @@ export class DpsBuilder {
     const serviceCode = result.classification.serviceCode;
     const ibsCbsOnlyEvent = isNt009IbsCbsOnlyEvent(serviceCode);
     if (ibsCbsOnlyEvent) {
-      const violation =
-        layout.id !== 'nt009-r1'
-          ? 'layout_without_event'
-          : result.applicability.issWithheld.status === 'REQUIRED'
-            ? 'iss_withholding_not_allowed'
-            : toDecimal(input.invoice.deductionAmount ?? '0').gt(0)
-              ? 'iss_base_adjustment_not_allowed'
-              : null;
+      const violation = !isNt009Layout(layout.id)
+        ? 'layout_without_event'
+        : result.applicability.issWithheld.status === 'REQUIRED'
+          ? 'iss_withholding_not_allowed'
+          : toDecimal(input.invoice.deductionAmount ?? '0').gt(0)
+            ? 'iss_base_adjustment_not_allowed'
+            : null;
       if (violation !== null) {
         return err(
           fiscalError({
