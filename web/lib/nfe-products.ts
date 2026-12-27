@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { productFavorites } from "./api";
+import { posCacheKey, readSnapshot, saveSnapshot } from "./pos-offline";
 import { toMoneyText, toNumber, type NfeItemForm } from "./nfe-form";
 import type { ProductFavorite, ProductFavoriteInput } from "./types";
 
@@ -61,10 +62,12 @@ export async function importLocalProducts(companyId: string): Promise<boolean> {
 
 /**
  * The saved products of a company. The first load also moves the old browser list to the server.
- * A failed load leaves an empty list: the item fields can always be typed.
+ * A failed load leaves an empty list: the item fields can always be typed. With `offlineCache` (the quick
+ * sale), each load is kept in the browser and a failed one falls back to the last copy (`cachedAt` says when).
  */
-export function useProducts(companyId: string) {
-  const [state, setState] = useState<{ companyId: string; products: ProductFavorite[] } | null>(null);
+export function useProducts(companyId: string, options: { offlineCache?: boolean } = {}) {
+  const offlineCache = options.offlineCache === true;
+  const [state, setState] = useState<{ companyId: string; products: ProductFavorite[]; cachedAt?: string } | null>(null);
 
   useEffect(() => {
     if (!companyId) return;
@@ -73,11 +76,18 @@ export function useProducts(companyId: string) {
       try { await importLocalProducts(companyId); } catch { /* kept in the browser: tried again next time */ }
       try {
         const products = await productFavorites.list(companyId, controller.signal);
-        if (!controller.signal.aborted) setState({ companyId, products });
-      } catch { /* the form works without the catalog */ }
+        if (!controller.signal.aborted) {
+          setState({ companyId, products });
+          if (offlineCache) saveSnapshot(posCacheKey.products(companyId), products);
+        }
+      } catch {
+        // The form works without the catalog; the quick sale uses the last copy kept in this browser.
+        const cached = offlineCache && !controller.signal.aborted ? readSnapshot<ProductFavorite[]>(posCacheKey.products(companyId)) : null;
+        if (cached && Array.isArray(cached.data)) setState({ companyId, products: cached.data, cachedAt: cached.savedAt });
+      }
     })();
     return () => controller.abort();
-  }, [companyId]);
+  }, [companyId, offlineCache]);
 
   const save = useCallback(async (item: SavedProduct): Promise<ProductFavorite | null> => {
     const input = toProductInput(item);
@@ -91,5 +101,5 @@ export function useProducts(companyId: string) {
   }, [companyId]);
 
   const loaded = state?.companyId === companyId;
-  return { products: loaded ? state.products : [], loaded, save };
+  return { products: loaded ? state.products : [], loaded, cachedAt: loaded ? state.cachedAt ?? null : null, save };
 }

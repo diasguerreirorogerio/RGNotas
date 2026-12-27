@@ -4463,6 +4463,7 @@
     "priceKind": {"wholesale": "Atacado", "promo": "Promoção"},
     "salespeople": "Vendedores",
     "loyaltyLink": "Cashback",
+    "offline": {"banner": "Sem internet. Continue montando a venda: o carrinho fica guardado neste aparelho, e a NFC-e sai quando a conexão voltar.", "waiting": "Aguardando a internet para emitir", "issueFailed": "Sem conexão com o servidor. A venda continua aqui; emita de novo quando a internet voltar (a mesma venda não sai duas vezes).", "cached": "Sem conexão com o servidor: usando o catálogo guardado neste aparelho em {when}."},
     "loyalty": {"balance": "Cashback do cliente: {amount}", "use": "Usar {amount} como desconto nesta venda", "willEarn": "Esta venda gera {amount} de cashback.", "earned": "O cliente ganhou {amount} de cashback.", "redeemFailed": "A nota saiu com o desconto, mas o cashback usado não foi descontado do saldo. Confira em Venda rápida → Cashback."},
     "seller": "Vendedor",
     "sellerHint": "Fica escolhido neste computador; a venda conta na comissão dele.",
