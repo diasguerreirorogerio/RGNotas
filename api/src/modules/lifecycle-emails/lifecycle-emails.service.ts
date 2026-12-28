@@ -367,18 +367,26 @@ export class LifecycleEmailsService {
     week: ReturnType<typeof brtWeekWindow>,
     now: Date,
   ) {
-    const [rows, previousRows, topCustomers, rejected, manualReview, certs] =
-      await Promise.all([
-        this.weekly.issuedBetween(tenantId, week.start, week.end),
-        this.weekly.issuedBetween(tenantId, week.previousStart, week.start),
-        this.weekly.topCustomers(tenantId, week.start, week.end, 3),
-        this.weekly.rejectedBetween(tenantId, week.start, week.end),
-        this.weekly.inManualReview(tenantId),
-        this.weekly.expiringCertificates(
-          tenantId,
-          new Date(now.getTime() + CERTIFICATE_WARNING_DAYS * 86_400_000),
-        ),
-      ]);
+    const [
+      rows,
+      previousRows,
+      topCustomers,
+      rejected,
+      manualReview,
+      certs,
+      offline,
+    ] = await Promise.all([
+      this.weekly.issuedBetween(tenantId, week.start, week.end),
+      this.weekly.issuedBetween(tenantId, week.previousStart, week.start),
+      this.weekly.topCustomers(tenantId, week.start, week.end, 3),
+      this.weekly.rejectedBetween(tenantId, week.start, week.end),
+      this.weekly.inManualReview(tenantId),
+      this.weekly.expiringCertificates(
+        tenantId,
+        new Date(now.getTime() + CERTIFICATE_WARNING_DAYS * 86_400_000),
+      ),
+      this.weekly.offlinePending(tenantId),
+    ]);
     const names = await this.weekly.companyNames(
       tenantId,
       rows.map((row) => row.companyId),
@@ -388,6 +396,7 @@ export class LifecycleEmailsService {
     const attention = attentionItems({
       rejected,
       manualReview,
+      offline,
       certificates: certificateItems(certs, now),
       mei: await this.meiAttention(tenantId, now),
       credits: await this.creditsAttention(tenantId, now),
@@ -571,6 +580,11 @@ export class LifecycleEmailsService {
         return {
           text: `${plural(item.count, 'nota em revisão manual', 'notas em revisão manual')}`,
           url: this.page('invoices?filter=manual_review'),
+        };
+      case 'offline':
+        return {
+          text: `${plural(item.count, 'NFC-e emitida off-line ainda não enviada', 'NFC-e emitidas off-line ainda não enviadas')} à SEFAZ`,
+          url: this.page('pending'),
         };
       case 'certificate':
         return {

@@ -127,6 +127,8 @@ export function changeBetween(current: number, previous: number): Change {
 export type AttentionItem =
   | { kind: 'rejected'; count: number }
   | { kind: 'manual-review'; count: number }
+  /** NFC-e issued off-line still waiting to reach the SEFAZ. */
+  | { kind: 'offline'; count: number }
   | {
       kind: 'certificate';
       companyName: string;
@@ -239,6 +241,7 @@ export function creditsItem(input: {
 export function attentionItems(input: {
   rejected: number;
   manualReview: number;
+  offline?: number;
   certificates: AttentionItem[];
   mei?: AttentionItem[];
   credits: AttentionItem | null;
@@ -249,6 +252,9 @@ export function attentionItems(input: {
       : []),
     ...(input.manualReview > 0
       ? [{ kind: 'manual-review' as const, count: input.manualReview }]
+      : []),
+    ...((input.offline ?? 0) > 0
+      ? [{ kind: 'offline' as const, count: input.offline ?? 0 }]
       : []),
     ...input.certificates,
     ...(input.mei ?? []),

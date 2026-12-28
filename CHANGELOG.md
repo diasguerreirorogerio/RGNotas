@@ -6,6 +6,7 @@ There are no tagged releases yet: the maintained version is the current code on 
 ## Unreleased
 
 ### Added
+- **Resumo semanal: NFC-e off-line pendentes.** O "Pede atenção" do e-mail semanal passa a contar as NFC-e emitidas off-line (contingência) que ainda não chegaram à SEFAZ, com link para Pendências fiscais. Notas rejeitadas, revisão manual e certificados vencendo já estavam lá.
 - **Cashback: ajuste manual e resumo do mês.** Na tela de Cashback, quem pode emitir lança crédito ou débito manual com motivo (até R$ 10.000,00; débito nunca deixa o saldo negativo, sob a mesma trava por cliente do uso no caixa). O resumo mostra o saldo em aberto hoje (quanto a empresa deve aos clientes e quantos têm saldo) e o gerado, usado e ajustado no mês escolhido. Sem migração.
 - **Dependências da API atualizadas** (grupo do Dependabot #182), exceto jest e pdfkit, que ficam nas versões atuais por incompatibilidade com módulos ESM nos testes.
 - **Testes da biblioteca da NFS-e no CI.** O arquivo de exemplo que faltava na cópia do `open-nfse` (vindo do repositório original, v0.11.0) foi trazido, e os 483 testes da biblioteca passam a rodar no job "Check api".
