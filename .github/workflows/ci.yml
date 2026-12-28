@@ -98,6 +98,15 @@ jobs:
         run: node ../scripts/assert-no-skipped-tests.mjs jest-results.json
       - name: Build
         run: yarn build
+      # The vendored NFS-e library has its own vitest suite; it runs on the API's dependencies,
+      # the same ones the API loads it with.
+      - name: Test the vendored open-nfse
+        working-directory: vendor/open-nfse
+        run: |
+          mkdir -p "$RUNNER_TEMP/vitest" && echo '{"private":true}' > "$RUNNER_TEMP/vitest/package.json"
+          (cd "$RUNNER_TEMP/vitest" && yarn add --silent --non-interactive vitest@4.1.12)
+          ln -sfn ../../api/node_modules node_modules
+          "$RUNNER_TEMP/vitest/node_modules/.bin/vitest" run --root .
       # The public OpenAPI contract is generated from the controllers and
       # committed, so SDK maintainers can read it without running the API.
       - name: OpenAPI contract is up to date
