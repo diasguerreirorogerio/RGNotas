@@ -40,6 +40,7 @@ function build(
     previous?: IssuedRow[];
     rejected?: number;
     manualReview?: number;
+    offline?: number;
     credits?: { included: number; remaining: number };
     mei?: Array<{
       name: string;
@@ -90,6 +91,7 @@ function build(
       .mockResolvedValue([{ name: 'Ana Silva', totalCents: 1_200_000 }]),
     rejectedBetween: jest.fn().mockResolvedValue(options.rejected ?? 0),
     inManualReview: jest.fn().mockResolvedValue(options.manualReview ?? 0),
+    offlinePending: jest.fn().mockResolvedValue(options.offline ?? 0),
     expiringCertificates: jest
       .fn()
       .mockResolvedValue(options.certificates ?? []),
@@ -271,6 +273,16 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
     expect(mail.text).toContain('2 notas rejeitadas');
     expect(mail.text).toContain('1 nota em revisão manual');
     expect(mail.subject).toContain('pedem atenção');
+  });
+
+  it('points to the fiscal pending page for NFC-e issued off-line', async () => {
+    const f = build({ offline: 2 });
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.text).toContain(
+      '2 NFC-e emitidas off-line ainda não enviadas à SEFAZ',
+    );
+    expect(mail.html).toContain('/app/pending');
   });
 
   it('adds the credits line only when they run out', async () => {

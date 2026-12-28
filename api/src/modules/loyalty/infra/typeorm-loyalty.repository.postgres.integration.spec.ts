@@ -203,4 +203,59 @@ describePostgres('Loyalty (RLS integration)', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect((await service.customer(scopeA, cpf)).balanceCents).toBe(0);
   });
+
+  it('adjusts by hand with a reason and sums what the company owes', async () => {
+    const service = new LoyaltyService(repo);
+    const cpf = '11144477735';
+    const month = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+      .format(new Date())
+      .slice(0, 7);
+    const before = await service.summary(scopeA, month);
+    await service.saveProgram(scopeA, {
+      active: true,
+      cashbackPercent: '10.00',
+    });
+    await service.earn(scopeA, await sale('100.00', cpf));
+
+    expect(await service.adjust(scopeA, cpf, 250, 'Brinde de Natal')).toEqual({
+      balanceCents: 1250,
+    });
+    await expect(
+      service.adjust(scopeA, cpf, -2000, 'Correção'),
+    ).rejects.toMatchObject({ response: { code: 'LOYALTY_INSUFFICIENT' } });
+    await expect(service.adjust(scopeA, cpf, 0, 'Nada')).rejects.toMatchObject({
+      response: { code: 'LOYALTY_ADJUST_INVALID' },
+    });
+    await expect(service.adjust(scopeA, cpf, 100, ' ')).rejects.toMatchObject({
+      response: { code: 'LOYALTY_ADJUST_INVALID' },
+    });
+    expect(await service.adjust(scopeA, cpf, -50, 'Correção')).toEqual({
+      balanceCents: 1200,
+    });
+    const paid = await sale('30.00', cpf, '3.00');
+    await service.redeem(scopeA, paid, 300);
+    const customer = await service.customer(scopeA, cpf);
+    expect(customer.entries[1]).toMatchObject({
+      kind: 'adjust',
+      amountCents: -50,
+      description: 'Correção',
+      counts: true,
+    });
+
+    const after = await service.summary(scopeA, month);
+    expect(after.openBalanceCents - before.openBalanceCents).toBe(900);
+    expect(after.customersWithBalance - before.customersWithBalance).toBe(1);
+    expect(after.earnedCents - before.earnedCents).toBe(1000);
+    expect(after.redeemedCents - before.redeemedCents).toBe(300);
+    expect(after.adjustedCents - before.adjustedCents).toBe(200);
+    expect((await service.summary(scopeB, month)).openBalanceCents).toBe(0);
+    await expect(service.summary(scopeA, '2026-13')).rejects.toMatchObject({
+      response: { code: 'LOYALTY_MONTH_INVALID' },
+    });
+  });
 });

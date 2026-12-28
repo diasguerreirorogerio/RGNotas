@@ -20,6 +20,7 @@ import { RGNotasLogo } from "@/components/ui/rgnotas-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
 import { CertificateExpiryBanner } from "@/components/dashboard/certificate-expiry-banner";
 import { PlanPaidBanner } from "@/components/dashboard/plan-paid-banner";
+import { TurnOfYearBanner } from "@/components/dashboard/turn-of-year-banner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -181,6 +182,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             )}
             {can("nfse.certificates.view") && <CertificateExpiryBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             {can("billing.view") && !impersonation && <PlanPaidBanner environment={`${tenantId}`} />}
+            {can("nfse.invoices.view") && <TurnOfYearBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{inMaintenance ? <MaintenanceScreen message={maintenance.message} onRetry={() => window.location.reload()} /> : suspended ? <AccountSuspended kind={suspension ?? "admin"} /> : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>

@@ -86,6 +86,25 @@ export type RedeemResult =
         | 'inactive';
     };
 
+/** A manual credit or debit is at most R$ 10.000,00 at a time. */
+export const ADJUST_MAX_CENTS = 1_000_000;
+
+export type AdjustResult =
+  { ok: true; balanceCents: number } | { ok: false; reason: 'insufficient' };
+
+/** What the company owes its customers and what moved in a period. */
+export interface LoyaltySummary {
+  /** Balance of every customer today (entries of void notes left out). */
+  openBalanceCents: number;
+  customersWithBalance: number;
+  period: { from: string; to: string };
+  earnedCents: number;
+  /** Positive: what customers used as discount. */
+  redeemedCents: number;
+  /** Manual credits minus manual debits. */
+  adjustedCents: number;
+}
+
 export abstract class LoyaltyRepository {
   abstract program(scope: LoyaltyScope): Promise<LoyaltyProgram>;
   abstract saveProgram(
@@ -119,4 +138,32 @@ export abstract class LoyaltyRepository {
     note: LoyaltyNote & { taxId: string },
     amountCents: number,
   ): Promise<RedeemResult>;
+  /** A manual credit (positive) or debit (negative), under the same lock as `redeem`; a debit never makes the balance negative. */
+  abstract adjust(
+    scope: LoyaltyScope,
+    taxId: string,
+    amountCents: number,
+    description: string,
+  ): Promise<AdjustResult>;
+  /** Open balance today and what moved from `from` (inclusive) to `to` (exclusive), dates YYYY-MM-DD in São Paulo. */
+  abstract summary(
+    scope: LoyaltyScope,
+    period: { from: string; to: string },
+  ): Promise<LoyaltySummary>;
+}
+
+/** The first and the day after the last day of a month `YYYY-MM`, or null when it is not a valid month. */
+export function monthPeriod(
+  month: string,
+): { from: string; to: string } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const index = Number(match[2]);
+  if (index < 1 || index > 12 || year < 2000 || year > 2100) return null;
+  const next =
+    index === 12
+      ? `${year + 1}-01`
+      : `${year}-${String(index + 1).padStart(2, '0')}`;
+  return { from: `${month}-01`, to: `${next}-01` };
 }

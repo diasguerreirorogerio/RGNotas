@@ -11,6 +11,9 @@ import type { RtcMapper } from '@/modules/invoice/infra/fiscal/rtc/rtc-mapper';
 import { Invoice } from '@/modules/invoice/domain/invoice';
 import { UnconfiguredRtcCalculator } from '@/modules/invoice/infra/fiscal/unconfigured-rtc-calculator';
 import { FiscalEngineService } from './fiscal-engine.service';
+import { RtcCalculatorPort } from '@/modules/invoice/domain/fiscal/rtc/rtc-calculator.port';
+import { fiscalError } from '@/modules/invoice/domain/fiscal/fiscal-error';
+import { err, ok } from '@/modules/invoice/domain/fiscal/result';
 import {
   FISCAL_ENGINE_INTERNAL_PROVIDERS,
   FISCAL_IBSCBS_UNAVAILABLE_MODE,
@@ -175,7 +178,9 @@ const company = (): Company =>
     'ten-1',
   );
 
-const invoiceOf = (overrides: { amount?: number } = {}): Invoice =>
+const invoiceOf = (
+  overrides: { amount?: number; competence?: string } = {},
+): Invoice =>
   Invoice.create(
     {
       companyId: 'comp-1',
@@ -186,13 +191,15 @@ const invoiceOf = (overrides: { amount?: number } = {}): Invoice =>
         municipalityCode: '3550308',
       },
       amount: overrides.amount ?? 50,
-      competenceDate: new Date('2026-10-13T12:00:00.000Z'),
+      competenceDate: new Date(
+        `${overrides.competence ?? '2026-10-13'}T12:00:00.000Z`,
+      ),
       environment: 'test',
     },
     'ten-1',
   );
 
-const regularInvoice = (): Invoice =>
+const regularInvoice = (competence = '2026-12-10'): Invoice =>
   Invoice.create(
     {
       companyId: 'comp-1',
@@ -207,7 +214,7 @@ const regularInvoice = (): Invoice =>
         municipalityCode: '3550308',
       },
       amount: 1000,
-      competenceDate: new Date('2026-12-10T12:00:00.000Z'),
+      competenceDate: new Date(`${competence}T12:00:00.000Z`),
       environment: 'test',
     },
     'ten-1',
@@ -412,6 +419,151 @@ describe('FiscalEngineModule wiring', () => {
     });
     expect(normalized.invoiceId).toBe(invoice.id);
 
+    await moduleRef.close();
+  });
+});
+
+/**
+ * Ensaio da virada: the same engine with a competence of January 2027. It pins what changes on
+ * 01/01/2027 so a surprise shows up here, not in a customer's note: the Sefin tolerance ends
+ * (warn mode no longer lets a missing IBS/CBS through) and a calculator without 2027 rates blocks.
+ */
+describe('FiscalEngineModule turn of the year (competence January 2027)', () => {
+  const previousRtcUrl = process.env.RTC_CALCULATOR_URL;
+  beforeAll(() => {
+    process.env.RTC_CALCULATOR_URL = '';
+  });
+  afterAll(() => {
+    if (previousRtcUrl === undefined) delete process.env.RTC_CALCULATOR_URL;
+    else process.env.RTC_CALCULATOR_URL = previousRtcUrl;
+  });
+
+  /** A calculator that answers like the RTC without 2027 rates (aliquota-nao-encontrada). */
+  class NoRatesCalculator extends RtcCalculatorPort {
+    health() {
+      return Promise.resolve(ok({ available: true as const }));
+    }
+    version() {
+      return Promise.resolve(ok('test'));
+    }
+    calculate() {
+      return Promise.resolve(
+        err(
+          fiscalError({
+            code: 'TAX_RATE_NOT_FOUND',
+            message:
+              'The RTC engine has no nominal rates for this operation yet (HTTP 422)',
+            category: 'CONFIGURATION',
+            step: 'RtcTaxCalculator',
+            details: { status: 422 },
+            retryable: false,
+          }),
+        ),
+      );
+    }
+  }
+
+  const regularProfile = () =>
+    fiscalProfile({ taxRegime: 'LUCRO_PRESUMIDO', simpleNational: false });
+
+  it('keeps the MEI note going: IBS/CBS does not apply to it', async () => {
+    const moduleRef = await buildEngine({ profiles: [fiscalProfile()] });
+    const result = await moduleRef
+      .get(FiscalEngineService)
+      .calculate(invoiceOf({ competence: '2027-01-04' }), company());
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    expect(
+      result.value.trace.find((entry) => entry.step === 'RtcTaxCalculator')
+        ?.status,
+    ).toBe('skipped');
+    await moduleRef.close();
+  });
+
+  it('keeps the Simples Nacional note going without the calculator', async () => {
+    const moduleRef = await buildEngine({
+      profiles: [
+        fiscalProfile({
+          taxRegime: 'SIMPLES_NACIONAL',
+          simpleNational: true,
+          simplesIssRate: '2.00',
+        }),
+      ],
+      serviceProfiles: [serviceProfile()],
+      catalog: new ValidatingCatalog(),
+      mode: 'block',
+    });
+    const result = await moduleRef
+      .get(FiscalEngineService)
+      .calculate(regularInvoice('2027-01-04'), company());
+    // IBS/CBS of the Simples is paid in the DAS: the note keeps going without the calculator.
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    expect(
+      result.value.trace.find((entry) => entry.step === 'RtcTaxCalculator')
+        ?.status,
+    ).toBe('skipped');
+    await moduleRef.close();
+  });
+
+  it('no longer tolerates a missing IBS/CBS in warn mode once the Sefin window closed', async () => {
+    const moduleRef = await buildEngine({
+      profiles: [regularProfile()],
+      serviceProfiles: [serviceProfile()],
+      catalog: new ValidatingCatalog(),
+      mode: 'warn',
+    });
+    const engine = moduleRef.get(FiscalEngineService);
+
+    const lastDay = await engine.calculate(
+      regularInvoice('2026-12-31'),
+      company(),
+    );
+    expect(lastDay.ok).toBe(true);
+
+    const result = await engine.calculate(
+      regularInvoice('2027-01-04'),
+      company(),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected a fiscal error');
+    expect(result.error).toMatchObject({
+      code: 'TAX_CALCULATION_UNAVAILABLE',
+      step: 'RtcTaxCalculator',
+    });
+    await moduleRef.close();
+  });
+
+  it('blocks the regular regime note while the calculator has no 2027 rates', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppConfigModule],
+      providers: [
+        ...FISCAL_ENGINE_INTERNAL_PROVIDERS,
+        { provide: RTC_MAPPER, useValue: stubRtcMapper },
+        {
+          provide: IFiscalProfileReader,
+          useValue: new InMemoryFiscalProfileReader([regularProfile()]),
+        },
+        {
+          provide: IServiceProfileReader,
+          useValue: new InMemoryServiceProfileReader([serviceProfile()]),
+        },
+        { provide: IFiscalCatalog, useValue: new ValidatingCatalog() },
+        { provide: FISCAL_IBSCBS_UNAVAILABLE_MODE, useValue: 'warn' },
+      ],
+    })
+      .overrideProvider(RtcCalculatorPort)
+      .useValue(new NoRatesCalculator())
+      .compile();
+    const result = await moduleRef
+      .get(FiscalEngineService)
+      .calculate(regularInvoice('2027-01-04'), company());
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected a fiscal error');
+    expect(result.error).toMatchObject({
+      code: 'TAX_RATE_NOT_FOUND',
+      retryable: false,
+    });
     await moduleRef.close();
   });
 });

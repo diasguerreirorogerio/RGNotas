@@ -10,6 +10,19 @@ Revisão de 22/12/2026, feita contra o código da `main`. Junta os lembretes abe
 | 01/01/2027 | IBS/CBS do Simples na NF-e e NFC-e (NT 2026.005) e regra `simples.ibscbs-effective` | `cAtivSN`, `gTribSN` e `IBSCBSTot` prontos; por padrão o `gIBSCBS` do Simples é omitido (`NFE_SIMPLES_GIBSCBS=omit`, NT 2025.002 v1.61). Produção fiscal de NF-e/NFC-e continua desligada | Contador: confirmar se MEI e Simples destacam IBS/CBS em 2027 e a CBS de 2027 (`NFE_GIBSCBS_PCBS_2027`). Só depois ligar `NFE_IBS_CBS_SIMPLES_IN_PRODUCTION` |
 | 01/03/2027 | NT 2026.008: `vProdLiq` obrigatório | Feito no PR #164 | Nada |
 
+## Ensaio da virada (28/12/2026)
+
+Testes automáticos em `api/src/modules/invoice/application/fiscal/fiscal-engine.wiring.spec.ts` (bloco "turn of the year") rodam o motor fiscal da NFS-e com competência em janeiro de 2027:
+
+| Regime | Resultado em 04/01/2027 |
+|---|---|
+| MEI | Emite normalmente: IBS/CBS não se aplica |
+| Simples Nacional | Emite normalmente: a calculadora não é chamada (IBS/CBS vai no DAS) |
+| Lucro Presumido/Real, calculadora sem alíquotas de 2027 | Bloqueada com `TAX_RATE_NOT_FOUND`, em `block` ou `warn` |
+| Lucro Presumido/Real, sem calculadora configurada, modo `warn` | Emite até 31/12/2026; bloqueada com `TAX_CALCULATION_UNAVAILABLE` a partir de 01/01/2027 |
+
+Conclusão: a partir de 01/01/2027, as notas do regime regular ficam paradas até a calculadora trazer as alíquotas de 2027. Não existe saída automática no código, de propósito: emitir sem IBS/CBS depois do fim da tolerância seria uma nota rejeitada ou irregular. Se a calculadora atrasar, a decisão (esperar ou outro caminho) é do contador.
+
 ## Lembretes já vencidos
 
 - **#43 (07/12, NT 009 releases 1 a 3):** decisão mantida de ficar em `rtc-v1.01` até testar o `nt009-r1` na Produção Restrita. O teste de ponta a ponta continua pendente (`nt-009-prontidao.md`, seção 7).

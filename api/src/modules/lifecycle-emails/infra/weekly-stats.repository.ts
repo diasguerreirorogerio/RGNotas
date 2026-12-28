@@ -188,6 +188,19 @@ export class WeeklyStatsRepository {
     });
   }
 
+  /** Live NFC-e issued off-line (contingency) that the SEFAZ has not received yet. */
+  offlinePending(tenantId: string): Promise<number> {
+    return runWithTenant(tenantId, () =>
+      this.docs()
+        .createQueryBuilder('doc')
+        .where('doc.tenant_id = :tenantId', { tenantId })
+        .andWhere(
+          "doc.environment = 'live' AND doc.status = 'contingency_pending'",
+        )
+        .getCount(),
+    );
+  }
+
   /** Active certificates of live companies that end before `until` (already expired ones too), soonest first. */
   expiringCertificates(
     tenantId: string,

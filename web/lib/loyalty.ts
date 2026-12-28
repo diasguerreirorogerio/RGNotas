@@ -1,6 +1,22 @@
 /** Cashback de fidelidade of one company. */
 export interface LoyaltyProgram { companyId: string; active: boolean; cashbackPercent: string; updatedAt: string | null }
 export interface LoyaltyEntry { id: string; kind: "earn" | "redeem" | "adjust"; amountCents: number; nfeDocumentId: string | null; note: { number: number | null; series: number | null; status: string } | null; counts: boolean; description: string | null; createdAt: string }
+export interface LoyaltySummary { openBalanceCents: number; customersWithBalance: number; period: { from: string; to: string }; earnedCents: number; redeemedCents: number; adjustedCents: number }
+
+/** A money amount typed with comma or dot ("12,50", "12.5", "1.234,56") in cents, or null; at most R$ 10.000,00. */
+export function parseAdjustCents(text: string): number | null {
+  const clean = text.trim().replace(/\s|R\$/g, "");
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(clean)) return null;
+  const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
+  const cents = Math.round(Number(normalized) * 100);
+  return cents > 0 && cents <= 1_000_000 ? cents : null;
+}
+
+/** The current month in São Paulo, `YYYY-MM`. */
+export function currentMonth(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now).slice(0, 7);
+}
+
 export interface LoyaltyCustomer { taxId: string; balanceCents: number; entries: LoyaltyEntry[]; program: LoyaltyProgram }
 
 const cents = (value: number) => Math.round(value * 100);
