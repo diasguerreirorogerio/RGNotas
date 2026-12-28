@@ -1,4 +1,13 @@
-import { IsBoolean, IsInt, IsNumber, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsNumber,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class LoyaltyProgramDto {
   @IsBoolean()
@@ -23,4 +32,15 @@ export class LoyaltyRedeemDto {
   @Min(1)
   @Max(100_000_000)
   amountCents!: number;
+}
+
+export class LoyaltyAdjustDto {
+  @IsInt()
+  @Min(-1_000_000)
+  @Max(1_000_000)
+  amountCents!: number;
+
+  @IsString()
+  @MaxLength(200)
+  description!: string;
 }

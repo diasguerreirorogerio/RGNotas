@@ -11,6 +11,8 @@ import {
   type LoyaltyNote,
   type LoyaltyProgram,
   type LoyaltyScope,
+  type AdjustResult,
+  type LoyaltySummary,
   type RedeemResult,
 } from '../domain/loyalty';
 import { LoyaltyEntryOrmEntity } from './loyalty-entry.orm-entity';
@@ -237,5 +239,84 @@ export class TypeormLoyaltyRepository extends LoyaltyRepository {
         return { ok: true, balanceCents: balanceCents - amountCents };
       }),
     );
+  }
+
+  adjust(
+    scope: LoyaltyScope,
+    taxId: string,
+    amountCents: number,
+    description: string,
+  ): Promise<AdjustResult> {
+    return runWithTenant(scope.tenantId, () =>
+      this.dataSource.transaction(async (manager) => {
+        await manager.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [`loyalty:${scope.tenantId}:${scope.companyId}:${taxId}`],
+        );
+        const balanceCents = await this.balance(manager, scope, taxId);
+        if (balanceCents + amountCents < 0)
+          return { ok: false, reason: 'insufficient' };
+        await manager.query(
+          `INSERT INTO ${this.table(LoyaltyEntryOrmEntity)}
+             (tenant_id, environment, company_id, tax_id, kind, amount_cents, description)
+           VALUES ($1, $2, $3, $4, 'adjust', $5, $6)`,
+          [
+            scope.tenantId,
+            scope.environment,
+            scope.companyId,
+            taxId,
+            amountCents,
+            description,
+          ],
+        );
+        return { ok: true, balanceCents: balanceCents + amountCents };
+      }),
+    );
+  }
+
+  summary(
+    scope: LoyaltyScope,
+    period: { from: string; to: string },
+  ): Promise<LoyaltySummary> {
+    return runWithTenant(scope.tenantId, async () => {
+      const entries = this.table(LoyaltyEntryOrmEntity);
+      const notes = this.table(NfeDocumentOrmEntity);
+      const counting = `FROM ${entries} e
+          LEFT JOIN ${notes} d ON d.id = e.nfe_document_id AND d.tenant_id = e.tenant_id
+         WHERE e.tenant_id = $1 AND e.environment = $2 AND e.company_id = $3
+           AND (e.nfe_document_id IS NULL OR d.status NOT IN ${VOID})`;
+      const [open] = await this.dataSource.manager.query<
+        Array<{ total: string; customers: string }>
+      >(
+        `SELECT COALESCE(SUM(balance), 0)::text AS total, COUNT(*) FILTER (WHERE balance > 0)::text AS customers
+           FROM (SELECT e.tax_id, SUM(e.amount_cents) AS balance ${counting} GROUP BY e.tax_id) b`,
+        [scope.tenantId, scope.environment, scope.companyId],
+      );
+      const [moved] = await this.dataSource.manager.query<
+        Array<{ earned: string; redeemed: string; adjusted: string }>
+      >(
+        `SELECT COALESCE(SUM(e.amount_cents) FILTER (WHERE e.kind = 'earn'), 0)::text AS earned,
+                COALESCE(-SUM(e.amount_cents) FILTER (WHERE e.kind = 'redeem'), 0)::text AS redeemed,
+                COALESCE(SUM(e.amount_cents) FILTER (WHERE e.kind = 'adjust'), 0)::text AS adjusted
+           ${counting}
+           AND e.created_at >= ($4::date)::timestamp AT TIME ZONE 'America/Sao_Paulo'
+           AND e.created_at < ($5::date)::timestamp AT TIME ZONE 'America/Sao_Paulo'`,
+        [
+          scope.tenantId,
+          scope.environment,
+          scope.companyId,
+          period.from,
+          period.to,
+        ],
+      );
+      return {
+        openBalanceCents: Number(open?.total ?? 0),
+        customersWithBalance: Number(open?.customers ?? 0),
+        period,
+        earnedCents: Number(moved?.earned ?? 0),
+        redeemedCents: Number(moved?.redeemed ?? 0),
+        adjustedCents: Number(moved?.adjusted ?? 0),
+      };
+    });
   }
 }

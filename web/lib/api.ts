@@ -1,5 +1,5 @@
 import type { AuthenticationResponseJSON, PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON, RegistrationResponseJSON } from "@simplewebauthn/browser";
-import type { LoyaltyCustomer, LoyaltyProgram } from "./loyalty";
+import type { LoyaltyCustomer, LoyaltyProgram, LoyaltySummary } from "./loyalty";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
 import type { PriceRule } from "./price-rules";
 import type { ProductFavorite, ProductFavoriteInput, StockAdjustment, StockMovement, ProductImportResult, CustomerImportResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, FiscalEventFilter, FiscalEventPage, FiscalEventSummary, ReceivedNfseFilter, ReceivedNfsePage, FreightFilter, FreightNotePage, FreightSyncState, FiscalEventsHealth, RecoverNsuOutcome, PurchaseNote, PurchaseNoteEvent, PurchaseReturnDraft, PurchaseNoteManifestation, PurchaseNotePage, PurchaseNoteSyncOutcome, PurchaseNoteSyncState, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, SchedulePixCharge, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats, Inventory } from "./types";
@@ -487,6 +487,8 @@ export const loyalty = {
   /** The cashback of a sale, once per note; the sale never depends on it. */
   earn: async (companyId: string, nfeDocumentId: string) => unwrap(await request<Envelope<{ earnedCents: number }>>(`/companies/${idPath(companyId)}/loyalty/earn`, json({ nfeDocumentId }))),
   /** Takes the cashback used on a sale off the balance. */
+  summary: async (companyId: string, month: string, signal?: AbortSignal) => unwrap(await request<Envelope<LoyaltySummary>>(`/companies/${idPath(companyId)}/loyalty/summary${query({ month })}`, { signal })),
+  adjust: async (companyId: string, taxId: string, body: { amountCents: number; description: string }) => unwrap(await request<Envelope<{ balanceCents: number }>>(`/companies/${idPath(companyId)}/loyalty/customers/${idPath(taxId)}/adjust`, json(body))),
   redeem: async (companyId: string, nfeDocumentId: string, amountCents: number) => unwrap(await request<Envelope<{ balanceCents: number }>>(`/companies/${idPath(companyId)}/loyalty/redeem`, json({ nfeDocumentId, amountCents }))),
 };
 

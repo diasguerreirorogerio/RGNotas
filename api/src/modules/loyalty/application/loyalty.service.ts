@@ -5,14 +5,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ADJUST_MAX_CENTS,
   LoyaltyRepository,
   VOID_NOTE_STATUSES,
+  monthPeriod,
   cashbackOf,
   normalizeTaxId,
   type LoyaltyCustomer,
   type LoyaltyNote,
   type LoyaltyProgram,
   type LoyaltyScope,
+  type LoyaltySummary,
 } from '../domain/loyalty';
 
 const noteNotFound = () =>
@@ -109,5 +112,55 @@ export class LoyaltyService {
         message: 'Saldo de cashback insuficiente',
       });
     return { balanceCents: result.balanceCents };
+  }
+
+  /** A manual credit or debit with a reason (a gift, a correction). A debit never leaves the balance negative. */
+  async adjust(
+    scope: LoyaltyScope,
+    rawTaxId: string,
+    amountCents: number,
+    rawDescription: string,
+  ): Promise<{ balanceCents: number }> {
+    const taxId = normalizeTaxId(rawTaxId);
+    if (!taxId)
+      throw new BadRequestException({
+        code: 'LOYALTY_TAX_ID_INVALID',
+        message: 'Informe um CPF ou CNPJ válido',
+      });
+    const description = rawDescription.trim();
+    if (
+      !Number.isInteger(amountCents) ||
+      amountCents === 0 ||
+      Math.abs(amountCents) > ADJUST_MAX_CENTS ||
+      description.length < 3
+    )
+      throw new BadRequestException({
+        code: 'LOYALTY_ADJUST_INVALID',
+        message:
+          'Informe um valor diferente de zero, de até R$ 10.000,00, e o motivo do ajuste',
+      });
+    const result = await this.loyalty.adjust(
+      scope,
+      taxId,
+      amountCents,
+      description.slice(0, 200),
+    );
+    if (!result.ok)
+      throw new ConflictException({
+        code: 'LOYALTY_INSUFFICIENT',
+        message: 'Saldo de cashback insuficiente',
+      });
+    return { balanceCents: result.balanceCents };
+  }
+
+  /** Open balance today and what moved in the month (`YYYY-MM`). */
+  async summary(scope: LoyaltyScope, month: string): Promise<LoyaltySummary> {
+    const period = monthPeriod(month);
+    if (!period)
+      throw new BadRequestException({
+        code: 'LOYALTY_MONTH_INVALID',
+        message: 'Informe o mês no formato AAAA-MM',
+      });
+    return this.loyalty.summary(scope, period);
   }
 }

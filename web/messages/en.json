@@ -2940,6 +2940,8 @@
     "loyalty_over_discount": "The cashback used is above the note's discount.",
     "loyalty_inactive": "Cashback is off for this company.",
     "loyalty_insufficient": "Not enough cashback balance.",
+    "loyalty_adjust_invalid": "Enter a non-zero amount up to R$ 10,000.00 and the reason.",
+    "loyalty_month_invalid": "Enter the month as YYYY-MM.",
     "salesperson_not_found": "Salesperson not found.",
     "salesperson_sale_not_found": "Active salesperson or note of this company not found.",
     "salesperson_month_invalid": "Enter the month as YYYY-MM.",
@@ -8065,7 +8067,9 @@
     "program": {"title": "Cashback rule", "active": "Cashback on", "percent": "Percent of the sale (up to 50%)", "save": "Save", "saved": "Cashback saved.", "failed": "Could not save the cashback.", "invalid": "Enter a percent from 0.01 to 50.", "hint": "Each NFC-e with a CPF or CNPJ earns the percent of its total as balance. At the quick sale, the balance goes in as a discount on the items. Cancelled or rejected notes stop counting by themselves."},
     "customer": {"title": "Customer balance", "taxId": "CPF or CNPJ", "look": "Look up", "balance": "Balance: {amount}", "empty": "This customer has no movements yet.", "failed": "Could not look up the customer."},
     "columns": {"date": "Date", "kind": "Movement", "note": "Note", "amount": "Amount"},
-    "kind": {"earn": "Earned", "redeem": "Used", "adjust": "Adjustment"}
+    "kind": {"earn": "Earned", "redeem": "Used", "adjust": "Adjustment"},
+    "summary": {"title": "Cashback summary", "month": "Month", "open": "Open balance today", "openHint": "{count, plural, =0 {no customer with balance} one {# customer with balance} other {# customers with balance}}", "earned": "Earned in the month", "redeemed": "Used in the month", "adjusted": "Adjustments in the month", "failed": "Could not load the summary."},
+    "adjust": {"title": "Manual adjustment", "credit": "Credit", "debit": "Debit", "type": "Type", "amount": "Amount (R$)", "reason": "Reason", "reasonPlaceholder": "Gift, correction…", "save": "Post adjustment", "saved": "Adjustment posted. New balance: {amount}", "invalid": "Enter an amount up to R$ 10,000.00 and the reason (3 letters or more).", "failed": "Could not post the adjustment."}
   },
   "Salespeople": {
     "title": "Salespeople",

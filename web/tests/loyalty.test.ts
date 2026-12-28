@@ -30,3 +30,23 @@ describe("loyalty", () => {
     expect(spreadDiscount([{ quantity: 1, unitPrice: 1 }], 500)).toEqual([100]);
   });
 });
+
+describe("cashback adjustment and month", () => {
+  it("reads the amount of a manual adjustment", async () => {
+    const { parseAdjustCents } = await import("@/lib/loyalty");
+    expect(parseAdjustCents("10")).toBe(1000);
+    expect(parseAdjustCents("12,5")).toBe(1250);
+    expect(parseAdjustCents("1.234,56")).toBe(123456);
+    expect(parseAdjustCents("R$ 3,00")).toBe(300);
+    expect(parseAdjustCents("0")).toBeNull();
+    expect(parseAdjustCents("-5")).toBeNull();
+    expect(parseAdjustCents("10000,01")).toBeNull();
+    expect(parseAdjustCents("abc")).toBeNull();
+  });
+
+  it("tells the month in São Paulo", async () => {
+    const { currentMonth } = await import("@/lib/loyalty");
+    expect(currentMonth(new Date("2027-01-01T02:00:00Z"))).toBe("2026-12");
+    expect(currentMonth(new Date("2027-01-01T03:00:00Z"))).toBe("2027-01");
+  });
+});

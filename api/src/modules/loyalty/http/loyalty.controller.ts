@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -24,6 +25,7 @@ import { data } from '@/shared/http/response';
 import { LoyaltyService } from '../application/loyalty.service';
 import type { LoyaltyScope } from '../domain/loyalty';
 import {
+  LoyaltyAdjustDto,
   LoyaltyEarnDto,
   LoyaltyProgramDto,
   LoyaltyRedeemDto,
@@ -121,6 +123,41 @@ export class LoyaltyController {
         body.nfeDocumentId,
         body.amountCents,
       ),
+    );
+  }
+
+  /** Manual credit (positive) or debit (negative) with a reason. */
+  @Post('customers/:taxId/adjust')
+  @HttpCode(200)
+  @RequirePermission('nfe.documents.issue')
+  async adjust(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('taxId') taxId: string,
+    @Body() body: LoyaltyAdjustDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    return data(
+      await this.loyalty.adjust(
+        await this.scope(companyId, req),
+        taxId,
+        body.amountCents,
+        body.description,
+      ),
+    );
+  }
+
+  /** What the company owes its customers today and what moved in the month (`?month=YYYY-MM`). */
+  @Get('summary')
+  @RequirePermission('nfe.documents.view')
+  async summary(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Query('month') month: string | undefined,
+    @Req() req: RequestWithAuthContext,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return data(
+      await this.loyalty.summary(await this.scope(companyId, req), month ?? ''),
     );
   }
 }
