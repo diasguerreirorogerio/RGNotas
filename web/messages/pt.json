@@ -4310,6 +4310,7 @@
     },
     "failed": "Não foi possível concluir. Tente de novo."
   },
+  "TurnOfYear": {"title": "Virada fiscal em 01/01/2027.", "regular": "Termina a tolerância para IBS/CBS na NFS-e. As notas de empresas do Lucro Presumido ou Real só saem quando a calculadora oficial publicar as alíquotas de 2027; até lá, ficam paradas com aviso. Combine com o seu contador.", "simples": "Para Simples Nacional e MEI a emissão continua igual. O IBS/CBS do Simples é recolhido no DAS; confira com o seu contador se algo muda nas suas notas.", "link": "Ver empresas", "dismiss": "Fechar aviso"},
   "PlanPaid": {
     "title": "Pagamento do plano {plan} confirmado.",
     "body": "Recebemos {amount} em {date}. O recibo foi enviado por e-mail.",

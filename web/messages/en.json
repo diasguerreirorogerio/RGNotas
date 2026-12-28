@@ -4310,6 +4310,7 @@
     },
     "failed": "Could not finish. Please try again."
   },
+  "TurnOfYear": {"title": "Tax turnover on 01/01/2027.", "regular": "The IBS/CBS tolerance on the NFS-e ends. Notes of Lucro Presumido or Real companies only go out once the official calculator publishes the 2027 rates; until then they wait with a notice. Check with your accountant.", "simples": "For Simples Nacional and MEI issuing stays the same. The Simples IBS/CBS is paid in the DAS; check with your accountant whether anything changes on your notes.", "link": "See companies", "dismiss": "Close notice"},
   "PlanPaid": {
     "title": "Payment for the {plan} plan confirmed.",
     "body": "We received {amount} on {date}. The receipt was sent by e-mail.",
