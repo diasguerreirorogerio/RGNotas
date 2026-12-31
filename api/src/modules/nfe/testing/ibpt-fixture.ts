@@ -14,7 +14,7 @@ export const IBPT_FIXTURE_SP: IbptFile = {
   version: 'TEST.1',
   source: 'IBPT',
   validFrom: '2026-01-01',
-  validTo: '2026-12-31',
+  validTo: '2099-12-31',
   rows: [
     // ncm, ex, tipo, description, national federal, imported federal, state, municipal
     [

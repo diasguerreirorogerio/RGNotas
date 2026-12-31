@@ -26,7 +26,7 @@ async function mockApi(page: Page, options: { authenticated?: boolean; invalidCo
     if (path === "/companies/company-1") return json({ data: company });
     if (path === "/companies/company-1/certificates") return json(method === "POST" ? { id: "cert-1", companyId: company.id, status: "active", expiresAt: session.expiresAt, uploadedAt: company.createdAt } : [], method === "POST" ? 201 : 200);
     if (path === "/invoices") return json(method === "POST" ? invoice : [invoice], method === "POST" ? 201 : 200);
-    if (path === "/invoices/invoice-1") return json(invoice);
+    if (path === "/invoices/invoice-1") return json({ data: { ...invoice, authorizedAt: invoice.createdAt } });
     if (path === "/invoices/invoice-1/events") return json([{ id: "event-1", invoiceId: "invoice-1", fromStatus: "processing", toStatus: "authorized", createdAt: invoice.createdAt, reason: null }]);
     if (path === "/invoices/invoice-1/pdf") return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4 test" });
     if (path === "/invoices/invoice-1/xml") return route.fulfill({ contentType: "application/xml", body: "<nfse/>" });
@@ -36,9 +36,16 @@ async function mockApi(page: Page, options: { authenticated?: boolean; invalidCo
   });
   return { mutations, verificationCount: () => verificationCount };
 }
+// The dashboard opens in Portuguese by default; these checks are written against the English texts.
+test.beforeEach(async ({ context }) => {
+  await context.addCookies([{ name: "NEXT_LOCALE", value: "en", url: "http://localhost:4100" }]);
+});
+/** The page's alert, without the empty live region Next.js adds for route changes. */
+const alert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
 async function enterCode(page: Page) {
   await page.goto("/login");
-  await page.getByRole("textbox", { name: "you@company.com" }).fill("person@example.com");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("textbox", { name: "your@email.com" }).fill("person@example.com");
   await page.getByRole("button", { name: "Send code", exact: true }).click();
   await expect(page.getByRole("button", { name: /Resend in/ })).toBeDisabled();
   await page.getByRole("textbox", { name: "Enter the code" }).fill("123456");
@@ -56,20 +63,20 @@ test("cookie login, single verification, reload and CSRF logout without session 
 });
 test("invalid code stays in login and does not duplicate verification", async ({ page }) => {
   const api = await mockApi(page, { invalidCode: true }); await enterCode(page);
-  await expect(page.getByRole("alert")).toBeVisible(); await expect(page).toHaveURL(/\/login$/); expect(api.verificationCount()).toBe(1);
+  await expect(alert(page)).toBeVisible(); await expect(page).toHaveURL(/\/login$/); expect(api.verificationCount()).toBe(1);
   await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
 });
 test("a failed post-login session can be retried without reusing the OTP", async ({ page }) => {
   const api = await mockApi(page, { failSessionOnce: true }); await enterCode(page);
-  await page.getByRole("button", { name: "Load my session" }).click(); await expect(page).toHaveURL(/\/app$/); expect(api.verificationCount()).toBe(1);
+  await page.getByRole("button", { name: "Recover session" }).click(); await expect(page).toHaveURL(/\/app$/); expect(api.verificationCount()).toBe(1);
 });
 test("invoice detail renders events and downloads a PDF", async ({ page }) => {
   await mockApi(page, { authenticated: true }); await page.goto("/app/invoices/invoice-1");
-  await expect(page.getByText("Customer", { exact: true })).toBeVisible(); await expect(page.getByText("Consulting", { exact: true })).toBeVisible();
-  const download = page.waitForEvent("download"); await page.getByRole("button", { name: "Download PDF" }).click(); expect((await download).suggestedFilename()).toContain("invoice-1.pdf");
+  await expect(page.getByText("Customer", { exact: true }).first()).toBeVisible(); await expect(page.getByText("Consulting", { exact: true })).toBeVisible();
+  const download = page.waitForEvent("download"); await page.getByRole("button", { name: "PDF", exact: true }).click(); expect((await download).suggestedFilename()).toContain("invoice-1.pdf");
 });
 test("developer without settings permission cannot open memberships", async ({ page }) => {
   await mockApi(page, { authenticated: true, permissions: ["nfse.invoices.view"] }); await page.goto("/app/members");
-  await expect(page.getByRole("alert")).toHaveText("You do not have permission to access this page.");
+  await expect(alert(page)).toContainText("You do not have permission to access this page.");
   await expect(page.locator('a[href="/app/members"]')).toHaveCount(0);
 });

@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed
+- **Testes que quebravam em 01/01/2027.** A tabela IBPT de exemplo dos testes vencia em 31/12/2026, e o teste do guia fiscal da empresa dependia da data de hoje. A tabela de exemplo passa a valer até 2099, e o guia ganhou testes com data fixa antes e depois de 01/01/2027 (a partir de 2027 o guia pede o serviço também para o Simples). A suíte da API, do banco e do painel foi rodada com o relógio em 02/01/2027.
+- **Segurança das dependências.** `node-forge` 1.4.5 → 1.7.0 na API e na lib `open-nfse` (6 alertas altos; o sistema não usa as partes afetadas, TLS/HTTP do forge e checagem de cadeia, mas atualizamos mesmo assim). No painel, `semver` 7.8.6 (alerta moderado via Next e PostHog).
+- **Dependências da API** (grupo do Dependabot #194), exceto Stripe (cada versão troca a versão da API da Stripe fixada em `stripe.gateway.ts`), pdfkit 0.21 e jest 30.5, que o Dependabot deixa de sugerir (`.github/dependabot.yml`).
+- **Testes de navegador do painel no CI.** Os testes de `web/tests/e2e/dashboard.spec.ts` foram atualizados para a tela de login atual e rodam em inglês; a suíte Playwright do painel (incluindo a Venda rápida sem internet) passa a rodar no job "Check web".
+
 ### Added
 - **Resumo semanal: NFC-e off-line pendentes.** O "Pede atenção" do e-mail semanal passa a contar as NFC-e emitidas off-line (contingência) que ainda não chegaram à SEFAZ, com link para Pendências fiscais. Notas rejeitadas, revisão manual e certificados vencendo já estavam lá.
 - **Cashback: ajuste manual e resumo do mês.** Na tela de Cashback, quem pode emitir lança crédito ou débito manual com motivo (até R$ 10.000,00; débito nunca deixa o saldo negativo, sob a mesma trava por cliente do uso no caixa). O resumo mostra o saldo em aberto hoje (quanto a empresa deve aos clientes e quantos têm saldo) e o gerado, usado e ajustado no mês escolhido. Sem migração.

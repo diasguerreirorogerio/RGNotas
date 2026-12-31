@@ -13,6 +13,14 @@ updates:
       # Major versions break APIs: review them on purpose, not from a weekly PR.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Every Stripe release moves the pinned API version (stripe.gateway.ts): update it on purpose.
+      - dependency-name: stripe
+      # pdfkit 0.21 ships an ESM-only fontkit that the PDF tests (Jest, CommonJS) cannot load.
+      - dependency-name: pdfkit
+        versions: ['>=0.21.0']
+      # Jest 30.5 breaks requireActual of the ESM open-nfse in the e2e suite.
+      - dependency-name: jest
+        versions: ['>=30.5.0']
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
