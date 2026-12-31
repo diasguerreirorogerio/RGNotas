@@ -71,7 +71,7 @@ describe('IbptApproximateTaxesStep', () => {
       percent: '27.99',
       source: 'IBPT',
       version: 'TEST.1',
-      validTo: '2026-12-31',
+      validTo: '2099-12-31',
     });
     expect(out.calc[0].vTotTrib).toBe('9.33');
   });
@@ -122,11 +122,11 @@ describe('IbptApproximateTaxesStep', () => {
 
   it('keeps using an expired table and says so once', async () => {
     const out = await step.run(
-      context([item(), item({ nItem: 2 })], { issueDate: '2027-01-02' }),
+      context([item(), item({ nItem: 2 })], { issueDate: '2100-01-02' }),
     );
     expect(out.calc[0].vTotTrib).toBe('5.60');
     expect(out.warnings.map((w) => w.code)).toEqual(['IBPT_TABLE_EXPIRED']);
-    expect(IBPT_FIXTURE_SP.validTo).toBe('2026-12-31');
+    expect(IBPT_FIXTURE_SP.validTo).toBe('2099-12-31');
   });
 
   it('lets a vTotTrib sent by the customer win, with or without the table', async () => {

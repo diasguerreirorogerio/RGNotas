@@ -11,7 +11,7 @@ describe('IbptTable', () => {
     expect(await table.lookup('SP', '61091000')).toEqual({
       status: 'found',
       version: 'TEST.1',
-      validTo: '2026-12-31',
+      validTo: '2099-12-31',
       rates: {
         nationalFederal: '10.00',
         importedFederal: '20.00',

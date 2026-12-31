@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-argument,@typescript-eslint/no-explicit-any,@typescript-eslint/no-require-imports */
+/* eslint-disable @typescript-eslint/no-unsafe-argument,@typescript-eslint/no-require-imports */
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { SPLIT_QUEUE_NAMES } from '@/infra/redis/queue-routing';
 import {
